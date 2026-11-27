@@ -246,7 +246,7 @@ Mejoras (8): E1-P03, A1-P04, A1-P08, A2-P07, A5a-P08, A5b-P08, C2-P07, C1-P05. S
 Cierre: Ninguna pantalla del módulo muestra un concepto sin tilde ni un importe con otro formato; las dos utilidades tienen tests; verificado en vivo, a escritorio y a 375 px, en las pantallas donde cambia el texto.
 
 ### F4 — Componentes, contraste y accesibilidad compartidos
-`depends_on: [F2]` · brief 978 · modo `/design → /execute → /validate`
+`depends_on: [F2]` · brief 978 · modo `/design → /execute → /validate` · ✅ cerrado 2026-11-27 (commit `9f126ef8` en `chat/978-…`, pendiente `/wt-merge`; en `awaiting-prod/`)
 
 Corregir una sola vez, en el sistema de diseño de `educa-web` (no en `educa-libs`), lo que las pantallas comparten: el título de página como encabezado principal, el enlace «Saltar al contenido», los selectores y el paginador con nombre accesible y objetivos de 44 px, el selector de fecha, los tokens de contraste de textos secundarios, iconos y botones, y los transversales del shell (mensaje de error con tildes, migas y «Menú» táctiles, foco del avatar). Las fases de pantalla se apoyan en esto y no repiten nada de lo anterior.
 Mejoras (16): E1-P07, E1-P08, A3-P10, C1-P07, A3-P01, A5a-P04, A5b-P02, C1-P03, C2-P05, C3-P07, A4-P09, A4-P04, A5a-P02, T-01, T-02, T-03. Hallazgos 🟠 que cierra: A3-01, A5a-02. 

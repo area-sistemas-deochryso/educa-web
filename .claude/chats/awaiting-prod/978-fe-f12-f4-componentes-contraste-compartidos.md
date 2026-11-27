@@ -11,7 +11,8 @@ hot-paths: []
 ---
 
 > **Repo destino**: `educa-web` (frontend, branch `main`). **Solo FE**: sin cambios de BE ni de contratos.
-> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F4 — Componentes, contraste y accesibilidad compartidos · **Creado**: 2026-11-27 · **Estado**: ⏳ pendiente arrancar.
+> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F4 — Componentes, contraste y accesibilidad compartidos · **Creado**: 2026-11-27 · **Estado**: ✅ implementado y verificado en local 2026-11-27 (commit `9f126ef8`, rama `chat/978-fe-f12-f4-componentes-contraste-compartidos`, pendiente `/wt-merge`)
+> **Validación prod**: ⏳ pendiente desde 2026-11-27 — mirar ya desplegado: modo oscuro, T-01 (mensaje de error con tildes) y las pantallas fuera de pagos.
 > **MODO SUGERIDO**: /design → /execute → /validate — `/design` primero porque hay decisiones de diseño por mejora; luego `/execute` y `/validate`.
 > **modules**: `payments`, `ui`
 > **depends_on**: F2 (verificar que esas fases estén cerradas antes de arrancar)
@@ -87,3 +88,55 @@ Si una mejora de esta fase exige BE o un contrato, **no se implementa**: se regi
 ## Siguiente
 
 La fase siguiente del plan según su `depends_on` (ver tabla de fases) y, al final, Fcierre (990).
+
+---
+
+## Notas de ejecución (ADR-0006: el *cómo* descubierto, 2026-11-27)
+
+**Worktree**: `WT/educa-web/978-fe-f12-f4-componentes-contraste-compartidos` · rama `chat/978-fe-f12-f4-componentes-contraste-compartidos` (sin commit aún).
+**Decisión del usuario (contraste)**: corregir en el **token global**, no por módulo ni por componente.
+
+| Mejora | Cómo quedó |
+|---|---|
+| T-01 | `shared/constants/ui-error-messages.ts`: «aplicación», «validación», «página». |
+| E1-P07 | `page-header.component.html/.scss`: `h2` → `h1` (+ spec nuevo). |
+| E1-P08 | `intranet-layout.component.html`: enlace `.skip-link` + `<main id="main-content" tabindex="-1">`; estilos al final de su `.scss`. El `href="#…"` se intercepta (`preventDefault` + `focus()`) por el `<base href>` de Angular. |
+| A3-P10 | `edu-paginator.ts`: `aria-label` en 4 botones de navegación, páginas («Página N», `aria-current`) y selector («Filas por página») (+ spec nuevo). |
+| C1-P07 | `edu-datepicker`: input `ariaLabel` nuevo; áreas de 44 px vía `::after` en limpiar/calendario; `parametros-anio` pasa el nombre. |
+| Tokens (A5a-P04, A5b-P02, C2-P05, A3-P01 base) | `styles.scss`: `--text-color-secondary` `#64748b` → `#475569`; `tokens.css`: `--eduui-text-muted-color` (claro) → `surface-600`; botones `outlined`/`text` secundarios usan `--eduui-text-muted-color`. |
+| A5a-P02 | `edu-button.scss`: `outlined`/`text` primarios usan `--eduui-primary-strong-color` (emerald-700). |
+| A3-P01 | `cobranza-conteos`: `.chip--total small { color: inherit }` (blanco sobre azul). |
+| A4-P09 / A4-P04 | `meses-pagados-celda.scss`: icono = estado mezclado 60 % con negro (oscuro: color original); «Sin cargo»/«No aplica» heredan el token oscurecido (opción B, sin cambio de forma). |
+| C1-P03 | `configurar-anio.component.scss`: `.acciones edu-button` fuerza primary-700/hover emerald-800 (acotado: el botón sólido primario global sigue en emerald-500, 2,5:1 — **pendiente decidir si se corrige global**). |
+| C3-P07 | `edu-message.ts` (claro): info sky-700, success green-800, warn yellow-700, danger red-700. |
+| T-02 | `mobile-menu`: hamburguesa 44×44; migas clicables `min-height: 44px` ≤ 840 px. |
+| T-03 | `user-profile-menu.scss`: `:focus-visible` con `outline` 2 px `--eduui-focus-ring-color` (antes `box-shadow` celeste ≈1,4:1). |
+
+**Validación**: `vitest` (edu-ui, intranet/shared, constants, pagos) ✅ 105 archivos / 1164 tests · `ng lint` ✅ 0 errores · `ng build --configuration development` ✅.
+**Falta**: verificación en vivo (escritorio + 375 px, antes/después, contraste medido, una pantalla fuera de pagos por componente compartido) y actualizar plan/maestro al cerrar.
+
+### Verificación en vivo (2026-11-27, local `:4201` + BE `:5139`, `UseTestEnv=True`, admin de prueba)
+
+Contraste calculado en el navegador (composición alfa sobre fondos reales; los iconos vía canvas porque `color-mix` devuelve `color(srgb …)`).
+
+| Hallazgo | Antes | Después |
+|---|---|---|
+| A3-01 frase de tarjeta seleccionada (azul) | 1,41 | **6,7** (otras tarjetas 4,64–6,53) |
+| A5a-02 «Confirmar en bloque…» | 2,19 | **4,73** |
+| A5a-04 / A5b-02 encabezados de tabla | 3,71 | **5,9** (pie del paginador 6,53) |
+| C1-P03 / C2-P05 ayudas y texto secundario | 3,5–4,2 | **6,53** |
+| A4-P09 iconos de estado (Meses pagados) | — | **4,43–6,29** (mín. 3:1); texto 6,5–8,0 |
+| E1-P07 `h1` | 0 | **1** por página, 24 px (sin heredar 48 px global), 0 `h2` en `.page-header` |
+| A3-P10 paginador | sin nombres | 4 botones + «Página N» + «Filas por página» |
+| C1-P07 datepicker | 16–20 px, sin nombre | área **44×44**, `aria-label` «Fecha inicial del sistema» |
+| E1-P08 skip link | no existía | 1.er `Tab` lo enfoca y lo muestra; `Enter` enfoca `main#main-content` sin cambiar la URL |
+| T-03 avatar | sombra celeste ≈1,4:1 | `outline` 2 px `rgb(4,120,87)` |
+| T-02 (iframe 375 px) | ~18 / 40 px | migas **44 px**, hamburguesa **44×44**, sin scroll horizontal |
+
+Fuera de pagos (`/intranet/admin/usuarios`): `h1` 24 px, paginador con nombres, secundarios ≥ 7,6:1, sin scroll horizontal. «Guardar parámetros» deshabilitado (2,28) queda exento.
+**No verificado**: capturas de pantalla (el renderer de la pestaña no respondió a `captureScreenshot`; todo se midió por DOM/JS), T-01 (cadena de texto cubierta por inspección, no se forzó el error), modo oscuro, y el «antes» se tomó de los hallazgos de F1, no se re-midió en `main`.
+
+### Pendientes y hallazgos al cierre
+- **Decisión abierta**: el botón sólido primario global (`edu-button` severity primary) sigue en emerald-500 con texto blanco ≈2,5:1; solo «Generar N cargos» quedó corregido (acotado en `configurar-anio.component.scss`). Cambiarlo global altera el verde de todos los botones principales de la intranet → decidir en Fcierre (990) o con el usuario.
+- **Tests rojos preexistentes** (fallan igual en `main` sin estos cambios, no tocados): `salones-admin.component.spec.ts` (2, «Reabrir periodo (dev)») y `crosschex-sync-banner.component.spec.ts` (1, «QUEUED → …Encolando sincronización…»; recibe el mensaje de «No hay avance», parece depender de la fecha). Suite completa: 5138 ✅ / 3 ❌ preexistentes.
+- `ng lint`: 0 errores (warnings preexistentes).
