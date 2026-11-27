@@ -209,6 +209,25 @@ describe('MontosAnioFacade · edición y revisión', () => {
 		});
 	});
 
+	it('al salir del campo, un monto válido queda con dos decimales y uno inválido no se toca', () => {
+		const facade = crear({ configuracionAnio: () => of(base()) });
+		facade.cargar(2027);
+		const texto = (): string | undefined =>
+			facade.filas().flatMap((f) => f.celdas).find((c) => c.clave === SECUNDARIA)?.texto;
+
+		facade.editar(SECUNDARIA, '300');
+		facade.normalizar(SECUNDARIA);
+		expect(texto()).toBe('300.00');
+
+		facade.editar(SECUNDARIA, '45,5');
+		facade.normalizar(SECUNDARIA);
+		expect(texto()).toBe('45.50');
+
+		facade.editar(SECUNDARIA, 'abc');
+		facade.normalizar(SECUNDARIA);
+		expect(texto()).toBe('abc');
+	});
+
 	it('sin cambios no abre la revisión ni llama al API', () => {
 		const guardarMontosAnio = vi.fn(() => of(base()));
 		const facade = crear({ configuracionAnio: () => of(base()), guardarMontosAnio });

@@ -1,9 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, forwardRef, input, output, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
-const LOCALE_PARTS = new Intl.NumberFormat(undefined, { useGrouping: true }).formatToParts(1234.5);
-const GROUP_CHAR = LOCALE_PARTS.find((p) => p.type === 'group')?.value ?? ',';
-const DECIMAL_CHAR = LOCALE_PARTS.find((p) => p.type === 'decimal')?.value ?? '.';
+/** Separadores de miles y decimal del idioma dado (`undefined` = el del navegador). */
+function separadoresDe(locale: string | undefined): { group: string; decimal: string } {
+	const parts = new Intl.NumberFormat(locale, { useGrouping: true }).formatToParts(1234.5);
+	return {
+		group: parts.find((p) => p.type === 'group')?.value ?? ',',
+		decimal: parts.find((p) => p.type === 'decimal')?.value ?? '.',
+	};
+}
 
 export interface EduInputNumberInputEvent {
 	originalEvent: Event;
@@ -58,6 +63,8 @@ export class EduInputNumber implements ControlValueAccessor {
 	readonly minFractionDigits = input<number>();
 	readonly maxFractionDigits = input<number>();
 	readonly useGrouping = input(true);
+	/** Idioma del formato (`en-US` → «1,234.50»). Sin valor usa el del navegador, como siempre. */
+	readonly locale = input<string>();
 	readonly showButtons = input(false);
 	readonly disabled = input(false);
 	readonly placeholder = input<string>();
@@ -145,7 +152,7 @@ export class EduInputNumber implements ControlValueAccessor {
 		if (value === null) {
 			return '';
 		}
-		return new Intl.NumberFormat(undefined, {
+		return new Intl.NumberFormat(this.locale(), {
 			useGrouping: this.useGrouping(),
 			minimumFractionDigits: this.minFractionDigits(),
 			maximumFractionDigits: this.maxFractionDigits(),
@@ -156,7 +163,8 @@ export class EduInputNumber implements ControlValueAccessor {
 		if (!text.trim()) {
 			return null;
 		}
-		const cleaned = text.split(GROUP_CHAR).join('').split(DECIMAL_CHAR).join('.');
+		const { group, decimal } = separadoresDe(this.locale());
+		const cleaned = text.split(group).join('').split(decimal).join('.');
 		const parsed = parseFloat(cleaned);
 		return isNaN(parsed) ? null : parsed;
 	}

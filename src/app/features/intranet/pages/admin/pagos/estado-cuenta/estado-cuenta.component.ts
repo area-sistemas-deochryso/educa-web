@@ -8,6 +8,7 @@ import { getPersonInitials } from '@core/helpers';
 import type { CuentaAjuste, CuentaCargo, CuentaPago, EstudianteBusqueda, RegistrarAjustePayload } from '@data/models';
 import { EduAutoComplete, EduAvatar, EduButton, EduMessage, EduTag, EduTemplate } from '@edu-ui';
 import { ErrorStateComponent } from '@shared/components';
+import { etiquetaConcepto } from '@shared/utils';
 import { esConcepto } from '../registrar-pago/registrar-pago.logic';
 import { formatSoles } from '../utils/pagos-format.util';
 import { PagoAdjuntosDialogComponent } from '../pago-adjuntos/pago-adjuntos-dialog.component';
@@ -86,6 +87,8 @@ export class EstadoCuentaComponent {
 	private readonly destroyRef = inject(DestroyRef);
 
 	protected readonly soles = formatSoles;
+
+	protected readonly nombreConcepto = etiquetaConcepto;
 	protected readonly seleccionado = signal<EstudianteBusqueda | null>(null);
 
 	private readonly anularDialog = viewChild.required(AnularDialogComponent);

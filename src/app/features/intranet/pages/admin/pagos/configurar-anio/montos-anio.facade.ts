@@ -18,7 +18,9 @@ import {
 	conTexto,
 	filasMontos,
 	hayCambiosMontos,
+	leerMonto,
 	motivoNoRevisarMontos,
+	textoDeCentavos,
 } from './montos-anio.logic';
 import {
 	type RevisionMontos,
@@ -145,6 +147,16 @@ export class MontosAnioFacade {
 		if (!celda) return;
 		this._borrador.update((b) => conTexto(b, celda, texto));
 		if (this._mensaje()?.severidad === 'success') this._mensaje.set(null);
+	}
+
+	/** Al salir del campo, un monto válido queda con dos decimales y punto («300» → «300.00»), como lo guardado. */
+	normalizar(clave: string): void {
+		const celda = this.filas()
+			.flatMap((f) => f.celdas)
+			.find((c) => c.clave === clave);
+		if (!celda) return;
+		const lectura = leerMonto(celda.texto);
+		if (lectura.tipo === 'valido') this.editar(clave, textoDeCentavos(lectura.centavos));
 	}
 
 	descartar(): void {

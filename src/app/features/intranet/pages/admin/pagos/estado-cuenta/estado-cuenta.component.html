@@ -158,7 +158,7 @@
 				[text]="true"
 				(click)="abrirAjuste(cargo)"
 			>
-				<span class="sr-only"> en {{ cargo.concepto }}{{ cargo.cuota ? ' · ' + cargo.cuota : '' }}</span>
+				<span class="sr-only"> en {{ nombreConcepto(cargo.concepto) }}{{ cargo.cuota ? ' · ' + cargo.cuota : '' }}</span>
 			</edu-button>
 		}
 	</ng-template>

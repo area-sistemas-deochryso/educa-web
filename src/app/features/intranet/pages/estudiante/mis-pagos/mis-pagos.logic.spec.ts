@@ -83,6 +83,11 @@ describe('mis-pagos.logic', () => {
 			expect(tituloCargo({ concepto: 'Pensión', cuota: 'Marzo', anio: 2026 })).toBe('Pensión · Marzo 2026');
 			expect(tituloCargo({ concepto: 'Matrícula', cuota: null, anio: 2027 })).toBe('Matrícula 2027');
 		});
+
+		it('escribe con tilde el concepto que el servidor entrega sin ella', () => {
+			expect(tituloCargo({ concepto: 'Pension', cuota: 'Marzo', anio: 2026 })).toBe('Pensión · Marzo 2026');
+			expect(tituloCargo({ concepto: 'Inscripcion', cuota: null, anio: 2027 })).toBe('Inscripción 2027');
+		});
 	});
 
 	describe('estaVacio', () => {

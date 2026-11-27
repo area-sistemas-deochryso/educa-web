@@ -1,5 +1,6 @@
 import type { MiCargo, MiCargoEstado, MiPago, MisPagos } from '@data/models';
 import type { EduTagSeverity } from '@edu-ui';
+import { etiquetaConcepto, formatSoles } from '@shared/utils';
 
 /**
  * Lógica pura de «Mis pagos»: etiquetas, formatos y mensajes de error. Sin Angular para probarla sola.
@@ -7,11 +8,9 @@ import type { EduTagSeverity } from '@edu-ui';
  */
 
 // #region Formatos
-const SOLES = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', minimumFractionDigits: 2 });
 const FECHA = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 
-/** `S/ 1,234.50`. El servidor ya entrega los montos calculados; aquí no se hace aritmética. */
-export const formatSoles = (monto: number): string => SOLES.format(monto);
+export { formatSoles };
 
 /** Fecha civil `dd/mm/aaaa`. Entra `YYYY-MM-DD` o ISO; se lee sin zona horaria para no correrla un día. */
 export function formatFecha(iso: string): string {
@@ -64,7 +63,7 @@ export const etiquetaVigencia = (pago: Pick<MiPago, 'vigente'>): EtiquetaView =>
 
 /** «Pensión · Marzo 2026», o «Matrícula 2027» cuando no hay cuota. */
 export const tituloCargo = (c: { concepto: string; cuota: string | null; anio: number }): string =>
-	c.cuota ? `${c.concepto} · ${c.cuota} ${c.anio}` : `${c.concepto} ${c.anio}`;
+	c.cuota ? `${etiquetaConcepto(c.concepto)} · ${c.cuota} ${c.anio}` : `${etiquetaConcepto(c.concepto)} ${c.anio}`;
 // #endregion
 
 // #region Estado de la vista

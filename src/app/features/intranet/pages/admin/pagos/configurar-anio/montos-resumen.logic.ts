@@ -1,5 +1,6 @@
 // #region Imports
 import type { ConceptoConMontos, GuardarMontosAnioPayload } from '@data/models';
+import { etiquetaConcepto } from '@shared/utils';
 
 import { type ErrorHttpLike, mensajeDeError } from '../utils/carga-inicial.logic';
 import { formatSoles } from '../utils/pagos-format.util';
@@ -93,7 +94,7 @@ function filaResumen(c: CambioMonto): FilaResumenMonto {
 	const anual = porCuota ? ` (${enSoles(c.ahoraCentavos * CUOTAS_PENSION)} al año)` : '';
 	return {
 		clave: c.clave,
-		concepto: c.concepto,
+		concepto: etiquetaConcepto(c.concepto),
 		nivel: c.nivelEtiqueta,
 		antes: c.antesCentavos === null ? '— (nuevo)' : `${enSoles(c.antesCentavos)}${sufijo}`,
 		ahora: `${enSoles(c.ahoraCentavos)}${sufijo}${anual}`,

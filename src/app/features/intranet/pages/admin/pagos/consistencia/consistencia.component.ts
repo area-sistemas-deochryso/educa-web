@@ -7,6 +7,7 @@ import { getPersonInitials } from '@core/helpers';
 import { EduAvatar, EduPaginator, EduSelectButton } from '@edu-ui';
 import type { EduPaginatorPageEvent } from '@edu-ui';
 import { ErrorStateComponent } from '@shared/components';
+import { etiquetaConcepto } from '@shared/utils';
 import { TableSkeletonComponent } from '@intranet-shared/components';
 import type { SkeletonColumnDef } from '@intranet-shared/components';
 import { QuienesDebenFiltersComponent } from '../quienes-deben/quienes-deben-filters.component';
@@ -48,6 +49,8 @@ export class ConsistenciaComponent implements OnInit {
 
 	protected readonly vistas = VISTAS;
 	protected readonly soles = formatSoles;
+
+	protected readonly nombreConcepto = etiquetaConcepto;
 	protected readonly iniciales = getPersonInitials;
 
 	protected readonly skeletonColumns: SkeletonColumnDef[] = [

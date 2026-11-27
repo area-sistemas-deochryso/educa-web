@@ -1,3 +1,4 @@
+import { etiquetaConcepto } from '@shared/utils';
 // #region Imports
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
@@ -24,7 +25,7 @@ import { formatFechaConDia, formatSoles } from '../utils/pagos-format.util';
 			<tbody>
 				@for (c of cuotas(); track c.cargoId) {
 					<tr>
-						<td>{{ c.concepto }}</td>
+						<td>{{ nombreConcepto(c.concepto) }}</td>
 						<td>{{ c.cuota ?? '—' }}</td>
 						<td>{{ fecha(c.vencimiento) }}</td>
 						<td class="num">{{ c.diasAtraso }}</td>
@@ -62,4 +63,6 @@ export class QuienesDebenCuotasComponent {
 
 	protected readonly fecha = formatFechaConDia;
 	protected readonly soles = formatSoles;
+
+	protected readonly nombreConcepto = etiquetaConcepto;
 }

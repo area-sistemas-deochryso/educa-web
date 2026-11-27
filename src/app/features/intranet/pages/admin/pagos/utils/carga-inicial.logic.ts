@@ -9,6 +9,7 @@ import type {
 	GuardarParametroAnioPayload,
 	ParametroAnio,
 } from '@data/models';
+import { etiquetaConcepto, formatCantidad } from '@shared/utils';
 // #endregion
 
 /**
@@ -39,9 +40,7 @@ export function opcionesAnio(hoy: Date): number[] {
 	return [y - 1, y, y + 1];
 }
 
-export function etiquetaConcepto(concepto: string | null | undefined): string {
-	return CONCEPTOS.find((c) => c.value === concepto)?.label ?? concepto ?? '—';
-}
+export { etiquetaConcepto };
 // #endregion
 
 // #region Fechas
@@ -181,12 +180,12 @@ export function armarPayloadConfirmacion(
 }
 
 /** «1 cargo» / «N cargos». */
-export const cantidadCargos = (n: number): string => (n === 1 ? '1 cargo' : `${n} cargos`);
+export const cantidadCargos = (n: number): string => (n === 1 ? '1 cargo' : `${formatCantidad(n)} cargos`);
 
 /** La frase del botón y del conteo previo: «N cargos de M alumnos». */
 export function resumenConfirmacion(cargos: number, alumnos: number): string {
 	const c = cantidadCargos(cargos);
-	const a = alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`;
+	const a = alumnos === 1 ? '1 alumno' : `${formatCantidad(alumnos)} alumnos`;
 	return `${c} de ${a}`;
 }
 // #endregion

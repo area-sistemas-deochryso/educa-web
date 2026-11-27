@@ -1,3 +1,4 @@
+import { etiquetaConcepto } from '@shared/utils';
 // #region Imports
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -41,6 +42,7 @@ export class ImportacionComponent {
 	protected readonly anios = opcionesAnio(new Date());
 	protected readonly filasPorPagina = FILAS_POR_PAGINA;
 	protected readonly etiqueta = etiquetaEstado;
+	protected readonly nombreConcepto = etiquetaConcepto;
 	protected readonly severidad = SEVERIDAD_ESTADO;
 	protected readonly cantidad = cantidadFilas;
 	protected readonly resumen = resumenResultado;

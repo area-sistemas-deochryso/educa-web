@@ -6,6 +6,7 @@ import { getPersonInitials } from '@core/helpers';
 import { EduAvatar, EduButton, EduPaginator } from '@edu-ui';
 import type { EduPaginatorPageEvent } from '@edu-ui';
 import { ErrorStateComponent } from '@shared/components';
+import { etiquetaConcepto } from '@shared/utils';
 import { TableSkeletonComponent } from '@intranet-shared/components';
 import type { SkeletonColumnDef } from '@intranet-shared/components';
 import { QuienesDebenFiltersComponent } from '../quienes-deben/quienes-deben-filters.component';
@@ -34,6 +35,8 @@ export class SinDatoComponent implements OnInit {
 	private readonly dialogoLote = viewChild.required(ConfirmarLoteDialogComponent);
 
 	protected readonly soles = formatSoles;
+
+	protected readonly nombreConcepto = etiquetaConcepto;
 	protected readonly fecha = formatFechaConDia;
 	protected readonly iniciales = getPersonInitials;
 

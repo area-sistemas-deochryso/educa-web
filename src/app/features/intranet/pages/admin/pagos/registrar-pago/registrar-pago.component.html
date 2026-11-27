@@ -79,7 +79,7 @@
 					<p class="paga" data-testid="resumen-cobro">
 						Se cobrará:
 						@for (c of precarga.cobrables; track c.cargoId; let ultimo = $last) {
-							<strong>{{ c.concepto }}{{ c.cuota ? ' · cuota ' + c.cuota : '' }}</strong>{{ ultimo ? '' : ' + ' }}
+							<strong>{{ nombreConcepto(c.concepto) }}{{ c.cuota ? ' · cuota ' + c.cuota : '' }}</strong>{{ ultimo ? '' : ' + ' }}
 						}
 						· {{ soles(precarga.monto) }}
 					</p>
@@ -145,7 +145,7 @@
 								<tr>
 									<td class="cargo">
 										<strong class="cargo__alumno">{{ a.estudiante }}</strong>
-										<span class="cargo__concepto">{{ a.concepto }}{{ a.cuota ? ' · cuota ' + a.cuota : '' }}</span>
+										<span class="cargo__concepto">{{ nombreConcepto(a.concepto) }}{{ a.cuota ? ' · cuota ' + a.cuota : '' }}</span>
 										@if (a.vencimiento) {
 											<span class="cargo__vence">Vence {{ fechaConDia(a.vencimiento) }}</span>
 										}
@@ -156,9 +156,11 @@
 											min="0"
 											step="0.01"
 											class="importe"
-											[attr.aria-label]="'Base de ' + a.concepto + ' de ' + a.estudiante"
-											[value]="a.montoBase"
+											[attr.aria-label]="'Base de ' + nombreConcepto(a.concepto) + ' de ' + a.estudiante"
+											[value]="enEdicion() === i + 'montoBase' ? a.montoBase : importe(a.montoBase)"
+											(focus)="enEdicion.set(i + 'montoBase')"
 											(input)="editar(i, 'montoBase', $event)"
+											(blur)="salirDelImporte($event)"
 										/>
 									</td>
 									<td class="num" data-label="Recargo (S/)">
@@ -167,9 +169,11 @@
 											min="0"
 											step="0.01"
 											class="importe"
-											[attr.aria-label]="'Recargo de ' + a.concepto + ' de ' + a.estudiante"
-											[value]="a.montoRecargo"
+											[attr.aria-label]="'Recargo de ' + nombreConcepto(a.concepto) + ' de ' + a.estudiante"
+											[value]="enEdicion() === i + 'montoRecargo' ? a.montoRecargo : importe(a.montoRecargo)"
+											(focus)="enEdicion.set(i + 'montoRecargo')"
 											(input)="editar(i, 'montoRecargo', $event)"
+											(blur)="salirDelImporte($event)"
 										/>
 									</td>
 								</tr>
@@ -213,6 +217,7 @@
 						(keydown)="filtrarTeclaMonto($event)"
 						placeholder="0.00"
 						[min]="0"
+						locale="en-US"
 						[minFractionDigits]="2"
 						[maxFractionDigits]="2"
 						[showButtons]="false"

@@ -9,7 +9,7 @@ hot-paths: []
 ---
 
 > **Repo destino**: `educa-web` (frontend, branch `main`). **Solo FE**: sin cambios de BE ni de contratos.
-> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F3 — Lenguaje y formato comunes del módulo · **Creado**: 2026-11-27 · **Estado**: ⏳ pendiente arrancar.
+> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F3 — Lenguaje y formato comunes del módulo · **Creado**: 2026-11-27 · **Estado**: ✅ cerrado 2026-11-27 (verificación en vivo parcial, ver «Verificación en vivo»).
 > **MODO SUGERIDO**: /design → /execute → /validate — `/design` primero porque hay decisiones de diseño por mejora; luego `/execute` y `/validate`.
 > **modules**: `payments`, `ui`
 > **depends_on**: F2 (verificar que esas fases estén cerradas antes de arrancar)
@@ -76,3 +76,27 @@ Si una mejora de esta fase exige BE o un contrato, **no se implementa**: se regi
 ## Siguiente
 
 La fase siguiente del plan según su `depends_on` (ver tabla de fases) y, al final, Fcierre (990).
+
+---
+
+## Implementación (chat 977, 2026-11-27) — cómo quedó
+
+**Utilidad única**: `src/app/shared/utils/pagos-lenguaje.utils.ts` (+ spec) con `etiquetaConcepto`, `normalizarConcepto`, `formatSoles`, `formatCantidad`, `importeEditable`. Antes había dos `formatSoles` duplicados (`pagos-format.util.ts` y `mis-pagos.logic.ts`) y un `etiquetaConcepto` que solo conocía 3 códigos en mayúsculas; ahora ambos delegan en la compartida (`@shared/utils`). «Útiles» también se resuelve.
+
+**Concepto con tilde** (E1-P03, A1-P08, A2-P07, A5a-P08, A5b-P08, C2-P07): aplicado en `tituloCargo` (Mis pagos), `conceptoDe` (A2), `nombreDeCargo` (A1) y en las plantillas de Registrar pago (resumen, reparto, aria-labels), Consistencia, Sin dato, Estado de cuenta (sr-only), Importación (tabla de vista previa, `MATRICULA` → «Matrícula»), Quiénes deben (cuotas) y resumen de Montos.
+
+**Formato** (A1-P04, C1-P05): conteos de Configurar año / Sin dato / oferta de matrícula con separador de miles (`cantidadCargos`, `resumenConfirmacion`, `cargosTexto`, tabla de la vista previa). Montos de Configurar año: al salir del campo «300» → «300.00» (`MontosAnioFacade.normalizar`). Reparto de Registrar pago: al salir del campo queda con 2 decimales (`conDosDecimales`).
+
+**Decisión del usuario (2026-11-27)**: agregar `locale` a `edu-input-number` (`shared/edu-ui`, aditivo: sin valor = idioma del navegador como antes) y pasar `locale="en-US"` en Parámetros (2 campos), Registrar pago (monto) y Ajuste de cuenta. Esto sale del `touches` del brief (toca `shared/edu-ui`); spec nuevo `edu-input-number.locale.spec.ts`.
+
+**Fuera de F3 a propósito**: conteos del Panel de cobranza (A3, F9) y de Meses pagados (A4, F8); campos enteros (`cuotaDesde/Hasta`).
+
+**Validación**: vitest en pagos + mis-pagos + shared (verde), eslint en los archivos tocados (0 errores; `shared/edu-ui` está ignorado por el config), `ng build` OK.
+
+**Verificación en vivo** (local, BBDD de prueba `UseTestEnv: true`, sesión Administrador, alumno 81; sin guardar ni registrar nada):
+- Configurar año: Parámetros «20.00»/«5.00» (antes «20,00»/«5,00»), Montos «320.00»; «300» → «300.00» al salir del campo; vista previa «2,604», «1,422», «1,182», «2,370», «Generar 2,604 cargos», conceptos «Matrícula»/«Pensión».
+- Estado de cuenta (alumno 81): «Matrícula», «Inscripción», «Pensión» y «Cubrió: Pensión · Septiembre S/ 100.00»; cero formas sin tilde; importes «S/ 1,190.00».
+- Registrar pago: monto «100.5» → «100.50» (punto); reparto «100.00»/«0.00» desde el primer render, «Pensión · cuota Septiembre» y aria-labels con tilde; al tipear no se pisa el valor (75.5 → 75.50 al salir).
+- 375 px (iframe): conceptos con tilde, sin formas sin tilde. Hay desbordamiento horizontal del documento en Estado de cuenta; no lo causa F3 (mismo ancho de texto) y lo atiende F7 (tarjeta móvil, A2).
+- **No verificado en vivo**: Mis pagos (rol Estudiante), Consistencia, Sin dato, Importación, Quiénes deben, oferta de matrícula — cubiertos por tests; dependen de datos/rol que no se recorrieron.
+- Servidores FE (4201) y BE (5139) apagados al terminar.

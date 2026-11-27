@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import type { ConceptoGenerable, EstudianteBusqueda } from '@data/models';
 import { EduAutoComplete, EduButton, EduCheckbox, EduMessage, EduTemplate } from '@edu-ui';
 import { CONCEPTOS, armarPayloadGeneracion, cantidadCargos, describirOmision, etiquetaConcepto } from '../utils/carga-inicial.logic';
+import { formatCantidad } from '@shared/utils';
 import { type AlumnosSalonCambio, AlumnosSalonComponent } from './alumnos-salon.component';
 import { idsInscripcion } from './alumnos-salon.logic';
 import { GenerarCargosFacade } from './generar-cargos.facade';
@@ -129,19 +130,19 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 					<dl class="totales" aria-label="Resumen de la vista previa">
 						<div>
 							<dt>Cargos a crear</dt>
-							<dd>{{ vp.aCrear }}</dd>
+							<dd>{{ cifra(vp.aCrear) }}</dd>
 						</div>
 						<div>
 							<dt>Ya existen</dt>
-							<dd>{{ vp.yaExisten }}</dd>
+							<dd>{{ cifra(vp.yaExisten) }}</dd>
 						</div>
 						<div>
 							<dt>Nacen «sin dato»</dt>
-							<dd>{{ vp.nacenSinDato }}</dd>
+							<dd>{{ cifra(vp.nacenSinDato) }}</dd>
 						</div>
 						<div>
 							<dt>Nacen confirmados</dt>
-							<dd>{{ vp.nacenConfirmados }}</dd>
+							<dd>{{ cifra(vp.nacenConfirmados) }}</dd>
 						</div>
 					</dl>
 
@@ -160,8 +161,8 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 									@for (fila of vp.porConcepto; track fila.concepto) {
 										<tr>
 											<td>{{ etiqueta(fila.concepto) }}</td>
-											<td class="num">{{ fila.aCrear }}</td>
-											<td class="num">{{ fila.yaExisten }}</td>
+											<td class="num">{{ cifra(fila.aCrear) }}</td>
+											<td class="num">{{ cifra(fila.yaExisten) }}</td>
 										</tr>
 									}
 								</tbody>
@@ -219,6 +220,7 @@ export class GenerarCargosComponent {
 	protected readonly etiqueta = etiquetaConcepto;
 	protected readonly describir = describirOmision;
 	protected readonly cantidad = cantidadCargos;
+	protected readonly cifra = formatCantidad;
 
 	protected readonly seleccion = signal<ConceptoGenerable[]>(['MATRICULA', 'PENSION']);
 	protected readonly inscritos = signal<EstudianteBusqueda[]>([]);

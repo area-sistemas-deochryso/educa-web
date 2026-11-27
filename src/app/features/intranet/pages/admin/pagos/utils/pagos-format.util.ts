@@ -1,4 +1,8 @@
-const SOLES = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', minimumFractionDigits: 2 });
+import { formatCantidad, formatSoles } from '@shared/utils';
+
+// El formato de soles y cantidades vive en `@shared/utils/pagos-lenguaje.utils` (una sola fuente para admin y familia).
+export { formatCantidad, formatSoles };
+
 const PORCENTAJE = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const FECHA = new Intl.DateTimeFormat('es-PE', {
 	weekday: 'short',
@@ -7,11 +11,6 @@ const FECHA = new Intl.DateTimeFormat('es-PE', {
 	year: 'numeric',
 	timeZone: 'UTC',
 });
-
-/** `S/ 1,234.50`. El servidor entrega `decimal` con 2 decimales; no se hace aritmética aquí. */
-export function formatSoles(monto: number): string {
-	return SOLES.format(monto);
-}
 
 /**
  * Porcentaje con 1 decimal. `null` = nada exigible o universo vacío: se muestra «—», nunca «NaN %» (INV-PG10).

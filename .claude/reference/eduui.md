@@ -39,6 +39,10 @@ El control **emite `Date`** hacia el modelo. `writeValue` acepta además strings
 
 Aun así, si el modelo guarda texto (`'YYYY-MM-DD'`), convierte en el borde: `[ngModel]="fechaDate()"` con un `computed(() => ymdToDate(...))` (misma instancia mientras el texto no cambie) y `(ngModelChange)` → `dateToYmd`. `dateFormat` es solo de pantalla: `yy` = 2 dígitos, `yyyy` = 4; usa `dd/mm/yyyy`.
 
+## `edu-input-number` — formato del número
+
+Sin `locale`, el campo formatea y lee con el idioma del navegador («100,00» en `es`). Para un formato fijo, pasá `locale`: el módulo de pagos usa `locale="en-US"` con `[minFractionDigits]="2"` para mostrar siempre «1,234.50» (punto decimal). `locale` afecta tanto lo que se muestra como lo que se interpreta al escribir.
+
 ## Regla CRÍTICA: appendTo="body" en overlays anclados
 
 **SIEMPRE** usar `appendTo="body"` en `edu-select`, `edu-multi-select`, `edu-autocomplete`, `edu-datepicker` y `edu-popover` — igual que en la era PrimeNG. Internamente usan CDK Overlay (`EduOverlayHandle` con `flexibleConnectedTo`), pero el input se mantiene por compatibilidad de API y para evitar regresiones de z-index/overflow dentro de diálogos o contenedores con `overflow: hidden`.

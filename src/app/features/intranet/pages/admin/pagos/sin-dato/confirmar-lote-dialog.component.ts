@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 
 import type { ConceptoGenerable, DesenlaceSinDato, PagosSalonOpcion } from '@data/models';
 import { EduButton, EduDialog, EduInputNumber, EduMessage, EduSelect, EduTextarea } from '@edu-ui';
+import { formatCantidad } from '@shared/utils';
 import {
 	CONCEPTOS,
 	DESENLACES,
@@ -113,7 +114,7 @@ const TODOS_LOS_CONCEPTOS = { value: null, label: 'Todos los conceptos' };
 							</p>
 							<ul class="vista-previa__lista">
 								@for (fila of vp.porConcepto; track fila.concepto) {
-									<li>{{ etiqueta(fila.concepto) }}: {{ fila.cargos }}</li>
+									<li>{{ etiqueta(fila.concepto) }}: {{ cifra(fila.cargos) }}</li>
 								}
 							</ul>
 							<label class="campo">
@@ -193,6 +194,7 @@ export class ConfirmarLoteDialogComponent {
 	protected readonly etiqueta = etiquetaConcepto;
 	protected readonly resumen = resumenConfirmacion;
 	protected readonly cantidad = cantidadCargos;
+	protected readonly cifra = formatCantidad;
 
 	protected readonly visible = signal(false);
 	protected readonly anio = signal(new Date().getFullYear());

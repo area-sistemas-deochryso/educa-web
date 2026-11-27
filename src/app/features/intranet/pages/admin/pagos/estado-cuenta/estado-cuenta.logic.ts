@@ -1,6 +1,7 @@
 // #region Imports
 import type { CargoEstado, CuentaCargo, CuentaPago, PagosCategoria } from '@data/models';
 import type { EduTagSeverity } from '@edu-ui';
+import { etiquetaConcepto } from '@shared/utils';
 import { formatFechaConDia, formatSoles } from '../utils/pagos-format.util';
 // #endregion
 
@@ -99,7 +100,7 @@ export function detalleAnulacion(r: {
 }
 
 /** «Pensión · Marzo» (o solo «Pensión» si el cargo no tiene cuota). */
-export const conceptoDe = (c: Pick<CuentaCargo, 'concepto' | 'cuota'>): string => (c.cuota ? `${c.concepto} · ${c.cuota}` : c.concepto);
+export const conceptoDe = (c: Pick<CuentaCargo, 'concepto' | 'cuota'>): string => (c.cuota ? `${etiquetaConcepto(c.concepto)} · ${c.cuota}` : etiquetaConcepto(c.concepto));
 
 const aCentavos = (soles: number): number => Math.round(soles * 100);
 

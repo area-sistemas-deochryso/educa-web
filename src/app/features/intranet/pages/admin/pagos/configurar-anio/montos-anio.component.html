@@ -137,6 +137,7 @@
 												[id]="celda.inputId"
 												[ngModel]="celda.texto"
 												(ngModelChange)="facade.editar(celda.clave, $event)"
+												(blur)="facade.normalizar(celda.clave)"
 												[disabled]="facade.ocupado()"
 												[attr.aria-invalid]="celda.error ? 'true' : null"
 												[attr.aria-describedby]="

@@ -223,7 +223,7 @@ Construidas **solo con lo aprobado**, ordenadas por severidad y por dependencias
 
 | Fase | Contenido | Mejoras | 🟠 | depends_on | Brief |
 |---|---|---:|---:|---|---|
-| F3 | Lenguaje y formato comunes del módulo | 8 | 0 | F2 | 977 |
+| F3 | Lenguaje y formato comunes del módulo | 8 | 0 | F2 | 977 ✅ 2026-11-27 |
 | F4 | Componentes, contraste y accesibilidad compartidos | 16 | 2 | F2 | 978 |
 | F5 | Navegación del módulo en dos grupos | 2 | 0 | F4 | 979 |
 | F6 | A1 · Registrar pago | 9 | 2 | F3, F4, F5 | 980 |

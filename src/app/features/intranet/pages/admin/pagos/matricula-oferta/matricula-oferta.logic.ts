@@ -1,5 +1,6 @@
 // #region Imports
 import type { GenerarCargosAlumnoPayload, VistaPreviaGeneracion } from '@data/models';
+import { formatCantidad } from '@shared/utils';
 import { describirMotivoOmision } from '../utils/carga-inicial.logic';
 // #endregion
 
@@ -36,12 +37,12 @@ export function motivoSinCargos(vp: VistaPreviaGeneracion | null): string | null
 }
 
 /** «1 cargo» / «3 cargos». */
-export const cargosTexto = (n: number): string => (n === 1 ? '1 cargo' : `${n} cargos`);
+export const cargosTexto = (n: number): string => (n === 1 ? '1 cargo' : `${formatCantidad(n)} cargos`);
 
 /** Línea de resumen sobre la tabla de la vista previa. */
 export function resumenOferta(vp: VistaPreviaGeneracion): string {
 	if (vp.aCrear === 0) return 'No se crea ningún cargo nuevo.';
-	const yaExisten = vp.yaExisten > 0 ? ` (${vp.yaExisten} ${vp.yaExisten === 1 ? 'ya existía' : 'ya existían'})` : '';
+	const yaExisten = vp.yaExisten > 0 ? ` (${formatCantidad(vp.yaExisten)} ${vp.yaExisten === 1 ? 'ya existía' : 'ya existían'})` : '';
 	return `${vp.aCrear === 1 ? 'Se creará' : 'Se crearán'} ${cargosTexto(vp.aCrear)}${yaExisten}.`;
 }
 // #endregion

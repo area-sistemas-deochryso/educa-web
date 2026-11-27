@@ -113,7 +113,7 @@
 											<small class="muted">en el archivo: {{ fila.alumno }}</small>
 										}
 									</td>
-									<td>{{ fila.concepto }}@if (fila.cuota) { · cuota {{ fila.cuota }} }</td>
+									<td>{{ nombreConcepto(fila.concepto) }}@if (fila.cuota) { · cuota {{ fila.cuota }} }</td>
 									<td>{{ fila.tipo }}</td>
 									<td><edu-tag [value]="etiqueta(fila.estado)" [severity]="severidad[fila.estado]" /></td>
 									<td>

@@ -1,5 +1,6 @@
 // #region Imports
 import type { PagoMedio, RegistrarPagoPayload, RepartoAplicacion } from '@data/models';
+import { etiquetaConcepto, normalizarConcepto } from '@shared/utils';
 // #endregion
 
 /**
@@ -85,14 +86,6 @@ export function teclaPermitidaEnMonto(tecla: string, conAtajo: boolean): boolean
 /** Concepto a precargar desde un atajo («Cobrar matrícula» / «Cobrar inscripción»). */
 export type ConceptoCobroRapido = 'MATRICULA' | 'INSCRIPCION';
 
-/** Sin tildes y en mayúsculas: `Matrícula` → `MATRICULA`. */
-const normalizarConcepto = (texto: string): string =>
-	texto
-		.normalize('NFD')
-		.replace(/[̀-ͯ]/g, '')
-		.toUpperCase()
-		.trim();
-
 export const esConcepto = (concepto: string, codigo: ConceptoCobroRapido): boolean =>
 	normalizarConcepto(concepto) === codigo;
 
@@ -132,7 +125,7 @@ export function precargarCobro(
 }
 
 const nombreDeCargo = (c: { concepto: string; cuota?: string | null }): string =>
-	c.cuota ? `${c.concepto} · cuota ${c.cuota}` : c.concepto;
+	c.cuota ? `${etiquetaConcepto(c.concepto)} · cuota ${c.cuota}` : etiquetaConcepto(c.concepto);
 
 /** Mensaje de «cargo con datos sin confirmar» que nombra el cargo y dice dónde confirmarlo. */
 export function mensajeSinConfirmar(cargos: readonly { concepto: string; cuota?: string | null }[]): string {

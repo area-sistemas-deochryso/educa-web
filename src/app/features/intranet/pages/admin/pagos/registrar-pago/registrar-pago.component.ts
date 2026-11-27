@@ -1,3 +1,4 @@
+import { etiquetaConcepto, importeEditable } from '@shared/utils';
 // #region Imports
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -69,6 +70,8 @@ export class RegistrarPagoComponent {
 
 	protected readonly medios = MEDIOS;
 	protected readonly soles = formatSoles;
+
+	protected readonly nombreConcepto = etiquetaConcepto;
 	protected readonly fechaConDia = formatFechaConDia;
 	protected readonly hoy = new Date();
 
@@ -240,6 +243,18 @@ export class RegistrarPagoComponent {
 	protected proponer(): void {
 		const fecha = this.fecha();
 		if (fecha) this.facade.proponer(this.montoValor(), isoLocal(fecha));
+	}
+
+	/** Campo del reparto que se está tipeando (`<fila><campo>`): ahí se muestra el número crudo para no pisar lo escrito. */
+	protected readonly enEdicion = signal<string | null>(null);
+	protected readonly importe = importeEditable;
+
+	/** Al salir del campo el importe vuelve a mostrarse con dos decimales («100» → «100.00»); el valor ya está en el facade. */
+	protected salirDelImporte(evento: Event): void {
+		this.enEdicion.set(null);
+		const campo = evento.target as HTMLInputElement;
+		const valor = campo.valueAsNumber;
+		if (Number.isFinite(valor)) campo.value = importeEditable(valor);
 	}
 
 	protected editar(index: number, campo: 'montoBase' | 'montoRecargo', evento: Event): void {

@@ -137,7 +137,7 @@ describe('carga-inicial.logic · confirmar sin dato', () => {
 	it('«1 cargo» en singular y «N cargos» en plural', () => {
 		expect(cantidadCargos(1)).toBe('1 cargo');
 		expect(cantidadCargos(0)).toBe('0 cargos');
-		expect(cantidadCargos(2574)).toBe('2574 cargos');
+		expect(cantidadCargos(2574)).toBe('2,574 cargos');
 	});
 
 	it('resume en singular y plural', () => {

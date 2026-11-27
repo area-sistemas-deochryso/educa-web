@@ -93,6 +93,11 @@ describe('estado-cuenta.logic — qué cubrió un pago', () => {
 		expect(conceptoDe(cargos[1])).toBe('Matrícula');
 	});
 
+	it('escribe con tilde el concepto que llega sin ella', () => {
+		expect(conceptoDe(cargo({ concepto: 'Pension', cuota: 'Marzo' }))).toBe('Pensión · Marzo');
+		expect(conceptoDe(cargo({ concepto: 'MATRICULA', cuota: null }))).toBe('Matrícula');
+	});
+
 	it('nombra cada cargo cubierto con su monto y deja el recargo aparte solo si hubo', () => {
 		const pago = pagoCon({
 			monto: 395,

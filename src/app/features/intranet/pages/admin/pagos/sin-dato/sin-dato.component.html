@@ -81,7 +81,7 @@
 										<ul class="detalle">
 											@for (cargo of fila.detalle; track cargo.cargoId) {
 												<li>
-													{{ cargo.concepto }}@if (cargo.cuota) {
+													{{ nombreConcepto(cargo.concepto) }}@if (cargo.cuota) {
 														· {{ cargo.cuota }}
 													}
 													@if (cargo.vencimiento) {
