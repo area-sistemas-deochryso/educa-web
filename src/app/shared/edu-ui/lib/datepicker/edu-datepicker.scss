@@ -260,3 +260,19 @@
 :host-context(.dark-mode) .edu-datepicker-panel__day--in-range {
 	background: var(--eduui-primary-900, var(--eduui-surface-800));
 }
+
+// Objetivo táctil de 44 px sin agrandar el campo: el área clicable se extiende con un pseudo-elemento (C1-P07).
+.edu-datepicker__icon,
+.edu-datepicker__clear {
+	position: relative;
+
+	&::after {
+		content: '';
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 44px;
+		height: 44px;
+		transform: translate(-50%, -50%);
+	}
+}

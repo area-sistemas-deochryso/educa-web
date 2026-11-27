@@ -87,6 +87,9 @@ import { totalExclusivo } from './panel-cobranza.logic';
 			background: var(--blue-700, #1d4ed8);
 			color: #fff;
 		}
+		.chip--total small {
+			color: inherit;
+		}
 		.chip--ok {
 			border-color: var(--green-500);
 			background: color-mix(in srgb, var(--green-500) 15%, transparent);

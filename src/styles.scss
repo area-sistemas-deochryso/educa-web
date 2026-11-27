@@ -402,11 +402,11 @@ button.motion-press:not(:disabled) {
 	--surface-500: #64748b;
 	--surface-900: #0f172a;
 
-	/* text-color/-secondary = slate.700/slate.500 (modo claro). Ver
+	/* text-color/-secondary = slate.700/slate.600 (modo claro; secundario oscurecido en F12 F4 para llegar a 4,5:1 sobre fondos mezclados). Ver
 	   `_tokens.scss` (`:root.dark-mode`) para la contraparte oscura —
 	   incluye un override deliberado sobre el crudo de Aura (brief 523). */
 	--text-color: #334155;
-	--text-color-secondary: #64748b;
+	--text-color-secondary: #475569;
 
 	/* Sin equivalente 1:1 — mapeo semántico best-effort */
 	/* --surface-card / --surface-ground usan gris neutro propio (familia
