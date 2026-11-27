@@ -307,7 +307,7 @@ Auditada el 2026-11-27 en local (BBDD de TEST, commit `b1cffdbd`), año 2026. Es
 
 | Plan | Solape detectado | Tratamiento |
 |---|---|---|
-| P98, P110, P84 | Auditadas las 14 páginas: ningún hallazgo (E1, A1–A5b, C1–C3) cita trabajo de esos planes. **No se pudo contrastar su alcance**: sus planes ya no están en `plan/` activo ni en `educa-coord/plans/` (solo aparece P110 F14, bucle de POST `/vista`, sin relación con estas pantallas). | Confirmar en F2, antes de la aprobación consolidada, que ninguna mejora aprobada repite algo ya cerrado por ellos; los transversales T-01…T-05 (shell, migas, pestañas) son los candidatos a solape. No se absorbe nada. |
+| P98, P110, P84 | Auditadas las 14 páginas: ningún hallazgo (E1, A1–A5b, C1–C3) cita trabajo de esos planes. **No se pudo contrastar su alcance**: sus planes ya no están en `plan/` activo ni en `educa-coord/plans/` (solo aparece P110 F14, bucle de POST `/vista`, sin relación con estas pantallas). | **Confirmado por el usuario el 2026-11-27 (F2): ninguna mejora aprobada repite trabajo cerrado por P98, P110 o P84.** Los transversales T-01…T-05 se decidieron en F2 (ver «Decisiones de mejoras» del plan). No se absorbe nada. |
 | P124 F9 (brief 972, operativa de «Mis pagos») | Si destapa un defecto de pantalla entra aquí como hallazgo | — |
 
 ## 6. Hallazgos que exigirían BE (fuera del plan)
@@ -315,8 +315,9 @@ Auditada el 2026-11-27 en local (BBDD de TEST, commit `b1cffdbd`), año 2026. Es
 | Id | Qué | Por qué es BE |
 |---|---|---|
 | BE-01 | Nombres de concepto con tilde («Matrícula», «Inscripción», «Pensión», «Útiles») | Si se prefiere corregir en origen. Alternativa FE: etiquetar el concepto en `mis-pagos.logic.ts` (E1-03), que sí cabe en el plan. |
-| BE-02 | «Descargar lista» de Consistencia (A5b-P07, opción A, **aprobada 2026-11-27**) | La lista es paginada del lado del servidor (234 filas, 20 por página); exportar el conjunto filtrado completo exige un endpoint de exportación o pedir todas las páginas desde el front. Se confirma en F2. |
-| BE-03 | Importe y vencimiento en la vista previa por alumno de la oferta de matrícula (C3-P04, opción A) | `POST /api/pagos/cargos/generar/alumno/vista-previa` devuelve cantidades (`aCrear`, `yaExisten`, `porConcepto[]`), no importes ni fechas de vencimiento. Mostrarlos exige que el servidor los incluya por concepto (o que el front los calcule con los montos del año, lo que duplica la regla). Se confirma en F2; la opción B (enlace a Configurar año) es solo front. |
+| BE-02 | «Descargar lista» de Consistencia (A5b-P07, opción A, **aprobada 2026-11-27**) | La lista es paginada del lado del servidor (234 filas, 20 por página); exportar el conjunto filtrado completo exige un endpoint de exportación o pedir todas las páginas desde el front. **Resuelto en F2 (2026-11-27)**: el usuario eligió pedir el endpoint de exportación al BE; A5b-P07 sale del plan. |
+| BE-03 | Importe y vencimiento en la vista previa por alumno de la oferta de matrícula (C3-P04, opción A) | `POST /api/pagos/cargos/generar/alumno/vista-previa` devuelve cantidades (`aCrear`, `yaExisten`, `porConcepto[]`), no importes ni fechas de vencimiento. Mostrarlos exige que el servidor los incluya por concepto (o que el front los calcule con los montos del año, lo que duplica la regla). Se confirma en F2; la opción B (enlace a Configurar año) es solo front. **Resuelto en F2 (2026-11-27)**: el usuario eligió pedir los importes al BE; C3-P04 sale del plan. |
+| BE-04 | «Cobrar matrícula» en «¿Quiénes deben?» solo cuando se puede cobrar (A3-P04, opción A) | `GET /api/pagos/deben` no trae el estado de la matrícula (`DeudorDto` sin ese campo); pedirlo alumno por alumno dispararía el rate limit. **Resuelto en F2 (2026-11-27)**: A3-P04 sale del plan como pedido de BE. |
 
 ## 8. Decisiones del usuario sobre las propuestas
 

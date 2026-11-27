@@ -10,7 +10,7 @@ hot-paths: []
 ---
 
 > **Repo destino**: `educa-web` (frontend, branch `main`). Solo toca `.claude/` — **sin código de producto**. Abrir el chat nuevo en este repo.
-> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F2 — alineación y priorización · **Creado**: 2026-11-26 · **Estado**: ⏳ pendiente arrancar. **No arrancar hasta que 975 (F1) esté cerrado.**
+> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F2 — alineación y priorización · **Creado**: 2026-11-26 · **Estado**: ✅ cerrado 2026-11-27. **No arrancar hasta que 975 (F1) esté cerrado.**
 > **MODO SUGERIDO**: `/ask` + `/design` — conversación con el usuario, página por página, y luego diseñar las fases de ejecución.
 > **modules**: `payments`, `ui`
 > **depends_on**: 975
@@ -59,11 +59,11 @@ Si una mejora aprobada exige BE o un contrato, **no entra al plan**: se registra
 
 ## Criterio de cierre
 
-- [ ] **Toda** mejora propuesta en F1 tiene su decisión (aprobada, descartada o diferida) con razón y fecha, en la sección «Decisiones de mejoras» del plan.
-- [ ] Las fases F3…Fn están en el plan, construidas únicamente con lo aprobado, ordenadas por severidad y con `depends_on`; el usuario aprobó el orden.
-- [ ] Un brief por fase de ejecución y uno de cierre en `chats/open/`, con numeración sin colisiones.
-- [ ] `plan/maestro.md` actualizado con las fases y los briefs.
-- [ ] Cero cambios de código de producto.
+- [x] **Toda** mejora propuesta en F1 tiene su decisión (aprobada, descartada o diferida) con razón y fecha, en la sección «Decisiones de mejoras» del plan.
+- [x] Las fases F3…Fn están en el plan, construidas únicamente con lo aprobado, ordenadas por severidad y con `depends_on`; el usuario aprobó el orden.
+- [x] Un brief por fase de ejecución y uno de cierre en `chats/open/`, con numeración sin colisiones.
+- [x] `plan/maestro.md` actualizado con las fases y los briefs.
+- [x] Cero cambios de código de producto.
 
 ## Siguiente
 

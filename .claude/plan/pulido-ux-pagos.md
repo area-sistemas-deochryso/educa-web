@@ -2,6 +2,7 @@
 
 > **Creado**: 2026-11-26 · **Scope**: solo FE (`educa-web`). Sin cambios de BE ni de contratos.
 > **Origen**: pedido del usuario (2026-11-26) — «mejorar aún más la interfaz: al terminar todo el plan la UI debe parecer obvia, fácil, ordenado, limpio, simple, sencillo, eficiente para los distintos flujos para los que fue planeada».
+> **Decisiones de F2 (2026-11-27)**: las 90 propuestas por página aprobadas (87 en fases; 3 salen como pedidos de BE) y 5 transversales aprobados; el orden de las fases F3…F15 aprobado (F5 propuesta al elegir T-05 opción B); ninguna mejora repite trabajo de P98/P110/P84. Ver «Decisiones de mejoras».
 > **Decisiones del usuario (2026-11-26)**: (1) el cierre se mide con una **rúbrica por flujo**, no con opinión; (2) alcance = **todo el módulo de pagos, todos los roles con acceso, de Estudiante a Administrador**; (3) **independiente** de P98, P110 y P84 (solo se anotan solapes); (4) **solo FE**.
 
 ## Problema
@@ -81,6 +82,125 @@ Reglas:
 - Un artifact por página, no uno gigante: el usuario aprueba página a página y el trabajo aprobado puede arrancar sin esperar a las demás.
 - Los artifacts son material de decisión, no documentación: la fuente de verdad de lo aprobado es este plan (tabla de decisiones), no la página publicada.
 
+## Decisiones de mejoras
+
+> **Fuente de verdad de lo aprobado** (F2, brief 976, 2026-11-27). Los artifacts son material de decisión, no documentación. Las 90 decisiones de las propuestas por página se recibieron durante F1 y están copiadas tal cual del documento de hallazgos (§8); las 5 de los transversales T-01…T-05 se tomaron en F2. **Toda mejora propuesta tiene decisión**: 92 aprobadas (87 en fases, 5 transversales), 3 aprobadas pero fuera del plan por exigir BE, 0 descartadas, 0 diferidas.
+
+| Id | Página | Mejora | Decisión | Razón | Fecha | Fase |
+|---|---|---|---|---|---|---|
+| E1-P01 | E1 | Dar acceso a «Mis pagos» desde el inicio del Estudiante | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); rozaba lo que un rol ve u opera y se decidió aparte. | 2026-11-26 | F10 |
+| E1-P02 | E1 | Que el botón flotante no tape los importes al final de la página | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F10 |
+| E1-P03 | E1 | Escribir con tilde los nombres de concepto | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F3 |
+| E1-P04 | E1 | No mostrar «Comprobante» cuando no hay número | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F10 |
+| E1-P05 | E1 | Estado vacío sin repetir el título de la página | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F10 |
+| E1-P06 | E1 | Ordenar la jerarquía de cada pago registrado | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F10 |
+| E1-P07 | E1 | Que el título de la página sea un encabezado principal (`h1`) | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F4 |
+| E1-P08 | E1 | Enlace «Saltar al contenido» al inicio de la intranet | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F4 |
+| A1-P01 | A1 | Mostrar lo que debe el alumno en cuanto se lo elige | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); rozaba lo que un rol ve u opera y se decidió aparte. | 2026-11-26 | F6 |
+| A1-P02 | A1 | Que «Registrar otro pago» no arrastre los datos del pago anterior | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); rozaba lo que un rol ve u opera y se decidió aparte. | 2026-11-26 | F6 |
+| A1-P03 | A1 | Una pantalla de éxito que diga qué se registró | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F6 |
+| A1-P04 | A1 | Un solo formato para los importes | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F3 |
+| A1-P05 | A1 | Explicar que los hermanos van marcados, o marcar solo al alumno | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); rozaba lo que un rol ve u opera y se decidió aparte. | 2026-11-26 | F6 |
+| A1-P06 | A1 | Comprobante: que «S/N» no se duplique al escribir | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F6 |
+| A1-P07 | A1 | Formulario cómodo a 375 px: sin botón encima y con el error a la vista | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F6 |
+| A1-P08 | A1 | Concepto con tilde también en el reparto: «Pensión» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F3 |
+| A1-P09 | A1 | Marcar los campos obligatorios para lectores de pantalla | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F6 |
+| A1-P10 | A1 | No repetir el nombre del alumno cuando paga uno solo | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-26 | F6 |
+| A1-P11 | A1 | Proponer el reparto solo, sin un clic obligatorio | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); rozaba lo que un rol ve u opera y se decidió aparte. | 2026-11-26 | F6 |
+| A2-P01 | A2 | Que el botón «Registrar un pago» no tape el nombre del alumno en el móvil | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F7 |
+| A2-P02 | A2 | En el móvil, cada cargo y cada pago como tarjeta, con su acción a la vista | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F7 |
+| A2-P03 | A2 | Cargos: lo vencido primero y los «Sin dato» recogidos en una sola fila | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); rozaba lo que un rol ve u opera y se decidió aparte. | 2026-11-27 | F7 |
+| A2-P04 | A2 | «Cobrar matrícula» solo cuando se puede cobrar | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); rozaba lo que un rol ve u opera y se decidió aparte. | 2026-11-27 | F7 |
+| A2-P05 | A2 | Alumno sin cargos: «Sin cargos», no «Al día», y una sola caja vacía | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F7 |
+| A2-P06 | A2 | Error y carga que se anuncian y dicen de qué alumno hablan | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F7 |
+| A2-P07 | A2 | Aplicar aquí las tildes y el formato de importe ya aprobados | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F3 |
+| A2-P08 | A2 | Botones de las tablas con tamaño táctil en el móvil | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F7 |
+| A2-P09 | A2 | El buscador conserva el nombre elegido y las fechas se leen igual | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F7 |
+| A2-P10 | A2 | Diálogo «Registrar ajuste»: foco en el primer campo y campos con aire | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F7 |
+| A3-P01 | A3 | Que la frase de las tarjetas se lea: contraste suficiente, también en la tarjeta seleccionada | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
+| A3-P02 | A3 | En «¿Quiénes deben?», las acciones a la vista en escritorio | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F9 |
+| A3-P03 | A3 | En el móvil, cada deudor como tarjeta con su deuda y sus acciones | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F9 |
+| A3-P04 | A3 | «Cobrar matrícula» en la lista de deudores solo cuando se puede cobrar | ⏸️ Aprobada · fuera del plan (BE) | Aprobada, pero **sale del plan**: «Cobrar matrícula» en «¿Quiénes deben?» exige el estado de la matrícula por alumno; `/api/pagos/deben` no lo trae (`DeudorDto` sin ese campo) y pedirlo alumno por alumno dispararía el rate limit. Se registra como pedido de BE (BE-04). | 2026-11-27 | BE-04 (pedido de BE) |
+| A3-P05 | A3 | En el móvil, llegar rápido a «¿Quiénes deben?» y no abrir con 1190 px de tarjetas | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); rozaba lo que un rol ve u opera y se decidió aparte. | 2026-11-27 | F9 |
+| A3-P06 | A3 | Tarjetas e indicadores repartidos sin huecos, y «Antigüedad de la deuda» sin cortes | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F9 |
+| A3-P07 | A3 | Error que dice qué hacer, sin avisos duplicados, y totales que no engañan si la lista falla | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F9 |
+| A3-P08 | A3 | Filtro sin resultados: «Quitar filtros» y sin exportar un Excel vacío | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F9 |
+| A3-P09 | A3 | Detalle de cuotas: concepto con tilde una sola vez y «el saldo incluye el recargo» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F9 |
+| A3-P10 | A3 | «Al corte / A hoy» y «filas por página» que un lector de pantalla entienda | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
+| A4-P01 | A4 | El total «Meses pagados» junto al nombre del alumno, no tras 10 columnas de cuotas | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F8 |
+| A4-P02 | A4 | En el móvil, cada alumno como tarjeta con su total y solo las cuotas que importan | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F8 |
+| A4-P03 | A4 | Desde la fila de un alumno, ir a su estado de cuenta y a «Registrar pago» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); rozaba lo que un rol ve u opera y se decidió aparte. | 2026-11-27 | F8 |
+| A4-P04 | A4 | «Sin cargo» y «No aplica» discretos, para que lo que importa se vea | ✅ Aprobada (B) | Aprobada por el usuario sobre el artifact de la página (opción B, solo contraste). | 2026-11-27 | F4 |
+| A4-P05 | A4 | Encabezado de meses y totales que no se pierden en salones grandes | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F8 |
+| A4-P06 | A4 | Error que dice qué hacer y un solo aviso | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F8 |
+| A4-P07 | A4 | Al recargar, decirlo: «Actualizando…» y sin mensajes viejos | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F8 |
+| A4-P08 | A4 | Sin resultados: «Quitar búsqueda», sin leyenda de relleno y sin exportar un Excel vacío | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F8 |
+| A4-P09 | A4 | Iconos de estado con contraste suficiente | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
+| A4-P10 | A4 | Pie que se lea («0 de 5»), selector de salón agrupado y controles de 44 px en móvil | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F8 |
+| A5a-P01 | A5a | En el móvil, cada alumno como tarjeta con sus cargos y su botón «Estado de cuenta» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F11 |
+| A5a-P02 | A5a | La acción principal, «Confirmar en bloque…», que se lea | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
+| A5a-P03 | A5a | «Confirmar en bloque…» que parta del salón ya filtrado | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); rozaba lo que un rol ve u opera y se decidió aparte. | 2026-11-27 | F11 |
+| A5a-P04 | A5a | Textos secundarios con contraste suficiente | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
+| A5a-P05 | A5a | Al recargar, decirlo: «Actualizando…», con la tabla y los totales sin engañar | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); llegó sin decidir y se decidió después. | 2026-11-27 | F11 |
+| A5a-P06 | A5a | Error que dice qué hacer, un solo aviso y totales que no engañan | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F11 |
+| A5a-P07 | A5a | Sin resultados: «Quitar filtros» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F11 |
+| A5a-P08 | A5a | Conceptos con tilde: «Pensión», «Matrícula», «Inscripción» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F3 |
+| A5a-P09 | A5a | Detalle resumido por concepto, con el total base del alumno | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F11 |
+| A5a-P10 | A5a | Paginador y selector con nombre, objetivos de 44 px, pie fijo en el diálogo y DNI en la fila | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F11 |
+| A5b-P01 | A5b | En el móvil, cada alumno como tarjeta con su salón y su botón «Estado de cuenta» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
+| A5b-P02 | A5b | Textos secundarios con contraste suficiente | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
+| A5b-P03 | A5b | Las dos listas con el estado marcado para lectores de pantalla y con su cantidad a la vista | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
+| A5b-P04 | A5b | Al recargar, decirlo: «Actualizando…», sin filas ni totales que ya no corresponden | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
+| A5b-P05 | A5b | Error que dice qué hacer y totales que no engañan | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
+| A5b-P06 | A5b | Sin resultados: «Quitar filtros» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
+| A5b-P07 | A5b | Poder llevarse la lista, o al menos saber cuál es el paso siguiente | ⏸️ Aprobada · fuera del plan (BE) | Aprobada, pero **sale del plan**: «Descargar lista» de Consistencia: el usuario eligió pedir un endpoint de exportación al BE (una sola petición, como «Quiénes deben» y «Meses pagados»); la alternativa solo-front (3 páginas de 100) no se eligió. Se registra como pedido de BE (BE-02). | 2026-11-27 | BE-02 (pedido de BE) |
+| A5b-P08 | A5b | Conceptos con tilde: «Matrícula» e «Inscripción» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F3 |
+| A5b-P09 | A5b | Paginador y selectores con nombre, objetivos de 44 px y la acción junto al alumno | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
+| C1-P01 | C1 | Una barra fija con los cambios sin guardar: «Revisar cambios» y «Descartar» siempre a mano | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F14 |
+| C1-P02 | C1 | Parámetros: decir por qué no se puede guardar y no corregir en silencio | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F14 |
+| C1-P03 | C1 | Textos de ayuda, encabezados y el botón «Generar N cargos» con contraste suficiente | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
+| C1-P04 | C1 | En la vista previa, explicar qué son los cargos que «nacen sin dato» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F14 |
+| C1-P05 | C1 | Cifras con el mismo formato: «S/ 320.00» en todas partes y «2,604» con separador de miles | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F3 |
+| C1-P06 | C1 | Si falla la carga, un solo «Volver a cargar todo» y el paso 4 sigue bloqueado | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F14 |
+| C1-P07 | C1 | Selector de fecha con nombre y objetivos táctiles de 44 px | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
+| C2-P01 | C2 | En el móvil, cada fila del archivo como tarjeta con su estado, su detalle y sus acciones | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F13 |
+| C2-P02 | C2 | Error de la vista previa: qué hacer y un botón «Reintentar» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F13 |
+| C2-P03 | C2 | Mostrar el archivo elegido, no «Ningún archivo seleccionado» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F13 |
+| C2-P04 | C2 | Filas sin resolver que no tienen a quién elegir: decirlo, poder deshacer y explicar el «0» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F13 |
+| C2-P05 | C2 | Textos secundarios y botones pequeños con contraste suficiente | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
+| C2-P06 | C2 | Paginador y selector de año con nombre, y objetivos de 44 px | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F13 |
+| C2-P07 | C2 | Conceptos con tilde: «Matrícula» y «Pensión» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F3 |
+| C3-P01 | C3 | En el móvil, «Generar» siempre a la vista y casilla de 44 px | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F15 |
+| C3-P02 | C3 | Error de la vista previa: qué hacer y un botón «Reintentar» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F15 |
+| C3-P03 | C3 | Después de generar, omitir o cerrar: decir qué sigue y llevar ahí | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F15 |
+| C3-P04 | C3 | Ver cuánto se va a cobrar antes de generar | ⏸️ Aprobada · fuera del plan (BE) | Aprobada, pero **sale del plan**: El servidor devuelve cantidades pero no importes ni vencimientos en la vista previa por alumno; el usuario eligió pedir los importes al BE (calcular en el front duplicaría la regla de dinero). Se registra como pedido de BE (BE-03). | 2026-11-27 | BE-03 (pedido de BE) |
+| C3-P05 | C3 | No perder el foco al aparecer la oferta y dejar el buscador limpio | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F15 |
+| C3-P06 | C3 | Usuarios: secciones distinguibles y avisar de que asignar salón abre la oferta | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F15 |
+| C3-P07 | C3 | Mensajes y textos de apoyo con contraste suficiente | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
+| C3-P08 | C3 | Jerarquía y textos: el resumen no pesa más que el título, «Cerrar» cuando no hay nada que crear, mismo nombre en las dos puertas | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F15 |
+| T-01 | Transversal | Mensaje global de error con tildes («aplicación», «página») | ✅ Aprobada | Decidida en F2 sobre la propuesta de F2; afecta a toda la intranet. | 2026-11-27 | F4 |
+| T-02 | Transversal | Migas de pan y botón «Menú» con objetivo táctil de 44 px en el móvil | ✅ Aprobada | Decidida en F2; afecta a toda la intranet. | 2026-11-27 | F4 |
+| T-03 | Transversal | Anillo de foco visible en el botón del avatar | ✅ Aprobada | Decidida en F2; afecta a toda la intranet. | 2026-11-27 | F4 |
+| T-04 | Transversal | Migas de pan con el nombre real de la pestaña (Meses pagados, Consistencia, Configurar año, Importar) | ✅ Aprobada | Decidida en F2; solo cambia el texto de la miga, sin tocar el menú ni qué ve cada rol. | 2026-11-27 | F5 |
+| T-05 | Transversal | Las 8 pestañas de pagos no caben: reagrupar en dos grupos «Operación» y «Configuración» | ✅ Aprobada (B) | Decidida en F2: eligió la opción B (dos grupos) en lugar de desplazar a la pestaña activa; exige fase propia y re-medir R1. | 2026-11-27 | F5 |
+
+### Pedidos de BE (fuera del plan, regla de parada)
+
+Aprobadas por el usuario pero que **no entran a ninguna fase** porque exigen backend o un contrato. Se registran aparte y el plan sigue sin ellas:
+
+| Pedido | Mejora | Qué necesita el BE | Estado |
+|---|---|---|---|
+| BE-02 | A5b-P07 «Descargar lista» de Consistencia | Un endpoint de exportación a Excel con el filtro actual (como `deben/excel` y `meses-pagados/excel`). El usuario eligió esta vía (2026-11-27). | Abierto · brief 991 en `educa-coord/chats/open/` |
+| BE-03 | C3-P04 ver cuánto se va a cobrar antes de generar | Importe y vencimiento por concepto en la vista previa por alumno. El usuario eligió esta vía (2026-11-27). | Abierto · brief 992 en `educa-coord/chats/open/` |
+| BE-04 | A3-P04 «Cobrar matrícula» solo cuando se puede cobrar, en «¿Quiénes deben?» | El estado de la matrícula de cada alumno en la lista de deudores. | Abierto · brief 993 en `educa-coord/chats/open/` |
+
+Cuando el BE lo entregue, cada una vuelve como brief propio fuera de este plan o como fase añadida con aprobación del usuario.
+
+### Transversales y solapes
+
+- **T-01…T-05** estaban anotados sin propuesta; se decidieron en F2 (2026-11-27): T-01, T-02 y T-03 entran a F4; T-04 y T-05 a F5.
+- **P98, P110 y P84**: F1 no pudo contrastar su alcance porque sus planes ya no están en `plan/` ni en el archivo. El usuario confirmó el 2026-11-27 que **ninguna mejora repite trabajo cerrado por ellos**.
+
 ## Fases funcionales
 
 ### F1 — Auditoría con rúbrica (investigación, sin cambios de código)
@@ -89,22 +209,130 @@ Reglas:
 Recorrer cada flujo del alcance en local con BBDD de TEST, con un recorrido de usuario nuevo, aplicando R1-R8. Para cada flujo: medición **base** de clics (R1), estados forzados (R3), revisión en móvil (R6) y con teclado (R7). Resultado: un documento de hallazgos con severidad, evidencia (captura o paso reproducible) y la **medición inicial** que F-cierre usará de comparación; los solapes con P98/P110/P84 anotados; la confirmación o corrección de la lista de flujos; y, **por cada página, un artifact de propuesta de mejoras** (ver «Propuesta por página»). Verificar primero qué quedó del brief 962 y que 971 esté desplegado, para auditar lo que ve hoy el usuario.
 Cierre: toda pantalla del alcance tiene su fila en la tabla de hallazgos (aunque sea «sin hallazgos»), cada flujo tiene su medición base de R1 y cada página tiene su artifact de propuesta publicado. **F1 no implementa nada**; las propuestas esperan a F2.
 
-### F2 — Alineación y priorización (conversación con el usuario, sin código)
+### F2 — Alineación y priorización (conversación con el usuario, sin código) · ✅ definidas las fases el 2026-11-27
 `depends_on: [F1]` · brief 976 · modo `/design`
 
 Contrastar la lectura de F1 con la visión del usuario y de las personas que operan el módulo (qué molesta de verdad, qué hacen a diario). Revisar con el usuario los artifacts de propuesta, página por página, y registrar su decisión sobre cada mejora (aprobada, descartada o diferida, con razón y fecha). Solo las **aprobadas** entran. Resultado: la lista definitiva de fases de ejecución F3…Fn en este archivo, construida únicamente con lo aprobado, y un brief por fase.
 Cierre: toda mejora propuesta tiene decisión del usuario registrada, y la lista de fases de ejecución está fijada, con su orden, aprobada por él.
 
-### F3…Fn — Ejecución por flujo (se materializan en F2)
-`depends_on: [F2]` · modo `/design` si hay decisiones de diseño y luego `/execute` · un brief por fase (los genera el brief 976, tras la aprobación del usuario)
+### Fases de ejecución F3…F15 (definidas en F2, 2026-11-27)
 
-Una fase por flujo (o grupo de flujos afines) con hallazgos 🔴/🟠, ordenadas por severidad. Cada fase se verifica en vivo en local contra TEST, en escritorio y a 375 px, repitiendo la parte de la rúbrica que corrige y registrando el antes y el después. Los componentes compartidos se corrigen **una vez** en el sistema de diseño (fuente única en `educa-web`, no en `educa-libs`) y no se duplican por pantalla.
-Cierre de cada fase: sus hallazgos 🔴/🟠 resueltos y verificados con la misma observación que los detectó.
+Construidas **solo con lo aprobado**, ordenadas por severidad y por dependencias, y con el orden **aprobado por el usuario el 2026-11-27** (la posición de F5, navegación en dos grupos, la propuso quien ejecutó F2 al elegir el usuario la opción B de T-05: va tras los componentes compartidos y antes de las pantallas). Una fase = un brief = un chat. Cada una se verifica en vivo en local contra TEST, a escritorio y a 375 px, repitiendo la parte de la rúbrica que corrige. Los componentes compartidos se corrigen **una vez** en el sistema de diseño (fuente única en `educa-web`, no en `educa-libs`).
+
+**Por qué este orden**: primero lo que todas las pantallas comparten (F3 lenguaje y formato, F4 componentes y contraste, F5 navegación), para que las pantallas no repitan correcciones ni se verifiquen con una navegación que va a cambiar; después las pantallas por severidad y por dependencias. El patrón de tarjeta móvil lo crea F7 (Estado de cuenta) y lo reutilizan F8, F9, F11, F12 y F13. Los 14 hallazgos 🟠 quedan repartidos: F4 (2), F6 (2), F7 (2), F8 (3), F9 (1), F10 (1), F11 (1), F12 (1), F13 (1).
+
+| Fase | Contenido | Mejoras | 🟠 | depends_on | Brief |
+|---|---|---:|---:|---|---|
+| F3 | Lenguaje y formato comunes del módulo | 8 | 0 | F2 | 977 |
+| F4 | Componentes, contraste y accesibilidad compartidos | 16 | 2 | F2 | 978 |
+| F5 | Navegación del módulo en dos grupos | 2 | 0 | F4 | 979 |
+| F6 | A1 · Registrar pago | 9 | 2 | F3, F4, F5 | 980 |
+| F7 | A2 · Estado de cuenta (crea el patrón de tarjeta móvil) | 9 | 2 | F3, F4, F5, F6 | 981 |
+| F8 | A4 · Meses pagados | 8 | 3 | F3, F4, F5, F7 | 982 |
+| F9 | A3 · Panel de cobranza | 7 | 1 | F3, F4, F5, F7 | 983 |
+| F10 | E1 · Mis pagos (Estudiante) | 5 | 1 | F3, F4, F5 | 984 |
+| F11 | A5a · Sin dato | 7 | 1 | F3, F4, F5, F7 | 985 |
+| F12 | A5b · Consistencia | 6 | 1 | F3, F4, F5, F7 | 986 |
+| F13 | C2 · Importar | 5 | 1 | F3, F4, F5, F7 | 987 |
+| F14 | C1 · Configurar año | 4 | 0 | F3, F4, F5 | 988 |
+| F15 | C3 · Oferta de matrícula | 6 | 0 | F3, F4, F5 | 989 |
+| Fcierre | Re-medición y cierre del plan | — | — | F3…F15 | 990 |
+
+### F3 — Lenguaje y formato comunes del módulo
+`depends_on: [F2]` · brief 977 · modo `/design → /execute → /validate`
+
+Una sola utilidad para escribir los conceptos con tilde (Matrícula, Inscripción, Pensión, Útiles) y una sola para dar formato a importes y cantidades («S/ 320.00», «2,604»), aplicadas en las 10 pantallas del módulo. La etiqueta del concepto se resuelve en el front (el origen en BE, BE-01, no se eligió). Es la base de las demás fases: ninguna pantalla debe volver a inventar su propio formato.
+Mejoras (8): E1-P03, A1-P04, A1-P08, A2-P07, A5a-P08, A5b-P08, C2-P07, C1-P05. Sin hallazgos 🟠 propios (resuelve 🟡/⚪). 
+Cierre: Ninguna pantalla del módulo muestra un concepto sin tilde ni un importe con otro formato; las dos utilidades tienen tests; verificado en vivo, a escritorio y a 375 px, en las pantallas donde cambia el texto.
+
+### F4 — Componentes, contraste y accesibilidad compartidos
+`depends_on: [F2]` · brief 978 · modo `/design → /execute → /validate`
+
+Corregir una sola vez, en el sistema de diseño de `educa-web` (no en `educa-libs`), lo que las pantallas comparten: el título de página como encabezado principal, el enlace «Saltar al contenido», los selectores y el paginador con nombre accesible y objetivos de 44 px, el selector de fecha, los tokens de contraste de textos secundarios, iconos y botones, y los transversales del shell (mensaje de error con tildes, migas y «Menú» táctiles, foco del avatar). Las fases de pantalla se apoyan en esto y no repiten nada de lo anterior.
+Mejoras (16): E1-P07, E1-P08, A3-P10, C1-P07, A3-P01, A5a-P04, A5b-P02, C1-P03, C2-P05, C3-P07, A4-P09, A4-P04, A5a-P02, T-01, T-02, T-03. Hallazgos 🟠 que cierra: A3-01, A5a-02. 
+Cierre: Los 🟠 A3-01 y A5a-02 resueltos con la misma medición que los detectó (contraste calculado); los componentes compartidos verificados dentro y fuera de pagos; ninguna regresión visible en otros módulos.
+
+### F5 — Navegación del módulo en dos grupos
+`depends_on: [F4]` · brief 979 · modo `/design → /execute → /validate`
+
+Que las 8 pestañas de pagos dejen de desbordar reagrupándolas en dos grupos, «Operación» (la gestión diaria) y «Configuración» (año, importación y similares), y que las migas de pan muestren el nombre real de cada pantalla. **Qué pestaña va en cada grupo y cómo se nombran lo decide el usuario en la fase `/design`; no se asume.** Cambia cómo se llega a cada pantalla, no qué ve ni qué opera cada rol: los permisos por pestaña no se tocan.
+Mejoras (2): T-04, T-05. Sin hallazgos 🟠 propios (resuelve 🟡/⚪). 
+Cierre: Ninguna pestaña queda cortada u oculta a 1179 px ni a 375 px; la pestaña activa siempre a la vista; las migas dicen el nombre real en las 8 pantallas; R1 de acceso no empeora en ninguna pantalla; cada rol sigue viendo exactamente lo mismo que antes.
+
+### F6 — A1 · Registrar pago
+`depends_on: [F3, F4, F5]` · brief 980 · modo `/design → /execute → /validate`
+
+Que registrar un pago sea obvio y seguro para el cajero: ver lo que debe el alumno en cuanto se lo elige, que «Registrar otro pago» no arrastre los datos del anterior, una pantalla de éxito que diga qué se registró, el reparto entre hermanos explicado o propuesto solo, y el formulario cómodo a 375 px.
+Mejoras (9): A1-P01, A1-P02, A1-P03, A1-P05, A1-P06, A1-P07, A1-P09, A1-P10, A1-P11. Hallazgos 🟠 que cierra: A1-01, A1-02. 
+Cierre: Los 🟠 A1-01 y A1-02 resueltos y verificados con el mismo recorrido de F1; R1 de «registrar un pago» no empeora; estados forzados (vacío, cargando, error, éxito) revisados a escritorio y a 375 px.
+
+### F7 — A2 · Estado de cuenta (crea el patrón de tarjeta móvil)
+`depends_on: [F3, F4, F5, F6]` · brief 981 · modo `/design → /execute → /validate`
+
+Que el estado de cuenta se lea y se opere desde el móvil: el botón «Registrar un pago» sin tapar el nombre, cada cargo y cada pago como tarjeta con su acción a la vista, lo vencido primero y los «Sin dato» en una sola fila, «Cobrar matrícula» solo cuando se puede cobrar, y estados de error y carga que se anuncian. **Esta fase crea el patrón de tarjeta móvil compartido** que reutilizan Meses pagados, Panel, Sin dato, Consistencia e Importar.
+Mejoras (9): A2-P01, A2-P02, A2-P03, A2-P04, A2-P05, A2-P06, A2-P08, A2-P09, A2-P10. Hallazgos 🟠 que cierra: A2-01, A2-02. 
+Cierre: Los 🟠 A2-01 y A2-02 resueltos y verificados a 375 px; el patrón de tarjeta existe como componente reutilizable y documentado para las fases siguientes; R1 de «consultar y corregir un alumno» no empeora.
+
+### F8 — A4 · Meses pagados
+`depends_on: [F3, F4, F5, F7]` · brief 982 · modo `/design → /execute → /validate`
+
+Que la matriz responda su pregunta al primer vistazo: el total «Meses pagados» junto al nombre del alumno, en el móvil cada alumno como tarjeta con su total, encabezados que no se pierden en salones grandes, y poder ir desde la fila de un alumno a su estado de cuenta y a «Registrar pago».
+Mejoras (8): A4-P01, A4-P02, A4-P03, A4-P05, A4-P06, A4-P07, A4-P08, A4-P10. Hallazgos 🟠 que cierra: A4-01, A4-02, A4-03. 
+Cierre: Los 🟠 A4-01, A4-02 y A4-03 resueltos con la misma observación de F1; R1 de «ver un salón y cobrar a quien está vencido» baja respecto de la medición base.
+
+### F9 — A3 · Panel de cobranza
+`depends_on: [F3, F4, F5, F7]` · brief 983 · modo `/design → /execute → /validate`
+
+Que el panel deje de obligar a desplazarse de lado: en «¿Quiénes deben?» las acciones a la vista en escritorio, en el móvil cada deudor como tarjeta con su deuda y sus acciones, llegar rápido a la lista sin abrir con 1190 px de tarjetas, indicadores sin huecos y errores y filtros vacíos que dicen qué hacer.
+Mejoras (7): A3-P02, A3-P03, A3-P05, A3-P06, A3-P07, A3-P08, A3-P09. Hallazgos 🟠 que cierra: A3-02. 
+Cierre: El 🟠 A3-02 resuelto con la misma medición; ninguna acción de «¿Quiénes deben?» queda fuera de pantalla a 1179 px; verificado a 375 px.
+
+### F10 — E1 · Mis pagos (Estudiante)
+`depends_on: [F3, F4, F5]` · brief 984 · modo `/design → /execute → /validate`
+
+Que el estudiante, desde el celular, llegue a «Mis pagos» sin abrir el cajón de menú, lea sus importes sin que el botón flotante los tape, y vea cada pago con jerarquía clara y sin «Comprobante» vacío.
+Mejoras (5): E1-P01, E1-P02, E1-P04, E1-P05, E1-P06. Hallazgos 🟠 que cierra: E1-01. 
+Cierre: El 🟠 E1-01 resuelto: el acceso desde el inicio medido en clics y comparado con la base de F1; ningún importe tapado a 375 px; la cuenta de un estudiante nunca muestra datos de otro.
+
+### F11 — A5a · Sin dato
+`depends_on: [F3, F4, F5, F7]` · brief 985 · modo `/design → /execute → /validate`
+
+Que resolver lo «sin dato» sea rápido: en el móvil cada alumno como tarjeta con sus cargos y su botón «Estado de cuenta», «Confirmar en bloque…» que arranque en el salón ya filtrado, detalle resumido por concepto y estados de recarga y error que no engañan.
+Mejoras (7): A5a-P01, A5a-P03, A5a-P05, A5a-P06, A5a-P07, A5a-P09, A5a-P10. Hallazgos 🟠 que cierra: A5a-01. 
+Cierre: El 🟠 A5a-01 resuelto a 375 px; R1 de «confirmar en bloque» baja de 7 a 5 clics; ningún cargo «sin dato» muestra monto al rol que no debe verlo.
+
+### F12 — A5b · Consistencia
+`depends_on: [F3, F4, F5, F7]` · brief 986 · modo `/design → /execute → /validate`
+
+Que las dos listas de consistencia se lean y se resuelvan desde el móvil: cada alumno como tarjeta con su salón y su botón «Estado de cuenta», estado accesible en las dos listas, recarga que lo dice y totales que no engañan.
+Mejoras (6): A5b-P01, A5b-P03, A5b-P04, A5b-P05, A5b-P06, A5b-P09. Hallazgos 🟠 que cierra: A5b-01. 
+Cierre: El 🟠 A5b-01 resuelto a 375 px, sin desplazamiento lateral de la página.
+
+### F13 — C2 · Importar
+`depends_on: [F3, F4, F5, F7]` · brief 987 · modo `/design → /execute → /validate`
+
+Que importar un archivo sea claro: en el móvil cada fila como tarjeta con su estado y sus acciones, un error de vista previa con «Reintentar», el archivo elegido a la vista, y las filas sin resolver explicadas con la posibilidad de deshacer.
+Mejoras (5): C2-P01, C2-P02, C2-P03, C2-P04, C2-P06. Hallazgos 🟠 que cierra: C2-01. 
+Cierre: El 🟠 C2-01 resuelto a 375 px: estado, detalle y acciones de cada fila a la vista.
+
+### F14 — C1 · Configurar año
+`depends_on: [F3, F4, F5]` · brief 988 · modo `/design → /execute → /validate`
+
+Que configurar un año no deje cambios a la deriva: una barra fija con los cambios sin guardar («Revisar cambios» y «Descartar» siempre a mano), mensajes que dicen por qué no se puede guardar, una explicación de los cargos que «nacen sin dato» y un solo «Volver a cargar todo» si falla la carga.
+Mejoras (4): C1-P01, C1-P02, C1-P04, C1-P06. Sin hallazgos 🟠 propios (resuelve 🟡/⚪). 
+Cierre: Ningún cambio sin guardar queda fuera de la vista; cada bloqueo de guardado explica su causa; verificado a escritorio y a 375 px con estados forzados.
+
+### F15 — C3 · Oferta de matrícula
+`depends_on: [F3, F4, F5]` · brief 989 · modo `/design → /execute → /validate`
+
+Que la oferta de matrícula se entienda desde sus dos puertas (Usuarios y Salones): «Generar» siempre a la vista en el móvil, error con «Reintentar», después de generar decir qué sigue y llevar ahí, foco que no se pierde y jerarquía y textos coherentes.
+Mejoras (6): C3-P01, C3-P02, C3-P03, C3-P05, C3-P06, C3-P08. Sin hallazgos 🟠 propios (resuelve 🟡/⚪). 
+Cierre: Las dos puertas muestran el mismo flujo y los mismos textos; ningún usuario sin permiso de pagos ve los enlaces nuevos; verificado a 375 px.
 
 ### Fcierre — Re-medición y cierre del plan
-`depends_on: [F3…Fn]` · modo `/validate`
+`depends_on: [F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F15]` · brief 990 · modo `/validate`
 
-Repetir la rúbrica completa sobre todos los flujos con el mismo recorrido de F1. Resultado: tabla antes/después por flujo y por criterio, hallazgos 🟡/⚪ restantes con su razón, guía de usuario del módulo actualizada si cambió algún recorrido, y verificación contra producción (`/verify-prod`) de las fases ya desplegadas.
+Repetir la rúbrica completa sobre todos los flujos con el mismo recorrido de F1. Resultado: tabla antes/después por flujo y por criterio, hallazgos 🟡/⚪ restantes con su razón, los pedidos de BE aún abiertos (BE-02, BE-03, BE-04) con su estado, guía de usuario del módulo actualizada si cambió algún recorrido, y verificación contra producción (`/verify-prod`) de las fases ya desplegadas.
 Cierre: se cumple el criterio de cierre del plan, con la evidencia anexa.
 
 ## Fuera de alcance
