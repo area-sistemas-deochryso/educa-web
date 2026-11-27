@@ -98,6 +98,7 @@ import { parametrosCambiaron } from './seccion.logic';
 								[minDate]="inicioAnio()"
 								[maxDate]="finAnio()"
 								[showClear]="true"
+								ariaLabel="Fecha inicial del sistema"
 								dateFormat="dd/mm/yyyy"
 								appendTo="body"
 							/>

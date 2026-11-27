@@ -48,10 +48,10 @@ export type EduMessageSeverity = 'info' | 'success' | 'warn' | 'danger' | 'secon
 			opacity: 1;
 		}
 
-		.edu-message[data-severity='info'] { background: color-mix(in srgb, var(--eduui-sky-50), transparent 5%); border-color: var(--eduui-sky-200); color: var(--eduui-sky-600); }
-		.edu-message[data-severity='success'] { background: color-mix(in srgb, var(--eduui-green-50), transparent 5%); border-color: var(--eduui-green-200); color: var(--eduui-green-600); }
-		.edu-message[data-severity='warn'] { background: color-mix(in srgb, var(--eduui-yellow-50), transparent 5%); border-color: var(--eduui-yellow-200); color: var(--eduui-yellow-600); }
-		.edu-message[data-severity='danger'] { background: color-mix(in srgb, var(--eduui-red-50), transparent 5%); border-color: var(--eduui-red-200); color: var(--eduui-red-600); }
+		.edu-message[data-severity='info'] { background: color-mix(in srgb, var(--eduui-sky-50), transparent 5%); border-color: var(--eduui-sky-200); color: var(--eduui-sky-700); }
+		.edu-message[data-severity='success'] { background: color-mix(in srgb, var(--eduui-green-50), transparent 5%); border-color: var(--eduui-green-200); color: var(--eduui-green-800); }
+		.edu-message[data-severity='warn'] { background: color-mix(in srgb, var(--eduui-yellow-50), transparent 5%); border-color: var(--eduui-yellow-200); color: var(--eduui-yellow-700); }
+		.edu-message[data-severity='danger'] { background: color-mix(in srgb, var(--eduui-red-50), transparent 5%); border-color: var(--eduui-red-200); color: var(--eduui-red-700); }
 		.edu-message[data-severity='secondary'] { background: var(--eduui-surface-100); border-color: var(--eduui-surface-200); color: var(--eduui-surface-600); }
 		.edu-message[data-severity='contrast'] { background: var(--eduui-surface-900); border-color: var(--eduui-surface-950); color: var(--eduui-surface-50); }
 

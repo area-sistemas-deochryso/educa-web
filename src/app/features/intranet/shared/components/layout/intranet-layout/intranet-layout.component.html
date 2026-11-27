@@ -1,4 +1,6 @@
 <!-- #region Template -->
+<a href="#main-content" class="skip-link" (click)="$event.preventDefault(); mainContent.focus()">Saltar al contenido</a>
+
 <header class="intranet-header" #intranetHeader>
 	<!-- #region Desktop header -->
 	<div class="header-container desktop-header">
@@ -174,7 +176,7 @@
 <app-view-as-banner />
 <app-sw-update-banner />
 
-<main class="intranet-content">
+<main class="intranet-content" id="main-content" tabindex="-1" #mainContent>
 	<router-outlet />
 </main>
 

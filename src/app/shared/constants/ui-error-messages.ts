@@ -18,8 +18,8 @@ export const UI_ERROR_SUMMARIES = {
 	saveRejected: 'No se pudo guardar',
 	/** El servidor rechazó una lectura (4xx). */
 	requestRejected: 'No se pudo completar la acción',
-	application: 'Error de aplicacion',
-	validation: 'Error de validacion',
+	application: 'Error de aplicación',
+	validation: 'Error de validación',
 	generic: 'Error',
 } as const;
 
@@ -27,7 +27,7 @@ export const UI_ACCESS_DENIED_MESSAGE =
 	'No cuenta con los permisos suficientes para acceder a esta vista.';
 
 export const UI_CLIENT_ERROR_MESSAGE =
-	'Ha ocurrido un error inesperado. Por favor, recargue la pagina.';
+	'Ha ocurrido un error inesperado. Por favor, recargue la página.';
 
 export const UI_GENERIC_MESSAGES = {
 	unknownError: 'Error desconocido',

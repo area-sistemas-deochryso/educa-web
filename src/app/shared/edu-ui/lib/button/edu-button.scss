@@ -131,8 +131,8 @@
 /* Outlined — transparent bg, colored border + text */
 .edu-button.edu-button--outlined {
 	background: transparent;
-	&[data-severity='primary'] { border-color: var(--eduui-primary-200); color: var(--eduui-primary-color); &:not(:disabled):hover { background: var(--eduui-primary-50); } &:not(:disabled):active { background: var(--eduui-primary-100); } }
-	&[data-severity='secondary'] { border-color: var(--eduui-surface-200); color: var(--eduui-surface-500); &:not(:disabled):hover { background: var(--eduui-surface-50); } &:not(:disabled):active { background: var(--eduui-surface-100); } }
+	&[data-severity='primary'] { border-color: var(--eduui-primary-200); color: var(--eduui-primary-strong-color); &:not(:disabled):hover { background: var(--eduui-primary-50); } &:not(:disabled):active { background: var(--eduui-primary-100); } }
+	&[data-severity='secondary'] { border-color: var(--eduui-surface-200); color: var(--eduui-text-muted-color); &:not(:disabled):hover { background: var(--eduui-surface-50); } &:not(:disabled):active { background: var(--eduui-surface-100); } }
 	&[data-severity='success'] { border-color: var(--eduui-green-200); color: var(--eduui-green-500); &:not(:disabled):hover { background: var(--eduui-green-50); } &:not(:disabled):active { background: var(--eduui-green-100); } }
 	&[data-severity='info'] { border-color: var(--eduui-sky-200); color: var(--eduui-sky-500); &:not(:disabled):hover { background: var(--eduui-sky-50); } &:not(:disabled):active { background: var(--eduui-sky-100); } }
 	&[data-severity='warn'] { border-color: var(--eduui-orange-200); color: var(--eduui-orange-500); &:not(:disabled):hover { background: var(--eduui-orange-50); } &:not(:disabled):active { background: var(--eduui-orange-100); } }
@@ -145,8 +145,8 @@
 .edu-button.edu-button--text {
 	background: transparent;
 	border-color: transparent;
-	&[data-severity='primary'] { color: var(--eduui-primary-color); &:not(:disabled):hover { background: var(--eduui-primary-50); } &:not(:disabled):active { background: var(--eduui-primary-100); } }
-	&[data-severity='secondary'] { color: var(--eduui-surface-500); &:not(:disabled):hover { background: var(--eduui-surface-50); } &:not(:disabled):active { background: var(--eduui-surface-100); } }
+	&[data-severity='primary'] { color: var(--eduui-primary-strong-color); &:not(:disabled):hover { background: var(--eduui-primary-50); } &:not(:disabled):active { background: var(--eduui-primary-100); } }
+	&[data-severity='secondary'] { color: var(--eduui-text-muted-color); &:not(:disabled):hover { background: var(--eduui-surface-50); } &:not(:disabled):active { background: var(--eduui-surface-100); } }
 	&[data-severity='success'] { color: var(--eduui-green-500); &:not(:disabled):hover { background: var(--eduui-green-50); } &:not(:disabled):active { background: var(--eduui-green-100); } }
 	&[data-severity='info'] { color: var(--eduui-sky-500); &:not(:disabled):hover { background: var(--eduui-sky-50); } &:not(:disabled):active { background: var(--eduui-sky-100); } }
 	&[data-severity='warn'] { color: var(--eduui-orange-500); &:not(:disabled):hover { background: var(--eduui-orange-50); } &:not(:disabled):active { background: var(--eduui-orange-100); } }

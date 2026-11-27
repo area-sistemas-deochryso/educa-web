@@ -19,10 +19,10 @@ const PAGE_WINDOW = 5;
 				<span class="edu-paginator__report">{{ report() }}</span>
 			}
 
-			<button type="button" class="edu-paginator__nav" [disabled]="currentPage() === 0" (click)="goToPage(0)">
+			<button type="button" class="edu-paginator__nav" [disabled]="currentPage() === 0" aria-label="Primera página" (click)="goToPage(0)">
 				<i class="pi pi-angle-double-left"></i>
 			</button>
-			<button type="button" class="edu-paginator__nav" [disabled]="currentPage() === 0" (click)="goToPage(currentPage() - 1)">
+			<button type="button" class="edu-paginator__nav" [disabled]="currentPage() === 0" aria-label="Página anterior" (click)="goToPage(currentPage() - 1)">
 				<i class="pi pi-angle-left"></i>
 			</button>
 
@@ -31,21 +31,23 @@ const PAGE_WINDOW = 5;
 					type="button"
 					class="edu-paginator__page"
 					[class.edu-paginator__page--active]="page === currentPage()"
+					[attr.aria-label]="'Página ' + (page + 1)"
+					[attr.aria-current]="page === currentPage() ? 'page' : null"
 					(click)="goToPage(page)"
 				>
 					{{ page + 1 }}
 				</button>
 			}
 
-			<button type="button" class="edu-paginator__nav" [disabled]="currentPage() >= pageCount() - 1" (click)="goToPage(currentPage() + 1)">
+			<button type="button" class="edu-paginator__nav" [disabled]="currentPage() >= pageCount() - 1" aria-label="Página siguiente" (click)="goToPage(currentPage() + 1)">
 				<i class="pi pi-angle-right"></i>
 			</button>
-			<button type="button" class="edu-paginator__nav" [disabled]="currentPage() >= pageCount() - 1" (click)="goToPage(pageCount() - 1)">
+			<button type="button" class="edu-paginator__nav" [disabled]="currentPage() >= pageCount() - 1" aria-label="Última página" (click)="goToPage(pageCount() - 1)">
 				<i class="pi pi-angle-double-right"></i>
 			</button>
 
 			@if (rowsPerPageOptions()?.length) {
-				<select class="edu-paginator__rows" (change)="onRowsChange($event)">
+				<select class="edu-paginator__rows" aria-label="Filas por página" (change)="onRowsChange($event)">
 					@for (opt of rowsPerPageOptions(); track opt) {
 						<option [value]="opt" [selected]="opt === rows()">{{ opt }}</option>
 					}

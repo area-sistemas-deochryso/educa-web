@@ -140,7 +140,7 @@
 
 	/* --- Semantic: text / content / form-field / focus-ring / overlay --- */
 	--eduui-text-color: var(--eduui-surface-700);
-	--eduui-text-muted-color: var(--eduui-surface-500);
+	--eduui-text-muted-color: var(--eduui-surface-600);
 
 	--eduui-content-background: var(--eduui-surface-0);
 	--eduui-content-border-color: var(--eduui-surface-200);

@@ -75,6 +75,7 @@ let nextErrorId = 0;
 			>
 				<input
 					class="edu-datepicker__input"
+					[attr.aria-label]="ariaLabel() ?? null"
 					type="text"
 					[readOnly]="isInputReadonly()"
 					[placeholder]="effectivePlaceholder()"
@@ -252,6 +253,8 @@ export class EduDatePicker implements ControlValueAccessor, OnDestroy {
 	readonly readonlyInput = input(false);
 	readonly inline = input(false);
 	readonly placeholder = input<string>();
+	/** Nombre accesible del campo cuando no hay `<label for>` asociado. */
+	readonly ariaLabel = input<string>();
 	readonly disabled = input(false);
 	readonly dateFormat = input('dd/mm/yy');
 	readonly showButtonBar = input(false);

@@ -367,3 +367,41 @@ app-user-profile-menu {
 	}
 }
 // #endregion
+
+// #region Skip link
+// Primer elemento tabulable de la intranet: invisible hasta recibir foco (E1-P08).
+.skip-link {
+	position: absolute;
+	top: 0.5rem;
+	left: 0.5rem;
+	z-index: 1000;
+	padding: 0.5rem 1rem;
+	border-radius: var(--border-radius);
+	background: #1e3a8a;
+	color: #fff;
+	font-weight: 600;
+	text-decoration: none;
+	transform: translateY(-200%);
+
+	&:focus-visible {
+		transform: translateY(0);
+		outline: 2px solid #fff;
+		outline-offset: 2px;
+	}
+}
+
+// El destino del salto recibe foco programático; el anillo solo molesta ahí.
+#main-content:focus {
+	outline: none;
+}
+// #endregion
+
+// #region Breadcrumb táctil (T-02)
+@media screen and (max-width: 840px) {
+	.active-section-breadcrumb .breadcrumb-part--clickable {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
+}
+// #endregion

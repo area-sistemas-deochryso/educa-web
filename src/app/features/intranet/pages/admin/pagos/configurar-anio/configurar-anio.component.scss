@@ -270,3 +270,9 @@
 	@include pagos.hint;
 }
 // #endregion
+
+// Botón principal con contraste suficiente (C1-P03): blanco sobre esmeralda-500 da ~2,5:1; con -700 pasa 4,5:1.
+.acciones edu-button {
+	--eduui-primary-color: var(--eduui-primary-700);
+	--eduui-primary-hover-color: var(--eduui-emerald-800);
+}
