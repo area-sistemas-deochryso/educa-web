@@ -14,6 +14,7 @@
 | F9 | Design Patterns Frontend | Incremental | Al tocar módulos |
 | F10 | [Motion system](motion-system.md) | 🟡 En progreso — F1-F4 (935-938), F3b (939) F5 (940) y F6 (941, elemento compartido) ✅ en `awaiting-prod/` | F1 tokens → F2 fade de entrada (CSS) · F3 `animate.*` → F4 micro-interacciones |
 | F11 | [Motion expresivo](motion-expresivo.md) | ✅ CERRADO (2026-11-20) — F1-F9 (943-951) verificadas en local con BBDD de prueba (brief 952); fix colateral `34dea88b` (panel de `edu-autocomplete`) | F1 fundaciones → F2 botón · F3 campos · F4 filas · F5 toast · F6 acordeón · F7 modal → F8 · F9 slide |
+| F12 | [Pulido UX de pagos](pulido-ux-pagos.md) | 🟡 En progreso (2026-11-26) — F1 (975) ✅ cerrada 2026-11-27 (10 páginas auditadas, 10 artifacts, decisiones registradas); F2 (976) en `open/`; F3…Fn tras la consolidación | F1 auditoría con rúbrica → F2 alineación → F3…Fn por flujo (por severidad) → Fcierre re-medición |
 | xP41 | → Correlation Hub (coord) | ver P41 en coord (F4/F6 diseñadas, briefs 848-851; F5 materializado) | puede tocar FE — ver maestro coord |
 | xP50 | FE cohesion & coupling refactor (coord) | ✅ CERRADO (2026-09-25) — F1-F3a-F3b ✅ · F4 ❌ descartado | Service move + email consolidation |
 <!-- INDEX:END -->
@@ -32,6 +33,7 @@
 | F9 | Design Patterns Frontend | Incremental |
 | F10 | Motion system (animaciones y transiciones) | 🟡 ~95% — F1-F4, F3b, F5 y F6 ✅ en awaiting-prod; falta validación manual y evaluar F (librería) |
 | F11 | Motion expresivo | ✅ CERRADO (2026-11-20) — F1-F9 verificadas en local (brief 952) |
+| F12 | Pulido UX de pagos (todos los roles) | 🟡 En progreso 2026-11-26 — F1 (975) ✅ 2026-11-27; F2 (976) en `open/` |
 | xP41 | Correlation Hub (coord) | → ver maestro coord |
 | xP50 | FE cohesion & coupling refactor (coord) | ✅ CERRADO (2026-09-25) |
 
@@ -41,9 +43,10 @@
 
 **Briefs en `open/` (2026-10-26)**: 852 (piloto de Signal Forms, P70 F4) ✅ cerrado localmente 2026-10-28 → `awaiting-prod/` (decisión: adoptar para formularios nuevos, ver `reference/signal-forms.md`). 847 (bucle de POST `/vista`, P110 F14) ✅ cerrado 2026-10-20, mergeado y en `origin/main` (`36a7cb70`). Resto de la cola vacío — todos los planes Tier 0 (BAudit2, BAudit3) cerraron en 2026-09-22. `xP50` (todas sus fases FE) cerró completo el 2026-09-25. Siguientes candidatos:
 
-1. **xP41** — puntero `educa-coord`. F4b (849), F6b (851) y F6d (866) ✅ en `origin/main`; solo resta `/verify-prod`
-2. **F1 F4.4-F4.5** (INV-T*, INV-M* tests) — bloqueado por Plan 2/B BE
-3. **F5** (Consolidación FE) — bloqueado por Plan 4 BE
+1. **F12** — [Pulido UX de pagos](pulido-ux-pagos.md). Puesto en el tope por pedido del usuario (2026-11-26). 🟡 **En progreso**: **975** (F1, auditoría con rúbrica, sin código) ✅ cerrado 2026-11-27 (hallazgos en `pulido-ux-pagos-hallazgos.md`, decisiones por página en su §8); en `open/`: **976** (F2, alineación y priorización; depende de 975). Las fases F3…Fn y su cierre se materializan en 976. Cada mejora propuesta se presenta por página en un artifact y espera la aprobación del usuario
+2. **xP41** — puntero `educa-coord`. F4b (849), F6b (851) y F6d (866) ✅ en `origin/main`; solo resta `/verify-prod`
+3. **F1 F4.4-F4.5** (INV-T*, INV-M* tests) — bloqueado por Plan 2/B BE
+4. **F5** (Consolidación FE) — bloqueado por Plan 4 BE
 
 ---
 

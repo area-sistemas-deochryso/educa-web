@@ -8,7 +8,7 @@ hot-paths: []
 ---
 
 > **Repo destino**: `educa-web` (frontend). **Sin cambios de código de producto**: solo documentos y artifacts.
-> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F1 — auditoría con rúbrica · **Creado**: 2026-11-26 · **Estado**: ⏳ pendiente arrancar.
+> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F1 — auditoría con rúbrica · **Creado**: 2026-11-26 · **Estado**: ✅ cerrado 2026-11-27.
 > **MODO SUGERIDO**: `/investigate` (recorrer y medir) y luego publicar un artifact por página. **No** pasar a `/execute`: F1 no implementa nada.
 > **modules**: `payments`, `ui`
 > **depends_on**: — (primer paso: confirmar qué está desplegado, ver «Pre-work»)
@@ -73,15 +73,21 @@ Si hay duda, hallazgo crítico (por ejemplo, un rol viendo datos que no debe), c
 
 ## Criterio de cierre
 
-- [ ] Lista de páginas y flujos confirmada contra las pantallas reales; tabla de alcance del plan corregida si hizo falta.
-- [ ] **Todas** las páginas del alcance tienen fila en el documento de hallazgos (aunque sea «sin hallazgos») y cada flujo tiene su medición base de R1 con el recorrido escrito.
-- [ ] Estados vacío, cargando, error y éxito **forzados y observados** (no supuestos) en cada página donde apliquen.
-- [ ] Revisión a 375 px hecha en cada página; recorrido con teclado hecho.
-- [ ] **Un artifact por página** publicado y enlazado; ninguna casilla de decisión marcada.
-- [ ] Solapes con P98/P110/P84 anotados; hallazgos que exigen BE anotados aparte.
-- [ ] Cero cambios de código de producto (`git status` solo muestra los documentos de `.claude/plan/`).
-- [ ] **El usuario fue avisado de que los artifacts esperan su revisión** (la aprobación ocurre en F2, brief 976).
+- [x] Lista de páginas y flujos confirmada contra las pantallas reales; tabla de alcance del plan corregida si hizo falta.
+- [x] **Todas** las páginas del alcance tienen fila en el documento de hallazgos (aunque sea «sin hallazgos») y cada flujo tiene su medición base de R1 con el recorrido escrito.
+- [x] Estados vacío, cargando, error y éxito **forzados y observados** (no supuestos) en cada página donde apliquen.
+- [x] Revisión a 375 px hecha en cada página; recorrido con teclado hecho.
+- [x] **Un artifact por página** publicado y enlazado; ninguna casilla de decisión marcada.
+- [x] Solapes con P98/P110/P84 anotados; hallazgos que exigen BE anotados aparte.
+- [x] Cero cambios de código de producto (`git status` solo muestra los documentos de `.claude/plan/`).
+- [x] **El usuario fue avisado de que los artifacts esperan su revisión** (la aprobación ocurre en F2, brief 976).
 
 ## Siguiente
 
 Brief **976** (F2): revisar los artifacts con el usuario, registrar sus decisiones y definir las fases de ejecución.
+
+## Cierre (2026-11-27)
+
+- 10 páginas auditadas (E1, A1–A5b, C1–C3) con artifacts privados; entre 9 y 13 hallazgos por página en las de admin (0 críticos en el módulo); decisiones del usuario registradas en §8 del documento de hallazgos (todas «opción A» salvo A4-P04 = B).
+- BE-only anotado: BE-01, BE-02, BE-03. Pendiente para F2 (976): contrastar P98/P110/P84 (planes no encontrados) y confirmar si A3-P04 exige BE.
+- Límites: sin mutaciones (altas y generación simuladas en el navegador); Consistencia inicial, éxito de Importar y generación de Configurar año solo verificados en código.
