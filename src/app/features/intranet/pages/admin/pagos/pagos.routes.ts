@@ -5,7 +5,8 @@ import { pendingChangesGuard } from '@core/guards';
 /**
  * Rutas hijas del shell de Pagos (`PagosShellComponent`). Heredan la autorización de
  * `PAGOS_API_MANAGE` vía `permissionPath` declarado en el padre (`intranet.routes.ts`) — ver
- * `.claude/reference/route-permission-sharing.md`. F5b (registrar pago), P123 F5 (consistencia), F5c (estado de cuenta, sin dato) y F6b (configurar año) y F6c (importar) suman hijas acá; el estado de cuenta tiene dos rutas (landing con buscador y `:estudianteId`).
+ * `.claude/reference/route-permission-sharing.md`. Las pestañas sin entrada propia en el menú (Meses pagados, Consistencia,
+ * Configurar año, Importar) declaran `data.breadcrumbLabel` para que la miga de pan diga su nombre y no el del Panel. F5b (registrar pago), P123 F5 (consistencia), F5c (estado de cuenta, sin dato) y F6b (configurar año) y F6c (importar) suman hijas acá; el estado de cuenta tiene dos rutas (landing con buscador y `:estudianteId`).
  */
 export default [
 	{ path: '', redirectTo: 'panel', pathMatch: 'full' },
@@ -25,6 +26,7 @@ export default [
 		loadComponent: () =>
 			import('./meses-pagados/meses-pagados.component').then((m) => m.MesesPagadosComponent),
 		title: 'Intranet - Pagos: Meses pagados',
+		data: { breadcrumbLabel: 'Meses pagados' },
 	},
 	{
 		path: 'estado-cuenta',
@@ -45,6 +47,7 @@ export default [
 		path: 'consistencia',
 		loadComponent: () => import('./consistencia/consistencia.component').then((m) => m.ConsistenciaComponent),
 		title: 'Intranet - Pagos: Consistencia',
+		data: { breadcrumbLabel: 'Consistencia' },
 	},
 	{
 		path: 'configurar-anio',
@@ -53,10 +56,12 @@ export default [
 		// Con cambios sin guardar en parámetros, montos o cronograma, salir de la pestaña o del módulo pregunta antes.
 		canDeactivate: [pendingChangesGuard],
 		title: 'Intranet - Pagos: Configurar año',
+		data: { breadcrumbLabel: 'Configurar año' },
 	},
 	{
 		path: 'importar',
 		loadComponent: () => import('./importacion/importacion.component').then((m) => m.ImportacionComponent),
 		title: 'Intranet - Pagos: Importar',
+		data: { breadcrumbLabel: 'Importar' },
 	},
 ] satisfies Routes;

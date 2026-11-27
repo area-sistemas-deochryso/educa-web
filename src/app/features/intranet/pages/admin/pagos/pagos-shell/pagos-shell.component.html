@@ -1,12 +1,27 @@
 <app-page-header [icon]="header().icon" [title]="header().title" [subtitle]="header().subtitle" />
 
+<!--
+	Una sola tira con dos grupos. edu-tabs proyecta solo <edu-tab> directos, y un @for con más de un nodo raíz no se
+	proyecta: por eso cada grupo es un @for de un solo <edu-tab> y los rótulos/líneas llevan ngProjectAs.
+-->
 <edu-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
-	@for (tab of tabs; track tab.value) {
+	<span ngProjectAs="edu-tab" class="grupo-rotulo" role="presentation">Operación</span>
+	@for (tab of operacion; track tab.value) {
 		<edu-tab [value]="tab.value">
 			<i [class]="tab.icon + ' mr-2'"></i>
 			{{ tab.label }}
 		</edu-tab>
 	}
+	<span ngProjectAs="edu-tab" class="grupo-linea" role="presentation" aria-hidden="true"></span>
+
+	<span ngProjectAs="edu-tab" class="grupo-rotulo" role="presentation">Configuración</span>
+	@for (tab of configuracion; track tab.value) {
+		<edu-tab [value]="tab.value">
+			<i [class]="tab.icon + ' mr-2'"></i>
+			{{ tab.label }}
+		</edu-tab>
+	}
+	<span ngProjectAs="edu-tab" class="grupo-linea" role="presentation" aria-hidden="true"></span>
 </edu-tabs>
 
 <router-outlet />

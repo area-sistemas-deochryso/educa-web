@@ -24,6 +24,7 @@ import {
 	NavMenuItem,
 } from './components';
 import { ModuloMenu, buildModuloMenus, detectModuloFromUrl } from './intranet-menu.config';
+import { resolveRouteBreadcrumbLabel } from './route-breadcrumb-label';
 import { findMenuItemDefByUrl, resolveMenuItemLabel } from '@intranet-shared/config/intranet-menu.config';
 import { ModuloId, MODULOS } from '@shared/constants';
 import { FeatureFlagsFacade } from '@core/services/feature-flags';
@@ -136,6 +137,11 @@ export class IntranetLayoutComponent implements OnInit, AfterViewInit, OnDestroy
 	// bajo "Administración" en Académico, Usuarios bajo "Gestión" en Sistema).
 	private readonly _currentUrl = signal('');
 
+	/** Nombre de miga que declara la pantalla activa (`route.data.breadcrumbLabel`); pisa al del menú. */
+	private readonly _routeBreadcrumbLabel = signal<string | undefined>(
+		resolveRouteBreadcrumbLabel(this.router.routerState.snapshot.root),
+	);
+
 	/**
 	 * Cadena de nodos de grupo/subgrupo del item activo (ej. para Gestión/Reportes:
 	 * [Asistencia, Admin, Asistencias]) — uno por cada nivel de anidamiento del menú,
@@ -173,7 +179,8 @@ export class IntranetLayoutComponent implements OnInit, AfterViewInit, OnDestroy
 		});
 		// Sin grupo, "página" puede repetir el label del módulo (ej. Inicio > Inicio) — no aporta información.
 		if (item && !(!item.group && item.label === modulo.label)) {
-			parts.push({ label: resolveMenuItemLabel(item, this.authService.currentUser?.rol), kind: 'pagina' });
+			const label = this._routeBreadcrumbLabel() ?? resolveMenuItemLabel(item, this.authService.currentUser?.rol);
+			parts.push({ label, kind: 'pagina' });
 		}
 		return parts;
 	});
@@ -301,6 +308,7 @@ export class IntranetLayoutComponent implements OnInit, AfterViewInit, OnDestroy
 			)
 			.subscribe((e) => {
 				const url = (e as NavigationEnd).urlAfterRedirects;
+				this._routeBreadcrumbLabel.set(resolveRouteBreadcrumbLabel(this.router.routerState.snapshot.root));
 				const modulos = this._modulos();
 				if (modulos.length > 0) {
 					const id = detectModuloFromUrl(url, modulos);

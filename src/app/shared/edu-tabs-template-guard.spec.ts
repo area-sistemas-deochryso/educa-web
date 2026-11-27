@@ -17,18 +17,25 @@ function collectHtmlFiles(dir: string): string[] {
 	});
 }
 
+/** `ngProjectAs="edu-tab"` hace que Angular proyecte el elemento en ese slot (ej. rótulos de grupo en pagos-shell). */
+const PROJECTED_AS_ALLOWED = /\bngProjectAs\s*=\s*["'](?:edu-tab|edu-tabpanel)["']/;
+
 /** Direct child tags of every `<edu-tabs>` in the template that edu-tabs cannot project. */
 function findUnprojectableChildren(html: string): string[] {
 	const withoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
 	const stack: string[] = [];
 	const offenders: string[] = [];
 	for (const match of withoutComments.matchAll(TAG_REGEX)) {
-		const [, closing, name, , selfClosing] = match;
+		const [, closing, name, attrs, selfClosing] = match;
 		if (closing) {
 			stack.pop();
 			continue;
 		}
-		if (stack[stack.length - 1] === 'edu-tabs' && !ALLOWED_CHILDREN.has(name)) {
+		if (
+			stack[stack.length - 1] === 'edu-tabs' &&
+			!ALLOWED_CHILDREN.has(name) &&
+			!PROJECTED_AS_ALLOWED.test(attrs)
+		) {
 			offenders.push(name);
 		}
 		if (!selfClosing && !VOID_TAGS.has(name)) stack.push(name);
@@ -57,6 +64,14 @@ describe('edu-tabs templates', () => {
 	it('detects a wrapper element between edu-tabs and edu-tab', () => {
 		const html = '<edu-tabs><div class="row"><edu-tab value="0">A</edu-tab></div></edu-tabs>';
 		expect(findUnprojectableChildren(html)).toEqual(['div']);
+	});
+
+	it('accepts a direct child projected with ngProjectAs="edu-tab", but still flags a bare one', () => {
+		const projected = '<edu-tabs><span ngProjectAs="edu-tab" class="rotulo">Grupo</span><edu-tab value="0">A</edu-tab></edu-tabs>';
+		expect(findUnprojectableChildren(projected)).toEqual([]);
+
+		const bare = '<edu-tabs><span class="rotulo">Grupo</span><edu-tab value="0">A</edu-tab></edu-tabs>';
+		expect(findUnprojectableChildren(bare)).toEqual(['span']);
 	});
 
 	it('accepts direct edu-tab / edu-tabpanel children with control flow around them', () => {

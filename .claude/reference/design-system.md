@@ -873,6 +873,8 @@ La intranet usa **dos idiomas de navegación por secciones**, cada uno reservado
 
 **Orden obligatorio: `<app-page-header>` va ANTES de `edu-tabs`, siempre, a nivel del componente shell — nunca dentro de cada tab-panel.** Si cada pestaña necesita acciones propias (un date-picker, un buscador), esas acciones van en un toolbar propio dentro del tab-panel, o se proyectan condicionalmente en el `header-actions` del shell — pero el `<app-page-header>` (ícono + H1 + subtítulo) no se duplica por pestaña. Ver `TicketAdminComponent`/`PermissionsRolesComponent` como referencia tras el fix de Case 5.
 
+**Más de ~6 pestañas: agrupar, no desplazar (P-F12 F5, `PagosShellComponent`).** Una tira que se desplaza esconde pestañas (y la activa puede quedar fuera de vista). Se agrupan en **una sola `edu-tabs`** (una tablist: el teclado recorre todas; dos `edu-tabs` dejarían el grupo sin pestaña activa fuera del Tab) con un rótulo por grupo: `<span ngProjectAs="edu-tab" role="presentation">` antes de las pestañas del grupo, y la tira con `flex-wrap: wrap; overflow: visible` vía `:host ::ng-deep .edu-tabs__list`. Cada grupo es su propio `@for` de **un solo** `<edu-tab>` (un `@for` con varios nodos raíz no se proyecta). `edu-tabs-template-guard.spec.ts` acepta hijos con `ngProjectAs="edu-tab"`.
+
 ---
 
 ### B13 · Estado vacío — nunca sin encabezado (`app-empty-state`)

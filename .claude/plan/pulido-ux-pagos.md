@@ -253,7 +253,7 @@ Mejoras (16): E1-P07, E1-P08, A3-P10, C1-P07, A3-P01, A5a-P04, A5b-P02, C1-P03, 
 Cierre: Los 🟠 A3-01 y A5a-02 resueltos con la misma medición que los detectó (contraste calculado); los componentes compartidos verificados dentro y fuera de pagos; ninguna regresión visible en otros módulos.
 
 ### F5 — Navegación del módulo en dos grupos
-`depends_on: [F4]` · brief 979 · modo `/design → /execute → /validate`
+`depends_on: [F4]` · brief 979 · modo `/design → /execute → /validate` · ✅ cerrado 2026-11-27 (commit en `chat/979-…`, pendiente `/wt-merge`; en `awaiting-prod/`). Reparto elegido: Operación = Panel, Registrar pago, Meses pagados, Estado de cuenta, Sin dato; Configuración = Consistencia, Configurar año, Importar. Tira única en dos líneas con rótulo, migas por `data.breadcrumbLabel`.
 
 Que las 8 pestañas de pagos dejen de desbordar reagrupándolas en dos grupos, «Operación» (la gestión diaria) y «Configuración» (año, importación y similares), y que las migas de pan muestren el nombre real de cada pantalla. **Qué pestaña va en cada grupo y cómo se nombran lo decide el usuario en la fase `/design`; no se asume.** Cambia cómo se llega a cada pantalla, no qué ve ni qué opera cada rol: los permisos por pestaña no se tocan.
 Mejoras (2): T-04, T-05. Sin hallazgos 🟠 propios (resuelve 🟡/⚪). 

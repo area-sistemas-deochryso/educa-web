@@ -14,12 +14,21 @@ interface ShellTab {
 	icon: string;
 }
 
-const TABS: ShellTab[] = [
+/**
+ * Las pestañas en dos grupos (T-05): «Operación» es la gestión diaria; «Configuración», lo que se prepara o se revisa
+ * contra la configuración del año (consistencia entre matrícula y cargos, parámetros del año, importación). El
+ * nombre y el reparto los decidió el usuario en el diseño de F12·F5 (2026-11-27). Qué ve cada rol no cambia: los
+ * permisos viven en la ruta padre, no acá.
+ */
+const OPERACION: ShellTab[] = [
 	{ value: 'panel', label: 'Panel de cobranza', icon: 'pi pi-chart-pie' },
 	{ value: 'registrar', label: 'Registrar pago', icon: 'pi pi-plus-circle' },
 	{ value: 'meses-pagados', label: 'Meses pagados', icon: 'pi pi-table' },
 	{ value: 'estado-cuenta', label: 'Estado de cuenta', icon: 'pi pi-file' },
 	{ value: 'sin-dato', label: 'Sin dato', icon: 'pi pi-question-circle' },
+];
+
+const CONFIGURACION: ShellTab[] = [
 	{ value: 'consistencia', label: 'Consistencia', icon: 'pi pi-exclamation-triangle' },
 	{ value: 'configurar-anio', label: 'Configurar año', icon: 'pi pi-cog' },
 	{ value: 'importar', label: 'Importar', icon: 'pi pi-upload' },
@@ -91,6 +100,34 @@ const HEADER_POR_DEFECTO = HEADERS.panel;
 			display: block;
 			margin-bottom: 1rem;
 		}
+
+		/*
+		 * Dos grupos de pestañas en una sola tira (una sola tablist: la navegación por teclado recorre las 8).
+		 * La tira parte en líneas en vez de desplazarse, así que ninguna pestaña queda cortada u oculta y la activa
+		 * siempre se ve. Los rótulos y la línea de cada grupo se proyectan con ngProjectAs; no son pestañas.
+		 * edu-tabs proyecta solo hijos directos, por eso el estilo de la tira va con ::ng-deep (igual que curso-hub).
+		 */
+		:host ::ng-deep .edu-tabs__list {
+			flex-wrap: wrap;
+			overflow: visible;
+			border-bottom: 0;
+		}
+
+		:host ::ng-deep .edu-tabs__list > .grupo-rotulo {
+			flex: 0 0 100%;
+			padding: 0.5rem 0.25rem 0.125rem;
+			font-size: 0.75rem;
+			font-weight: 600;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			color: var(--eduui-text-muted-color);
+		}
+
+		:host ::ng-deep .edu-tabs__list > .grupo-linea {
+			flex: 0 0 100%;
+			height: 1px;
+			background: var(--eduui-content-border-color);
+		}
 	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -98,7 +135,8 @@ export class PagosShellComponent {
 	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);
 
-	readonly tabs = TABS;
+	readonly operacion = OPERACION;
+	readonly configuracion = CONFIGURACION;
 
 	/** La pestaña de la ruta vigente: cambia solo cuando una navegación termina. */
 	private readonly routeTab = toSignal(

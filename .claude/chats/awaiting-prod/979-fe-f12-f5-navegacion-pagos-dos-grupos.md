@@ -10,7 +10,8 @@ hot-paths: []
 ---
 
 > **Repo destino**: `educa-web` (frontend, branch `main`). **Solo FE**: sin cambios de BE ni de contratos.
-> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F5 — Navegación del módulo en dos grupos · **Creado**: 2026-11-27 · **Estado**: ⏳ pendiente arrancar.
+> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F5 — Navegación del módulo en dos grupos · **Creado**: 2026-11-27 · **Estado**: ✅ implementado y verificado en local 2026-11-27 (rama `chat/979-fe-f12-f5-navegacion-pagos-dos-grupos`, pendiente `/wt-merge`).
+> **Validación prod**: ⏳ pendiente desde 2026-11-27 — mirar ya desplegado: la tira de pagos en dos grupos («Operación» / «Configuración») a 1179 px y a 375 px (con la activa a la vista), las migas con el nombre real en Meses pagados, Consistencia, Configurar año e Importar, y que el rol Estudiante/otros siguen sin ver el módulo (permisos sin tocar).
 > **MODO SUGERIDO**: /design → /execute → /validate — `/design` primero porque hay decisiones de diseño por mejora; luego `/execute` y `/validate`.
 > **modules**: `payments`, `ui`
 > **depends_on**: F4 (verificar que esas fases estén cerradas antes de arrancar)
@@ -71,3 +72,24 @@ Si una mejora de esta fase exige BE o un contrato, **no se implementa**: se regi
 ## Siguiente
 
 La fase siguiente del plan según su `depends_on` (ver tabla de fases) y, al final, Fcierre (990).
+
+---
+
+## Diseño y ejecución (chat 979, 2026-11-27)
+
+**Decisiones del usuario (`/design`)**: reparto 5 + 3 — «Operación»: Panel de cobranza, Registrar pago, Meses pagados, Estado de cuenta, Sin dato · «Configuración»: Consistencia, Configurar año, Importar. Forma: dos filas apiladas con rótulo, una sola tira que parte en líneas (sin scroll horizontal).
+
+**Cómo quedó (descubierto contra el código de hoy)**
+- T-05 — `pagos-shell`: sigue siendo **una sola `edu-tabs`** (una tablist: roving tabindex y flechas recorren las 8). Dos `edu-tabs` habrían dejado el grupo sin pestaña activa fuera del teclado (todos sus botones con `tabindex=-1`). Los rótulos y la línea de cada grupo son `<span ngProjectAs="edu-tab" role="presentation">`; cada grupo es su propio `@for` de un solo `<edu-tab>` (un `@for` con varios nodos raíz no se proyecta). La tira se parte en líneas con `:host ::ng-deep .edu-tabs__list` (mismo recurso que `curso-hub`). Sin cambios en `edu-ui`.
+- T-04 — las 4 pestañas sin entrada de menú declaran `data: { breadcrumbLabel }` en `pagos.routes.ts`; `intranet-layout` lo lee de la ruta hoja (`route-breadcrumb-label.ts`, usa `routeConfig.data`, no hereda del padre) y pisa el nombre del menú. No se agregaron entradas al menú ni cambió qué ve cada rol.
+- R1: las 8 pestañas siguen a 1 clic entre sí (misma tablist), sin cambio frente a la medición base.
+
+**Estado**: lint ✅ (archivos tocados) · build ✅ · tests ✅ (339 en shell/layout/configurar-anio; 19 nuevos). **Verificado en vivo** (FE del worktree en :4201 + BE `Development`/`UseTestEnv: true` en :5139, cuenta admin de prueba, solo lecturas, medido por JS; los screenshots dieron timeout dos veces):
+- Escritorio 1178 px: dos líneas («Operación» 5 pestañas, «Configuración» 3), `overflow-x: visible`, `scrollWidth == clientWidth` (1105), ninguna pestaña fuera de la lista, una sola activa y con `tabindex=0`.
+- 375 px (iframe): las 8 dentro del ancho (321 px), sin scroll propio de la tira, activa visible en horizontal. Costo: la tira mide 363 px de alto (6 líneas + 2 rótulos); en un viewport de 700 px la activa de «Configuración» queda bajo el pliegue sin hacer scroll vertical.
+- T-04: clic en cada una de las 8 pestañas → miga «Administrador › Pagos › <nombre real>» y pestaña activa correcta en las 8 (antes 4 caían en «Panel de cobranza»).
+- R1: las 8 pestañas a 1 clic entre sí (misma tablist), igual que la base de F1.
+- Fuera de alcance, observado: a 375 px la página tiene 11 px de desborde horizontal por la tabla de «Consistencia» (502 px), no por las pestañas → fase de esa pantalla.
+- Sin verificar: «antes» a 375 px medido de nuevo (se toma el del hallazgo T-05: 1325/324 px, 2 pestañas visibles); rol distinto de admin (permisos no tocados, la ruta padre sigue igual).
+
+**Cierre**: sin compactar la tira en móvil (se dejó como estaba; si se quiere, mejora aparte). Suite completa: 5156 ✅ / 4 ❌ — 3 preexistentes en `main` (`salones-admin` ×2, `crosschex-sync-banner` ×1, ya registrados en el brief 978) y 1 propio (`edu-tabs-template-guard`, corregido y re-ejecutado en verde junto al shell; la suite completa no se repitió después). Se refinó `edu-tabs-template-guard.spec.ts` para aceptar hijos con `ngProjectAs="edu-tab"` y se agregó una nota en `reference/design-system.md` B12 (doc-watch).
