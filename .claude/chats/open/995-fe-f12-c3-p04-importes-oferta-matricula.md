@@ -13,7 +13,7 @@ hot-paths: []
 > **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) · mejora **C3-P04** «Ver cuánto se va a cobrar antes de generar» (aprobada 2026-11-27, opción A; salió del plan F12 por exigir BE → BE-03) · **Creado**: 2026-11-27 · **Estado**: ⏳ pendiente arrancar.
 > **MODO SUGERIDO**: /design → /execute → /validate (el diseño es chico: cómo se muestra el importe por concepto en la oferta de matrícula).
 > **modules**: `payments`, `ui`
-> **depends_on**: brief 989 (F15 · C3 oferta de matrícula, ya cerrado: toca los mismos archivos) · **BE-03 desplegado** (ver «Bloqueo de despliegue»)
+> **depends_on**: brief 989 (F15 · C3 oferta de matrícula: toca los mismos archivos, **cerrarlo antes**) · **BE-03 desplegado** (ver «Bloqueo de despliegue»)
 > **Worktree**: sí (`/wt-new`, con junction de `node_modules`).
 
 ---

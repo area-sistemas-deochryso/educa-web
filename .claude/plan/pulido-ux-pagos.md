@@ -120,7 +120,7 @@ Reglas:
 | A3-P01 | A3 | Que la frase de las tarjetas se lea: contraste suficiente, también en la tarjeta seleccionada | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
 | A3-P02 | A3 | En «¿Quiénes deben?», las acciones a la vista en escritorio | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F9 |
 | A3-P03 | A3 | En el móvil, cada deudor como tarjeta con su deuda y sus acciones | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F9 |
-| A3-P04 | A3 | «Cobrar matrícula» en la lista de deudores solo cuando se puede cobrar | ⏸️ Aprobada · fuera del plan (BE) | Aprobada, pero **sale del plan**: «Cobrar matrícula» en «¿Quiénes deben?» exige el estado de la matrícula por alumno; `/api/pagos/deben` no lo trae (`DeudorDto` sin ese campo) y pedirlo alumno por alumno dispararía el rate limit. Se registra como pedido de BE (BE-04). | 2026-11-27 | BE-04 (pedido de BE) |
+| A3-P04 | A3 | «Cobrar matrícula» en la lista de deudores solo cuando se puede cobrar | ⏸️ Aprobada · fuera del plan (BE) | Aprobada, pero **sale del plan**: «Cobrar matrícula» en «¿Quiénes deben?» exige el estado de la matrícula por alumno; `/api/pagos/deben` no lo trae (`DeudorDto` sin ese campo) y pedirlo alumno por alumno dispararía el rate limit. Se registra como pedido de BE (BE-04). | 2026-11-27 | BE-04 → brief 996 |
 | A3-P05 | A3 | En el móvil, llegar rápido a «¿Quiénes deben?» y no abrir con 1190 px de tarjetas | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A); rozaba lo que un rol ve u opera y se decidió aparte. | 2026-11-27 | F9 |
 | A3-P06 | A3 | Tarjetas e indicadores repartidos sin huecos, y «Antigüedad de la deuda» sin cortes | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F9 |
 | A3-P07 | A3 | Error que dice qué hacer, sin avisos duplicados, y totales que no engañan si la lista falla | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F9 |
@@ -153,7 +153,7 @@ Reglas:
 | A5b-P04 | A5b | Al recargar, decirlo: «Actualizando…», sin filas ni totales que ya no corresponden | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
 | A5b-P05 | A5b | Error que dice qué hacer y totales que no engañan | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
 | A5b-P06 | A5b | Sin resultados: «Quitar filtros» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
-| A5b-P07 | A5b | Poder llevarse la lista, o al menos saber cuál es el paso siguiente | ⏸️ Aprobada · fuera del plan (BE) | Aprobada, pero **sale del plan**: «Descargar lista» de Consistencia: el usuario eligió pedir un endpoint de exportación al BE (una sola petición, como «Quiénes deben» y «Meses pagados»); la alternativa solo-front (3 páginas de 100) no se eligió. Se registra como pedido de BE (BE-02). | 2026-11-27 | BE-02 (pedido de BE) |
+| A5b-P07 | A5b | Poder llevarse la lista, o al menos saber cuál es el paso siguiente | ⏸️ Aprobada · fuera del plan (BE) | Aprobada, pero **sale del plan**: «Descargar lista» de Consistencia: el usuario eligió pedir un endpoint de exportación al BE (una sola petición, como «Quiénes deben» y «Meses pagados»); la alternativa solo-front (3 páginas de 100) no se eligió. Se registra como pedido de BE (BE-02). | 2026-11-27 | BE-02 → brief 994 |
 | A5b-P08 | A5b | Conceptos con tilde: «Matrícula» e «Inscripción» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F3 |
 | A5b-P09 | A5b | Paginador y selectores con nombre, objetivos de 44 px y la acción junto al alumno | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
 | C1-P01 | C1 | Una barra fija con los cambios sin guardar: «Revisar cambios» y «Descartar» siempre a mano | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F14 |
@@ -173,7 +173,7 @@ Reglas:
 | C3-P01 | C3 | En el móvil, «Generar» siempre a la vista y casilla de 44 px | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F15 |
 | C3-P02 | C3 | Error de la vista previa: qué hacer y un botón «Reintentar» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F15 |
 | C3-P03 | C3 | Después de generar, omitir o cerrar: decir qué sigue y llevar ahí | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F15 |
-| C3-P04 | C3 | Ver cuánto se va a cobrar antes de generar | ⏸️ Aprobada · fuera del plan (BE) | Aprobada, pero **sale del plan**: El servidor devuelve cantidades pero no importes ni vencimientos en la vista previa por alumno; el usuario eligió pedir los importes al BE (calcular en el front duplicaría la regla de dinero). Se registra como pedido de BE (BE-03). | 2026-11-27 | BE-03 (pedido de BE) |
+| C3-P04 | C3 | Ver cuánto se va a cobrar antes de generar | ⏸️ Aprobada · fuera del plan (BE) | Aprobada, pero **sale del plan**: El servidor devuelve cantidades pero no importes ni vencimientos en la vista previa por alumno; el usuario eligió pedir los importes al BE (calcular en el front duplicaría la regla de dinero). Se registra como pedido de BE (BE-03). | 2026-11-27 | BE-03 → brief 995 |
 | C3-P05 | C3 | No perder el foco al aparecer la oferta y dejar el buscador limpio | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F15 |
 | C3-P06 | C3 | Usuarios: secciones distinguibles y avisar de que asignar salón abre la oferta | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F15 |
 | C3-P07 | C3 | Mensajes y textos de apoyo con contraste suficiente | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
@@ -190,11 +190,11 @@ Aprobadas por el usuario pero que **no entran a ninguna fase** porque exigen bac
 
 | Pedido | Mejora | Qué necesita el BE | Estado |
 |---|---|---|---|
-| BE-02 | A5b-P07 «Descargar lista» de Consistencia | Un endpoint de exportación a Excel con el filtro actual (como `deben/excel` y `meses-pagados/excel`). El usuario eligió esta vía (2026-11-27). | Abierto · brief 991 en `educa-coord/chats/open/` |
-| BE-03 | C3-P04 ver cuánto se va a cobrar antes de generar | Importe y vencimiento por concepto en la vista previa por alumno. El usuario eligió esta vía (2026-11-27). | Abierto · brief 992 en `educa-coord/chats/open/` |
-| BE-04 | A3-P04 «Cobrar matrícula» solo cuando se puede cobrar, en «¿Quiénes deben?» | El estado de la matrícula de cada alumno en la lista de deudores. | Abierto · brief 993 en `educa-coord/chats/open/` |
+| BE-02 | A5b-P07 «Descargar lista» de Consistencia | Un endpoint de exportación a Excel con el filtro actual (como `deben/excel` y `meses-pagados/excel`). El usuario eligió esta vía (2026-11-27). | Entregado en código: brief 991 cerrado, commit `05ae6ff3` en `main` de `Educa.API`, **sin pushear ni desplegar** al 2026-11-27 · FE: brief 994 |
+| BE-03 | C3-P04 ver cuánto se va a cobrar antes de generar | Importe y vencimiento por concepto en la vista previa por alumno. El usuario eligió esta vía (2026-11-27). | Entregado en código: brief 992 cerrado, commit `7f17187c` en `main` de `Educa.API`, **sin pushear ni desplegar** al 2026-11-27 · FE: brief 995 |
+| BE-04 | A3-P04 «Cobrar matrícula» solo cuando se puede cobrar, en «¿Quiénes deben?» | El estado de la matrícula de cada alumno en la lista de deudores. | Entregado en código: brief 993 cerrado, commit `702d61cf` en `main` de `Educa.API`, **sin pushear ni desplegar** al 2026-11-27 · FE: brief 996 |
 
-Cuando el BE lo entregue, cada una vuelve como brief propio fuera de este plan o como fase añadida con aprobación del usuario.
+El BE entregó los tres pedidos en código el 2026-11-27 (briefs 991-993 cerrados en `educa-coord`). Su parte FE vuelve como briefs propios, fuera de las fases F3…F15: 996 (A3-P04, tras F9), 994 (A5b-P07, tras F12) y 995 (C3-P04, tras F15). Fcierre espera a que cierren y re-mide sus pantallas (aceptado por el usuario el 2026-11-27).
 
 ### Transversales y solapes
 
@@ -330,9 +330,9 @@ Mejoras (6): C3-P01, C3-P02, C3-P03, C3-P05, C3-P06, C3-P08. Sin hallazgos 🟠 
 Cierre: Las dos puertas muestran el mismo flujo y los mismos textos; ningún usuario sin permiso de pagos ve los enlaces nuevos; verificado a 375 px.
 
 ### Fcierre — Re-medición y cierre del plan
-`depends_on: [F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F15]` · brief 990 · modo `/validate`
+`depends_on: [F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F15]` y los briefs 994, 995 y 996 · brief 990 · modo `/validate`
 
-Repetir la rúbrica completa sobre todos los flujos con el mismo recorrido de F1. Resultado: tabla antes/después por flujo y por criterio, hallazgos 🟡/⚪ restantes con su razón, los pedidos de BE aún abiertos (BE-02, BE-03, BE-04) con su estado, guía de usuario del módulo actualizada si cambió algún recorrido, y verificación contra producción (`/verify-prod`) de las fases ya desplegadas.
+Repetir la rúbrica completa sobre todos los flujos con el mismo recorrido de F1. Resultado: tabla antes/después por flujo y por criterio, hallazgos 🟡/⚪ restantes con su razón, A5b-P07, C3-P04 y A3-P04 (briefs 994-996) re-medidos, con el estado de despliegue de BE-02, BE-03 y BE-04, guía de usuario del módulo actualizada si cambió algún recorrido, y verificación contra producción (`/verify-prod`) de las fases ya desplegadas.
 Cierre: se cumple el criterio de cierre del plan, con la evidencia anexa.
 
 ## Fuera de alcance
