@@ -14,6 +14,11 @@ export const toCentavos = (soles: number): number => Math.round(soles * 100);
 
 export const toSoles = (centavos: number): number => centavos / 100;
 
+/** Igualdad de importes al centavo; vacío (`null`) solo es igual a vacío. */
+export function mismoImporte(a: number | null, b: number | null): boolean {
+	return a === null || b === null ? a === b : toCentavos(a) === toCentavos(b);
+}
+
 /** Suma de `montoBase + montoRecargo` de todas las aplicaciones, en centavos. */
 export function totalCentavos(aplicaciones: readonly RepartoAplicacion[]): number {
 	return aplicaciones.reduce((sum, a) => sum + toCentavos(a.montoBase) + toCentavos(a.montoRecargo), 0);
@@ -60,20 +65,39 @@ export interface DatosParaValidar {
 	comprobante: string;
 }
 
+/** Campos del formulario «3. Datos del pago» que pueden faltar o que el servidor puede señalar (A1-P09). */
+export type CampoPago = 'monto' | 'fecha' | 'medio' | 'hora' | 'banco' | 'operacion' | 'comprobante';
+/** El N.º de operación nunca es obligatorio: solo lo puede señalar el servidor (operación duplicada). */
+export type CampoObligatorio = Exclude<CampoPago, 'operacion'>;
+
+const NOMBRE_FALTANTE: Readonly<Record<CampoObligatorio, string>> = {
+	monto: 'el monto',
+	fecha: 'la fecha',
+	medio: 'el medio de pago',
+	hora: 'la hora',
+	banco: 'el banco de origen',
+	comprobante: 'el comprobante',
+};
+
 /**
- * Obligatorios del contrato que aún faltan, redactados para «Falta completar: …». Vacío = se puede enviar.
+ * Obligatorios del contrato que aún faltan, como campos. Vacío = se puede enviar.
  * El orden es el del formulario: monto, fecha, medio, hora, banco, comprobante.
  */
-export function camposFaltantes(datos: DatosParaValidar): string[] {
-	const faltan: string[] = [];
+export function camposObligatoriosFaltantes(datos: DatosParaValidar): CampoObligatorio[] {
+	const faltan: CampoObligatorio[] = [];
 	const requisitos = requisitosPago(datos.medio, datos.numeroOperacion);
-	if (toCentavos(datos.monto) <= 0) faltan.push('el monto');
-	if (!datos.fechaValida) faltan.push('la fecha');
-	if (datos.medio === null) faltan.push('el medio de pago');
-	if (requisitos.hora && !datos.hora) faltan.push('la hora');
-	if (requisitos.banco && !datos.banco.trim()) faltan.push('el banco de origen');
-	if (!datos.comprobante.trim()) faltan.push('el comprobante');
+	if (toCentavos(datos.monto) <= 0) faltan.push('monto');
+	if (!datos.fechaValida) faltan.push('fecha');
+	if (datos.medio === null) faltan.push('medio');
+	if (requisitos.hora && !datos.hora) faltan.push('hora');
+	if (requisitos.banco && !datos.banco.trim()) faltan.push('banco');
+	if (!datos.comprobante.trim()) faltan.push('comprobante');
 	return faltan;
+}
+
+/** Los mismos faltantes, redactados para «Falta completar: …». */
+export function camposFaltantes(datos: DatosParaValidar): string[] {
+	return camposObligatoriosFaltantes(datos).map((campo) => NOMBRE_FALTANTE[campo]);
 }
 
 /** Filtro de teclado del monto: deja pasar teclas con nombre (Backspace, Tab, flechas…), atajos y `0-9 . ,`. */
@@ -176,6 +200,14 @@ export function comprobanteSugerido(medio: PagoMedio, actual: string): string {
 // #endregion
 
 // #region Payload
+/** Fecha local como `yyyy-MM-dd` (sin pasar por UTC, para no correr el día). */
+export function isoLocal(fecha: Date): string {
+	const y = fecha.getFullYear();
+	const m = String(fecha.getMonth() + 1).padStart(2, '0');
+	const d = String(fecha.getDate()).padStart(2, '0');
+	return `${y}-${m}-${d}`;
+}
+
 /** Arma el cuerpo de `POST /api/pagos` a partir del formulario. La hora se envía como `HH:mm:ss` (TimeSpan). */
 export function armarPayload(datos: {
 	monto: number;

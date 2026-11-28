@@ -1,0 +1,29 @@
+@use '../../styles/pagos' as pagos;
+
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.account__line {
+	margin: 0;
+	font-size: 0.875rem;
+
+	// Con deuda vencida la cifra es lo que el cajero lee en voz alta: en negrita, sin color propio (contraste del texto).
+	&--debt {
+		font-weight: 600;
+	}
+}
+
+.account__hint {
+	@include pagos.hint;
+}
+
+.account__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	font-size: 0.875rem;
+}

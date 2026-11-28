@@ -260,7 +260,7 @@ Mejoras (2): T-04, T-05. Sin hallazgos 🟠 propios (resuelve 🟡/⚪).
 Cierre: Ninguna pestaña queda cortada u oculta a 1179 px ni a 375 px; la pestaña activa siempre a la vista; las migas dicen el nombre real en las 8 pantallas; R1 de acceso no empeora en ninguna pantalla; cada rol sigue viendo exactamente lo mismo que antes.
 
 ### F6 — A1 · Registrar pago
-`depends_on: [F3, F4, F5]` · brief 980 · modo `/design → /execute → /validate`
+`depends_on: [F3, F4, F5]` · brief 980 · modo `/design → /execute → /validate` · ✅ cerrado 2026-11-28 (commit en `chat/980-…`, pendiente `/wt-merge`; en `awaiting-prod/`). Las 9 mejoras implementadas; A1-01 y A1-02 verificados en vivo; 1 POST de reparto por pago. Desvíos de copy: «Deuda vencida de X» en vez de «Saldo», «sin dato» en vez de «En revisión»; «Volver a proponer» junto a la tabla y pie fijo con motivo + «Registrar pago». Pendiente post-deploy: FAB vs pie a 375 px real, selección de «S/N» con ratón/táctil, frase P05 con familia real.
 
 Que registrar un pago sea obvio y seguro para el cajero: ver lo que debe el alumno en cuanto se lo elige, que «Registrar otro pago» no arrastre los datos del anterior, una pantalla de éxito que diga qué se registró, el reparto entre hermanos explicado o propuesto solo, y el formulario cómodo a 375 px.
 Mejoras (9): A1-P01, A1-P02, A1-P03, A1-P05, A1-P06, A1-P07, A1-P09, A1-P10, A1-P11. Hallazgos 🟠 que cierra: A1-01, A1-02. 

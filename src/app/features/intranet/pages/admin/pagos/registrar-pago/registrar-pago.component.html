@@ -16,6 +16,7 @@
 				placeholder="Escribe al menos 2 letras o el DNI completo"
 				[minLength]="2"
 				[delay]="300"
+				[disabled]="facade.guardando()"
 				[style]="{ width: '100%' }"
 				[inputStyle]="{ width: '100%' }"
 			>
@@ -34,38 +35,25 @@
 		@if (!facade.estudiante()) {
 			<edu-message severity="info" text="Busca al alumno que paga, o elígelo desde «Quiénes deben»." />
 		} @else if (facade.pagoRegistrado(); as pagoId) {
-			<edu-message severity="success" [text]="'Pago registrado (N.º ' + pagoId + ').'" />
-			@if (constancia.error(); as errorConstancia) {
-				<edu-message severity="danger" [text]="errorConstancia" data-testid="error-constancia" />
-			}
-			<app-pago-adjuntos [pagoId]="pagoId" data-testid="adjuntos-registro" />
-			<div class="acciones">
-				<edu-button
-					label="Descargar constancia"
-					icon="pi pi-file-pdf"
-					[outlined]="true"
-					[loading]="constancia.descargando() === pagoId"
-					[disabled]="constancia.descargando() !== null"
-					data-testid="constancia-pago"
-					(click)="constancia.descargar(pagoId)"
-				/>
-				@if (facade.ofrecerInscripcion()) {
-					<edu-button label="Cobrar inscripción" icon="pi pi-wallet" severity="success" (click)="cobrarInscripcion()" />
+			<!-- A1-P03: qué se registró, qué cubrió y qué queda; «Siguiente alumno» es la única acción principal. -->
+			<app-payment-receipt
+				[paymentId]="pagoId"
+				[receipt]="recibo.receipt()"
+				[accounts]="recibo.accounts()"
+				[downloading]="constancia.descargando()"
+				[offerEnrollment]="facade.ofrecerInscripcion()"
+				[accountPending]="cuenta.loading() || cuenta.stale()"
+				(nextStudent)="siguienteAlumno()"
+				(download)="constancia.descargar(pagoId)"
+				(anotherPayment)="nuevoPago()"
+				(chargeEnrollment)="cobrarInscripcion()"
+			>
+				@if (constancia.error(); as errorConstancia) {
+					<edu-message severity="danger" [text]="errorConstancia" data-testid="error-constancia" />
 				}
-				<edu-button label="Siguiente alumno" icon="pi pi-arrow-right" [outlined]="true" (click)="siguienteAlumno()" />
-				<edu-button label="Registrar otro pago" icon="pi pi-plus" [outlined]="true" (click)="nuevoPago()" />
-			</div>
-			@if (facade.estudiante(); as pagador) {
-				<p class="ayuda">
-					<a [routerLink]="['/intranet/admin/pagos/estado-cuenta', pagador.id]" data-testid="ver-estado-cuenta">
-						Ver estado de cuenta de {{ pagador.nombre }}
-					</a>
-				</p>
-			}
+				<app-pago-adjuntos [pagoId]="pagoId" data-testid="adjuntos-registro" />
+			</app-payment-receipt>
 		} @else {
-			@if (facade.loadingPrecarga()) {
-				<p class="ayuda" role="status">Leyendo el estado de cuenta…</p>
-			}
 			@if (facade.errorPrecarga(); as errorPrecarga) {
 				<edu-message severity="warn" [text]="errorPrecarga" data-testid="error-precarga" />
 				@if (facade.estudiante() && facade.precarga()?.sinConfirmar?.length) {
@@ -89,7 +77,8 @@
 								type="checkbox"
 								class="sr-only"
 								[checked]="facade.incluyeInscripcion()"
-								(change)="alternarInscripcion()"
+								[disabled]="facade.guardando()"
+								(change)="facade.alternarInscripcion()"
 							/>
 							<i [class]="facade.incluyeInscripcion() ? 'pi pi-check-circle' : 'pi pi-circle'" aria-hidden="true"></i>
 							Incluir la inscripción en este mismo pago
@@ -102,10 +91,27 @@
 			<p class="paga">
 				Alumno que paga: <strong>{{ facade.estudiante()?.nombre }}</strong>
 			</p>
+			@if (facade.estudiante(); as pagador) {
+				<app-account-summary
+					[studentId]="pagador.id"
+					[account]="cuenta.account()"
+					[loading]="cuenta.loading()"
+					[stale]="cuenta.stale()"
+					[failed]="cuenta.error()"
+					[offerAmount]="!facade.precarga()"
+					[disabled]="facade.guardando()"
+					(useAmount)="usarMonto($event)"
+				/>
+			}
 
+			<!-- A1-P10: con un solo alumno no hay chips, basta «Alumno que paga». A1-P05: con hermanos se explica qué marcan. -->
 			@if (facade.loadingFamilia()) {
 				<p class="ayuda">Cargando grupo familiar…</p>
-			} @else {
+			} @else if (facade.errorFamilia()) {
+				<p class="ayuda" data-testid="aviso-grupo">
+					No se pudo cargar el grupo familiar: el pago cubre solo a {{ facade.estudiante()?.nombre }}.
+				</p>
+			} @else if (facade.familia().length > 1) {
 				<fieldset class="miembros">
 					<legend class="sr-only">Alumnos que cubre el pago</legend>
 					@for (miembro of facade.familia(); track miembro.estudianteId) {
@@ -114,6 +120,7 @@
 								type="checkbox"
 								class="sr-only"
 								[checked]="facade.seleccionados().has(miembro.estudianteId)"
+								[disabled]="facade.guardando()"
 								(change)="facade.toggleMiembro(miembro.estudianteId)"
 							/>
 							<i
@@ -124,82 +131,61 @@
 						</label>
 					}
 				</fieldset>
-			}
-
-			@if (facade.reparto().length > 0) {
-				<h3 class="card__title card__title--sub">Reparto propuesto (la cuota más antigua primero)</h3>
-				<div class="tabla-wrap">
-					<table class="tabla tabla--reparto">
-						<caption>
-							Reparto del pago entre los cargos de los alumnos
-						</caption>
-						<thead>
-							<tr>
-								<th scope="col">Cargo</th>
-								<th scope="col" class="num">Base (S/)</th>
-								<th scope="col" class="num">Recargo (S/)</th>
-							</tr>
-						</thead>
-						<tbody>
-							@for (a of facade.reparto(); track a.cargoId; let i = $index) {
-								<tr>
-									<td class="cargo">
-										<strong class="cargo__alumno">{{ a.estudiante }}</strong>
-										<span class="cargo__concepto">{{ nombreConcepto(a.concepto) }}{{ a.cuota ? ' · cuota ' + a.cuota : '' }}</span>
-										@if (a.vencimiento) {
-											<span class="cargo__vence">Vence {{ fechaConDia(a.vencimiento) }}</span>
-										}
-									</td>
-									<td class="num" data-label="Base (S/)">
-										<input
-											type="number"
-											min="0"
-											step="0.01"
-											class="importe"
-											[attr.aria-label]="'Base de ' + nombreConcepto(a.concepto) + ' de ' + a.estudiante"
-											[value]="enEdicion() === i + 'montoBase' ? a.montoBase : importe(a.montoBase)"
-											(focus)="enEdicion.set(i + 'montoBase')"
-											(input)="editar(i, 'montoBase', $event)"
-											(blur)="salirDelImporte($event)"
-										/>
-									</td>
-									<td class="num" data-label="Recargo (S/)">
-										<input
-											type="number"
-											min="0"
-											step="0.01"
-											class="importe"
-											[attr.aria-label]="'Recargo de ' + nombreConcepto(a.concepto) + ' de ' + a.estudiante"
-											[value]="enEdicion() === i + 'montoRecargo' ? a.montoRecargo : importe(a.montoRecargo)"
-											(focus)="enEdicion.set(i + 'montoRecargo')"
-											(input)="editar(i, 'montoRecargo', $event)"
-											(blur)="salirDelImporte($event)"
-										/>
-									</td>
-								</tr>
-							}
-						</tbody>
-					</table>
-				</div>
-
-				@if (facade.sobrante() > 0) {
-					<p class="ayuda">Sobrante sin repartir: {{ soles(facade.sobrante()) }}</p>
-				}
-
-				<p
-					class="diferencia"
-					[class.diferencia--ok]="diferencia() === 0"
-					[class.diferencia--mal]="diferencia() !== 0"
-					[attr.data-testid]="'diferencia'"
-				>
-					@if (diferencia() === 0) {
-						Reparto cuadrado con el monto.
-					} @else if (diferencia() > 0) {
-						Faltan {{ soles(diferencia() / 100) }} para cuadrar con el monto.
-					} @else {
-						Sobran {{ soles(-diferencia() / 100) }} sobre el monto.
+				<p class="ayuda" data-testid="aviso-grupo">
+					Se reparte entre los alumnos marcados.
+					@if (facade.seleccionados().size > 1) {
+						Quita la marca para cobrar solo a uno.
 					}
 				</p>
+			}
+
+			<!-- A1-P11: el reparto se propone solo; «Volver a proponer» vive junto a la tabla sobre la que actúa. -->
+			@if (zonaReparto()) {
+				<div class="reparto" data-testid="zona-reparto">
+					@if (facade.reparto().length > 0) {
+						<h3 class="card__title card__title--sub">Reparto propuesto (la cuota más antigua primero)</h3>
+						@if (facade.repartoRecalculado()) {
+							<p class="ayuda" role="status" data-testid="aviso-reparto-recalculado">
+								Cambiaron los alumnos marcados: el reparto se volvió a calcular.
+							</p>
+						}
+						<app-allocation-table
+							[applications]="facade.reparto()"
+							[disabled]="facade.guardando() || facade.resultadoIncierto()"
+							(edit)="facade.editarAplicacion($event)"
+						/>
+					}
+					@if (facade.sobrante() > 0) {
+						<p class="ayuda">Sobrante sin repartir: {{ soles(facade.sobrante()) }}</p>
+					}
+					@if (lineaReparto(); as linea) {
+						<p
+							class="diferencia"
+							[class.diferencia--ok]="linea.tone === 'ok'"
+							[class.diferencia--mal]="linea.tone === 'bad'"
+							data-testid="diferencia"
+						>
+							{{ linea.text }}
+						</p>
+					}
+					@if (estadoReparto().kind === 'failed') {
+						<edu-message severity="danger" [text]="falloReparto" data-testid="error-reparto" />
+					}
+					@if (facade.errorReparto(); as errorReparto) {
+						<edu-message severity="danger" [text]="errorReparto" />
+					}
+					<div class="acciones">
+						<edu-button
+							label="Volver a proponer"
+							icon="pi pi-calculator"
+							[outlined]="true"
+							[loading]="facade.loadingReparto()"
+							[disabled]="!puedeProponer()"
+							data-testid="volver-a-proponer"
+							(click)="volverAProponer()"
+						/>
+					</div>
+				</div>
 			}
 		}
 	</div>
@@ -208,27 +194,42 @@
 		<div class="card">
 			<h3 class="card__title">3. Datos del pago</h3>
 
+			<!-- A1-P09: `aria-required` en los obligatorios y `aria-invalid` en el que falta tras visitarlo o señaló el servidor. -->
 			<div class="grilla">
-				<label class="campo">
+				<label class="campo" (focusout)="tocar('monto')">
 					<span>Monto (S/) <span aria-hidden="true">*</span></span>
 					<edu-input-number
 						[ngModel]="monto()"
 						(ngModelChange)="cambiarMonto($event)"
 						(keydown)="filtrarTeclaMonto($event)"
+						(keydown.enter)="proponerAhora()"
+						(onBlur)="proponerAhora()"
 						placeholder="0.00"
 						[min]="0"
 						locale="en-US"
 						[minFractionDigits]="2"
 						[maxFractionDigits]="2"
 						[showButtons]="false"
+						[disabled]="facade.guardando()"
+						[ariaRequired]="true"
+						[ariaInvalid]="invalidos().has('monto')"
 					/>
 				</label>
-				<label class="campo">
+				<label class="campo" (focusout)="tocar('fecha')">
 					<span>Fecha del pago <span aria-hidden="true">*</span></span>
-					<edu-datepicker [ngModel]="fecha()" (ngModelChange)="fecha.set($event)" [maxDate]="hoy" />
+					<edu-datepicker
+						[ngModel]="fecha()"
+						(ngModelChange)="cambiarFecha($event)"
+						[maxDate]="hoy()"
+						[disabled]="facade.guardando()"
+						[ariaRequired]="true"
+						[ariaInvalid]="invalidos().has('fecha') || fechaBorradorInvalido()"
+						(invalidDraftChange)="fechaBorradorInvalido.set($event)"
+					/>
 				</label>
-				<label class="campo">
-					<span>Medio <span aria-hidden="true">*</span></span>
+				<!-- «Medio» es un `div[role=combobox]` (no etiquetable): nombre, obligatorio e inválido van por `pt`; sin `[invalid]`, que lo sacude. -->
+				<label class="campo" (focusout)="tocar('medio')">
+					<span id="registrar-pago-medio">Medio <span aria-hidden="true">*</span></span>
 					<edu-select
 						[options]="medios"
 						[ngModel]="medio()"
@@ -236,9 +237,17 @@
 						optionLabel="label"
 						optionValue="value"
 						placeholder="Elige el medio de pago"
+						[disabled]="facade.guardando()"
+						[pt]="{
+							root: {
+								'aria-labelledby': 'registrar-pago-medio',
+								'aria-required': 'true',
+								'aria-invalid': invalidos().has('medio') ? 'true' : null,
+							},
+						}"
 					/>
 				</label>
-				<label class="campo">
+				<label class="campo" (focusout)="tocar('hora')">
 					<span>
 						Hora
 						@if (requisitos().hora) {
@@ -247,9 +256,16 @@
 							(opcional)
 						}
 					</span>
-					<input type="time" [value]="hora() ?? ''" (input)="hora.set($any($event.target).value || null)" />
+					<input
+						type="time"
+						[value]="hora() ?? ''"
+						[disabled]="facade.guardando()"
+						[attr.aria-required]="requisitos().hora ? 'true' : null"
+						[attr.aria-invalid]="invalidos().has('hora') ? 'true' : null"
+						(input)="hora.set($any($event.target).value || null)"
+					/>
 				</label>
-				<label class="campo">
+				<label class="campo" (focusout)="tocar('banco')">
 					<span>
 						Banco de origen
 						@if (requisitos().banco) {
@@ -258,7 +274,14 @@
 							(opcional)
 						}
 					</span>
-					<input type="text" [value]="banco()" (input)="banco.set($any($event.target).value)" />
+					<input
+						type="text"
+						[value]="banco()"
+						[disabled]="facade.guardando()"
+						[attr.aria-required]="requisitos().banco ? 'true' : null"
+						[attr.aria-invalid]="invalidos().has('banco') ? 'true' : null"
+						(input)="banco.set($any($event.target).value)"
+					/>
 				</label>
 				<label class="campo">
 					<span>
@@ -269,60 +292,94 @@
 							(opcional)
 						}
 					</span>
-					<input type="text" [value]="operacion()" (input)="operacion.set($any($event.target).value)" />
+					<input
+						type="text"
+						[value]="operacion()"
+						[disabled]="facade.guardando()"
+						[attr.aria-invalid]="invalidos().has('operacion') ? 'true' : null"
+						(input)="operacion.set($any($event.target).value)"
+					/>
 				</label>
-				<label class="campo">
+				<label class="campo" (focusout)="tocar('comprobante')">
 					<span>Comprobante <span aria-hidden="true">*</span></span>
-					<input type="text" maxlength="50" [value]="comprobante()" (input)="comprobante.set($any($event.target).value)" />
-					<small>Máximo 50 caracteres. «S/N» solo en efectivo.</small>
+					<input
+						type="text"
+						maxlength="50"
+						[value]="comprobante()"
+						[disabled]="facade.guardando()"
+						aria-required="true"
+						[attr.aria-invalid]="invalidos().has('comprobante') ? 'true' : null"
+						(focus)="seleccionComprobante.focus($event)"
+						(mouseup)="seleccionComprobante.mouseup($event)"
+						(blur)="seleccionComprobante.blur()"
+						(input)="comprobante.set($any($event.target).value)"
+					/>
+					<small>
+						@if (medio() === 'EFECTIVO') {
+							Máximo 50 caracteres.
+						} @else {
+							Máximo 50 caracteres. «S/N» solo en efectivo.
+						}
+					</small>
 				</label>
 				<label class="campo">
 					<span>Observaciones (opcional)</span>
-					<input type="text" maxlength="500" [value]="observaciones()" (input)="observaciones.set($any($event.target).value)" />
+					<input
+						type="text"
+						maxlength="500"
+						[value]="observaciones()"
+						[disabled]="facade.guardando()"
+						(input)="observaciones.set($any($event.target).value)"
+					/>
 				</label>
 			</div>
 
-			@if (facade.errorReparto(); as errorReparto) {
-				<edu-message severity="danger" [text]="errorReparto" />
-			}
-
+			<!-- A1-P07: el aviso va en el flujo, justo encima del pie, y al aparecer se trae a la vista. -->
 			@if (facade.errorRegistro(); as errorRegistro) {
-				<edu-message severity="danger" [text]="errorRegistro" />
-				@if (facade.pagoEnCurso() && facade.estudiante(); as pagador) {
-					<p class="ayuda">
-						<a
-							[routerLink]="['/intranet/admin/pagos/estado-cuenta', pagador.id]"
-							target="_blank"
-							rel="noopener"
-							data-testid="verificar-estado-cuenta"
-						>
-							Ver el estado de cuenta de {{ pagador.nombre }} (se abre en otra pestaña)
-						</a>
-					</p>
-				}
+				<div class="aviso-registro" data-testid="aviso-registro" #avisoRegistro>
+					<edu-message severity="danger" [text]="errorRegistro" />
+					<!-- T06: el envío pudo haberse registrado; el reparto no cambia hasta que la persona lo revise. -->
+					@if (facade.resultadoIncierto() && facade.estudiante(); as pagador) {
+						<p class="ayuda">
+							<a
+								[routerLink]="['/intranet/admin/pagos/estado-cuenta', pagador.id]"
+								target="_blank"
+								rel="noopener"
+								data-testid="verificar-estado-cuenta"
+							>
+								Ver el estado de cuenta de {{ pagador.nombre }} (se abre en otra pestaña)
+							</a>
+						</p>
+						<p class="ayuda" data-testid="aviso-pago-incierto">{{ pagoIncierto }}</p>
+						<div class="acciones">
+							<edu-button
+								label="Ya lo revisé: el pago no está"
+								[outlined]="true"
+								data-testid="confirmar-pago-no-registrado"
+								(click)="confirmarPagoNoRegistrado()"
+							/>
+						</div>
+					}
+				</div>
 			}
 
-			<div class="acciones">
-				<edu-button
-					label="Proponer reparto"
-					icon="pi pi-calculator"
-					[outlined]="true"
-					[loading]="facade.loadingReparto()"
-					[disabled]="!puedeProponer()"
-					(click)="proponer()"
-				/>
-				<edu-button
-					label="Registrar pago"
-					icon="pi pi-check"
-					severity="success"
-					[loading]="facade.guardando()"
-					[disabled]="!puedeRegistrar()"
-					(click)="registrar()"
-				/>
+			<!-- A1-P07: en móvil, «Registrar pago» y su motivo quedan en un pie pegado abajo (ver el SCSS). -->
+			<div class="pie" data-testid="pie-registro">
+				<div class="acciones">
+					<edu-button
+						label="Registrar pago"
+						icon="pi pi-check"
+						severity="success"
+						[loading]="facade.guardando()"
+						[disabled]="!puedeRegistrar()"
+						data-testid="registrar-pago"
+						(click)="registrar()"
+					/>
+				</div>
+				@if (!puedeRegistrar() && motivoBloqueo(); as motivo) {
+					<p class="ayuda pie__motivo" data-testid="motivo-bloqueo">{{ motivo }}</p>
+				}
 			</div>
-			@if (!puedeRegistrar() && motivoBloqueo(); as motivo) {
-				<p class="ayuda" data-testid="motivo-bloqueo">{{ motivo }}</p>
-			}
 		</div>
 	}
 </section>

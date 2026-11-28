@@ -43,6 +43,16 @@ Aun así, si el modelo guarda texto (`'YYYY-MM-DD'`), convierte en el borde: `[n
 
 Sin `locale`, el campo formatea y lee con el idioma del navegador («100,00» en `es`). Para un formato fijo, pasá `locale`: el módulo de pagos usa `locale="en-US"` con `[minFractionDigits]="2"` para mostrar siempre «1,234.50» (punto decimal). `locale` afecta tanto lo que se muestra como lo que se interpreta al escribir.
 
+## Obligatorio e inválido para el lector de pantalla (`aria-required` / `aria-invalid`)
+
+Un atributo `aria-*` puesto en el host (`<edu-input-number aria-required="true">`) **no llega** al elemento que recibe el foco: Angular no lo reenvía. Según el componente:
+
+- **`edu-input-number`** y **`edu-datepicker`**: entradas `[ariaRequired]` y `[ariaInvalid]` (booleanas, `false` por defecto = sin atributo), aplicadas al `<input>` interno. En el datepicker, `aria-invalid` queda puesto si lo pide la página **o** si el texto escrito no es una fecha válida (su error propio, que es el único que apunta a un mensaje con `aria-describedby`).
+- **`edu-select`**: el foco lo recibe un `div[role=combobox]`, que un `<label>` no nombra. Nombre, obligatorio e inválido van por `pt`: `[pt]="{ root: { 'aria-labelledby': 'id-del-rotulo', 'aria-required': 'true', 'aria-invalid': invalido ? 'true' : null } }"`. Evitá `[invalid]` si no querés que el campo se sacuda (`eduShakeOnInvalid`).
+- **Inputs nativos**: `[attr.aria-required]` / `[attr.aria-invalid]` con `null` para quitarlo.
+
+Referencia: «Registrar pago» (A1-P09, brief 980).
+
 ## Regla CRÍTICA: appendTo="body" en overlays anclados
 
 **SIEMPRE** usar `appendTo="body"` en `edu-select`, `edu-multi-select`, `edu-autocomplete`, `edu-datepicker` y `edu-popover` — igual que en la era PrimeNG. Internamente usan CDK Overlay (`EduOverlayHandle` con `flexibleConnectedTo`), pero el input se mantiene por compatibilidad de API y para evitar regresiones de z-index/overflow dentro de diálogos o contenedores con `overflow: hidden`.
