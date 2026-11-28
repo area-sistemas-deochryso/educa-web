@@ -12,6 +12,7 @@ import {
 	forwardRef,
 	inject,
 	input,
+	output,
 	signal,
 	viewChild,
 } from '@angular/core';
@@ -79,7 +80,8 @@ let nextErrorId = 0;
 					type="text"
 					[readOnly]="isInputReadonly()"
 					[placeholder]="effectivePlaceholder()"
-						[attr.aria-invalid]="inputError() !== null ? 'true' : null"
+						[attr.aria-required]="ariaRequired() ? 'true' : null"
+						[attr.aria-invalid]="inputError() !== null || ariaInvalid() ? 'true' : null"
 						[attr.aria-describedby]="inputError() !== null ? errorId : null"
 					[value]="inputValue()"
 					[disabled]="isFormDisabled()"
@@ -255,6 +257,13 @@ export class EduDatePicker implements ControlValueAccessor, OnDestroy {
 	readonly placeholder = input<string>();
 	/** Nombre accesible del campo cuando no hay `<label for>` asociado. */
 	readonly ariaLabel = input<string>();
+	/** `aria-required` en el input interno (el del host no llega al lector de pantalla). Sin atributo por defecto. */
+	readonly ariaRequired = input(false);
+	/**
+	 * `aria-invalid` en el input interno para el error que decide la página (un faltante, un rechazo del servidor).
+	 * Se suma al error propio del texto escrito; sin ninguno de los dos no hay atributo.
+	 */
+	readonly ariaInvalid = input(false);
 	readonly disabled = input(false);
 	readonly dateFormat = input('dd/mm/yy');
 	readonly showButtonBar = input(false);
@@ -270,6 +279,12 @@ export class EduDatePicker implements ControlValueAccessor, OnDestroy {
 	 */
 	readonly appendTo = input<'body' | undefined>();
 	readonly pt = input<EduPassThrough>();
+	/**
+	 * `true` when typed text was rejected (unparseable or outside min/max) and the model kept the previous value;
+	 * `false` once that draft is fixed, emptied or replaced by a pick. Lets a page block a submit that would send the old
+	 * value while the field shows other text. Emits only on change; nothing until a draft is rejected.
+	 */
+	readonly invalidDraftChange = output<boolean>();
 
 	protected readonly weekdays = weekdayNames();
 
@@ -279,6 +294,8 @@ export class EduDatePicker implements ControlValueAccessor, OnDestroy {
 	/** Why the typed text was not applied; shown under the field instead of emptying it. */
 	protected readonly inputError = signal<string | null>(null);
 	protected readonly errorId = `edu-datepicker-error-${nextErrorId++}`;
+	/** Last state reported through `invalidDraftChange`. Typing again hides the message but the draft stays unapplied. */
+	private invalidDraft = false;
 
 	protected readonly calendarTemplateRef = viewChild<TemplateRef<unknown>>('calendarTemplate');
 	private readonly viewContainerRef = inject(ViewContainerRef);
@@ -531,6 +548,7 @@ export class EduDatePicker implements ControlValueAccessor, OnDestroy {
 				this.commit(null);
 			}
 			this.draftText.set(null);
+			this.reportInvalidDraft(false);
 			return;
 		}
 		const parsed = parseDate(draft, this.dateFormat());
@@ -538,16 +556,26 @@ export class EduDatePicker implements ControlValueAccessor, OnDestroy {
 			this.inputError.set(
 				`No se entiende «${draft.trim()}». Escribe la fecha como ${formatHint(this.dateFormat())}.`,
 			);
+			this.reportInvalidDraft(true);
 			return;
 		}
 		const unavailable = this.unavailableReason(parsed);
 		if (unavailable) {
 			this.inputError.set(unavailable);
+			this.reportInvalidDraft(true);
 			return;
 		}
 		this.viewDate.set(parsed);
 		this.commit(this.showTime() ? withTime(parsed, this.selectedDates()[0] ?? new Date()) : parsed);
 		this.draftText.set(null);
+	}
+
+	private reportInvalidDraft(invalid: boolean): void {
+		if (invalid === this.invalidDraft) {
+			return;
+		}
+		this.invalidDraft = invalid;
+		this.invalidDraftChange.emit(invalid);
 	}
 
 	private unavailableReason(date: Date): string | null {
@@ -626,6 +654,7 @@ export class EduDatePicker implements ControlValueAccessor, OnDestroy {
 	private commit(value: Date | Date[] | null): void {
 		this.inputError.set(null);
 		this.draftText.set(null);
+		this.reportInvalidDraft(false);
 		this.value.set(value);
 		this.onChange(value);
 		this.onTouched();

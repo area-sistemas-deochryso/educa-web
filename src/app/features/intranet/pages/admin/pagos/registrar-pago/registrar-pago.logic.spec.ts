@@ -4,11 +4,13 @@ import type { RegistrarPagoPayload, RepartoAplicacion } from '@data/models';
 import {
 	armarPayload,
 	camposFaltantes,
+	camposObligatoriosFaltantes,
 	claveParaEnvio,
 	comprobanteSugerido,
 	conceptoDeRuta,
 	mensajeCargoNoAplicable,
 	mensajeSinConfirmar,
+	mismoImporte,
 	precargarCobro,
 	repartoCoincideConPrecarga,
 	esIdempotenciaEnCurso,
@@ -65,6 +67,20 @@ describe('registrar-pago.logic — cuadre del reparto', () => {
 	it('redondea montos con decimales a centavos enteros', () => {
 		expect(toCentavos(0.29)).toBe(29);
 		expect(toCentavos(19.99)).toBe(1999);
+	});
+});
+
+describe('registrar-pago.logic — mismo importe (un blur sin cambio no es un dato nuevo)', () => {
+	it.each([
+		[100, 100, true],
+		[100, 100.004, true],
+		[0.1 + 0.2, 0.3, true],
+		[100, 100.01, false],
+		[null, null, true],
+		[null, 0, false],
+		[0, null, false],
+	] as const)('%s y %s → %s', (a, b, esperado) => {
+		expect(mismoImporte(a, b)).toBe(esperado);
 	});
 });
 
@@ -208,6 +224,36 @@ describe('requisitosPago (INV-PG03)', () => {
 
 	it('sin medio elegido no exige nada (ya falta «el medio de pago»)', () => {
 		expect(requisitosPago(null, '')).toEqual({ banco: false, hora: false });
+	});
+});
+
+describe('camposObligatoriosFaltantes (A1-P09)', () => {
+	const completo: DatosParaValidar = {
+		monto: 100,
+		comprobante: 'B001-123',
+		fechaValida: true,
+		medio: 'EFECTIVO',
+		hora: null,
+		banco: '',
+		numeroOperacion: '',
+	};
+
+	it('nombra los campos en el orden del formulario', () => {
+		const vacio: DatosParaValidar = { ...completo, monto: 0, comprobante: '', fechaValida: false, medio: null };
+		expect(camposObligatoriosFaltantes(vacio)).toEqual(['monto', 'fecha', 'medio', 'comprobante']);
+		expect(camposObligatoriosFaltantes(completo)).toEqual([]);
+	});
+
+	it('banco y hora solo faltan cuando son obligatorios (INV-PG03)', () => {
+		const transferencia = { ...completo, medio: 'TRANSFERENCIA' as const };
+		expect(camposObligatoriosFaltantes(transferencia)).toEqual(['hora', 'banco']);
+		expect(camposObligatoriosFaltantes({ ...transferencia, numeroOperacion: '0012345' })).toEqual([]);
+	});
+
+	it('cada campo faltante es una frase de «Falta completar», en el mismo orden', () => {
+		const vacio: DatosParaValidar = { ...completo, monto: 0, medio: 'YAPE', comprobante: '' };
+		expect(camposFaltantes(vacio)).toEqual(['el monto', 'la hora', 'el banco de origen', 'el comprobante']);
+		expect(camposFaltantes(vacio)).toHaveLength(camposObligatoriosFaltantes(vacio).length);
 	});
 });
 

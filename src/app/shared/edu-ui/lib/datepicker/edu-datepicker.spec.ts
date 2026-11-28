@@ -259,4 +259,107 @@ describe('EduDatePicker', () => {
 			expect(panelTitle()).toContain(String(hoy.getFullYear()));
 		});
 	});
+
+	describe('invalid draft reported to the page', () => {
+		async function watch(inputs: Record<string, unknown> = {}, initial: Date | null = new Date(2026, 9, 10)) {
+			const fixture = await render({ dateFormat: 'dd/mm/yy', ...inputs }, initial);
+			const reports: boolean[] = [];
+			fixture.componentInstance.invalidDraftChange.subscribe((invalid) => reports.push(invalid));
+			return { fixture, reports };
+		}
+
+		it('reports nothing while every typed date is applied', async () => {
+			const { fixture, reports } = await watch();
+
+			await type(fixture, '15/10/2026');
+
+			expect(reports).toEqual([]);
+		});
+
+		it('reports true when the text cannot be read, while the model keeps the previous date', async () => {
+			const { fixture, reports } = await watch();
+
+			await type(fixture, '15 de octubre');
+
+			expect(reports).toEqual([true]);
+			expect(changes).toEqual([]);
+		});
+
+		it('reports true for a date outside min/max', async () => {
+			const { fixture, reports } = await watch({ maxDate: new Date(2026, 9, 30) });
+
+			await type(fixture, '05/11/2026');
+
+			expect(reports).toEqual([true]);
+		});
+
+		it('stays invalid while the user edits the rejected text, and clears once a valid date is applied', async () => {
+			const { fixture, reports } = await watch();
+			await type(fixture, 'xx');
+
+			const el = input(fixture);
+			el.value = '15/10/20';
+			el.dispatchEvent(new Event('input'));
+			fixture.detectChanges();
+			expect(reports).toEqual([true]);
+
+			el.dispatchEvent(new Event('blur'));
+			fixture.detectChanges();
+			expect(reports).toEqual([true, false]);
+		});
+
+		it('clears when the rejected draft is emptied or replaced by a pick', async () => {
+			const { fixture, reports } = await watch();
+			await type(fixture, 'xx');
+			await type(fixture, '');
+			expect(reports).toEqual([true, false]);
+
+			const empty = await watch({}, null);
+			await type(empty.fixture, 'xx');
+			await type(empty.fixture, '');
+			expect(empty.reports).toEqual([true, false]);
+		});
+
+		it('does not repeat true for a second rejected draft', async () => {
+			const { fixture, reports } = await watch();
+
+			await type(fixture, 'xx');
+			await type(fixture, 'yy');
+
+			expect(reports).toEqual([true]);
+		});
+	});
+
+	describe('aria for the page', () => {
+		it('adds no aria-required or aria-invalid by default', async () => {
+			const fixture = await render();
+
+			expect(input(fixture).hasAttribute('aria-required')).toBe(false);
+			expect(input(fixture).hasAttribute('aria-invalid')).toBe(false);
+		});
+
+		it('puts ariaRequired and ariaInvalid on the inner input, not on the wrapper', async () => {
+			const fixture = await render({ ariaRequired: true, ariaInvalid: true });
+
+			expect(input(fixture).getAttribute('aria-required')).toBe('true');
+			expect(input(fixture).getAttribute('aria-invalid')).toBe('true');
+			expect(host(fixture).querySelector('.edu-datepicker')!.hasAttribute('aria-required')).toBe(false);
+		});
+
+		it('keeps its own typed-text error when the page has none, and removes the flag once both are gone', async () => {
+			const fixture = await render({ dateFormat: 'dd/mm/yy', ariaInvalid: false });
+
+			await type(fixture, '15 de octubre');
+			expect(input(fixture).getAttribute('aria-invalid')).toBe('true');
+
+			await type(fixture, '15/10/2026');
+			expect(input(fixture).hasAttribute('aria-invalid')).toBe(false);
+
+			fixture.componentRef.setInput('ariaInvalid', true);
+			fixture.detectChanges();
+			expect(input(fixture).getAttribute('aria-invalid')).toBe('true');
+			// El error de la página no inventa una descripción: solo el error propio apunta a su mensaje.
+			expect(input(fixture).hasAttribute('aria-describedby')).toBe(false);
+		});
+	});
 });

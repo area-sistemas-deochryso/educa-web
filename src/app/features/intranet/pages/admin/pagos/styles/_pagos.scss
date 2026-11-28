@@ -175,3 +175,49 @@
 	justify-content: flex-end;
 	gap: 0.5rem;
 }
+
+// Objetivos táctiles en móvil (A1-P07, R6). Los mixins de abajo se incluyen dentro de un `@media (max-width: 640px)`
+// de la página que los use; ninguna otra pantalla cambia.
+
+// Control nativo táctil: 44 px de alto y texto de 16 px (por debajo de 16 px iOS agranda la página al enfocar).
+@mixin touch-input {
+	min-height: 2.75rem;
+	font-size: 1rem;
+}
+
+// Formulario táctil, en un ancestro de los campos: los de edu-ui llegan a 44 px por su token de padding (las custom
+// properties atraviesan el encapsulado, sin `::ng-deep`) y los nativos de `campo`, por `touch-input`.
+@mixin touch-targets {
+	--eduui-form-field-padding-y: 0.625rem; // 0.5625rem daba 43,2 px medido a 375 px; 0.625rem es el valor del token -lg y llega a 44+
+
+	input[type='text'],
+	input[type='time'],
+	input[type='date'],
+	input[type='search'] {
+		@include touch-input;
+	}
+}
+
+// Pie de acciones pegado abajo mientras se ve su tarjeta (`card`, de la que es el último hijo). `$bleed` es el padding
+// de la tarjeta: el pie llega a sus bordes. `sticky` y no `fixed`: la página entra con una animación de `transform`,
+// que haría de un `fixed` algo relativo a ella. z-index bajo el encabezado (100), el FAB (997) y los overlays (1000+).
+// A la derecha reserva la zona del FAB global en su posición por defecto (48 px a 1.5rem del borde); si la persona lo
+// arrastró a otro sitio, puede tapar el pie. Abajo reserva el área segura (Capacitor, `viewport-fit=cover`).
+// Fondo: el de la página. B1: la tarjeta no tiene fondo propio y el pie solo tapa lo que pasa por detrás al desplazarse.
+@mixin sticky-actions($bleed: 1.125rem) {
+	position: sticky;
+	bottom: 0;
+	z-index: 10;
+	min-height: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+	margin: 0 (-$bleed) (-$bleed);
+	padding: 0.75rem calc(4.5rem + env(safe-area-inset-right, 0px)) calc(0.75rem + env(safe-area-inset-bottom, 0px))
+		$bleed;
+	border-top: 1px solid var(--surface-300);
+	border-radius: 0 0 11px 11px;
+	background: var(--intranet-background-color);
+
+	// Pantallas bajas (teclado abierto, horizontal): el pie taparía el campo que se escribe.
+	@media (max-height: 500px) {
+		position: static;
+	}
+}

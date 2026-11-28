@@ -1,0 +1,45 @@
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: 0.875rem;
+}
+
+.receipt__summary {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.receipt__line {
+	margin: 0;
+	font-size: 0.875rem;
+
+	// Monto, medio y comprobante: lo que el cajero confirma con quien pagó.
+	&--amount {
+		font-weight: 600;
+	}
+}
+
+.receipt__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+// «Ver estado de cuenta»: botón de texto que sigue siendo un enlace (href real, misma pestaña). `.edu-button-link` le da
+// el tamaño y el foco de edu-button; el color es el del edu-button `text` primario, porque el del gemelo
+// (`--eduui-primary-color`) no llega a 4.5:1. Sin `data-severity`, así ese color del gemelo no aplica.
+.receipt__account {
+	color: var(--eduui-primary-strong-color);
+	text-shadow: none;
+
+	&:hover {
+		color: var(--eduui-primary-strong-color);
+		background: var(--eduui-primary-50);
+	}
+
+	&:active {
+		background: var(--eduui-primary-100);
+	}
+}

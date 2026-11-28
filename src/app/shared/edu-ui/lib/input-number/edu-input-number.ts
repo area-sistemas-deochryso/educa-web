@@ -36,6 +36,8 @@ export interface EduInputNumberInputEvent {
 				[value]="text()"
 				[disabled]="isFormDisabled()"
 				[placeholder]="placeholder()"
+				[attr.aria-required]="ariaRequired() ? 'true' : null"
+				[attr.aria-invalid]="ariaInvalid() ? 'true' : null"
 				[style]="inputStyle()"
 				(input)="handleInput($event)"
 				(blur)="handleBlur($event)"
@@ -70,6 +72,10 @@ export class EduInputNumber implements ControlValueAccessor {
 	readonly placeholder = input<string>();
 	readonly style = input<Record<string, string> | null>(null);
 	readonly inputStyle = input<Record<string, string> | null>(null);
+	/** `aria-required` en el input interno (el del host no llega al lector de pantalla). Sin atributo por defecto. */
+	readonly ariaRequired = input(false);
+	/** `aria-invalid` en el input interno, para el error que decide la página. Sin atributo por defecto. */
+	readonly ariaInvalid = input(false);
 
 	/** Emits the raw (pre-clamp) value on every keystroke — mirrors PrimeNG's `(onInput)`, which fires before `(onBlur)` clamps to `min`/`max`. */
 	readonly onInput = output<EduInputNumberInputEvent>();
