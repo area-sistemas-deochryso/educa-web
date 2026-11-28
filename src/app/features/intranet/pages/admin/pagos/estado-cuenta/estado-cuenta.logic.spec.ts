@@ -2,15 +2,22 @@ import { describe, expect, it } from 'vitest';
 
 import type { CuentaCargo, CuentaPago } from '@data/models';
 import {
+	categoriaDe,
 	coberturaDePago,
 	conceptoDe,
+	cuentaVacia,
 	detalleAnulacion,
 	detalleDePago,
+	matriculaCobro,
+	mensajeErrorCuenta,
 	montoPagoDe,
 	ordenar,
+	ordenarCargosPorUrgencia,
 	recargoDe,
 	saldoDe,
+	separarSinDato,
 	siguienteOrden,
+	textoSinDato,
 } from './estado-cuenta.logic';
 import { formatSoles as sol } from '../utils/pagos-format.util';
 
@@ -190,5 +197,88 @@ describe('estado-cuenta.logic — orden en cliente', () => {
 
 	it('sin orden respeta el del servidor', () => {
 		expect(ordenar(filas, null, valor)).toEqual(filas);
+	});
+});
+
+describe('A2-P03 · cargos por urgencia y «sin dato» aparte', () => {
+	const c = (cargoId: number, estado: CuentaCargo['estado']): CuentaCargo => cargo({ cargoId, estado });
+
+	it('ordena Vencida → Pendiente → En plazo → Pagado, estable dentro de cada estado', () => {
+		const orden = ordenarCargosPorUrgencia([
+			c(1, 'Pagado'),
+			c(2, 'EnPlazo'),
+			c(3, 'Vencida'),
+			c(4, 'Pendiente'),
+			c(5, 'Vencida'),
+			c(6, 'SinDato'),
+		]).map((x) => x.cargoId);
+
+		expect(orden).toEqual([3, 5, 4, 2, 1, 6]);
+	});
+
+	it('no muta la lista original', () => {
+		const original = [c(1, 'Pagado'), c(2, 'Vencida')];
+		ordenarCargosPorUrgencia(original);
+
+		expect(original.map((x) => x.cargoId)).toEqual([1, 2]);
+	});
+
+	it('separa los «sin dato» de los confirmados, que salen ordenados', () => {
+		const { confirmados, sinDato } = separarSinDato([c(1, 'SinDato'), c(2, 'Pagado'), c(3, 'Vencida'), c(4, 'SinDato')]);
+
+		expect(confirmados.map((x) => x.cargoId)).toEqual([3, 2]);
+		expect(sinDato.map((x) => x.cargoId)).toEqual([1, 4]);
+	});
+
+	it('el texto de la fila concuerda en número', () => {
+		expect(textoSinDato(1)).toBe('1 cargo sin dato');
+		expect(textoSinDato(8)).toBe('8 cargos sin dato');
+	});
+});
+
+describe('A2-P04 · matriculaCobro', () => {
+	const m = (estado: CuentaCargo['estado'], extra: Partial<CuentaCargo> = {}): CuentaCargo =>
+		cargo({ concepto: 'MATRICULA', cuota: null, estado, ...extra });
+
+	it('cobrable si hay una matrícula con dato confirmado y saldo', () => {
+		expect(matriculaCobro([m('Vencida')])).toBe('cobrable');
+	});
+
+	it('sin confirmar si la única matrícula está «sin dato»', () => {
+		expect(matriculaCobro([m('SinDato', { datoConfirmado: false, saldo: 0 })])).toBe('sinConfirmar');
+	});
+
+	it('cobrable gana si hay una matrícula cobrable y otra sin dato', () => {
+		expect(matriculaCobro([m('SinDato', { datoConfirmado: false, saldo: 0, cargoId: 1 }), m('Pendiente', { cargoId: 2 })])).toBe('cobrable');
+	});
+
+	it('ninguna si está pagada, no hay matrícula o el cargo no tiene saldo', () => {
+		expect(matriculaCobro([m('Pagado', { saldo: 0 })])).toBe('ninguna');
+		expect(matriculaCobro([cargo({ concepto: 'Pensión' })])).toBe('ninguna');
+		expect(matriculaCobro([])).toBe('ninguna');
+	});
+});
+
+describe('A2-P05 · alumno sin cargos', () => {
+	it('sin cargos no se llama «Al día»', () => {
+		expect(categoriaDe({ categoria: 'AlDia', cargos: [] }).label).toBe('Sin cargos');
+		expect(categoriaDe({ categoria: 'AlDia', cargos: [cargo({})] }).label).toBe('Al día');
+		expect(categoriaDe({ categoria: 'ConDeuda', cargos: [cargo({})] }).label).toBe('Con deuda');
+	});
+
+	it('la cuenta está vacía solo si no hay cargos, pagos ni ajustes', () => {
+		expect(cuentaVacia({ cargos: [], pagos: [], ajustes: [] })).toBe(true);
+		expect(cuentaVacia({ cargos: [cargo({})], pagos: [], ajustes: [] })).toBe(false);
+		expect(cuentaVacia({ cargos: [], pagos: [{} as CuentaPago], ajustes: [] })).toBe(false);
+	});
+});
+
+describe('A2-P06 · mensajeErrorCuenta', () => {
+	it('nombra al alumno si se conoce', () => {
+		expect(mensajeErrorCuenta('BLANCO CHUQUIN, VALERIA')).toContain('de BLANCO CHUQUIN, VALERIA');
+	});
+
+	it('si no, habla de «este alumno»', () => {
+		expect(mensajeErrorCuenta(null)).toContain('de este alumno');
 	});
 });

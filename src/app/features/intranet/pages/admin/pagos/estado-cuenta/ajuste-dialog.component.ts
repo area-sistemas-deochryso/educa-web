@@ -27,6 +27,7 @@ const TIPOS: { label: string; value: RegistrarAjustePayload['tipo'] }[] = [
 	standalone: true,
 	imports: [FormsModule, EduDialog, EduButton, EduInputNumber, EduMessage, EduSelect, EduTextarea],
 	templateUrl: './ajuste-dialog.component.html',
+	styleUrl: './ajuste-dialog.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AjusteDialogComponent {

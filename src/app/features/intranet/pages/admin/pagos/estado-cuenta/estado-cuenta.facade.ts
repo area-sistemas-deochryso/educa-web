@@ -6,6 +6,7 @@ import { Subject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { logger } from '@core/helpers';
 import type { EstadoCuenta, EstudianteBusqueda } from '@data/models';
 import { PagosApiService } from '../services/pagos-api.service';
+import { mensajeErrorCuenta } from './estado-cuenta.logic';
 // #endregion
 
 type CuentaResult = { ok: true; data: EstadoCuenta } | { ok: false; noExiste: boolean };
@@ -24,6 +25,8 @@ export class EstadoCuentaFacade {
 	private readonly cuenta$ = new Subject<number>();
 	private readonly busqueda$ = new Subject<string>();
 	private ultimoId: number | null = null;
+	/** Nombre del alumno pedido, para que el error diga de quién habla (A2-P06). `null` si solo se conoce el id. */
+	private ultimoNombre: string | null = null;
 
 	readonly cuenta = signal<EstadoCuenta | null>(null);
 	readonly loading = signal(false);
@@ -53,11 +56,12 @@ export class EstadoCuentaFacade {
 			.subscribe((result) => {
 				this.loading.set(false);
 				if (result.ok) {
+					this.ultimoNombre = result.data.estudiante;
 					this.cuenta.set(result.data);
 					return;
 				}
 				this.cuenta.set(null);
-				this.error.set(result.noExiste ? 'No se encontró al alumno.' : 'No se pudo cargar el estado de cuenta.');
+				this.error.set(result.noExiste ? 'No se encontró al alumno.' : mensajeErrorCuenta(this.ultimoNombre));
 			});
 
 		this.busqueda$
@@ -76,8 +80,12 @@ export class EstadoCuentaFacade {
 			.subscribe((lista) => this.sugerencias.set(lista));
 	}
 
-	/** Carga la cuenta completa del alumno. Llamarlo de nuevo tras una acción recarga todo, no una fila. */
-	cargar(estudianteId: number): void {
+	/**
+	 * Carga la cuenta completa del alumno. Llamarlo de nuevo tras una acción recarga todo, no una fila.
+	 * `nombre` es opcional: con él, un fallo de carga dice de qué alumno habla.
+	 */
+	cargar(estudianteId: number, nombre: string | null = null): void {
+		this.ultimoNombre = nombre ?? (estudianteId === this.ultimoId ? this.ultimoNombre : null);
 		this.ultimoId = estudianteId;
 		this.cuenta$.next(estudianteId);
 	}
@@ -89,6 +97,7 @@ export class EstadoCuentaFacade {
 	/** Quita la cuenta mostrada (ruta sin alumno). */
 	limpiar(): void {
 		this.ultimoId = null;
+		this.ultimoNombre = null;
 		this.cuenta.set(null);
 		this.error.set(null);
 		this.loading.set(false);

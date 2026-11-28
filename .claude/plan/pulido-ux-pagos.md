@@ -267,7 +267,7 @@ Mejoras (9): A1-P01, A1-P02, A1-P03, A1-P05, A1-P06, A1-P07, A1-P09, A1-P10, A1-
 Cierre: Los 🟠 A1-01 y A1-02 resueltos y verificados con el mismo recorrido de F1; R1 de «registrar un pago» no empeora; estados forzados (vacío, cargando, error, éxito) revisados a escritorio y a 375 px.
 
 ### F7 — A2 · Estado de cuenta (crea el patrón de tarjeta móvil)
-`depends_on: [F3, F4, F5, F6]` · brief 981 · modo `/design → /execute → /validate`
+`depends_on: [F3, F4, F5, F6]` · brief 981 · modo `/design → /execute → /validate` · ✅ cerrado 2026-11-28 (commit en `chat/981-…`, pendiente `/wt-merge`; en `awaiting-prod/`). Las 9 mejoras implementadas; A2-01 y A2-02 verificados en vivo a 375 px (sin tablas ni scroll horizontal, acciones de 46 px). Patrón de tarjeta móvil creado: `@shared/components/record-card` (documentado en `reference/design-system.md` B16) para F8-F13. Desvíos: corte móvil 640 px (no 600); el error nombra al alumno solo si se llegó por el buscador («de este alumno» si se llegó por URL). Pendiente post-deploy: foco inicial del diálogo en táctil real y `:has()` en Safari <15.4.
 
 Que el estado de cuenta se lea y se opere desde el móvil: el botón «Registrar un pago» sin tapar el nombre, cada cargo y cada pago como tarjeta con su acción a la vista, lo vencido primero y los «Sin dato» en una sola fila, «Cobrar matrícula» solo cuando se puede cobrar, y estados de error y carga que se anuncian. **Esta fase crea el patrón de tarjeta móvil compartido** que reutilizan Meses pagados, Panel, Sin dato, Consistencia e Importar.
 Mejoras (9): A2-P01, A2-P02, A2-P03, A2-P04, A2-P05, A2-P06, A2-P08, A2-P09, A2-P10. Hallazgos 🟠 que cierra: A2-01, A2-02. 

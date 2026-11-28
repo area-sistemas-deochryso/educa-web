@@ -10,17 +10,24 @@
 	appendTo="body"
 >
 	@if (contexto(); as ctx) {
-		<div class="flex flex-col gap-3">
-			<p class="m-0">
+		<div class="ajuste">
+			<p class="ajuste__cargo">
 				Cargo: <strong>{{ ctx.cargo }}</strong>
 				<br />
 				<small>Se puede ajustar hasta {{ soles(ctx.tope) }} (sin contar el recargo). El servidor confirma el tope al guardar.</small>
 			</p>
-			<label class="flex flex-col gap-1">
+			<label class="ajuste__campo">
 				<span>Tipo</span>
-				<edu-select [options]="tipos" [ngModel]="tipo()" (ngModelChange)="tipo.set($event)" optionLabel="label" optionValue="value" />
+				<edu-select
+					[options]="tipos"
+					[ngModel]="tipo()"
+					(ngModelChange)="tipo.set($event)"
+					optionLabel="label"
+					optionValue="value"
+					[pt]="{ root: { cdkFocusInitial: '' } }"
+				/>
 			</label>
-			<label class="flex flex-col gap-1">
+			<label class="ajuste__campo">
 				<span>Monto (S/) <span aria-hidden="true">*</span></span>
 				<edu-input-number
 					[ngModel]="monto()"
@@ -33,7 +40,7 @@
 					[showButtons]="false"
 				/>
 			</label>
-			<label class="flex flex-col gap-1">
+			<label class="ajuste__campo">
 				<span>Motivo @if (motivoObligatorio()) {<span aria-hidden="true">*</span>} @else {(opcional)}</span>
 				<textarea
 					eduTextarea
@@ -48,7 +55,7 @@
 			@if (error(); as mensaje) {
 				<edu-message severity="danger" [text]="mensaje" />
 			}
-			<div class="flex justify-end gap-2">
+			<div class="ajuste__pie">
 				<edu-button label="Cancelar" severity="secondary" [text]="true" [disabled]="guardando()" (click)="onVisibleChange(false)" />
 				<edu-button label="Registrar ajuste" icon="pi pi-check" [loading]="guardando()" [disabled]="!puedeGuardar()" (click)="aceptar()" />
 			</div>

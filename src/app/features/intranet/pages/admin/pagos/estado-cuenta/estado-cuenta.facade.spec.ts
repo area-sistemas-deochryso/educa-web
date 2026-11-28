@@ -62,7 +62,20 @@ describe('EstadoCuentaFacade', () => {
 		expect(facade.cuenta()).toBeNull();
 
 		facade.cargar(7);
-		expect(facade.error()).toBe('No se pudo cargar el estado de cuenta.');
+		expect(facade.error()).toBe('No se pudo cargar la cuenta de este alumno. Revisa tu conexión e inténtalo de nuevo.');
+	});
+
+	it('el error de carga nombra al alumno si se conoce, también al recargar', () => {
+		const { facade } = crear(() => throwError(() => ({ status: 500 })));
+
+		facade.cargar(7, 'BLANCO CHUQUIN, VALERIA');
+		expect(facade.error()).toContain('de BLANCO CHUQUIN, VALERIA');
+
+		facade.recargar();
+		expect(facade.error()).toContain('de BLANCO CHUQUIN, VALERIA');
+
+		facade.cargar(8);
+		expect(facade.error()).toContain('de este alumno');
 	});
 
 	it('recargar vuelve a pedir la cuenta completa del último alumno', () => {

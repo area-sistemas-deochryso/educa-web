@@ -1,5 +1,5 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,9 +7,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { getPersonInitials } from '@core/helpers';
 import type { CuentaAjuste, CuentaCargo, CuentaPago, EstudianteBusqueda, RegistrarAjustePayload } from '@data/models';
 import { EduAutoComplete, EduAvatar, EduButton, EduMessage, EduTag, EduTemplate } from '@edu-ui';
-import { ErrorStateComponent } from '@shared/components';
+import { ErrorStateComponent, SkeletonLoaderComponent } from '@shared/components';
 import { etiquetaConcepto } from '@shared/utils';
-import { esConcepto } from '../registrar-pago/registrar-pago.logic';
 import { formatSoles } from '../utils/pagos-format.util';
 import { PagoAdjuntosDialogComponent } from '../pago-adjuntos/pago-adjuntos-dialog.component';
 import { ConstanciaPagoFacade } from '../services/constancia-pago.facade';
@@ -19,8 +18,9 @@ import { AjusteDialogComponent } from './ajuste-dialog.component';
 import { AnularDialogComponent } from './anular-dialog.component';
 import { EstadoCuentaFacade } from './estado-cuenta.facade';
 import {
-	CATEGORIAS,
 	ESTADOS_CARGO,
+	categoriaDe,
+	cuentaVacia,
 	coberturaDePago,
 	conceptoDe,
 	detalleAnulacion,
@@ -29,9 +29,12 @@ import {
 	etiquetaVigencia,
 	fechaOVacio,
 	fechaPagoDe,
+	matriculaCobro,
 	montoPagoDe,
 	recargoDe,
 	saldoDe,
+	separarSinDato,
+	textoSinDato,
 } from './estado-cuenta.logic';
 import { type ColumnaTabla, EstadoCuentaTablaComponent } from './estado-cuenta-tabla.component';
 // #endregion
@@ -71,6 +74,7 @@ const TIPOS_AJUSTE: Record<string, string> = {
 		EduTemplate,
 		ErrorStateComponent,
 		EstadoCuentaTablaComponent,
+		SkeletonLoaderComponent,
 		PagoAdjuntosDialogComponent,
 	],
 	providers: [EstadoCuentaFacade, AccionesCuentaFacade, ConstanciaPagoFacade],
@@ -97,18 +101,34 @@ export class EstadoCuentaComponent {
 	/** Qué se está anulando mientras el diálogo de anulación está abierto. */
 	private pendiente: { tipo: 'pago' | 'ajuste'; id: number } | null = null;
 
+	/** «Sin cargos» (gris) para un alumno sin ningún cargo; no «Al día» (A2-P05). */
 	protected readonly categoria = computed(() => {
 		const c = this.facade.cuenta();
-		return c ? CATEGORIAS[c.categoria] : null;
+		return c ? categoriaDe(c) : null;
 	});
+
+	protected readonly sinCargos = computed(() => (this.facade.cuenta()?.cargos.length ?? 0) === 0);
+	protected readonly vacia = computed(() => {
+		const c = this.facade.cuenta();
+		return c ? cuentaVacia(c) : false;
+	});
+
+	/** Cargos confirmados por urgencia; los «sin dato» aparte, en una fila plegable (A2-P03). */
+	protected readonly cargosVista = computed(() => separarSinDato(this.facade.cuenta()?.cargos ?? []));
+	protected readonly sinDatoAbierto = signal(false);
+	/** El botón llena su contenedor: en el móvil la cabecera lo apila a ancho completo (A2-P01). */
+	protected readonly anchoCompleto = { root: { style: 'width: 100%' } };
+	protected readonly textoSinDato = textoSinDato;
+	protected readonly tituloCargo = conceptoDe;
+	protected readonly tituloPago = (p: CuentaPago): string => `Pago N.º ${p.pagoId}`;
 
 	protected readonly anioSinParametros = computed(
 		() => this.facade.cuenta()?.cargos.some((c) => c.anioSinParametros) ?? false,
 	);
 
 	protected readonly columnasCargos: ColumnaTabla<CuentaCargo>[] = [
-		{ key: 'concepto', label: 'Concepto', texto: conceptoDe },
-		{ key: 'vencimiento', label: 'Vence', texto: (c) => fechaOVacio(c.vencimiento), valor: (c) => c.vencimiento },
+		{ key: 'concepto', label: 'Concepto', texto: conceptoDe, soloTabla: true },
+		{ key: 'vencimiento', label: 'Vence', sinSalto: true, texto: (c) => fechaOVacio(c.vencimiento), valor: (c) => c.vencimiento },
 		{ key: 'montoBase', label: 'Monto', numeric: true, texto: (c) => formatSoles(c.montoBase), valor: (c) => c.montoBase },
 		{ key: 'ajuste', label: 'Ajustes', numeric: true, texto: (c) => formatSoles(c.ajuste), valor: (c) => c.ajuste },
 		{
@@ -119,20 +139,20 @@ export class EstadoCuentaComponent {
 			valor: (c) => c.pagadoBase + c.pagadoRecargo,
 		},
 		{ key: 'recargo', label: 'Recargo', numeric: true, texto: recargoDe, valor: (c) => (c.estado === 'SinDato' ? null : c.recargo) },
-		{ key: 'saldo', label: 'Saldo', numeric: true, texto: saldoDe, valor: (c) => (c.estado === 'SinDato' ? null : c.saldo) },
+		{ key: 'saldo', label: 'Saldo', numeric: true, destacada: true, texto: saldoDe, valor: (c) => (c.estado === 'SinDato' ? null : c.saldo) },
 		{ key: 'estado', label: 'Estado', texto: (c) => ESTADOS_CARGO[c.estado], etiqueta: etiquetaCargo },
 	];
 
 	protected readonly columnasPagos: ColumnaTabla<CuentaPago>[] = [
-		{ key: 'pagoId', label: 'N.º', numeric: true, texto: (p) => String(p.pagoId), valor: (p) => p.pagoId },
-		{ key: 'fecha', label: 'Fecha', texto: fechaPagoDe, valor: (p) => `${p.fechaPago.slice(0, 10)} ${p.horaPago ?? ''}` },
+		{ key: 'pagoId', label: 'N.º', numeric: true, soloTabla: true, texto: (p) => String(p.pagoId), valor: (p) => p.pagoId },
+		{ key: 'fecha', label: 'Fecha', sinSalto: true, texto: fechaPagoDe, valor: (p) => `${p.fechaPago.slice(0, 10)} ${p.horaPago ?? ''}` },
 		{ key: 'medio', label: 'Medio', texto: (p) => MEDIOS[p.medio] ?? p.medio },
 		{
 			key: 'comprobante',
 			label: 'Comprobante',
 			texto: (p) => (p.numeroOperacion ? `${p.comprobante} · op. ${p.numeroOperacion}` : p.comprobante),
 		},
-		{ key: 'monto', label: 'Monto', numeric: true, texto: montoPagoDe, valor: (p) => p.monto },
+		{ key: 'monto', label: 'Monto', numeric: true, destacada: true, texto: montoPagoDe, valor: (p) => p.monto },
 		{ key: 'estado', label: 'Estado', texto: (p) => (p.vigente ? 'Vigente' : 'Anulado'), etiqueta: etiquetaVigencia },
 	];
 
@@ -143,14 +163,18 @@ export class EstadoCuentaComponent {
 			return c ? conceptoDe(c) : `Cargo ${id}`;
 		};
 		return [
-			{ key: 'cargo', label: 'Cargo', texto: (a) => cargoDe(a.cargoId) },
+			{ key: 'cargo', label: 'Cargo', soloTabla: true, texto: (a) => cargoDe(a.cargoId) },
 			{ key: 'tipo', label: 'Tipo', texto: (a) => TIPOS_AJUSTE[a.tipo] ?? a.tipo },
-			{ key: 'monto', label: 'Monto', numeric: true, texto: (a) => formatSoles(a.monto), valor: (a) => a.monto },
+			{ key: 'monto', label: 'Monto', numeric: true, destacada: true, texto: (a) => formatSoles(a.monto), valor: (a) => a.monto },
 			{ key: 'motivo', label: 'Motivo', texto: (a) => a.motivo ?? '—' },
 			{ key: 'estado', label: 'Estado', texto: (a) => (a.vigente ? 'Vigente' : 'Anulado'), etiqueta: etiquetaVigencia },
 		];
 	});
 
+	protected readonly tituloAjuste = (a: CuentaAjuste): string => {
+		const c = this.facade.cuenta()?.cargos.find((x) => x.cargoId === a.cargoId);
+		return c ? conceptoDe(c) : `Cargo ${a.cargoId}`;
+	};
 	protected readonly pagoAnulado = (p: CuentaPago): boolean => !p.vigente;
 	protected readonly ajusteAnulado = (a: CuentaAjuste): boolean => !a.vigente;
 	/** Bajo cada pago: qué cargos de este alumno cubrió (y cuánto fue a otro alumno) y, si está anulado, el motivo. */
@@ -162,13 +186,41 @@ export class EstadoCuentaComponent {
 		this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
 			const id = Number(params.get('estudianteId'));
 			if (Number.isInteger(id) && id > 0) {
-				this.facade.cargar(id);
+				this.sinDatoAbierto.set(false);
+				this.facade.cargar(id, this.nombreNavegado(id));
 			} else {
 				this.seleccionado.set(null);
 				this.facade.limpiar();
 			}
 		});
 	}
+
+	/**
+	 * Nombre con el que se navegó a este alumno (estado de la navegación, no la URL, que se comparte), para que el error
+	 * diga de quién habla. Se lee en cada cambio de ruta —la página se reutiliza al pasar de un alumno a otro— y solo vale
+	 * si el estado es de este mismo alumno.
+	 */
+	private nombreNavegado(id: number): string | null {
+		const estado = (this.router.currentNavigation()?.extras.state ?? history.state) as {
+			estudianteId?: number;
+			nombre?: string;
+		} | null;
+		return estado?.estudianteId === id && typeof estado.nombre === 'string' ? estado.nombre : null;
+	}
+
+	/** El buscador conserva el nombre del alumno cuya cuenta se ve, también al llegar por URL (A2-P09). */
+	private readonly sincronizarBuscador = effect(() => {
+		const cuenta = this.facade.cuenta();
+		if (!cuenta) return;
+		untracked(() => {
+			if (this.seleccionado()?.estudianteId === cuenta.estudianteId) return;
+			this.seleccionado.set({
+				estudianteId: cuenta.estudianteId,
+				nombreCompleto: cuenta.estudiante,
+				salon: cuenta.salon ? { nombre: cuenta.salon } : null,
+			});
+		});
+	});
 
 	// #region Acciones sobre la cuenta
 	protected abrirAdjuntos(pago: CuentaPago): void {
@@ -246,10 +298,8 @@ export class EstadoCuentaComponent {
 		void this.router.navigate(['/intranet/admin/pagos/registrar'], { queryParams: { estudianteId, nombre } });
 	}
 
-	/** «Cobrar matrícula» solo aparece si la cuenta tiene un cargo de matrícula sin pagar (incluido «sin dato»). */
-	protected readonly matriculaPendiente = computed(() =>
-		(this.facade.cuenta()?.cargos ?? []).some((c) => c.estado !== 'Pagado' && esConcepto(c.concepto, 'MATRICULA')),
-	);
+	/** «Cobrar matrícula» solo si se puede cobrar; con la matrícula «sin dato» se manda a confirmarla (A2-P04). */
+	protected readonly matricula = computed(() => matriculaCobro(this.facade.cuenta()?.cargos ?? []));
 
 	/** Abre «Registrar pago» con la matrícula de este alumno precargada (monto, concepto y medio). */
 	protected cobrarMatricula(estudianteId: number, nombre: string): void {
@@ -262,6 +312,8 @@ export class EstadoCuentaComponent {
 
 	protected elegirEstudiante(estudiante: EstudianteBusqueda): void {
 		this.seleccionado.set(estudiante);
-		void this.router.navigate(['/intranet/admin/pagos/estado-cuenta', estudiante.estudianteId]);
+		void this.router.navigate(['/intranet/admin/pagos/estado-cuenta', estudiante.estudianteId], {
+			state: { estudianteId: estudiante.estudianteId, nombre: estudiante.nombreCompleto },
+		});
 	}
 }

@@ -1,7 +1,8 @@
 // #region Imports
-import type { CargoEstado, CuentaCargo, CuentaPago, PagosCategoria } from '@data/models';
+import type { CargoEstado, CuentaCargo, CuentaPago, EstadoCuenta, PagosCategoria } from '@data/models';
 import type { EduTagSeverity } from '@edu-ui';
 import { etiquetaConcepto } from '@shared/utils';
+import { precargarCobro } from '../registrar-pago/registrar-pago.logic';
 import { formatFechaConDia, formatSoles } from '../utils/pagos-format.util';
 // #endregion
 
@@ -43,6 +44,19 @@ export const etiquetaCargo = (cargo: Pick<CuentaCargo, 'estado'>): EtiquetaView 
 	label: ESTADOS_CARGO[cargo.estado],
 	severity: SEVERIDAD_CARGO[cargo.estado],
 });
+
+/**
+ * Un alumno sin ningún cargo no «está al día»: no se sabe nada de su cuenta (A2-P05). El servidor lo manda como
+ * `AlDia`; aquí se muestra aparte y en gris para no afirmar algo que no consta.
+ */
+export const SIN_CARGOS: EtiquetaView = { label: 'Sin cargos', severity: 'secondary' };
+
+export const categoriaDe = (cuenta: Pick<EstadoCuenta, 'categoria' | 'cargos'>): EtiquetaView =>
+	cuenta.cargos.length === 0 ? SIN_CARGOS : CATEGORIAS[cuenta.categoria];
+
+/** La cuenta no tiene nada que mostrar: una sola caja vacía en vez de tres apiladas. */
+export const cuentaVacia = (cuenta: Pick<EstadoCuenta, 'cargos' | 'pagos' | 'ajustes'>): boolean =>
+	cuenta.cargos.length === 0 && cuenta.pagos.length === 0 && cuenta.ajustes.length === 0;
 
 /** Pagos y ajustes: vigente en verde, anulado en gris. */
 export const etiquetaVigencia = (r: { vigente: boolean }): EtiquetaView => ({
@@ -139,6 +153,54 @@ export function detalleDePago(
 	cargos: readonly Pick<CuentaCargo, 'cargoId' | 'concepto' | 'cuota'>[],
 ): string {
 	return [...coberturaDePago(pago, cargos), detalleAnulacion(pago)].filter(Boolean).join(' ');
+}
+// #endregion
+
+// #region Cargos: urgencia y «sin dato»
+/** Qué se ve primero en la tabla de cargos: lo que hay que cobrar, luego lo que viene, al final lo ya pagado. */
+const URGENCIA_CARGO: Record<CargoEstado, number> = { Vencida: 0, Pendiente: 1, EnPlazo: 2, Pagado: 3, SinDato: 4 };
+
+/** Cargos ordenados por urgencia (A2-P03). Estable: dentro de un mismo estado respeta el orden del servidor. */
+export function ordenarCargosPorUrgencia(cargos: readonly CuentaCargo[]): CuentaCargo[] {
+	return cargos
+		.map((cargo, indice) => ({ cargo, indice }))
+		.sort((a, b) => URGENCIA_CARGO[a.cargo.estado] - URGENCIA_CARGO[b.cargo.estado] || a.indice - b.indice)
+		.map((x) => x.cargo);
+}
+
+/**
+ * Separa los cargos «sin dato» (no cuentan como deuda ni admiten pagos, INV-PG17) de los demás. Los confirmados
+ * salen ordenados por urgencia; los «sin dato» quedan en su orden, para una sola fila plegable.
+ */
+export function separarSinDato(cargos: readonly CuentaCargo[]): { confirmados: CuentaCargo[]; sinDato: CuentaCargo[] } {
+	return {
+		confirmados: ordenarCargosPorUrgencia(cargos.filter((c) => !esSinDato(c))),
+		sinDato: cargos.filter(esSinDato),
+	};
+}
+
+/** «8 cargos sin dato» / «1 cargo sin dato». */
+export const textoSinDato = (cantidad: number): string => `${cantidad} ${cantidad === 1 ? 'cargo sin dato' : 'cargos sin dato'}`;
+// #endregion
+
+// #region «Cobrar matrícula» (A2-P04)
+export type MatriculaCobro = 'cobrable' | 'sinConfirmar' | 'ninguna';
+
+/**
+ * Qué se le ofrece al cajero con la matrícula: cobrarla, ir a confirmarla en «Sin dato», o nada. Usa la misma regla que
+ * «Registrar pago» (`precargarCobro`) para que el botón no lleve a un aviso de «no se puede cobrar».
+ */
+export function matriculaCobro(cargos: readonly CuentaCargo[]): MatriculaCobro {
+	const precarga = precargarCobro(cargos, ['MATRICULA']);
+	if (precarga.cobrables.length > 0) return 'cobrable';
+	return precarga.sinConfirmar.length > 0 ? 'sinConfirmar' : 'ninguna';
+}
+// #endregion
+
+// #region Error de carga (A2-P06)
+/** Dice de qué alumno habla el fallo; si no se conoce el nombre, «de este alumno». */
+export function mensajeErrorCuenta(nombre: string | null): string {
+	return `No se pudo cargar la cuenta ${nombre ? `de ${nombre}` : 'de este alumno'}. Revisa tu conexión e inténtalo de nuevo.`;
 }
 // #endregion
 

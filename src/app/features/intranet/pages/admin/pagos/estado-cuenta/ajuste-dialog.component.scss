@@ -1,0 +1,22 @@
+// Campos del diálogo «Registrar ajuste» con aire entre sí (A2-P10); el foco inicial va a «Tipo» (`cdkFocusInitial`).
+.ajuste {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+
+	&__cargo {
+		margin: 0;
+	}
+
+	&__campo {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+
+	&__pie {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.5rem;
+	}
+}

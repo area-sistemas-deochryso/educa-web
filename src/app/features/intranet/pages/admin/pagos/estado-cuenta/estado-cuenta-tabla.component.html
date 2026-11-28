@@ -1,5 +1,23 @@
 @if (filas().length === 0) {
 	<p class="tabla__vacio">{{ vacio() }}</p>
+} @else if (comoTarjetas()) {
+	<app-record-card-list [attr.aria-label]="caption()">
+		@for (tarjeta of tarjetas(); track $index) {
+			<app-record-card [title]="tarjeta.titulo" [fields]="tarjeta.campos" [muted]="anulada()(tarjeta.fila)">
+				@if (tarjeta.etiqueta; as etiqueta) {
+					<edu-tag badge [value]="etiqueta.label" [severity]="etiqueta.severity" />
+				}
+				@if (tarjeta.detalle) {
+					<span detail>{{ tarjeta.detalle }}</span>
+				}
+				@if (acciones(); as plantilla) {
+					<div actions>
+						<ng-container [ngTemplateOutlet]="plantilla" [ngTemplateOutletContext]="{ $implicit: tarjeta.fila }" />
+					</div>
+				}
+			</app-record-card>
+		}
+	</app-record-card-list>
 } @else {
 	<div class="tabla__wrap">
 		<table class="tabla">
@@ -23,7 +41,7 @@
 				@for (fila of ordenadas(); track $index) {
 					<tr [class.anulada]="anulada()(fila)">
 						@for (col of columnas(); track col.key) {
-							<td [class.num]="col.numeric">
+							<td [class.num]="col.numeric" [class.sin-salto]="col.sinSalto">
 								@if (col.etiqueta; as etiqueta) {
 									<edu-tag [value]="col.texto(fila)" [severity]="etiqueta(fila).severity" />
 								} @else {

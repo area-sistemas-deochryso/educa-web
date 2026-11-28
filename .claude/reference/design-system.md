@@ -930,6 +930,18 @@ Rediseño del módulo de calendario (`.claude/plan/calendario-redesign-b.md`): l
 - **Años de un selector**: `buildYearOptions` (`@shared/utils`), nunca una lista fija.
 - **Fechas**: el formulario guarda `'YYYY-MM-DD'`; al `edu-datepicker` se le pasa un `Date` estable (`computed` con `ymdToDate`) y se convierte al volver con `dateToYmd`. Formato de pantalla `dd/mm/yyyy`. Un `Date` nuevo en cada ciclo reinicia el mes visible del calendario.
 
+
+### B16 · Tarjeta móvil de registro (`app-record-card`)
+
+Patrón creado en P-F12 F7 (A2-P02) para que una tabla con muchas columnas se lea y se opere a 375 px **sin scroll horizontal**. Lo reutilizan las fases F8-F13 de pagos (Meses pagados, Panel, Sin dato, Consistencia, Importar). Vive en `@shared/components/record-card`.
+
+- **Qué es**: `<app-record-card-list>` (`role="list"`) con una `<app-record-card>` (`role="listitem"`) por fila. La tarjeta lleva `title` + insignia `[badge]`, los datos en **dos columnas** (`[fields]`: `{ label, value, emphasis? }`), una nota `[detail]` y los botones `[actions]` debajo (44 px de alto). `[muted]` apaga y tacha un registro anulado.
+- **Cuándo**: la tabla tiene ≥5 columnas, o acciones por fila que hoy quedan tras un scroll horizontal. Una lista larga de un solo dato (tickets, FAQ) sigue con `app-mobile-card-list` (paginada de a 5).
+- **Tabla o tarjetas es decisión de la página**: `injectIsMobile('(max-width: 640px)')` (corte móvil de «Pagos»). La tarjeta no mira el ancho. `EstadoCuentaTablaComponent` ya hace el cambio: una misma definición de columnas (`ColumnaTabla`) alimenta tabla y tarjetas — `etiqueta` = insignia, `soloTabla` = la columna es el título, `destacada` = dato resaltado — y la plantilla `acciones` pasa tal cual a `[actions]`.
+- **Título como texto, no `h4`**: una lista de 12 tarjetas no debe llenar el índice de encabezados del lector de pantalla. Cada botón de acción conserva su texto oculto («en Pensión · Septiembre»).
+- **Sin fondo propio** (B1): solo borde de 12 px. Sin datos proyectados, `[detail]` y `[actions]` no ocupan espacio.
+- **Botones táctiles**: el contenedor de acciones fija `--eduui-form-field-padding-y-sm` para que `size="small"` llegue a 44 px; las custom properties atraviesan el encapsulado de edu-ui (sin `::ng-deep`).
+
 ---
 
 ---

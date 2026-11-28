@@ -1,0 +1,20 @@
+<div class="rc__head">
+	<span class="rc__title">{{ title() }}</span>
+	<span class="rc__badge"><ng-content select="[badge]" /></span>
+</div>
+
+@if (fields().length > 0) {
+	<dl class="rc__fields">
+		@for (field of fields(); track field.label) {
+			<div class="rc__field" [class.rc__field--emphasis]="field.emphasis">
+				<dt>{{ field.label }}</dt>
+				<dd>{{ field.value }}</dd>
+			</div>
+		}
+	</dl>
+}
+
+<ng-content />
+
+<div class="rc__detail"><ng-content select="[detail]" /></div>
+<div class="rc__actions"><ng-content select="[actions]" /></div>

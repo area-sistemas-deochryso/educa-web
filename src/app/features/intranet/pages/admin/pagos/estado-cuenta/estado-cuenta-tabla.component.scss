@@ -13,6 +13,10 @@
 .tabla {
 	@include pagos.tabla;
 
+	.sin-salto {
+		white-space: nowrap;
+	}
+
 	// Fila anulada: texto gris y tachado; el motivo (fila `.detalle`) queda legible.
 	.anulada td {
 		color: var(--text-color-secondary);

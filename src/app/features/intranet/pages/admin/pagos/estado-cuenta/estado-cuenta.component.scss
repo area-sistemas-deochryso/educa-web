@@ -44,6 +44,22 @@
 		color: var(--text-color-secondary);
 	}
 
+	// Esqueleto de la cuenta mientras llega (A2-P06): la forma de la cabecera y de las tablas.
+	&__carga {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+
+	// Alumno sin cargos, pagos ni ajustes: una sola caja (A2-P05).
+	&__vacia {
+		margin: 0;
+		padding: 1rem 1.125rem;
+		border: 1px solid var(--surface-300);
+		border-radius: 12px;
+		color: var(--text-color-secondary);
+	}
+
 	&--loading {
 		opacity: 0.6;
 	}
@@ -84,6 +100,79 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.125rem;
+		min-width: 0;
+	}
+
+	&__acciones {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.5rem;
+	}
+
+	// Matrícula «sin dato»: en vez del botón, el motivo y adónde ir a confirmarla (A2-P04).
+	&__aviso {
+		@include pagos.hint;
+		grid-column: 1 / -1;
+		justify-self: end;
+	}
+
+	// A2-P01: en el móvil la cabecera se apila (avatar y nombre arriba, botones a ancho completo debajo) para que
+	// el botón no se monte sobre el nombre.
+	@media (max-width: 640px) {
+		grid-template-columns: auto minmax(0, 1fr);
+
+		&__acciones {
+			grid-column: 1 / -1;
+			flex-direction: column;
+			align-items: stretch;
+			// Botones táctiles (A2-P08): el padding de `size="small"` baja de 44 px.
+			--eduui-form-field-padding-y-sm: 0.75rem;
+		}
+
+		&__aviso {
+			justify-self: start;
+		}
+	}
+}
+
+// Los «sin dato» no cuentan como deuda ni admiten pagos: van recogidos en una fila bajo los cargos (A2-P03).
+.sin-dato {
+	border-top: 1px solid var(--surface-200);
+
+	&__cabecera {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.25rem 1rem;
+		padding: 0.5rem 1.125rem;
+	}
+
+	&__alternar {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-weight: 600;
+		text-align: left;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--primary-color);
+			outline-offset: 2px;
+			border-radius: 4px;
+		}
+	}
+
+	&__nota {
+		font-weight: 400;
+		color: var(--text-color-secondary);
 	}
 }
 

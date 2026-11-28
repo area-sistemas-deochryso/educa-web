@@ -18,3 +18,4 @@ export * from './time-status-chip';
 export * from './form-section';
 export * from './icon-picker';
 export * from './form-preview-dock';
+export * from './record-card';

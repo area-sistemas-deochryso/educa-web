@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, input, output } from '@angular/core';
 import { EduButton } from '@edu-ui';
 
 @Component({
@@ -6,7 +6,7 @@ import { EduButton } from '@edu-ui';
 	standalone: true,
 	imports: [EduButton],
 	template: `
-		<div class="error-state">
+		<div class="error-state" [attr.role]="announce() ? 'alert' : null">
 			<i class="pi pi-exclamation-triangle error-state__icon"></i>
 			<p class="error-state__message">{{ message() }}</p>
 			<edu-button
@@ -43,6 +43,18 @@ import { EduButton } from '@edu-ui';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ErrorStateComponent {
+	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
 	readonly message = input('Ocurrió un error al cargar los datos.');
+	/** Anuncia el error al lector de pantalla (`role="alert"`). Apagado por defecto: no cambia a los usos existentes. */
+	readonly announce = input(false);
+	/** Lleva el foco a «Reintentar» al aparecer, para que el teclado llegue sin buscar (A2-P06). Apagado por defecto. */
+	readonly focusRetry = input(false);
 	readonly retry = output();
+
+	constructor() {
+		afterNextRender(() => {
+			if (this.focusRetry()) this.host.nativeElement.querySelector<HTMLElement>('button')?.focus();
+		});
+	}
 }

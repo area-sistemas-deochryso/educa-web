@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { CuentaAjuste, CuentaCargo, CuentaPago, EstadoCuenta } from '@data/models';
@@ -122,6 +122,12 @@ function crear(estudianteId: string | null = '280', api: ApiAcciones = {}, datos
 	return { fixture, navigate, estadoCuenta, texto: () => (fixture.nativeElement as HTMLElement).textContent ?? '' };
 }
 
+/** Despliega la fila plegable de los cargos «sin dato». */
+function abrirSinDato(fixture: { nativeElement: unknown; detectChanges(): void }): void {
+	((fixture.nativeElement as HTMLElement).querySelector('[data-testid="alternar-sin-dato"]') as HTMLElement).click();
+	fixture.detectChanges();
+}
+
 function celdasDeConcepto(root: HTMLElement): string[] {
 	const tabla = root.querySelector('table[aria-label], table') as HTMLTableElement;
 	return Array.from(tabla.querySelectorAll('tbody tr')).map((tr) => tr.querySelector('td')?.textContent?.trim() ?? '');
@@ -150,14 +156,38 @@ describe('EstadoCuentaComponent', () => {
 		expect(texto()).toContain('Sin matrícula activa');
 	});
 
-	it('un cargo sin dato no muestra saldo ni recargo y la cuenta avisa de los datos sin confirmar', () => {
+	it('un cargo sin dato queda plegado en una fila y, al abrirla, no muestra saldo ni recargo', () => {
 		const { fixture, texto } = crear();
-		const filas = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
-		const sinDato = filas.find((tr) => tr.textContent?.includes('Abril')) as HTMLElement;
+		const root = fixture.nativeElement as HTMLElement;
 
+		expect(texto()).toContain('1 cargo sin dato');
+		expect(texto()).toContain('no cuentan como deuda ni admiten pagos');
+		expect(root.textContent).not.toContain('Abril');
+
+		abrirSinDato(fixture);
+		const filas = Array.from(root.querySelectorAll('tbody tr'));
+		const sinDato = filas.find((tr) => tr.textContent?.includes('Abril')) as HTMLElement;
 		expect(sinDato.textContent).toContain('Sin dato');
 		expect(sinDato.textContent).not.toContain('S/ 0.00');
-		expect(texto()).toContain('1 cargo(s) sin dato confirmado');
+	});
+
+	it('los cargos van por urgencia: lo vencido primero, lo pagado al final, y los «sin dato» fuera de la tabla', () => {
+		const orden: EstadoCuenta = {
+			...cuenta,
+			cargos: [
+				cargo({ cargoId: 1, cuota: 'Marzo', estado: 'Pagado', saldo: 0 }),
+				cargo({ cargoId: 2, cuota: 'Abril', estado: 'SinDato', datoConfirmado: false }),
+				cargo({ cargoId: 3, cuota: 'Mayo', estado: 'EnPlazo' }),
+				cargo({ cargoId: 4, cuota: 'Junio', estado: 'Vencida' }),
+			],
+		};
+		const { fixture } = crear('280', {}, orden);
+
+		expect(celdasDeConcepto(fixture.nativeElement as HTMLElement).map((c) => c.split('·')[1].trim())).toEqual([
+			'Junio',
+			'Mayo',
+			'Marzo',
+		]);
 	});
 
 	it('el aviso de «sin dato» lleva a esa pestaña ya filtrada por el nombre del alumno', () => {
@@ -171,7 +201,12 @@ describe('EstadoCuentaComponent', () => {
 	});
 
 	it('sin cargos «sin dato» no hay aviso ni enlace', () => {
-		const sinAviso: EstadoCuenta = { ...cuenta, tieneDatosSinConfirmar: false, cargosSinDato: 0 };
+		const sinAviso: EstadoCuenta = {
+			...cuenta,
+			tieneDatosSinConfirmar: false,
+			cargosSinDato: 0,
+			cargos: cuenta.cargos.filter((c) => c.estado !== 'SinDato'),
+		};
 		const { fixture } = crear('280', {}, sinAviso);
 
 		expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="ir-sin-dato"]')).toBeNull();
@@ -205,7 +240,14 @@ describe('EstadoCuentaComponent', () => {
 	});
 
 	it('ordenar por una columna reordena las filas con un clic', () => {
-		const { fixture } = crear();
+		const dosConfirmados: EstadoCuenta = {
+			...cuenta,
+			cargos: [
+				cargo({ cargoId: 1, cuota: 'Marzo', montoBase: 500, estado: 'Vencida', saldo: 500, recargo: 20 }),
+				cargo({ cargoId: 2, cuota: 'Abril', montoBase: 300, estado: 'Pendiente', saldo: 300 }),
+			],
+		};
+		const { fixture } = crear('280', {}, dosConfirmados);
 		const root = fixture.nativeElement as HTMLElement;
 		const antes = celdasDeConcepto(root);
 		expect(antes[0]).toContain('Marzo');
@@ -215,6 +257,116 @@ describe('EstadoCuentaComponent', () => {
 		fixture.detectChanges();
 
 		expect(celdasDeConcepto(root)[0]).toContain('Abril');
+	});
+
+	describe('«Cobrar matrícula» (A2-P04)', () => {
+		const conMatricula = (estado: CuentaCargo['estado'], extra: Partial<CuentaCargo> = {}): EstadoCuenta => ({
+			...cuenta,
+			cargos: [cargo({ cargoId: 9, concepto: 'MATRICULA', cuota: null, estado, ...extra })],
+		});
+		const raiz = (fixture: { nativeElement: unknown }): HTMLElement => fixture.nativeElement as HTMLElement;
+
+		it('con la matrícula cobrable ofrece el botón', () => {
+			const { fixture } = crear('280', {}, conMatricula('Vencida'));
+
+			expect(raiz(fixture).querySelector('[data-testid="cobrar-matricula"]')).toBeTruthy();
+			expect(raiz(fixture).querySelector('[data-testid="matricula-sin-confirmar"]')).toBeNull();
+		});
+
+		it('con la matrícula «sin dato» no hay botón: dice por qué y lleva a confirmarla', () => {
+			const { fixture } = crear('280', {}, conMatricula('SinDato', { datoConfirmado: false, saldo: 0 }));
+			const aviso = raiz(fixture).querySelector('[data-testid="matricula-sin-confirmar"]') as HTMLElement;
+
+			expect(raiz(fixture).querySelector('[data-testid="cobrar-matricula"]')).toBeNull();
+			expect(aviso.textContent).toContain('Matrícula sin confirmar');
+			expect(aviso.querySelector('a')?.getAttribute('href')).toContain('/intranet/admin/pagos/sin-dato');
+		});
+
+		it('con la matrícula pagada no ofrece nada', () => {
+			const { fixture } = crear('280', {}, conMatricula('Pagado', { saldo: 0 }));
+
+			expect(raiz(fixture).querySelector('[data-testid="cobrar-matricula"]')).toBeNull();
+			expect(raiz(fixture).querySelector('[data-testid="matricula-sin-confirmar"]')).toBeNull();
+		});
+	});
+
+	describe('alumno sin cargos (A2-P05)', () => {
+		const vacia: EstadoCuenta = {
+			...cuenta,
+			categoria: 'AlDia',
+			cargos: [],
+			pagos: [],
+			ajustes: [],
+			tieneDatosSinConfirmar: false,
+			cargosSinDato: 0,
+			deudaVencida: 0,
+			pendienteTotal: 0,
+		};
+
+		it('dice «Sin cargos», no «Al día», y muestra una sola caja vacía', () => {
+			const { fixture, texto } = crear('280', {}, vacia);
+			const root = fixture.nativeElement as HTMLElement;
+
+			expect(texto()).toContain('Sin cargos');
+			expect(texto()).not.toContain('Al día');
+			expect(root.querySelectorAll('[data-testid="cuenta-vacia"]')).toHaveLength(1);
+			expect(texto()).toContain('Este alumno no tiene cargos, pagos ni ajustes registrados.');
+			expect(root.querySelector('table')).toBeNull();
+		});
+
+		it('un alumno con cargos pagados sigue mostrando «Al día»', () => {
+			const { texto } = crear('280', {}, { ...cuenta, categoria: 'AlDia', cargos: [cargo({ estado: 'Pagado', saldo: 0 })] });
+
+			expect(texto()).toContain('Al día');
+		});
+	});
+
+	describe('error y carga (A2-P06)', () => {
+		it('el error se anuncia como alerta, nombra al alumno y deja el foco en «Reintentar»', async () => {
+			const api = { estadoCuenta: vi.fn(() => throwError(() => ({ status: 500 }))), buscarEstudiantes: () => of([]) };
+			TestBed.configureTestingModule({
+				imports: [EstadoCuentaComponent],
+				providers: [
+					provideRouter([]),
+					{ provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ estudianteId: '280' })) } },
+					{ provide: PagosApiService, useValue: api },
+				],
+			});
+			const fixture = TestBed.createComponent(EstadoCuentaComponent);
+			document.body.appendChild(fixture.nativeElement as HTMLElement);
+			fixture.detectChanges();
+			await fixture.whenStable();
+			const root = fixture.nativeElement as HTMLElement;
+
+			const alerta = root.querySelector('[role="alert"]') as HTMLElement;
+			expect(alerta.textContent).toContain('No se pudo cargar la cuenta de este alumno');
+			expect(document.activeElement?.textContent).toContain('Reintentar');
+			(fixture.nativeElement as HTMLElement).remove();
+		});
+	});
+
+	it('el error nombra al alumno de la navegación y no arrastra el nombre del anterior al cambiar de alumno', () => {
+		const params$ = new BehaviorSubject(convertToParamMap({ estudianteId: '280' }));
+		const api = { estadoCuenta: vi.fn(() => throwError(() => ({ status: 500 }))), buscarEstudiantes: () => of([]) };
+		TestBed.configureTestingModule({
+			imports: [EstadoCuentaComponent],
+			providers: [
+				provideRouter([]),
+				{ provide: ActivatedRoute, useValue: { paramMap: params$ } },
+				{ provide: PagosApiService, useValue: api },
+			],
+		});
+		history.replaceState({ estudianteId: 280, nombre: 'UNO, ALUMNO' }, '');
+		const fixture = TestBed.createComponent(EstadoCuentaComponent);
+		fixture.detectChanges();
+		expect(fixture.nativeElement.textContent).toContain('No se pudo cargar la cuenta de UNO, ALUMNO');
+
+		params$.next(convertToParamMap({ estudianteId: '281' }));
+		fixture.detectChanges();
+
+		expect(fixture.nativeElement.textContent).toContain('No se pudo cargar la cuenta de este alumno');
+		expect(fixture.nativeElement.textContent).not.toContain('UNO, ALUMNO');
+		history.replaceState(null, '');
 	});
 
 	it('sin alumno en la ruta no consulta nada y pide buscar uno', () => {
@@ -237,6 +389,7 @@ describe('EstadoCuentaComponent', () => {
 
 		it('un cargo sin dato no ofrece ajuste y uno con saldo sí', () => {
 			const { fixture } = crear();
+			abrirSinDato(fixture);
 			const filas = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
 			const marzo = filas.find((tr) => tr.textContent?.includes('Marzo')) as HTMLElement;
 			const abril = filas.find((tr) => tr.textContent?.includes('Abril')) as HTMLElement;
