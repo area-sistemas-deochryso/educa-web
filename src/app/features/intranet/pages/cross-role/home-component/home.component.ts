@@ -14,6 +14,7 @@ import { WelcomeSectionComponent } from '@features/intranet/components/welcome-s
 import { AttendanceSummaryWidgetComponent } from './components/attendance-summary-widget/attendance-summary-widget.component';
 import { ProfesorAttendanceWidgetComponent } from './components/profesor-attendance-widget/profesor-attendance-widget.component';
 import { EstudianteAttendanceWidgetComponent } from './components/estudiante-attendance-widget/estudiante-attendance-widget.component';
+import { EstudiantePagosWidgetComponent } from './components/estudiante-pagos-widget/estudiante-pagos-widget.component';
 import { EstudianteResumenWidgetComponent } from './components/estudiante-resumen-widget/estudiante-resumen-widget.component';
 import { HorarioHoyWidgetComponent } from './components/horario-hoy-widget/horario-hoy-widget.component';
 import { PlazosWidgetComponent } from './components/plazos-widget/plazos-widget.component';
@@ -32,6 +33,7 @@ import { ProfesorHorarioHomeService } from './services/profesor-horario-home.ser
 		ProfesorAttendanceWidgetComponent,
 		EstudianteAttendanceWidgetComponent,
 		EstudianteResumenWidgetComponent,
+		EstudiantePagosWidgetComponent,
 		HorarioHoyWidgetComponent,
 		PlazosWidgetComponent,
 		CdkDropList,
@@ -57,6 +59,10 @@ export class HomeComponent {
 	readonly showAttendanceWidget = computed(() => this.userProfile.isAdministrativo());
 	readonly showProfesorWidget = computed(() => this.userProfile.isProfesor());
 	readonly showEstudianteWidgets = computed(() => this.userProfile.isEstudiante());
+	/** Acceso a «Mis pagos» (E1-P01): solo el estudiante con la capability de la pantalla (la misma que la ruta). */
+	readonly showPagosWidget = computed(
+		() => this.userProfile.isEstudiante() && this.userPermisos.hasCapability('PAGOS_ESTUDIANTE_PAGE_API_VIEW'),
+	);
 	readonly showHorarioHoyWidget = computed(
 		() => this.userProfile.isProfesor() || this.userProfile.isEstudiante(),
 	);

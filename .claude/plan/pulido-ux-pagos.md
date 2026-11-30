@@ -230,7 +230,7 @@ Construidas **solo con lo aprobado**, ordenadas por severidad y por dependencias
 | F7 | A2 · Estado de cuenta (crea el patrón de tarjeta móvil) | 9 | 2 | F3, F4, F5, F6 | 981 |
 | F8 | A4 · Meses pagados | 8 | 3 | F3, F4, F5, F7 | 982 |
 | F9 | A3 · Panel de cobranza | 7 | 1 | F3, F4, F5, F7 | 983 |
-| F10 | E1 · Mis pagos (Estudiante) | 5 | 1 | F3, F4, F5 | 984 |
+| F10 | E1 · Mis pagos (Estudiante) | 5 | 1 | F3, F4, F5 | 984 ✅ 2026-11-30 |
 | F11 | A5a · Sin dato | 7 | 1 | F3, F4, F5, F7 | 985 |
 | F12 | A5b · Consistencia | 6 | 1 | F3, F4, F5, F7 | 986 |
 | F13 | C2 · Importar | 5 | 1 | F3, F4, F5, F7 | 987 |
@@ -288,7 +288,7 @@ Mejoras (7): A3-P02, A3-P03, A3-P05, A3-P06, A3-P07, A3-P08, A3-P09. Hallazgos �
 Cierre: El 🟠 A3-02 resuelto con la misma medición; ninguna acción de «¿Quiénes deben?» queda fuera de pantalla a 1179 px; verificado a 375 px.
 
 ### F10 — E1 · Mis pagos (Estudiante)
-`depends_on: [F3, F4, F5]` · brief 984 · modo `/design → /execute → /validate`
+`depends_on: [F3, F4, F5]` · brief 984 · modo `/design → /execute → /validate` · ✅ implementado y validado 2026-11-30 (commit en `chat/984-…`, pendiente `/wt-merge`; en `awaiting-prod/`). Las 5 mejoras (P01, P02, P04, P05, P06) con la opción A, sin poder abrir el artifact de la página (el documento de hallazgos manda). Verificado en vivo con el estudiante del brief 970 (local, BBDD de TEST; 375 px y escritorio, `fetch` parchado para los estados): E1-01 de 3 clics + scroll a **1 clic**; el botón flotante ya no tapa importes; sin «Comprobante» vacío; vacío con un solo «Mis pagos»; cifras del inicio = cifras de la pantalla. Sin verificar en vivo: alumno con hermano y pago de familia (`INV-PG18`). El widget toca `home-component` (fuera de los `touches` del brief).
 
 Que el estudiante, desde el celular, llegue a «Mis pagos» sin abrir el cajón de menú, lea sus importes sin que el botón flotante los tape, y vea cada pago con jerarquía clara y sin «Comprobante» vacío.
 Mejoras (5): E1-P01, E1-P02, E1-P04, E1-P05, E1-P06. Hallazgos 🟠 que cierra: E1-01. 

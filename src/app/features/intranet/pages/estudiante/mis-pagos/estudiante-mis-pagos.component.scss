@@ -2,6 +2,8 @@
 :host {
 	display: block;
 	width: 100%;
+	// El botón flotante (1.5 rem de margen + ~3.5 rem de alto) no debe tapar los importes de la última tarjeta.
+	padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .mp-skeleton {
@@ -193,11 +195,23 @@
 	}
 }
 
+// Jerarquía del pago: el importe manda; el medio y el comprobante acompañan en menor tamaño.
 .mp-pago-linea {
 	display: flex;
+	align-items: baseline;
 	justify-content: space-between;
 	gap: 0.5rem;
 	margin: 0;
+}
+
+.mp-pago-medio {
+	font-size: 0.875rem;
+	color: var(--text-color-secondary);
+}
+
+.mp-pago-monto {
+	font-size: 1.125rem;
+	color: var(--text-color);
 }
 
 .mp-aplicaciones {

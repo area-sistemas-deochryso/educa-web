@@ -15,6 +15,10 @@
 		<app-estudiante-resumen-widget />
 	}
 
+	@if (showPagosWidget()) {
+		<app-estudiante-pagos-widget />
+	}
+
 	@if (showHorarioHoyWidget()) {
 		<app-plazos-widget />
 		<app-horario-hoy-widget />

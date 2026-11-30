@@ -18,12 +18,11 @@
 	</div>
 } @else if (facade.cuenta(); as cuenta) {
 	@if (vacio()) {
-		<app-empty-state
-			icon="pi pi-wallet"
-			title="Mis pagos"
-			subtitle="Cuando el colegio registre tus cuotas y pagos, los verás aquí"
-			message="Aún no hay información de pagos"
-		/>
+		<div class="mp-estado" role="status">
+			<i class="pi pi-wallet mp-estado-icono" aria-hidden="true"></i>
+			<p class="mp-estado-titulo">Aún no hay información de pagos</p>
+			<p class="mp-estado-detalle">Cuando el colegio registre tus cuotas y pagos, los verás aquí.</p>
+		</div>
 	} @else {
 		<!-- #endregion -->
 
@@ -109,7 +108,7 @@
 								<edu-tag [value]="vigencia(pago).label" [severity]="vigencia(pago).severity" />
 							</div>
 							<p class="mp-pago-linea">
-								<span>{{ medio(pago.medio) }} · Comprobante {{ pago.comprobante }}</span>
+								<span class="mp-pago-medio">{{ detallePago(pago) }}</span>
 								<strong class="mp-pago-monto">{{ soles(pago.montoAplicado) }}</strong>
 							</p>
 							@if (pago.aplicaciones.length > 0) {

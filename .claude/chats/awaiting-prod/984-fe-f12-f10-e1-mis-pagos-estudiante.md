@@ -9,7 +9,8 @@ hot-paths: []
 ---
 
 > **Repo destino**: `educa-web` (frontend, branch `main`). **Solo FE**: sin cambios de BE ni de contratos.
-> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F10 — E1 · Mis pagos (Estudiante) · **Creado**: 2026-11-27 · **Estado**: ⏳ pendiente arrancar.
+> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: F10 — E1 · Mis pagos (Estudiante) · **Creado**: 2026-11-27 · **Estado**: ✅ implementado 2026-11-30.
+> **Validación prod**: ⏳ pendiente desde 2026-11-30 (verificar en prod con el rol Estudiante: acceso desde el inicio, importes sin tapar a 375 px, pago sin comprobante; y alumno con hermano / pago de familia, `INV-PG18`).
 > **MODO SUGERIDO**: /design → /execute → /validate — `/design` primero porque hay decisiones de diseño por mejora; luego `/execute` y `/validate`.
 > **modules**: `payments`, `ui`
 > **depends_on**: F3, F4, F5 (verificar que esas fases estén cerradas antes de arrancar)
@@ -73,3 +74,25 @@ Si una mejora de esta fase exige BE o un contrato, **no se implementa**: se regi
 ## Siguiente
 
 La fase siguiente del plan según su `depends_on` (ver tabla de fases) y, al final, Fcierre (990).
+
+---
+
+## Ejecución y verificación (2026-11-30)
+
+**Implementado (cómo, descubierto contra el código de hoy)**
+- **E1-P01**: widget `app-estudiante-pagos-widget` en el inicio (`cross-role/home-component/components/`), con `MisPagosFacade` (no el api service: la regla de capas lo prohíbe). Gate en `HomeComponent.showPagosWidget` = `isEstudiante` + capability `PAGOS_ESTUDIANTE_PAGE_API_VIEW`. Muestra deuda vencida y pendiente total (las mismas cifras que la pantalla) y el aviso de cuotas en revisión sin importes propios (`INV-PG17`). Si la consulta falla (red, «Ver como») queda el acceso sin cifras. Toca `home-component`, fuera de los `touches` del brief: inevitable, el acceso vive ahí.
+- **E1-P02**: `:host { padding-bottom: calc(5.5rem + safe-area) }` en «Mis pagos».
+- **E1-P04**: `detalleDePago()` en `mis-pagos.logic.ts`: «Comprobante N» solo con número (también oculta el solo-espacios).
+- **E1-P05**: el vacío ya no usa `app-empty-state` (que repetía cabecera + título): bloque propio con mensaje y ayuda.
+- **E1-P06**: importe 1.125rem en negrita; medio y comprobante 0.875rem secundario.
+- Enlace «Ver mis pagos»: color de texto principal + subrayado (el azul de acento daba ~2.6:1 en tema oscuro).
+
+**Verificación en vivo** (local, BBDD de TEST, estudiante creado en el brief 970; iframe 375 px y escritorio, `fetch` parchado para forzar estados)
+- E1-01: del inicio a «Mis pagos» = **1 clic** (base F1: 3 clics + 1 scroll).
+- E1-02: scroll al máximo a 375 px: botón flotante en `top 484`, último importe `bottom 438` → sin solape.
+- E1-04: pago con comprobante vacío o en blanco → solo «Efectivo» / «Transferencia»; con número → «Yape · Comprobante B001-23».
+- E1-05: vacío con un solo «Mis pagos».
+- Cifras del widget = cifras de la pantalla (320 + 150 = 470, `INV-EX01`).
+- Sin verificar en vivo: alumno con hermano y pago de familia (`INV-PG18`). El endpoint sale del token y el FE no cambió contrato, pero no se probó con esa cuenta.
+
+**Validación**: lint ✅ · build (development) ✅ · tests ✅ (83 en las carpetas tocadas).
