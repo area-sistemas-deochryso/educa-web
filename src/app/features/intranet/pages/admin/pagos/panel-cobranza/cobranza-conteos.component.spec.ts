@@ -40,3 +40,21 @@ describe('CobranzaConteosComponent', () => {
 		expect(el.querySelector('[data-testid="sin-cargos"] a')).toBeNull();
 	});
 });
+
+describe('CobranzaConteosComponent · frases (A3-P05)', () => {
+	beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
+	it('las cuatro frases largas también están en la ayuda plegable «Qué significa cada cifra» (se muestra en móvil)', () => {
+		const fixture = TestBed.createComponent(CobranzaConteosComponent);
+		fixture.componentRef.setInput('conteos', { alDia: 1, pagoParcial: 1, conDeuda: 1, conDatosSinConfirmar: 1, sinCargos: 1 });
+		fixture.detectChanges();
+		const ayuda = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="ayuda-cifras"]');
+
+		expect(ayuda?.tagName).toBe('DETAILS');
+		expect(ayuda?.querySelector('summary')?.textContent).toContain('Qué significa cada cifra');
+		const texto = ayuda?.textContent ?? '';
+		for (const frase of ['al menos un cargo del año', 'adelanto parcial', 'nunca cuenta como deuda', 'no cuentan como «al día»']) {
+			expect(texto).toContain(frase);
+		}
+	});
+});

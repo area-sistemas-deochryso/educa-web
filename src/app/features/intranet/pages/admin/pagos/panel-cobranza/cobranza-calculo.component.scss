@@ -23,3 +23,21 @@
 		font-size: inherit;
 	}
 }
+
+// Móvil (A3-P05): «Cómo se calcula» plegado; la fila de resumen es un objetivo táctil de 44 px.
+.calc--plegable {
+	display: block;
+
+	summary {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		cursor: pointer;
+		font-weight: 600;
+		font-size: 1.0625rem;
+	}
+
+	ul {
+		margin-top: 0.5rem;
+	}
+}

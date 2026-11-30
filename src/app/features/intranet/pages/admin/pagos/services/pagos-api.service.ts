@@ -64,13 +64,17 @@ export class PagosApiService {
 	private readonly http = inject(HttpClient);
 	private readonly apiUrl = `${environment.apiUrl}/api/pagos`;
 
-	/** Foto de cobranza a una fecha; sin `fecha` es «hoy». */
+	/**
+	 * Foto de cobranza a una fecha; sin `fecha` es «hoy».
+	 * Sin toast global: la pantalla muestra su propio error con «Reintentar», y dos avisos serían uno de más (A3-P07).
+	 */
 	panel(fecha?: string | null): Observable<PanelCobranza> {
-		return this.http.get<PanelCobranza>(`${this.apiUrl}/panel`, { params: this.params({ fecha }) });
+		return this.http.get<PanelCobranza>(`${this.apiUrl}/panel`, { params: this.params({ fecha }), ...SIN_TOAST });
 	}
 
+	/** Lista de deudores. Sin toast global, por la misma razón que `panel` (A3-P07). */
 	deben(filtros: QuienesDebenFiltros): Observable<QuienesDeben> {
-		return this.http.get<QuienesDeben>(`${this.apiUrl}/deben`, { params: this.debenParams(filtros) });
+		return this.http.get<QuienesDeben>(`${this.apiUrl}/deben`, { params: this.debenParams(filtros), ...SIN_TOAST });
 	}
 
 	/** Mismos filtros que la pantalla, sin paginar; el nombre del archivo viene del servidor. */

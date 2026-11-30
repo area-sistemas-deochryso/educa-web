@@ -2,9 +2,27 @@
 
 .grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+	grid-template-columns: minmax(0, 1fr);
 	gap: 1rem;
 	align-items: start;
+
+	// Tablet: la antigüedad (la más ancha) ocupa la fila entera.
+	@media (min-width: 641px) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+
+		.card--flush {
+			grid-column: 1 / -1;
+		}
+	}
+
+	// Escritorio: la columna del medio es más ancha para que «Antigüedad de la deuda» quepa sin cortarse (A3-P06).
+	@media (min-width: 900px) {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+
+		.card--flush {
+			grid-column: auto;
+		}
+	}
 }
 
 .card {
@@ -44,9 +62,34 @@
 	}
 }
 
+
 .table {
 	@include pagos.tabla;
 	font-size: 0.875rem;
+
+	// Celdas más justas que la tabla común: sus 4 columnas deben caber en la tarjeta, también a 375 px.
+	th,
+	td {
+		padding-inline: 0.625rem;
+	}
+
+	@media (max-width: 640px) {
+		font-size: 0.8125rem;
+
+		th {
+			font-size: 0.7rem;
+			letter-spacing: 0;
+		}
+
+		th,
+		td {
+			padding-inline: 0.25rem;
+		}
+
+		.row-head {
+			white-space: normal;
+		}
+	}
 
 	.row-head {
 		font-weight: 500;

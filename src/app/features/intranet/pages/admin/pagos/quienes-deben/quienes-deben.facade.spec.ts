@@ -120,4 +120,66 @@ describe('QuienesDebenFacade', () => {
 		expect(facade.error()).toBe(false);
 		expect(facade.salones()).toEqual(RESPONSE.salones);
 	});
+
+	describe('estados de la lista (A3-P07, A3-P08)', () => {
+		const CON_FILAS: QuienesDeben = { ...RESPONSE, filas: { ...RESPONSE.filas, total: 3 } };
+
+		it('si la lista falla, los totales no se muestran y no hay nada que exportar', () => {
+			api.deben.mockReturnValue(of(CON_FILAS));
+			facade.reload();
+			expect(facade.totales()).toEqual(CON_FILAS.totales);
+			expect(facade.hayFilas()).toBe(true);
+
+			api.deben.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+			facade.reload();
+
+			expect(facade.error()).toBe(true);
+			expect(facade.totales()).toBeNull();
+			expect(facade.hayFilas()).toBe(false);
+		});
+
+		it('con una lista vacía no hay filas que exportar', () => {
+			facade.reload();
+			expect(facade.hayFilas()).toBe(false);
+		});
+
+		it('«Quitar filtros» limpia búsqueda y salón, vuelve a la página 1 y consulta sin esperar la pausa', () => {
+			facade.setSalon(7);
+			facade.onSearchInput('zzzzq');
+			vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+			facade.setPage(3, 20);
+			api.deben.mockClear();
+
+			facade.limpiarFiltros();
+
+			expect(facade.hasFilters()).toBe(false);
+			expect(facade.page()).toBe(1);
+			expect(api.deben).toHaveBeenCalledTimes(1);
+			expect(api.deben.mock.calls[0][0]).toMatchObject({ buscar: '', salonId: null, page: 1 });
+		});
+
+		it('tras «Quitar filtros» se puede volver a escribir el mismo texto y consulta de nuevo', () => {
+			facade.onSearchInput('zzzzq');
+			vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+			facade.limpiarFiltros();
+			api.deben.mockClear();
+
+			facade.onSearchInput('zzzzq');
+			vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+
+			expect(api.deben).toHaveBeenCalledTimes(1);
+			expect(api.deben.mock.calls[0][0].buscar).toBe('zzzzq');
+		});
+
+		it('escribir lo mismo que ya se consultó no repite la consulta', () => {
+			facade.onSearchInput('ana');
+			vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+			api.deben.mockClear();
+
+			facade.onSearchInput('ana');
+			vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+
+			expect(api.deben).not.toHaveBeenCalled();
+		});
+	});
 });

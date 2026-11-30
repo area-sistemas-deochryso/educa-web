@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { QuienDebeFila } from '@data/models';
 import { QuienesDebenTableComponent } from './quienes-deben-table.component';
@@ -70,5 +70,91 @@ describe('QuienesDebenTableComponent', () => {
 		const ths = Array.from(el.querySelectorAll('th'));
 		const ultimo = ths.find((th) => th.textContent?.includes('Último pago'));
 		expect(ultimo?.querySelector('button')).toBeNull();
+	});
+});
+
+const matchMediaOriginal = window.matchMedia;
+
+function renderAncho(angosto: boolean, filas: QuienDebeFila[]): HTMLElement {
+	window.matchMedia = ((query: string) => ({
+		matches: angosto,
+		media: query,
+		addEventListener: () => undefined,
+		removeEventListener: () => undefined,
+	})) as unknown as typeof window.matchMedia;
+	return render(filas);
+}
+
+describe('QuienesDebenTableComponent · acciones a la vista y tarjetas (A3-P02, A3-P03)', () => {
+	afterEach(() => {
+		window.matchMedia = matchMediaOriginal;
+	});
+
+	it('en escritorio cada fila ofrece las tres acciones y las columnas numéricas conservan su nombre completo', () => {
+		const el = renderAncho(false, [fila({})]);
+		const acciones = Array.from(el.querySelectorAll('.acciones a')).map((a) => a.textContent?.trim());
+
+		expect(acciones).toEqual(['Registrar pago', 'Estado de cuenta', 'Cobrar matrícula']);
+		expect(el.querySelector('app-record-card')).toBeNull();
+		const cuotas = Array.from(el.querySelectorAll('th')).find((th) => th.textContent?.includes('Cuotas'));
+		expect(cuotas?.textContent).toContain('Cuotas vencidas');
+	});
+
+	it('la columna «Acciones» no queda fuera: es la última y va fija a la derecha', () => {
+		const el = renderAncho(false, [fila({})]);
+		const ultima = el.querySelector('tbody tr:first-child td:last-child');
+		expect(ultima?.classList.contains('col-acciones')).toBe(true);
+	});
+
+	it('en pantalla angosta cada deudor es una tarjeta con su deuda y las tres acciones, sin tabla', () => {
+		const el = renderAncho(true, [fila({ deudaVencida: 2600, cuotasVencidas: 8 }), fila({ estudianteId: 2, estudiante: 'Luis Soto' })]);
+		const tarjetas = Array.from(el.querySelectorAll('app-record-card'));
+
+		expect(el.querySelector('table')).toBeNull();
+		expect(tarjetas).toHaveLength(2);
+		expect(tarjetas[0].textContent).toContain('Ana Pérez');
+		expect(tarjetas[0].textContent).toContain('2,600.00');
+		const acciones = Array.from(tarjetas[0].querySelectorAll('.accion')).map((a) => a.textContent?.trim());
+		expect(acciones).toContain('Registrar pago');
+		expect(acciones).toContain('Estado de cuenta');
+		expect(acciones).toContain('Cobrar matrícula');
+	});
+
+	it('en la tarjeta el detalle de cuotas se abre dentro de ella', () => {
+		window.matchMedia = ((query: string) => ({
+			matches: true,
+			media: query,
+			addEventListener: () => undefined,
+			removeEventListener: () => undefined,
+		})) as unknown as typeof window.matchMedia;
+		const f2 = TestBed.createComponent(QuienesDebenTableComponent);
+		f2.componentRef.setInput('filas', [fila({})]);
+		f2.detectChanges();
+		const el = f2.nativeElement as HTMLElement;
+		expect(el.querySelector('app-quienes-deben-cuotas')).toBeNull();
+
+		(el.querySelector('button.accion[aria-expanded]') as HTMLButtonElement).click();
+		f2.detectChanges();
+
+		const tarjeta = el.querySelector('app-record-card') as HTMLElement;
+		expect(tarjeta.querySelector('app-quienes-deben-cuotas')).toBeTruthy();
+		expect(tarjeta.textContent).toContain('Pensión · 1 cuota vencida');
+	});
+
+	it('el detalle dice que el saldo incluye el recargo y muestra el concepto una sola vez', () => {
+		const cuota = (id: number) => ({ cargoId: id, concepto: 'PENSION', cuota: 'Marzo', vencimiento: '2026-03-31', diasAtraso: 40, saldo: 325, recargo: 5 });
+		const fixture = TestBed.createComponent(QuienesDebenTableComponent);
+		fixture.componentRef.setInput('filas', [fila({ cuotas: [cuota(1), cuota(2), cuota(3)] })]);
+		fixture.detectChanges();
+		const el = fixture.nativeElement as HTMLElement;
+		(el.querySelector('.expand-btn') as HTMLButtonElement).click();
+		fixture.detectChanges();
+
+		const detalle = el.querySelector('app-quienes-deben-cuotas') as HTMLElement;
+		expect(detalle.querySelector('[data-testid="titulo-cuotas"]')?.textContent).toContain('Pensión · 3 cuotas vencidas');
+		expect(detalle.textContent).toContain('Saldo (con recargo)');
+		expect(detalle.textContent).toContain('Recargo incluido');
+		expect(detalle.textContent).not.toContain('Concepto');
+		expect(detalle.textContent?.match(/Pensión/g)).toHaveLength(1);
 	});
 });

@@ -2,8 +2,30 @@
 
 .kpis {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+	grid-template-columns: minmax(0, 1fr);
 	gap: 1rem;
+
+	// 641-899 px: de a dos, y el quinto ocupa la fila entera (sin hueco a la derecha).
+	@media (min-width: 641px) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+
+		> :last-child {
+			grid-column: 1 / -1;
+		}
+	}
+
+	// Escritorio: tres arriba y dos abajo; cada fila reparte todo el ancho (A3-P06).
+	@media (min-width: 900px) {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+
+		> * {
+			grid-column: span 2;
+		}
+
+		> :nth-child(n + 4) {
+			grid-column: span 3;
+		}
+	}
 }
 
 .kpi {

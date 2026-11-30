@@ -1,7 +1,7 @@
 // #region Imports
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
+import { Subject, catchError, debounceTime, filter, map, of, switchMap, tap } from 'rxjs';
 
 import { downloadBlob, logger } from '@core/helpers';
 import type { PagosSalonOpcion, QuienesDeben, QuienesDebenFiltros, QuienesDebenOrden } from '@data/models';
@@ -46,6 +46,10 @@ export class QuienesDebenFacade {
 	readonly total = computed(() => this.data()?.filas.total ?? 0);
 	readonly first = computed(() => (this.page() - 1) * this.pageSize());
 	readonly hasFilters = computed(() => this.buscar().trim() !== '' || this.salonId() !== null);
+	/** Hay algo que exportar o mostrar: con la lista fallida o vacía no (A3-P07, A3-P08). */
+	readonly hayFilas = computed(() => !this.error() && this.total() > 0);
+	/** Totales del conjunto filtrado; si la lista falla no se muestran, para no leer una cifra de otro filtro (A3-P07). */
+	readonly totales = computed(() => (this.error() ? null : (this.data()?.totales ?? null)));
 
 	constructor() {
 		this.request$
@@ -76,7 +80,12 @@ export class QuienesDebenFacade {
 			});
 
 		this.search$
-			.pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+			// Se compara con lo ya consultado (no con el último valor emitido): tras «Quitar filtros» se puede volver a escribir lo mismo.
+			.pipe(
+				debounceTime(SEARCH_DEBOUNCE_MS),
+				filter((text) => text !== this.buscar()),
+				takeUntilDestroyed(this.destroyRef),
+			)
 			.subscribe((text) => {
 				this.buscar.set(text);
 				this.reloadFromFirstPage();
@@ -110,6 +119,13 @@ export class QuienesDebenFacade {
 			this.orden.set(null);
 			this.descendente.set(false);
 		}
+		this.reloadFromFirstPage();
+	}
+
+	/** «Quitar filtros»: vuelve a la lista completa sin esperar la pausa de escritura (A3-P08). */
+	limpiarFiltros(): void {
+		this.buscar.set('');
+		this.salonId.set(null);
 		this.reloadFromFirstPage();
 	}
 
