@@ -99,6 +99,8 @@ export interface QuienDebeFila {
 	deudaVencida: number;
 	ultimoPago: PagosUltimoPago | null;
 	cuotas: QuienDebeCuota[];
+	/** `Cobrable` = hay cargo de matrícula sin pagar (incluye «sin dato»). Ausente mientras el BE no despliegue BE-04: se trata como `Cobrable`. */
+	estadoMatricula?: 'Cobrable' | 'Cobrada' | 'NoAplica' | null;
 }
 
 export interface PagosSalonOpcion {

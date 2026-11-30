@@ -25,15 +25,17 @@
 			>
 				Estado de cuenta
 			</a>
-			<a
-				actions
-				class="accion accion--texto"
-				[routerLink]="['/intranet/admin/pagos/registrar']"
-				[queryParams]="{ estudianteId: fila.estudianteId, nombre: fila.estudiante, concepto: 'MATRICULA' }"
-				[attr.aria-label]="'Cobrar la matrícula de ' + fila.estudiante"
-			>
-				Cobrar matrícula
-			</a>
+			@if (puedeCobrarMatricula(fila)) {
+				<a
+					actions
+					class="accion accion--texto"
+					[routerLink]="['/intranet/admin/pagos/registrar']"
+					[queryParams]="{ estudianteId: fila.estudianteId, nombre: fila.estudiante, concepto: 'MATRICULA' }"
+					[attr.aria-label]="'Cobrar la matrícula de ' + fila.estudiante"
+				>
+					Cobrar matrícula
+				</a>
+			}
 			<button
 				actions
 				type="button"

@@ -33,7 +33,7 @@
 | F9 | Design Patterns Frontend | Incremental |
 | F10 | Motion system (animaciones y transiciones) | 🟡 ~95% — F1-F4, F3b, F5 y F6 ✅ en awaiting-prod; falta validación manual y evaluar F (librería) |
 | F11 | Motion expresivo | ✅ CERRADO (2026-11-20) — F1-F9 verificadas en local (brief 952) |
-| F12 | Pulido UX de pagos (todos los roles) | 🟡 En progreso 2026-11-26 — F1 (975) ✅; F2 (976) ✅ 2026-11-27; F3 (977) ✅; F4 (978) ✅ 2026-11-27 (`awaiting-prod/`); F5 (979) ✅ 2026-11-27 (`awaiting-prod/`); F6 (980) ✅ 2026-11-28 (`awaiting-prod/`, ya en `main`); F7 (981) ✅ 2026-11-28 (`awaiting-prod/`, ya en `main`); F8 (982) ✅ 2026-11-30 (`awaiting-prod/`, pendiente `/wt-merge`); F9 (983) ✅ 2026-11-30 (`awaiting-prod/`, pendiente `/wt-merge`); F10-F15 y Fcierre (984-990) en `open/` |
+| F12 | Pulido UX de pagos (todos los roles) | 🟡 En progreso 2026-11-26 — F1 (975) ✅; F2 (976) ✅ 2026-11-27; F3 (977) ✅; F4 (978) ✅ 2026-11-27 (`awaiting-prod/`); F5 (979) ✅ 2026-11-27 (`awaiting-prod/`); F6 (980) ✅ 2026-11-28 (`awaiting-prod/`, ya en `main`); F7 (981) ✅ 2026-11-28 (`awaiting-prod/`, ya en `main`); F8 (982) ✅ 2026-11-30 (`awaiting-prod/`, pendiente `/wt-merge`); F9 (983) ✅ 2026-11-30 (`awaiting-prod/`, pendiente `/wt-merge`); A3-P04 (996) ✅ 2026-11-30 (`awaiting-prod/`, pendiente `/wt-merge`); F10-F15 y Fcierre (984-990) en `open/` |
 | xP41 | Correlation Hub (coord) | → ver maestro coord |
 | xP50 | FE cohesion & coupling refactor (coord) | ✅ CERRADO (2026-09-25) |
 
