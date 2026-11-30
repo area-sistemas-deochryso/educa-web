@@ -1,0 +1,54 @@
+<app-record-card-list [attr.aria-label]="'Meses pagados de ' + data().salon">
+	@for (fila of data().filas; track fila.estudianteId) {
+		<app-record-card [title]="fila.estudiante" [fields]="campos(fila)">
+			<span badge class="resumen">{{ resumen(fila) }} meses</span>
+
+			@if (abierta(fila)) {
+				<ul class="todas" [attr.aria-label]="'Todas las cuotas de ' + fila.estudiante">
+					@for (item of celdas(fila); track item.columna) {
+						<li>
+							<span class="todas__columna">{{ item.columna }}</span>
+							<app-meses-pagados-celda [celda]="item.celda" [columna]="item.columna" />
+						</li>
+					}
+				</ul>
+			}
+
+			@if (campos(fila).length === 0) {
+				<span detail>Sin cuotas con cargo.</span>
+			}
+
+			<a
+				actions
+				class="accion"
+				[routerLink]="['/intranet/admin/pagos/estado-cuenta', fila.estudianteId]"
+				[attr.aria-label]="'Ver el estado de cuenta de ' + fila.estudiante"
+			>
+				Estado de cuenta
+			</a>
+			@if (cobrable(fila)) {
+				<a
+					actions
+					class="accion accion--primaria"
+					[routerLink]="['/intranet/admin/pagos/registrar']"
+					[queryParams]="{ estudianteId: fila.estudianteId, nombre: fila.estudiante }"
+					[attr.aria-label]="'Registrar pago de ' + fila.estudiante"
+				>
+					Registrar pago
+				</a>
+			}
+			@if (hayOcultas(fila)) {
+				<button
+					actions
+					type="button"
+					class="accion accion--texto"
+					[attr.aria-expanded]="abierta(fila)"
+					[attr.aria-label]="(abierta(fila) ? 'Ver menos cuotas de ' : 'Ver todas las cuotas de ') + fila.estudiante"
+					(click)="alternar(fila)"
+				>
+					{{ abierta(fila) ? 'Ver menos' : 'Ver los ' + data().pensiones.length + ' meses' }}
+				</button>
+			}
+		</app-record-card>
+	}
+</app-record-card-list>

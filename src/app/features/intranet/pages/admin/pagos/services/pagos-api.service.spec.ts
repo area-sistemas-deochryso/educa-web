@@ -141,6 +141,28 @@ describe('PagosApiService · configuración del año (P123 F2)', () => {
 	});
 });
 
+describe('PagosApiService · meses pagados (F12 F8, A4-P06)', () => {
+	let service: PagosApiService;
+	let http: HttpTestingController;
+
+	beforeEach(() => {
+		TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+		service = TestBed.inject(PagosApiService);
+		http = TestBed.inject(HttpTestingController);
+	});
+
+	afterEach(() => http.verify());
+
+	it('la matriz se pide sin toast global: la pantalla muestra su propio error y no se duplica el aviso', () => {
+		service.mesesPagados({ salonId: 7, fecha: null, buscar: '' }).subscribe();
+
+		const req = http.expectOne((r) => r.url === `${API}/meses-pagados`);
+		expect(req.request.params.get('salonId')).toBe('7');
+		expect(req.request.headers.get(SIN_TOAST)).toBe('true');
+		req.flush({});
+	});
+});
+
 describe('PagosApiService · registrar pago (P119 F8)', () => {
 	let service: PagosApiService;
 	let http: HttpTestingController;

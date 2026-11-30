@@ -1,8 +1,18 @@
 @use '../styles/pagos' as pagos;
 
+// Anchos de las dos columnas fijas: la segunda se pega a la primera con `left` igual al ancho de la primera.
+:host {
+	--ancho-alumno: 13rem;
+	--ancho-total: 6.5rem;
+	--alto-encabezado: 2.5rem;
+	display: block;
+}
+
 .matriz {
 	@include pagos.card-flush;
-	overflow-x: auto;
+	// Altura propia: el encabezado y el pie quedan a la vista aunque el salón tenga 30 o más alumnos (A4-P05).
+	max-height: 70vh;
+	overflow: auto;
 
 	&:focus-visible {
 		outline: 2px solid var(--primary-color);
@@ -13,38 +23,73 @@
 		@include pagos.tabla;
 		width: max-content;
 		min-width: 100%;
+		// Con `collapse` los bordes no viajan con las celdas fijas al desplazar; con `separate` sí.
+		border-collapse: separate;
+		border-spacing: 0;
 	}
 }
 
-// Columna del alumno fija: al desplazar en móvil el nombre sigue a la vista.
+// Columnas fijas a la izquierda: el total se lee siempre junto al nombre (A4-P01).
 .matriz__tabla .col-alumno {
 	position: sticky;
 	left: 0;
-	z-index: 1;
-	min-width: 10rem;
-	max-width: 14rem;
+	z-index: 2;
+	width: var(--ancho-alumno);
+	min-width: var(--ancho-alumno);
+	max-width: var(--ancho-alumno);
 	background: var(--surface-ground, var(--surface-0));
 	font-weight: 600;
 	text-transform: none;
 	letter-spacing: 0;
 	white-space: normal;
+}
+
+.matriz__tabla .col-total {
+	position: sticky;
+	left: var(--ancho-alumno);
+	z-index: 2;
+	width: var(--ancho-total);
+	min-width: var(--ancho-total);
+	background: var(--surface-ground, var(--surface-0));
+	text-align: center;
 	border-right: 1px solid var(--surface-300);
 }
 
-// En móvil la columna fija cede ancho: con 14rem quedaba una sola celda visible al lado del nombre.
-@media (max-width: 600px) {
-	.matriz__tabla .col-alumno {
-		min-width: 7rem;
-		max-width: 7.5rem;
-		padding-inline: 0.5rem;
-		font-size: 0.8125rem;
-	}
+// Encabezado fijo arriba: dos filas, la segunda pegada bajo la primera.
+.matriz__tabla thead th {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	height: var(--alto-encabezado);
+	box-sizing: border-box;
+	background: var(--surface-100);
 }
 
-.matriz__tabla thead .col-alumno {
-	z-index: 2;
+.matriz__tabla thead tr:nth-child(2) th {
+	top: var(--alto-encabezado);
+}
+
+// La esquina (encabezado + columna fija) tapa a ambos al desplazar en las dos direcciones.
+.matriz__tabla thead .col-alumno,
+.matriz__tabla thead .col-total {
+	z-index: 4;
 	background: var(--surface-100);
 	text-transform: uppercase;
+}
+
+// Pie fijo abajo: los totales no quedan lejos con salones grandes.
+.matriz__tabla tfoot th,
+.matriz__tabla tfoot td {
+	position: sticky;
+	bottom: 0;
+	z-index: 3;
+	background: var(--surface-100);
+	border-top: 1px solid var(--surface-300);
+}
+
+.matriz__tabla tfoot .col-alumno,
+.matriz__tabla tfoot .col-total {
+	z-index: 4;
 }
 
 .celda-col {
@@ -59,8 +104,48 @@
 	border-left: 2px solid var(--surface-300);
 }
 
-tfoot th,
-tfoot td {
-	background: var(--surface-100);
-	border-top: 1px solid var(--surface-300);
+// Nombre del alumno (enlace al estado de cuenta) y, debajo, «Registrar pago» si hay algo que cobrar (A4-P03).
+.alumno {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.25rem;
+
+	&__nombre {
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: var(--surface-400);
+		text-underline-offset: 0.2em;
+
+		&:hover {
+			color: var(--blue-700, #1d4ed8);
+			text-decoration-color: currentcolor;
+		}
+	}
+
+	&__cobrar {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		// `--primary-color` es un cian claro: como texto sobre el gris de la columna fija no llega a 4,5:1 (R7).
+		color: var(--blue-700, #1d4ed8);
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+}
+
+:host-context(.dark-mode) .alumno__cobrar,
+:host-context(.dark-mode) .alumno__nombre:hover {
+	color: var(--primary-color);
+}
+
+a:focus-visible {
+	outline: 2px solid var(--primary-color);
+	outline-offset: 2px;
+	border-radius: 4px;
 }

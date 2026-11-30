@@ -1,0 +1,81 @@
+// Las acciones y el desplegable se proyectan en `app-record-card`, pero sus nodos pertenecen a esta plantilla: el
+// encapsulado de este componente sí los alcanza.
+.resumen {
+	display: inline-block;
+	padding: 0.125rem 0.625rem;
+	border-radius: 999px;
+	background: var(--surface-100);
+	border: 1px solid var(--surface-300);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+// Fila completa desplegada: una celda por línea con el nombre de su columna a la izquierda.
+.todas {
+	display: grid;
+	gap: 0.375rem;
+	margin: 0;
+	padding: 0.5rem 0 0;
+	border-top: 1px dashed var(--surface-300);
+	list-style: none;
+
+	li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	&__columna {
+		font-size: 0.8125rem;
+		color: var(--text-color-secondary);
+	}
+}
+
+// Botón táctil de 44 px, hecho con un enlace o un botón nativo.
+.accion {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.75rem;
+	padding: 0 1rem;
+	border: 1px solid var(--surface-400);
+	border-radius: var(--border-radius, 6px);
+	background: transparent;
+	color: var(--text-color);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+
+	// `--primary-color` es un cian claro: con texto blanco o sobre fondo claro no llega a 4,5:1 (R7). Se usa un azul
+	// oscuro en claro y el cian original en modo oscuro.
+	&--primaria {
+		border-color: var(--blue-700, #1d4ed8);
+		background: var(--blue-700, #1d4ed8);
+		color: #fff;
+	}
+
+	&--texto {
+		border-color: transparent;
+		color: var(--blue-700, #1d4ed8);
+	}
+}
+
+:host-context(.dark-mode) .accion--texto {
+	color: var(--primary-color);
+}
+
+:host-context(.dark-mode) .accion--primaria {
+	border-color: var(--primary-color);
+	background: var(--primary-color);
+	color: #0f172a;
+}

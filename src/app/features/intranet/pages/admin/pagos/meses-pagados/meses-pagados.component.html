@@ -1,36 +1,64 @@
 <div class="meses">
-	<section class="meses__toolbar" aria-label="Filtros">
-		<label class="field">
-			<span>Salón</span>
-			<select data-testid="selector-salon" [value]="facade.salonId() ?? ''" (change)="onSalon($event)">
-				@for (op of facade.opciones(); track op.salonId) {
-					<option [value]="op.salonId">{{ op.nombre }}</option>
-				}
-			</select>
-		</label>
+	@if (esMovil()) {
+		<button
+			type="button"
+			class="meses__resumen"
+			aria-controls="meses-filtros"
+			[attr.aria-expanded]="filtrosAbiertos()"
+			(click)="filtrosAbiertos.set(!filtrosAbiertos())"
+		>
+			<span class="meses__resumen-texto">{{ resumenFiltros() }}</span>
+			<span class="meses__resumen-accion">
+				{{ filtrosAbiertos() ? 'Ocultar filtros' : 'Filtros' }}
+				<i [class]="filtrosAbiertos() ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" aria-hidden="true"></i>
+			</span>
+		</button>
+	}
 
-		<app-foto-fecha-selector
-			[seleccion]="facade.seleccion()"
-			[cortes]="facade.cortes()"
-			[hoy]="facade.hoy"
-			(seleccionChange)="facade.setSeleccion($event)"
-		/>
+	@if (!esMovil() || filtrosAbiertos()) {
+		<section id="meses-filtros" class="meses__toolbar" aria-label="Filtros">
+			<label class="field">
+				<span>Salón</span>
+				<select data-testid="selector-salon" [value]="facade.salonId() ?? ''" (change)="onSalon($event)">
+					@for (grupo of facade.grupos(); track grupo.sede) {
+						@if (grupo.sede !== null) {
+							<optgroup [label]="grupo.sede">
+								@for (op of grupo.opciones; track op.salonId) {
+									<option [value]="op.salonId">{{ op.nombre }}</option>
+								}
+							</optgroup>
+						} @else {
+							@for (op of grupo.opciones; track op.salonId) {
+								<option [value]="op.salonId">{{ op.nombre }}</option>
+							}
+						}
+					}
+				</select>
+			</label>
 
-		<label class="field">
-			<span>Buscar alumno</span>
-			<input type="search" placeholder="Nombre o DNI" (input)="onSearch($event)" />
-		</label>
+			<app-foto-fecha-selector
+				[seleccion]="facade.seleccion()"
+				[cortes]="facade.cortes()"
+				[hoy]="facade.hoy"
+				(seleccionChange)="facade.setSeleccion($event)"
+			/>
 
-		<edu-button
-			label="Exportar a Excel"
-			icon="pi pi-file-excel"
-			severity="success"
-			size="small"
-			[loading]="facade.exporting()"
-			[disabled]="!facade.data()"
-			(click)="facade.exportExcel()"
-		/>
-	</section>
+			<label class="field">
+				<span>Buscar alumno</span>
+				<input type="search" placeholder="Nombre o DNI" [value]="facade.texto()" (input)="onSearch($event)" />
+			</label>
+
+			<edu-button
+				label="Exportar a Excel"
+				icon="pi pi-file-excel"
+				severity="success"
+				size="small"
+				[loading]="facade.exporting()"
+				[disabled]="!facade.hayFilas()"
+				(click)="facade.exportExcel()"
+			/>
+		</section>
+	}
 
 	@if (facade.exportError()) {
 		<p class="error" role="alert">No se pudo exportar a Excel. Inténtalo de nuevo.</p>
@@ -41,9 +69,16 @@
 			<p>No se pudieron cargar los salones del año.</p>
 		</div>
 	} @else if (facade.error()) {
-		<div class="error-box" role="alert">
-			<p>No se pudo cargar la matriz de meses pagados.</p>
-			<edu-button label="Reintentar" icon="pi pi-refresh" size="small" severity="secondary" (click)="facade.reload()" />
+		<div class="error-box" role="alert" data-testid="error-matriz">
+			<p>{{ mensajeError() }}</p>
+			<edu-button
+				#reintentar
+				label="Reintentar"
+				icon="pi pi-refresh"
+				size="small"
+				severity="secondary"
+				(click)="facade.reload()"
+			/>
 		</div>
 	} @else if (facade.loading() && !facade.data()) {
 		<edu-skeleton height="16rem" />
@@ -53,15 +88,47 @@
 		@if (data.anioSinParametros) {
 			<p class="banner" role="note">El año no tiene parámetros de cobranza configurados: las cifras pueden estar incompletas.</p>
 		}
+
+		<!-- Región viva siempre presente: el lector de pantalla anuncia la recarga; lo visible es el texto de abajo (A4-P07). -->
+		<div class="sr-only" role="status">{{ facade.loading() ? 'Actualizando…' : '' }}</div>
+		@if (facade.loading()) {
+			<p class="actualizando" aria-hidden="true"><i class="pi pi-spin pi-spinner"></i> Actualizando…</p>
+		}
+
 		@if (data.anioSinCronograma) {
 			<p class="banner" role="note" data-testid="sin-cronograma">
 				El año no tiene cronograma de cuotas: no hay columnas de pensión que mostrar.
 			</p>
 		} @else if (data.filas.length === 0) {
-			<p class="empty" data-testid="sin-resultados">Ningún alumno coincide con la búsqueda.</p>
+			<!-- Mientras recarga no se muestra el vacío anterior: sería un resultado viejo leído como actual. -->
+			@if (!facade.loading()) {
+				<div class="empty" data-testid="sin-resultados">
+					<p>{{ textoVacio() }}</p>
+					@if (facade.buscar()) {
+						<edu-button
+							label="Quitar búsqueda"
+							icon="pi pi-times"
+							size="small"
+							severity="secondary"
+							(click)="facade.limpiarBusqueda()"
+						/>
+					}
+				</div>
+			}
+		} @else if (esMovil()) {
+			<app-meses-pagados-tarjetas [data]="data" [class.cargando]="facade.loading()" [attr.aria-busy]="facade.loading()" />
 		} @else {
-			<app-meses-pagados-tabla [data]="data" [class.cargando]="facade.loading()" />
+			<app-meses-pagados-tabla [data]="data" [class.cargando]="facade.loading()" [attr.aria-busy]="facade.loading()" />
 		}
-		<app-meses-pagados-leyenda />
+
+		@if (facade.hayFilas()) {
+			<app-meses-pagados-leyenda />
+		} @else {
+			<!-- Sin filas la leyenda es relleno: queda plegada (A4-P08). -->
+			<details class="leyenda-plegada">
+				<summary>Cómo leer la matriz</summary>
+				<app-meses-pagados-leyenda [conTitulo]="false" />
+			</details>
+		}
 	}
 </div>

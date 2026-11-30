@@ -2,15 +2,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
+import { Subject, catchError, debounceTime, filter, map, of, switchMap, tap } from 'rxjs';
 
 import { downloadBlob, logger } from '@core/helpers';
 import type { MesesPagados, MesesPagadosFiltros, PagoCorte } from '@data/models';
 import { ClassroomsAdminApiService } from '@features/intranet/pages/admin/classrooms/services';
-import { type OpcionSalon, opcionesSalon } from '../configurar-anio/alumnos-salon.logic';
 import { HOY, toIsoLocal } from '../panel-cobranza/panel-cobranza.logic';
 import { PagosApiService } from '../services/pagos-api.service';
 import { SEARCH_DEBOUNCE_MS } from '../utils/pagos-reports.util';
+import { type GrupoSalones, type OpcionSalonSede, agruparSalonesPorSede } from './meses-pagados.logic';
 // #endregion
 
 type MatrizResult = { status: 'ok'; data: MesesPagados } | { status: 'sin-alumnos' } | { status: 'error' };
@@ -19,7 +19,8 @@ type MatrizResult = { status: 'ok'; data: MesesPagados } | { status: 'sin-alumno
  * Estado y consultas de «Meses pagados». Se provee a nivel de componente.
  * - Una consulta por pausa de escritura (política `reports`); `switchMap` descarta la respuesta de un salón o fecha viejos.
  * - Sin reintentos: 4xx/429 nunca se reintentan; el usuario reintenta a mano.
- * - El BE exige `salonId`, así que los salones salen del listado del año (como «Generar cargos») y se elige el primero.
+ * - El BE exige `salonId`, así que los salones salen del listado del año (como «Generar cargos») y se elige el primero
+ *   que se ve en el selector (agrupado por sede cuando hay más de una).
  */
 @Injectable()
 export class MesesPagadosFacade {
@@ -36,9 +37,12 @@ export class MesesPagadosFacade {
 	/** `HOY` o la fecha ISO de un corte; es lo que muestra el selector compartido. */
 	readonly seleccion = signal<string>(HOY);
 	readonly salonId = signal<number | null>(null);
+	/** Lo consultado (ya con pausa de escritura). */
 	readonly buscar = signal('');
+	/** Lo que hay escrito en el buscador, sin pausa: «Quitar búsqueda» lo vacía en el acto. */
+	readonly texto = signal('');
 
-	readonly opciones = signal<OpcionSalon[]>([]);
+	readonly grupos = signal<GrupoSalones[]>([]);
 	readonly cortes = signal<PagoCorte[]>([]);
 	readonly data = signal<MesesPagados | null>(null);
 	readonly loading = signal(false);
@@ -48,8 +52,14 @@ export class MesesPagadosFacade {
 	readonly exporting = signal(false);
 	readonly exportError = signal(false);
 
+	readonly opciones = computed<OpcionSalonSede[]>(() => this.grupos().flatMap((g) => g.opciones));
+	/** Nombre del salón elegido, con su sede si hay más de una; lo usa el mensaje de error. */
+	readonly salonNombre = computed(
+		() => this.opciones().find((o) => o.salonId === this.salonId())?.nombreCompleto ?? this.data()?.salon ?? null,
+	);
 	readonly fechaFoto = computed<string | null>(() => (this.seleccion() === HOY ? null : this.seleccion()));
 	readonly filas = computed(() => this.data()?.filas ?? []);
+	readonly hayFilas = computed(() => this.filas().length > 0);
 
 	constructor() {
 		this.request$
@@ -81,7 +91,12 @@ export class MesesPagadosFacade {
 			});
 
 		this.search$
-			.pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+			// Se compara con lo ya consultado (no con el último valor emitido): tras «Quitar búsqueda» se puede volver a escribir lo mismo.
+			.pipe(
+				debounceTime(SEARCH_DEBOUNCE_MS),
+				filter((text) => text !== this.buscar()),
+				takeUntilDestroyed(this.destroyRef),
+			)
 			.subscribe((text) => {
 				this.buscar.set(text);
 				this.reload();
@@ -103,7 +118,16 @@ export class MesesPagadosFacade {
 
 	/** Entrada de texto cruda: se consulta una sola vez tras la pausa. */
 	onSearchInput(text: string): void {
+		this.texto.set(text);
 		this.search$.next(text.trim());
+	}
+
+	/** «Quitar búsqueda»: vuelve al salón completo sin esperar la pausa de escritura. */
+	limpiarBusqueda(): void {
+		this.texto.set('');
+		if (this.buscar() === '') return;
+		this.buscar.set('');
+		this.reload();
 	}
 
 	reload(): void {
@@ -143,9 +167,9 @@ export class MesesPagadosFacade {
 			.subscribe({
 				next: (lista) => {
 					// «Todos los salones» no aplica acá: el BE pide un salón concreto.
-					const opciones = opcionesSalon(lista).filter((o) => o.salonId !== null);
-					this.opciones.set(opciones);
-					this.setSalon(opciones[0]?.salonId ?? null);
+					const grupos = agruparSalonesPorSede(lista);
+					this.grupos.set(grupos);
+					this.setSalon(grupos[0]?.opciones[0]?.salonId ?? null);
 				},
 				error: (err: unknown) => {
 					logger.error('[MesesPagadosFacade] Error al cargar los salones', err);

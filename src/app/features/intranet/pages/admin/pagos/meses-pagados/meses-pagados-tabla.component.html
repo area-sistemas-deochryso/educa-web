@@ -1,0 +1,83 @@
+<div
+	class="matriz"
+	tabindex="0"
+	role="region"
+	aria-label="Matriz de meses pagados, se desplaza en horizontal y en vertical"
+>
+	<table class="matriz__tabla">
+		<caption>
+			Meses pagados de {{ data().salon }}
+		</caption>
+		<thead>
+			<tr>
+				<th scope="col" class="col-alumno" rowspan="2">Alumno</th>
+				<th scope="col" class="col-total num" rowspan="2">Meses pagados</th>
+				<th scope="colgroup" [attr.colspan]="data().pensiones.length || 1" class="grupo grupo-inicio">Pensiones</th>
+				<th scope="colgroup" colspan="3" class="grupo grupo-inicio">Informativas (no suman)</th>
+			</tr>
+			<tr>
+				@for (p of data().pensiones; track p.numero) {
+					<th scope="col" class="celda-col" [class.grupo-inicio]="$first">{{ p.etiqueta }}</th>
+				}
+				<th scope="col" class="celda-col grupo-inicio">Matrícula</th>
+				<th scope="col" class="celda-col">Inscripción</th>
+				<th scope="col" class="celda-col">Útiles</th>
+			</tr>
+		</thead>
+		<tbody>
+			@for (fila of data().filas; track fila.estudianteId) {
+				<tr>
+					<th scope="row" class="col-alumno">
+						<div class="alumno">
+							<a
+								class="alumno__nombre"
+								[routerLink]="['/intranet/admin/pagos/estado-cuenta', fila.estudianteId]"
+								[attr.aria-label]="'Ver el estado de cuenta de ' + fila.estudiante"
+							>
+								{{ fila.estudiante }}
+							</a>
+							@if (cobrable(fila)) {
+								<a
+									class="alumno__cobrar"
+									[routerLink]="['/intranet/admin/pagos/registrar']"
+									[queryParams]="{ estudianteId: fila.estudianteId, nombre: fila.estudiante }"
+									[attr.aria-label]="'Registrar pago de ' + fila.estudiante"
+								>
+									<i class="pi pi-wallet" aria-hidden="true"></i>
+									Registrar pago
+								</a>
+							}
+						</div>
+					</th>
+					<td class="col-total num strong">{{ fila.mesesPagados }}</td>
+					@for (p of data().pensiones; track p.numero; let i = $index) {
+						<td class="celda-col" [class.grupo-inicio]="$first">
+							@if (fila.pensiones[i]; as celda) {
+								<app-meses-pagados-celda [celda]="celda" [columna]="p.etiqueta" />
+							}
+						</td>
+					}
+					<td class="celda-col grupo-inicio">
+						<app-meses-pagados-celda [celda]="fila.matricula" columna="Matrícula" />
+					</td>
+					<td class="celda-col">
+						<app-meses-pagados-celda [celda]="fila.inscripcion" columna="Inscripción" />
+					</td>
+					<td class="celda-col">
+						<app-meses-pagados-celda [celda]="fila.utiles" columna="Útiles" />
+					</td>
+				</tr>
+			}
+		</tbody>
+		<tfoot>
+			<tr>
+				<th scope="row" class="col-alumno">Pagaron la cuota</th>
+				<td class="col-total num strong">{{ data().totales.mesesPagados }}</td>
+				@for (total of data().totales.pensionesPagadas; track $index) {
+					<td class="celda-col num strong" [class.grupo-inicio]="$first">{{ pie(total) }}</td>
+				}
+				<td colspan="3" class="grupo-inicio"></td>
+			</tr>
+		</tfoot>
+	</table>
+</div>
