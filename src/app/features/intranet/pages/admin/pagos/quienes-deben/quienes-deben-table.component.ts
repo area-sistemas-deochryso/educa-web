@@ -10,7 +10,7 @@ import { injectIsMobile } from '@shared/components';
 import { formatFechaConDia, formatSoles } from '../utils/pagos-format.util';
 import { QuienesDebenCuotasComponent } from './quienes-deben-cuotas.component';
 import { QuienesDebenTarjetasComponent } from './quienes-deben-tarjetas.component';
-import { CATEGORIAS, type CategoriaView } from './quienes-deben.view';
+import { CATEGORIAS, type CategoriaView, puedeCobrarMatricula } from './quienes-deben.view';
 // #endregion
 
 /** Mismo corte móvil que el resto de «Pagos» (A1-P07): bajo él cada deudor es una tarjeta (A3-P03). */
@@ -67,6 +67,7 @@ export class QuienesDebenTableComponent {
 	protected readonly soles = formatSoles;
 	protected readonly fecha = formatFechaConDia;
 	protected readonly iniciales = getPersonInitials;
+	protected readonly puedeCobrarMatricula = puedeCobrarMatricula;
 
 	protected categoria(c: PagosCategoria): CategoriaView {
 		return CATEGORIAS[c];

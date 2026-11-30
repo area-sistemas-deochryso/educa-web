@@ -158,3 +158,41 @@ describe('QuienesDebenTableComponent · acciones a la vista y tarjetas (A3-P02, 
 		expect(detalle.textContent?.match(/Pensión/g)).toHaveLength(1);
 	});
 });
+
+describe('QuienesDebenTableComponent · «Cobrar matrícula» solo si se puede cobrar (A3-P04)', () => {
+	afterEach(() => {
+		window.matchMedia = matchMediaOriginal;
+	});
+
+	const accionesEscritorio = (el: HTMLElement): (string | undefined)[] =>
+		Array.from(el.querySelectorAll('.acciones a')).map((a) => a.textContent?.trim());
+	const accionesTarjeta = (el: HTMLElement): (string | undefined)[] =>
+		Array.from(el.querySelectorAll('app-record-card .accion')).map((a) => a.textContent?.trim());
+
+	it.each([
+		['Cobrable', true],
+		['Cobrada', false],
+		['NoAplica', false],
+	] as const)('en escritorio con estadoMatricula=%s el botón %s', (estado, visible) => {
+		const acciones = accionesEscritorio(renderAncho(false, [fila({ estadoMatricula: estado })]));
+		expect(acciones.includes('Cobrar matrícula')).toBe(visible);
+		expect(acciones).toContain('Registrar pago');
+		expect(acciones).toContain('Estado de cuenta');
+	});
+
+	it.each([
+		['Cobrable', true],
+		['Cobrada', false],
+		['NoAplica', false],
+	] as const)('en la tarjeta móvil con estadoMatricula=%s el botón %s', (estado, visible) => {
+		const acciones = accionesTarjeta(renderAncho(true, [fila({ estadoMatricula: estado })]));
+		expect(acciones.includes('Cobrar matrícula')).toBe(visible);
+		expect(acciones).toContain('Registrar pago');
+	});
+
+	it('con el campo ausente (BE sin BE-04) se ve igual que antes en escritorio y en tarjeta', () => {
+		expect(accionesEscritorio(renderAncho(false, [fila({})]))).toContain('Cobrar matrícula');
+		expect(accionesTarjeta(renderAncho(true, [fila({})]))).toContain('Cobrar matrícula');
+		expect(accionesEscritorio(renderAncho(false, [fila({ estadoMatricula: null })]))).toContain('Cobrar matrícula');
+	});
+});

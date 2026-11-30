@@ -7,7 +7,7 @@ import { EduTag } from '@edu-ui';
 import { RecordCardComponent, type RecordCardField, RecordCardListComponent } from '@shared/components';
 import { formatFechaConDia, formatSoles } from '../utils/pagos-format.util';
 import { QuienesDebenCuotasComponent } from './quienes-deben-cuotas.component';
-import { CATEGORIAS, type CategoriaView } from './quienes-deben.view';
+import { CATEGORIAS, type CategoriaView, puedeCobrarMatricula } from './quienes-deben.view';
 // #endregion
 
 /**
@@ -29,6 +29,8 @@ export class QuienesDebenTarjetasComponent {
 	readonly filas = input.required<QuienDebeFila[]>();
 
 	protected readonly abiertas = signal<ReadonlySet<number>>(new Set());
+
+	protected readonly puedeCobrarMatricula = puedeCobrarMatricula;
 
 	protected categoria(fila: QuienDebeFila): CategoriaView {
 		return CATEGORIAS[fila.categoria];
