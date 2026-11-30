@@ -26,6 +26,7 @@ import { EduPassThrough, EduPtRoot } from '../passthrough/edu-pt-root';
 					type="button"
 					class="edu-select-button__option"
 					[class.edu-select-button__option--selected]="isSelected(opt)"
+					[attr.aria-pressed]="isSelected(opt)"
 					[disabled]="isFormDisabled()"
 					(click)="select(opt)"
 				>

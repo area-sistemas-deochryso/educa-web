@@ -233,7 +233,7 @@ Construidas **solo con lo aprobado**, ordenadas por severidad y por dependencias
 | F9 | A3 · Panel de cobranza | 7 | 1 | F3, F4, F5, F7 | 983 |
 | F10 | E1 · Mis pagos (Estudiante) | 5 | 1 | F3, F4, F5 | 984 ✅ 2026-11-30 |
 | F11 | A5a · Sin dato | 7 | 1 | F3, F4, F5, F7 | 985 ✅ 2026-11-30 |
-| F12 | A5b · Consistencia | 6 | 1 | F3, F4, F5, F7 | 986 |
+| F12 | A5b · Consistencia | 6 | 1 | F3, F4, F5, F7 | 986 ✅ 2026-11-30 |
 | F13 | C2 · Importar | 5 | 1 | F3, F4, F5, F7 | 987 |
 | F14 | C1 · Configurar año | 4 | 0 | F3, F4, F5 | 988 |
 | F15 | C3 · Oferta de matrícula | 6 | 0 | F3, F4, F5 | 989 |
@@ -303,7 +303,7 @@ Mejoras (7): A5a-P01, A5a-P03, A5a-P05, A5a-P06, A5a-P07, A5a-P09, A5a-P10. Hall
 Cierre: El 🟠 A5a-01 resuelto a 375 px; R1 de «confirmar en bloque» baja de 7 a 5 clics; ningún cargo «sin dato» muestra monto al rol que no debe verlo.
 
 ### F12 — A5b · Consistencia
-`depends_on: [F3, F4, F5, F7]` · brief 986 · modo `/design → /execute → /validate`
+`depends_on: [F3, F4, F5, F7]` · brief 986 · modo `/design → /execute → /validate` · ✅ implementado y validado 2026-11-30 (verificado en vivo a 1179 y 375 px; commit y `awaiting-prod/` al cerrar con `/end`). Las 6 mejoras completas (P01, P03, P04, P05, P06, P09); 🟠 A5b-01 cerrado. Observaciones para Fcierre: botones de las listas (41 px) y del paginador (32 px) son de `edu-ui` compartido y no se tocaron; el servicio de consistencia sigue sin `X-Skip-Error-Toast` (no se observó duplicado, por confirmar).
 
 Que las dos listas de consistencia se lean y se resuelvan desde el móvil: cada alumno como tarjeta con su salón y su botón «Estado de cuenta», estado accesible en las dos listas, recarga que lo dice y totales que no engañan.
 Mejoras (6): A5b-P01, A5b-P03, A5b-P04, A5b-P05, A5b-P06, A5b-P09. Hallazgos 🟠 que cierra: A5b-01. 
