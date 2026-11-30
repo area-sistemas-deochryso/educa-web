@@ -165,5 +165,35 @@ describe('HomeComponent (Intranet)', () => {
 			expect(component.showAttendanceWidget()).toBe(false);
 		});
 	});
+
+	describe('showPagosWidget gate (E1-P01)', () => {
+		// Sin renderizar: los widgets reales piden servicios que este spec no simula; solo importa el gate.
+		const recrear = async () => {
+			component = TestBed.runInInjectionContext(() => new HomeComponent());
+		};
+
+		it('should show the payments access for an Estudiante with the page capability', async () => {
+			userProfileMock.isEstudiante.set(true);
+			userPermisosMock.hasCapability.mockImplementation((c: string) => c === 'PAGOS_ESTUDIANTE_PAGE_API_VIEW');
+			await recrear();
+
+			expect(component.showPagosWidget()).toBe(true);
+		});
+
+		it('should NOT show it for an Estudiante without the capability', async () => {
+			userProfileMock.isEstudiante.set(true);
+			await recrear();
+
+			expect(component.showPagosWidget()).toBe(false);
+		});
+
+		it('should NOT show it for other roles even if they hold the capability', async () => {
+			userPermisosMock.hasCapability.mockReturnValue(true);
+			userProfileMock.isProfesor.set(true);
+			await recrear();
+
+			expect(component.showPagosWidget()).toBe(false);
+		});
+	});
 });
 // #endregion

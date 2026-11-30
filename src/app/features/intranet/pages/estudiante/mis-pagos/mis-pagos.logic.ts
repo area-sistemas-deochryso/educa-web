@@ -58,6 +58,13 @@ const MEDIOS: Record<string, string> = {
 
 export const medioDe = (medio: string): string => MEDIOS[medio] ?? medio;
 
+/** «Efectivo · Comprobante B001-23», o solo «Efectivo» cuando el pago no trae número (nunca la palabra suelta). */
+export const detalleDePago = (pago: Pick<MiPago, 'medio' | 'comprobante'>): string => {
+	const medio = medioDe(pago.medio);
+	const numero = pago.comprobante?.trim();
+	return numero ? `${medio} · Comprobante ${numero}` : medio;
+};
+
 export const etiquetaVigencia = (pago: Pick<MiPago, 'vigente'>): EtiquetaView =>
 	pago.vigente ? { label: 'Registrado', severity: 'success' } : { label: 'Anulado', severity: 'secondary' };
 

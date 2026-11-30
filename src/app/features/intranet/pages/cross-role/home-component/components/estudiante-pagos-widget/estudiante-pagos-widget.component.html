@@ -1,0 +1,37 @@
+<!-- #region Template -->
+<div class="widget-card">
+	<div class="widget-header">
+		<div class="widget-title">
+			<i class="pi pi-wallet" aria-hidden="true"></i>
+			<h3>Mis pagos</h3>
+		</div>
+		<a routerLink="/intranet/estudiante/mis-pagos" class="widget-link" data-info-anchor="home-estudiante-pagos-ver">Ver mis pagos</a>
+	</div>
+
+	@if (facade.loading()) {
+		<div class="widget-skeleton" aria-busy="true" aria-label="Cargando tus pagos">
+			<app-skeleton-loader variant="rect" width="100%" height="56px" />
+		</div>
+	} @else if (facade.cuenta(); as c) {
+		<dl class="pagos-totales">
+			<div class="pagos-total" [class.pagos-total--alerta]="c.deudaVencida > 0">
+				<dt>Deuda vencida</dt>
+				<dd>{{ soles(c.deudaVencida) }}</dd>
+			</div>
+			<div class="pagos-total">
+				<dt>Pendiente total</dt>
+				<dd>{{ soles(c.pendienteTotal) }}</dd>
+			</div>
+		</dl>
+		<p class="pagos-fecha">Información al {{ fecha(c.fecha) }}</p>
+		@if (c.tieneCargosEnRevision) {
+			<p class="pagos-aviso" role="note">
+				<i class="pi pi-info-circle" aria-hidden="true"></i>
+				Hay cuotas en revisión por el colegio. Si tienes dudas, consulta en secretaría.
+			</p>
+		}
+	} @else {
+		<p class="pagos-sin-cifras">Consulta tus cuotas y pagos registrados.</p>
+	}
+</div>
+<!-- #endregion -->

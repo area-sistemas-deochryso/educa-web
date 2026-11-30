@@ -1,0 +1,114 @@
+// #region Host
+:host {
+	display: block;
+	padding: 0 2rem;
+	margin-bottom: 1.5rem;
+}
+// #endregion
+
+// #region Card
+.widget-card {
+	background: var(--surface-card);
+	border: 1px solid var(--surface-border);
+	border-radius: 12px;
+	padding: 1.25rem 1.5rem;
+}
+
+.widget-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.widget-title {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+
+	i {
+		color: var(--intranet-accent-color-blue, #253470);
+		font-size: 1.1rem;
+	}
+	h3 {
+		margin: 0;
+		font-size: 1rem;
+		font-weight: 600;
+		color: var(--text-color);
+	}
+}
+
+// Objetivo táctil de 44 px en móvil (R6). Color de texto principal + subrayado: el azul de acento no llega a 4.5:1 en tema oscuro (R7).
+.widget-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	font-size: 0.9rem;
+	font-weight: 600;
+	color: var(--text-color);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+
+	&:hover {
+		text-decoration-thickness: 2px;
+	}
+}
+// #endregion
+
+// #region Cifras
+.pagos-totales {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.75rem;
+	margin: 0;
+}
+
+// Las reglas globales de `dt` y `dd` ponen gris y 20 px: se fijan color y tamaño a propósito.
+.pagos-total {
+	padding: 0.75rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 0.5rem;
+
+	dt {
+		font-size: 0.8125rem;
+		font-weight: 400;
+		color: var(--text-color-secondary);
+	}
+
+	dd {
+		margin: 0.25rem 0 0;
+		font-size: 1.25rem;
+		font-weight: 700;
+		color: var(--text-color);
+	}
+}
+
+.pagos-total--alerta dd {
+	color: var(--red-600);
+}
+
+.pagos-fecha {
+	margin: 0.5rem 0 0;
+	font-size: 0.8125rem;
+	color: var(--text-color-secondary);
+}
+
+.pagos-aviso {
+	display: flex;
+	gap: 0.5rem;
+	margin: 0.75rem 0 0;
+	font-size: 0.875rem;
+	color: var(--text-color);
+}
+
+.pagos-sin-cifras {
+	margin: 0;
+	font-size: 0.9rem;
+	color: var(--text-color-secondary);
+}
+
+.widget-skeleton {
+	min-height: 56px;
+}
+// #endregion

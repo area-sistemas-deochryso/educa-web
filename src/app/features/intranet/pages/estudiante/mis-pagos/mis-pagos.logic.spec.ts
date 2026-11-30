@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { MiCargo, MisPagos } from '@data/models';
 import {
 	TEXTO_EN_REVISION,
+	detalleDePago,
 	errorVista,
 	esEnRevision,
 	estaVacio,
@@ -77,6 +78,12 @@ describe('mis-pagos.logic', () => {
 		it('traduce el medio de pago y deja pasar uno desconocido', () => {
 			expect(medioDe('YAPE')).toBe('Yape');
 			expect(medioDe('CHEQUE')).toBe('CHEQUE');
+		});
+
+		it('muestra el comprobante solo cuando hay número (nunca la palabra suelta)', () => {
+			expect(detalleDePago({ medio: 'EFECTIVO', comprobante: 'B001-23' })).toBe('Efectivo · Comprobante B001-23');
+			expect(detalleDePago({ medio: 'EFECTIVO', comprobante: '' })).toBe('Efectivo');
+			expect(detalleDePago({ medio: 'YAPE', comprobante: '   ' })).toBe('Yape');
 		});
 
 		it('arma el título con la cuota o solo con el año', () => {

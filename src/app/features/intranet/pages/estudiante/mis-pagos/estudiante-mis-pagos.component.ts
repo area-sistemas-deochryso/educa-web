@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 
-import { EmptyStateComponent, PageHeaderComponent } from '@intranet-shared/components';
+import { PageHeaderComponent } from '@intranet-shared/components';
 import { SkeletonLoaderComponent } from '@shared/components';
 import { EduButton, EduTag } from '@edu-ui';
 import {
 	esEnRevision,
+	detalleDePago,
 	estaVacio,
 	etiquetaEstado,
 	etiquetaVigencia,
 	formatFecha,
 	formatHora,
 	formatSoles,
-	medioDe,
 	textoEnRevision,
 	tituloCargo,
 } from './mis-pagos.logic';
@@ -25,7 +25,7 @@ import { MisPagosFacade } from './services/mis-pagos.facade';
 @Component({
 	selector: 'app-estudiante-mis-pagos',
 	standalone: true,
-	imports: [EduButton, EduTag, PageHeaderComponent, EmptyStateComponent, SkeletonLoaderComponent],
+	imports: [EduButton, EduTag, PageHeaderComponent, SkeletonLoaderComponent],
 	providers: [MisPagosFacade],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './estudiante-mis-pagos.component.html',
@@ -43,7 +43,7 @@ export class EstudianteMisPagosComponent implements OnInit {
 	protected readonly soles = formatSoles;
 	protected readonly fecha = formatFecha;
 	protected readonly hora = formatHora;
-	protected readonly medio = medioDe;
+	protected readonly detallePago = detalleDePago;
 	protected readonly titulo = tituloCargo;
 	protected readonly estado = etiquetaEstado;
 	protected readonly vigencia = etiquetaVigencia;
