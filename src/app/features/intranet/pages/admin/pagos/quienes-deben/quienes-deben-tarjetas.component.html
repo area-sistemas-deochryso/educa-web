@@ -1,0 +1,49 @@
+<app-record-card-list aria-label="Alumnos con deuda vencida">
+	@for (fila of filas(); track fila.estudianteId) {
+		@let cat = categoria(fila);
+		<app-record-card [title]="fila.estudiante" [fields]="campos(fila)">
+			<edu-tag badge [value]="cat.label" [severity]="cat.severity" [icon]="cat.icon" />
+
+			@if (abierta(fila)) {
+				<app-quienes-deben-cuotas [cuotas]="fila.cuotas" />
+			}
+
+			<a
+				actions
+				class="accion accion--primaria"
+				[routerLink]="['/intranet/admin/pagos/registrar']"
+				[queryParams]="{ estudianteId: fila.estudianteId, nombre: fila.estudiante }"
+				[attr.aria-label]="'Registrar pago de ' + fila.estudiante"
+			>
+				Registrar pago
+			</a>
+			<a
+				actions
+				class="accion"
+				[routerLink]="['/intranet/admin/pagos/estado-cuenta', fila.estudianteId]"
+				[attr.aria-label]="'Ver el estado de cuenta de ' + fila.estudiante"
+			>
+				Estado de cuenta
+			</a>
+			<a
+				actions
+				class="accion accion--texto"
+				[routerLink]="['/intranet/admin/pagos/registrar']"
+				[queryParams]="{ estudianteId: fila.estudianteId, nombre: fila.estudiante, concepto: 'MATRICULA' }"
+				[attr.aria-label]="'Cobrar la matrícula de ' + fila.estudiante"
+			>
+				Cobrar matrícula
+			</a>
+			<button
+				actions
+				type="button"
+				class="accion accion--texto"
+				[attr.aria-expanded]="abierta(fila)"
+				[attr.aria-label]="(abierta(fila) ? 'Ocultar cuotas de ' : 'Ver cuotas de ') + fila.estudiante"
+				(click)="alternar(fila)"
+			>
+				{{ abierta(fila) ? 'Ocultar cuotas' : 'Ver cuotas (' + fila.cuotasVencidas + ')' }}
+			</button>
+		</app-record-card>
+	}
+</app-record-card-list>

@@ -43,6 +43,13 @@
 		</details>
 	</section>
 
+	@if (esMovil()) {
+		<button type="button" class="salto" data-testid="ir-a-deben" (click)="irALista()">
+			<i class="pi pi-arrow-down" aria-hidden="true"></i>
+			Ir a ¿Quiénes deben?
+		</button>
+	}
+
 	@switch (state().status) {
 		@case ('loading') {
 			<div class="skeletons" role="status" aria-busy="true" aria-label="Cargando el panel de cobranza">
@@ -58,7 +65,7 @@
 		@case ('error') {
 			<div class="error-box" role="alert">
 				<p>{{ $any(state()).message }}</p>
-				<edu-button label="Reintentar" icon="pi pi-refresh" [outlined]="true" size="small" (click)="retry()" />
+				<edu-button #reintentar label="Reintentar" icon="pi pi-refresh" [outlined]="true" size="small" (click)="retry()" />
 			</div>
 		}
 		@case ('ok') {
@@ -77,5 +84,5 @@
 
 	<app-cobranza-calculo />
 
-	<app-quienes-deben [fecha]="fechaFoto()" />
+	<app-quienes-deben #lista [fecha]="fechaFoto()" />
 </div>

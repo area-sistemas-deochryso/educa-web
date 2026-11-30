@@ -1,5 +1,5 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import type { PagosSalonOpcion } from '@data/models';
@@ -18,6 +18,7 @@ const ALL_SALONES = { salonId: null, nombre: 'Todos los salones' };
 			<label class="filters__field">
 				<span class="filters__label">Buscar alumno</span>
 				<input
+					#buscador
 					type="search"
 					class="filters__input"
 					placeholder="Nombre o DNI"
@@ -56,6 +57,19 @@ export class QuienesDebenFiltersComponent {
 	readonly salonChange = output<number | null>();
 
 	protected readonly options = computed(() => [ALL_SALONES, ...this.salones()]);
+
+	private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
+
+	/** Lleva el foco al buscador: tras «Quitar filtros» el botón desaparece y el foco no debe caer al `body` (A3-P08). */
+	focusBuscar(): void {
+		this.buscador()?.nativeElement.focus();
+	}
+
+	/** La persona está escribiendo en el buscador: un error de carga no debe quitarle el foco a mitad de la búsqueda. */
+	estaEscribiendo(): boolean {
+		const input = this.buscador()?.nativeElement;
+		return !!input && input.ownerDocument.activeElement === input;
+	}
 
 	protected onInput(event: Event): void {
 		this.searchChange.emit((event.target as HTMLInputElement).value);

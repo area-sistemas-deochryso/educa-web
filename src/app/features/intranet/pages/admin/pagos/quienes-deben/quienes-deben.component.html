@@ -1,12 +1,12 @@
 <section class="deben" aria-labelledby="deben-title">
 	<header class="deben__header">
-		<h2 id="deben-title" class="deben__title">¿Quiénes deben?</h2>
+		<h2 #titulo id="deben-title" class="deben__title" tabindex="-1">¿Quiénes deben?</h2>
 		<edu-button
 			label="Exportar a Excel"
 			icon="pi pi-file-excel"
 			[outlined]="true"
 			[loading]="facade.exporting()"
-			[disabled]="facade.exporting() || facade.loading()"
+			[disabled]="facade.exporting() || facade.loading() || !facade.hayFilas()"
 			(click)="facade.exportExcel()"
 		/>
 	</header>
@@ -18,21 +18,26 @@
 				Faltan los parámetros de cobranza del año: no se calcula deuda.
 			</p>
 		}
+	}
+
+	@if (facade.totales(); as totales) {
 		<dl class="deben__totals" aria-label="Totales del conjunto filtrado completo">
 			<div>
 				<dt>Alumnos que deben</dt>
-				<dd>{{ data.totales.alumnos }}</dd>
+				<dd>{{ totales.alumnos }}</dd>
 			</div>
 			<div>
 				<dt>Cuotas vencidas</dt>
-				<dd>{{ data.totales.cuotas }}</dd>
+				<dd>{{ totales.cuotas }}</dd>
 			</div>
 			<div>
 				<dt>Deuda vencida</dt>
-				<dd>{{ soles(data.totales.deuda) }}</dd>
+				<dd>{{ soles(totales.deuda) }}</dd>
 			</div>
 		</dl>
 		<p class="deben__note">Totales de todo el conjunto filtrado, no solo de la página visible.</p>
+	} @else if (facade.error()) {
+		<p class="deben__note" data-testid="totales-no-disponibles">Los totales no están disponibles hasta que cargue la lista.</p>
 	}
 
 	@if (facade.exportError()) {
@@ -43,6 +48,7 @@
 	}
 
 	<app-quienes-deben-filters
+		#filtros
 		[buscar]="facade.buscar()"
 		[salonId]="facade.salonId()"
 		[salones]="facade.salones()"
@@ -51,18 +57,33 @@
 	/>
 
 	@if (facade.error()) {
-		<app-error-state message="No se pudo cargar la lista de deudores." (retry)="facade.reload()" />
+		<app-error-state
+			message="No pudimos cargar la lista de deudores. Revisa tu conexión e inténtalo de nuevo."
+			[announce]="true"
+			[focusRetry]="!filtros.estaEscribiendo()"
+			(retry)="facade.reload()"
+		/>
 	} @else if (facade.loading() && !facade.data()) {
 		<app-table-skeleton [columns]="skeletonColumns" [rows]="8" />
 	} @else if (facade.data(); as data) {
 		@if (data.filas.total === 0) {
-			<p class="deben__empty">
+			<div class="deben__empty" data-testid="sin-resultados">
 				@if (facade.hasFilters()) {
-					Sin resultados para el filtro aplicado.
+					<p>Sin resultados para el filtro aplicado.</p>
+					<!-- Mientras recarga, el resultado vacío es el anterior: no se ofrece salir de él. -->
+					@if (!facade.loading()) {
+						<edu-button
+							label="Quitar filtros"
+							icon="pi pi-times"
+							size="small"
+							severity="secondary"
+							(click)="quitarFiltros(filtros)"
+						/>
+					}
 				} @else {
-					Nadie debe a esta fecha.
+					<p>Nadie debe a esta fecha.</p>
 				}
-			</p>
+			</div>
 		} @else {
 			<div class="deben__table" [class.deben__table--loading]="facade.loading()" [attr.aria-busy]="facade.loading()">
 				<app-quienes-deben-table

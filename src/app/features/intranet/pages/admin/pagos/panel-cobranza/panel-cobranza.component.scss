@@ -80,3 +80,30 @@
 	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
 	gap: 1rem;
 }
+
+// Salto del móvil (A3-P05): «Ir a ¿Quiénes deben?». Azul oscuro como texto: el cian de `--primary-color` no llega a 4,5:1.
+.salto {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	min-height: 2.75rem;
+	padding: 0 1rem;
+	border: 1px solid var(--blue-700, #1d4ed8);
+	border-radius: var(--border-radius, 6px);
+	background: transparent;
+	color: var(--blue-700, #1d4ed8);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+}
+
+:host-context(.dark-mode) .salto {
+	border-color: var(--primary-color);
+	color: var(--primary-color);
+}

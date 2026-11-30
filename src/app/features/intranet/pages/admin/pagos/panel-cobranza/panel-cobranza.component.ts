@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	ElementRef,
+	Injector,
+	afterNextRender,
+	computed,
+	effect,
+	inject,
+	signal,
+	viewChild,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
@@ -6,6 +18,8 @@ import { logger } from '@core/helpers';
 import type { PagoCorte, PanelCobranza } from '@data/models';
 import { FormsModule } from '@angular/forms';
 import { EduButton, EduSkeleton } from '@edu-ui';
+import { injectIsMobile } from '@shared/components';
+import { formatFechaConDia } from '../utils/pagos-format.util';
 import { PanelCobranzaFacade } from './panel-cobranza.facade';
 import { FotoFechaSelectorComponent } from '../foto-fecha/foto-fecha-selector.component';
 import { QuienesDebenComponent } from '../quienes-deben/quienes-deben.component';
@@ -27,6 +41,9 @@ type PanelState =
 	| { status: 'ok'; panel: PanelCobranza };
 
 const MESES = Array.from({ length: 12 }, (_, i) => i + 1);
+
+/** Mismo corte móvil que el resto de «Pagos» (A1-P07). */
+const CORTE_MOVIL = '(max-width: 640px)';
 
 /**
  * Panel de cobranza: foto a «hoy» o a un corte del mes (INV-PG10).
@@ -52,6 +69,13 @@ const MESES = Array.from({ length: 12 }, (_, i) => i + 1);
 })
 export class PanelCobranzaComponent {
 	private readonly api = inject(PanelCobranzaFacade);
+	private readonly injector = inject(Injector);
+	private readonly document = inject(DOCUMENT);
+
+	protected readonly esMovil = injectIsMobile(CORTE_MOVIL);
+	private readonly reintentar = viewChild('reintentar', { read: ElementRef });
+	private readonly lista = viewChild('lista', { read: QuienesDebenComponent });
+	private readonly listaEl = viewChild('lista', { read: ElementRef });
 
 	protected readonly meses = MESES;
 	protected readonly nombreMes = nombreMes;
@@ -78,7 +102,7 @@ export class PanelCobranzaComponent {
 					map((panel): PanelState => ({ status: 'ok', panel })),
 					catchError((err: unknown) => {
 						logger.error('[PanelCobranza] Error al cargar el panel', err);
-						return of<PanelState>({ status: 'error', message: 'No se pudo cargar el panel de cobranza.' });
+						return of<PanelState>({ status: 'error', message: this.mensajeError(fecha) });
 					}),
 					startWith<PanelState>({ status: 'loading' }),
 				),
@@ -89,6 +113,27 @@ export class PanelCobranzaComponent {
 
 	constructor() {
 		this.loadCortes();
+
+		// Al aparecer el error, el foco va a «Reintentar» (A3-P07): quien lo lee con teclado o lector lo tiene a mano.
+		effect(() => {
+			const boton = this.reintentar();
+			if (!boton) return;
+			afterNextRender(() => (boton.nativeElement as HTMLElement).querySelector('button')?.focus(), {
+				injector: this.injector,
+			});
+		});
+	}
+
+	/** Dice qué pasó, de qué foto y qué hacer. */
+	private mensajeError(fecha: string | null): string {
+		return `No pudimos cargar el panel de cobranza al ${formatFechaConDia(fecha ?? this.hoy)}. Revisa tu conexión e inténtalo de nuevo.`;
+	}
+
+	/** Salto del móvil (A3-P05): lleva la vista y el foco al encabezado de la lista, sin animar si la persona lo pidió. */
+	protected irALista(): void {
+		const reducir = this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+		this.listaEl()?.nativeElement.scrollIntoView({ behavior: reducir ? 'auto' : 'smooth', block: 'start' });
+		this.lista()?.focusTitulo();
 	}
 
 	protected onSelect(value: string): void {

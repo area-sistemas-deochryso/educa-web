@@ -1,5 +1,5 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, effect, inject, input, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, untracked, viewChild } from '@angular/core';
 
 import { ErrorStateComponent } from '@shared/components';
 import { TableSkeletonComponent } from '@intranet-shared/components';
@@ -35,6 +35,7 @@ export class QuienesDebenComponent {
 	readonly fecha = input<string | null>(null);
 
 	protected readonly facade = inject(QuienesDebenFacade);
+	private readonly titulo = viewChild<ElementRef<HTMLElement>>('titulo');
 	protected readonly soles = formatSoles;
 
 	protected readonly skeletonColumns: SkeletonColumnDef[] = [
@@ -53,5 +54,16 @@ export class QuienesDebenComponent {
 			const fecha = this.fecha();
 			untracked(() => this.facade.setFecha(fecha));
 		});
+	}
+
+	/** Lleva el foco al encabezado de la lista: lo usa el salto «Ir a ¿Quiénes deben?» del panel en móvil (A3-P05). */
+	focusTitulo(): void {
+		this.titulo()?.nativeElement.focus({ preventScroll: true });
+	}
+
+	/** «Quitar filtros»: limpia búsqueda y salón y devuelve el foco al buscador, porque el botón desaparece al cargar. */
+	protected quitarFiltros(filtros: QuienesDebenFiltersComponent): void {
+		this.facade.limpiarFiltros();
+		filtros.focusBuscar();
 	}
 }

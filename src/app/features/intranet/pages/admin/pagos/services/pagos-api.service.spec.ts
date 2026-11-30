@@ -231,3 +231,41 @@ describe('PagosApiService · constancia de pago (P124 F4)', () => {
 		expect(fileName).toBe('Constancia_Pago_7.pdf');
 	});
 });
+
+describe('PagosApiService · panel de cobranza (F12 F9, A3-P07)', () => {
+	let service: PagosApiService;
+	let http: HttpTestingController;
+
+	beforeEach(() => {
+		TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+		service = TestBed.inject(PagosApiService);
+		http = TestBed.inject(HttpTestingController);
+	});
+
+	afterEach(() => http.verify());
+
+	it('el panel se pide sin toast global: la pantalla muestra su propio error y no se duplica el aviso', () => {
+		service.panel('2026-10-30').subscribe();
+
+		const req = http.expectOne((r) => r.url === `${API}/panel`);
+		expect(req.request.params.get('fecha')).toBe('2026-10-30');
+		expect(req.request.headers.get(SIN_TOAST)).toBe('true');
+		req.flush({});
+	});
+
+	it('la lista de deudores se pide sin toast global, por la misma razón', () => {
+		service.deben({ fecha: null, buscar: '', salonId: null, orden: null, descendente: false }).subscribe();
+
+		const req = http.expectOne((r) => r.url === `${API}/deben`);
+		expect(req.request.headers.get(SIN_TOAST)).toBe('true');
+		req.flush({});
+	});
+
+	it('el Excel conserva el aviso global: su error no tiene pantalla propia que lo diga dos veces', () => {
+		service.debenExcel({ fecha: null, buscar: '', salonId: null, orden: null, descendente: false }).subscribe();
+
+		const req = http.expectOne((r) => r.url === `${API}/deben/excel`);
+		expect(req.request.headers.has(SIN_TOAST)).toBe(false);
+		req.flush(new Blob());
+	});
+});
