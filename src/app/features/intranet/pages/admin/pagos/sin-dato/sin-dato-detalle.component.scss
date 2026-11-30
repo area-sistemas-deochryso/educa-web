@@ -1,0 +1,71 @@
+@use '../styles/pagos' as pagos;
+
+:host {
+	display: block;
+	min-width: 14rem;
+}
+
+ul {
+	@include pagos.hint;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+// Un estilo global fija `li` en 20px: se hereda el tamaño de la lista.
+li {
+	font-size: inherit;
+}
+
+.resumen {
+	display: grid;
+	gap: 0.125rem;
+
+	li {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.monto {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.total {
+		margin-top: 0.125rem;
+		padding-top: 0.25rem;
+		border-top: 1px solid var(--surface-300, #cbd5e1);
+		font-weight: 700;
+		color: var(--text-color);
+	}
+}
+
+.lineas {
+	margin-top: 0.375rem;
+
+	summary {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		cursor: pointer;
+		color: var(--blue-700, #1d4ed8);
+		font-size: 0.8125rem;
+		font-weight: 600;
+
+		&:focus-visible {
+			outline: 2px solid var(--primary-color);
+			outline-offset: 2px;
+		}
+	}
+
+	ul {
+		display: grid;
+		gap: 0.25rem;
+		padding-bottom: 0.25rem;
+	}
+}
+
+:host-context(.dark-mode) .lineas summary {
+	color: var(--primary-color);
+}

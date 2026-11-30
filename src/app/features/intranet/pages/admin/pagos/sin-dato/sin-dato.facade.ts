@@ -1,7 +1,7 @@
 // #region Imports
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
+import { Subject, catchError, debounceTime, filter, map, of, switchMap, tap } from 'rxjs';
 
 import { logger } from '@core/helpers';
 import type { PagosSalonOpcion, SinDato, SinDatoFiltros } from '@data/models';
@@ -39,6 +39,11 @@ export class SinDatoFacade {
 	readonly total = computed(() => this.data()?.filas.total ?? 0);
 	readonly first = computed(() => (this.page() - 1) * this.pageSize());
 	readonly hasFilters = computed(() => this.buscar().trim() !== '' || this.salonId() !== null);
+	/** Totales del conjunto filtrado; si la lista falla no se muestran, para no leer una cifra de otro filtro (A5a-P06). */
+	readonly totales = computed(() => {
+		const data = this.data();
+		return this.error() || !data ? null : { alumnos: data.alumnos, cargos: data.cargos };
+	});
 
 	constructor() {
 		this.request$
@@ -69,7 +74,12 @@ export class SinDatoFacade {
 			});
 
 		this.search$
-			.pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+			// Se compara con lo ya consultado (no con el último valor emitido): tras «Quitar filtros» se puede volver a escribir lo mismo.
+			.pipe(
+				debounceTime(SEARCH_DEBOUNCE_MS),
+				filter((text) => text !== this.buscar()),
+				takeUntilDestroyed(this.destroyRef),
+			)
 			.subscribe((text) => {
 				this.buscar.set(text);
 				this.reloadFromFirstPage();
@@ -83,6 +93,13 @@ export class SinDatoFacade {
 
 	setSalon(salonId: number | null): void {
 		this.salonId.set(salonId);
+		this.reloadFromFirstPage();
+	}
+
+	/** «Quitar filtros»: vuelve a la lista completa sin esperar la pausa de escritura (A5a-P07). */
+	limpiarFiltros(): void {
+		this.buscar.set('');
+		this.salonId.set(null);
 		this.reloadFromFirstPage();
 	}
 

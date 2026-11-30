@@ -36,6 +36,7 @@ const ALL_SALONES = { salonId: null, nombre: 'Todos los salones' };
 						optionLabel="nombre"
 						optionValue="salonId"
 						placeholder="Todos los salones"
+							[pt]="{ root: { 'aria-label': 'Salón' } }"
 						appendTo="body"
 						class="filters__select"
 					/>

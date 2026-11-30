@@ -53,6 +53,17 @@ describe('PagosApiService · configuración del año (P123 F2)', () => {
 
 	afterEach(() => http.verify());
 
+	it('sinDato no produce aviso emergente propio: la pantalla muestra su error con «Reintentar» (A5a-P06)', () => {
+		service.sinDato({ buscar: ' ana ', salonId: 3, page: 2, pageSize: 20 }).subscribe();
+
+		const req = http.expectOne((r) => r.url === `${API}/sin-dato`);
+		expect(req.request.method).toBe('GET');
+		expect(req.request.params.get('buscar')).toBe('ana');
+		expect(req.request.params.get('salonId')).toBe('3');
+		expect(req.request.headers.get(SIN_TOAST)).toBe('true');
+		req.flush({});
+	});
+
 	it('configuracionAnio lee el año sin toast de error y emite la configuración', () => {
 		let recibida: ConfiguracionAnio | undefined;
 		service.configuracionAnio(2027).subscribe((cfg) => (recibida = cfg));

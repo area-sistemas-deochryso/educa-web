@@ -1,0 +1,35 @@
+<ul class="resumen" data-testid="resumen-detalle">
+	@for (c of resumen().conceptos; track c.concepto) {
+		<li>
+			<span>
+				{{ nombreConcepto(c.concepto) }}@if (c.descripcion) {
+					· {{ c.descripcion }}
+				}
+			</span>
+			<span class="monto">{{ soles(c.montoBase) }}</span>
+		</li>
+	}
+	<li class="total">
+		<span>Total base</span>
+		<span class="monto">{{ soles(resumen().totalBase) }}</span>
+	</li>
+</ul>
+
+@if (detalle().length > 1) {
+	<details class="lineas">
+		<summary>Ver las {{ detalle().length }} líneas</summary>
+		<ul>
+			@for (cargo of detalle(); track cargo.cargoId) {
+				<li>
+					{{ nombreConcepto(cargo.concepto) }}@if (cargo.cuota) {
+						· {{ cargo.cuota }}
+					}
+					@if (cargo.vencimiento) {
+						· vence {{ fecha(cargo.vencimiento) }}
+					}
+					· base {{ soles(cargo.montoBase) }}
+				</li>
+			}
+		</ul>
+	</details>
+}

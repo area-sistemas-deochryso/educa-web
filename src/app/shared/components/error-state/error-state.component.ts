@@ -14,7 +14,7 @@ import { EduButton } from '@edu-ui';
 				icon="pi pi-refresh"
 				[outlined]="true"
 				severity="danger"
-				(onClick)="retry.emit()"
+				(click)="retry.emit()"
 			/>
 		</div>
 	`,
