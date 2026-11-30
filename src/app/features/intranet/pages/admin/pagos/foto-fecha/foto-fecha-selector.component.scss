@@ -22,3 +22,17 @@
 		font-size: 0.875rem;
 	}
 }
+
+// Móvil: «A hoy / Al corte» y el selector de corte llegan a 44 px (A4-P10, R6). El `edu-select-button` es encapsulado:
+// se le da altura al host y su contenido se estira.
+@media (max-width: 640px) {
+	.foto__modo {
+		display: flex;
+		min-height: 2.75rem;
+	}
+
+	.foto__field select {
+		min-height: 2.75rem;
+		font-size: 1rem;
+	}
+}

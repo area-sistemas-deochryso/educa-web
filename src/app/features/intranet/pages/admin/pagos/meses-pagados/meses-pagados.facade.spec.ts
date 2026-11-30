@@ -130,4 +130,57 @@ describe('MesesPagadosFacade', () => {
 		expect(facade.exportError()).toBe(true);
 		expect(facade.exporting()).toBe(false);
 	});
+
+	describe('búsqueda y «Quitar búsqueda» (A4-P08)', () => {
+		it('el texto escrito se ve en el acto, aunque la consulta espere la pausa', () => {
+			facade.onSearchInput(' mar');
+
+			expect(facade.texto()).toBe(' mar');
+			expect(facade.buscar()).toBe('');
+		});
+
+		it('quitar la búsqueda vacía el texto y consulta el salón completo sin esperar la pausa', () => {
+			facade.onSearchInput('zz');
+			vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+			api.mesesPagados.mockClear();
+
+			facade.limpiarBusqueda();
+
+			expect(facade.texto()).toBe('');
+			expect(facade.buscar()).toBe('');
+			expect(api.mesesPagados).toHaveBeenCalledTimes(1);
+			expect(api.mesesPagados.mock.calls[0][0].buscar).toBe('');
+		});
+
+		it('después de quitarla se puede volver a buscar lo mismo', () => {
+			facade.onSearchInput('zz');
+			vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+			facade.limpiarBusqueda();
+			api.mesesPagados.mockClear();
+
+			facade.onSearchInput('zz');
+			vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+
+			expect(api.mesesPagados).toHaveBeenCalledTimes(1);
+			expect(api.mesesPagados.mock.calls[0][0].buscar).toBe('zz');
+		});
+
+		it('quitar una búsqueda que no se había consultado no repite la consulta', () => {
+			api.mesesPagados.mockClear();
+
+			facade.limpiarBusqueda();
+
+			expect(api.mesesPagados).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('salones y filas', () => {
+		it('el salón elegido se nombra para el mensaje de error', () => {
+			expect(facade.salonNombre()).toBe('3° A');
+		});
+
+		it('hayFilas es falso sin alumnos en la respuesta', () => {
+			expect(facade.hayFilas()).toBe(false);
+		});
+	});
 });

@@ -85,9 +85,15 @@ export class PagosApiService {
 			.pipe(map((res) => ({ blob: res.body as Blob, fileName: this.fileNameOf(res) })));
 	}
 
-	/** Matriz alumno × cuota de un salón a hoy o a un corte; sin paginar. Política `reports`: el llamador aplica debounce. */
+	/**
+	 * Matriz alumno × cuota de un salón a hoy o a un corte; sin paginar. Política `reports`: el llamador aplica debounce.
+	 * Sin toast global: la pantalla muestra su propio error con «Reintentar», y dos avisos serían uno de más (A4-P06).
+	 */
 	mesesPagados(filtros: MesesPagadosFiltros): Observable<MesesPagados> {
-		return this.http.get<MesesPagados>(`${this.apiUrl}/meses-pagados`, { params: this.mesesPagadosParams(filtros) });
+		return this.http.get<MesesPagados>(`${this.apiUrl}/meses-pagados`, {
+			params: this.mesesPagadosParams(filtros),
+			...SIN_TOAST,
+		});
 	}
 
 	/** Mismas filas, orden y totales que la pantalla; el nombre del archivo viene del servidor. */

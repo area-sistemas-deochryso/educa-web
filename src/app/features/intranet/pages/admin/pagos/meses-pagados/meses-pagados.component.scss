@@ -11,6 +11,46 @@
 		align-items: flex-end;
 		gap: 1rem;
 	}
+
+	// Móvil: los filtros se pliegan en una barra de una línea (A4-P02).
+	&__resumen {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		min-height: 2.75rem;
+		padding: 0 0.875rem;
+		border: 1px solid var(--surface-300);
+		border-radius: 12px;
+		background: transparent;
+		color: var(--text-color);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--primary-color);
+			outline-offset: 2px;
+		}
+	}
+
+	&__resumen-texto {
+		min-width: 0;
+		overflow: hidden;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&__resumen-accion {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		color: var(--blue-700, #1d4ed8);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
 }
 
 .field {
@@ -50,11 +90,71 @@
 
 .empty {
 	@include pagos.hint;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
 	padding: 1.5rem 0;
 	text-align: center;
+
+	p {
+		margin: 0;
+	}
 }
 
 .cargando {
 	opacity: 0.6;
 	pointer-events: none;
+}
+
+// Texto visible de la recarga (A4-P07); el anuncio para lectores va aparte, en `.sr-only`.
+.actualizando {
+	@include pagos.hint;
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.sr-only {
+	@include pagos.sr-only;
+}
+
+// Sin filas la leyenda no es lo que hay que leer: queda plegada y se abre a pedido (A4-P08).
+.leyenda-plegada {
+	summary {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--blue-700, #1d4ed8);
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	summary:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+}
+
+// Modo oscuro: el azul oscuro no se lee sobre fondo oscuro; vuelve el cian de la marca.
+:host-context(.dark-mode) {
+	.meses__resumen-accion,
+	.leyenda-plegada summary {
+		color: var(--primary-color);
+	}
+}
+
+// Móvil: controles de 44 px (A4-P10). Las custom properties de edu-ui atraviesan el encapsulado de sus componentes.
+@media (max-width: 640px) {
+	.meses__toolbar {
+		@include pagos.touch-targets;
+		--eduui-form-field-padding-y-sm: 0.75rem;
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.field select {
+		min-height: 2.75rem;
+		font-size: 1rem;
+	}
 }
