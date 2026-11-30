@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CargosSinMatricula, MatriculadosSinCargo } from '@data/models';
@@ -105,5 +105,79 @@ describe('ConsistenciaFacade', () => {
 		expect(facade.error()).toBe(true);
 		expect(facade.loading()).toBe(false);
 		expect(matriculadosSinCargo).toHaveBeenCalledTimes(1);
+	});
+
+	it('«Quitar filtros» limpia búsqueda y salón, vuelve a la página 1 y consulta sin esperar la pausa', () => {
+		const matriculadosSinCargo = vi.fn(() => of(sinCargo));
+		const facade = crear({ matriculadosSinCargo });
+		facade.setSalon(3);
+		facade.buscar.set('zzz');
+		facade.setPage(2, 20);
+		matriculadosSinCargo.mockClear();
+
+		facade.limpiarFiltros();
+
+		expect(matriculadosSinCargo).toHaveBeenCalledWith({ buscar: '', salonId: null, page: 1, pageSize: 20 });
+		expect(facade.hasFilters()).toBe(false);
+	});
+
+	it('tras «Quitar filtros» se puede volver a escribir lo mismo y consulta de nuevo', () => {
+		const matriculadosSinCargo = vi.fn(() => of(sinCargo));
+		const facade = crear({ matriculadosSinCargo });
+		facade.onSearchInput('zzz');
+		vi.advanceTimersByTime(300);
+		facade.limpiarFiltros();
+		matriculadosSinCargo.mockClear();
+
+		facade.onSearchInput('zzz');
+		vi.advanceTimersByTime(300);
+
+		expect(matriculadosSinCargo).toHaveBeenCalledWith({ buscar: 'zzz', salonId: null, page: 1, pageSize: 20 });
+	});
+
+	it('escribir lo que ya se consultó no repite la consulta', () => {
+		const matriculadosSinCargo = vi.fn(() => of(sinCargo));
+		const facade = crear({ matriculadosSinCargo });
+		facade.onSearchInput('pere');
+		vi.advanceTimersByTime(300);
+		matriculadosSinCargo.mockClear();
+
+		facade.onSearchInput('pere');
+		vi.advanceTimersByTime(300);
+
+		expect(matriculadosSinCargo).not.toHaveBeenCalled();
+	});
+
+	it('al cambiar de lista se vacía la de destino antes de pedirla: no quedan filas de otro filtro', () => {
+		const respuesta = new Subject<CargosSinMatricula>();
+		const cargosSinMatricula = vi.fn().mockReturnValueOnce(of(sinMatricula)).mockReturnValueOnce(respuesta);
+		const facade = crear({ matriculadosSinCargo: () => of(sinCargo), cargosSinMatricula });
+		facade.setVista('sin-matricula');
+		facade.setVista('sin-cargo');
+		expect(facade.sinMatricula()).not.toBeNull();
+
+		facade.setVista('sin-matricula');
+
+		expect(facade.cargada()).toBeNull();
+		expect(facade.loading()).toBe(true);
+		respuesta.next(sinMatricula);
+		expect(facade.cargada()).toEqual(sinMatricula);
+	});
+
+	it('los totales: «sin cargo» uno solo; «sin matrícula» alumnos y cargos; con error, ninguno', () => {
+		const matriculadosSinCargo = vi.fn().mockReturnValueOnce(of(sinCargo)).mockReturnValueOnce(throwError(() => new Error('500')));
+		const facade = crear({ matriculadosSinCargo, cargosSinMatricula: () => of(sinMatricula) });
+		facade.reload();
+		expect(facade.totales()).toEqual([{ etiqueta: 'Alumnos sin cargo', valor: 1 }]);
+
+		facade.setVista('sin-matricula');
+		expect(facade.totales()).toEqual([
+			{ etiqueta: 'Alumnos', valor: 1 },
+			{ etiqueta: 'Cargos', valor: 2 },
+		]);
+
+		facade.setVista('sin-cargo');
+		expect(facade.error()).toBe(true);
+		expect(facade.totales()).toBeNull();
 	});
 });
