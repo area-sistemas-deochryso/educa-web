@@ -1,7 +1,7 @@
 // #region Imports
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, filter, map, of, switchMap, tap } from 'rxjs';
 
 import { logger } from '@core/helpers';
 import type {
@@ -61,6 +61,19 @@ export class ConsistenciaFacade {
 	readonly hasFilters = computed(
 		() => this.buscar().trim() !== '' || (this.vista() === 'sin-cargo' && this.salonId() !== null),
 	);
+	/**
+	 * Totales de la lista activa; si falla no se muestran, para no leer una cifra de otro filtro (A5b-P05).
+	 * «sin cargo» cuenta alumnos; «sin matrícula» cuenta alumnos y cargos.
+	 */
+	readonly totales = computed<{ etiqueta: string; valor: number }[] | null>(() => {
+		if (this.error() || !this.cargada()) return null;
+		if (this.vista() === 'sin-cargo') return [{ etiqueta: 'Alumnos sin cargo', valor: this.total() }];
+		const data = this.sinMatricula();
+		return [
+			{ etiqueta: 'Alumnos', valor: data?.alumnos ?? 0 },
+			{ etiqueta: 'Cargos', valor: data?.cargos ?? 0 },
+		];
+	});
 
 	constructor() {
 		this.request$
@@ -87,7 +100,12 @@ export class ConsistenciaFacade {
 			});
 
 		this.search$
-			.pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+			// Se compara con lo ya consultado (no con el último valor emitido): tras «Quitar filtros» se puede volver a escribir lo mismo.
+			.pipe(
+				debounceTime(SEARCH_DEBOUNCE_MS),
+				filter((text) => text !== this.buscar()),
+				takeUntilDestroyed(this.destroyRef),
+			)
 			.subscribe((text) => {
 				this.buscar.set(text);
 				this.reloadFromFirstPage();
@@ -102,11 +120,21 @@ export class ConsistenciaFacade {
 	setVista(vista: ConsistenciaVista): void {
 		if (vista === this.vista()) return;
 		this.vista.set(vista);
+		// Las filas guardadas de esa lista son de otro filtro: se vacían para que salga el esqueleto, no filas que ya no corresponden (A5b-P04).
+		if (vista === 'sin-cargo') this.sinCargo.set(null);
+		else this.sinMatricula.set(null);
 		this.reloadFromFirstPage();
 	}
 
 	setSalon(salonId: number | null): void {
 		this.salonId.set(salonId);
+		this.reloadFromFirstPage();
+	}
+
+	/** «Quitar filtros»: vuelve a la lista completa sin esperar la pausa de escritura (A5b-P06). */
+	limpiarFiltros(): void {
+		this.buscar.set('');
+		this.salonId.set(null);
 		this.reloadFromFirstPage();
 	}
 

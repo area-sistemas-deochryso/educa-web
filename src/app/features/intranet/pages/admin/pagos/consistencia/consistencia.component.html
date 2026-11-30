@@ -24,27 +24,21 @@
 		aria-label="Tipo de inconsistencia"
 	/>
 
-	@if (facade.cargada()) {
-		<dl class="consistencia__totales" aria-label="Totales del conjunto filtrado completo">
-			@if (facade.vista() === 'sin-cargo') {
+	@if (facade.totales(); as totales) {
+		<dl class="consistencia__totales" [class.consistencia__totales--loading]="actualizando()" aria-label="Totales del conjunto filtrado completo">
+			@for (total of totales; track total.etiqueta) {
 				<div>
-					<dt>Alumnos sin cargo</dt>
-					<dd>{{ facade.total() }}</dd>
-				</div>
-			} @else {
-				<div>
-					<dt>Alumnos</dt>
-					<dd>{{ facade.sinMatricula()?.alumnos }}</dd>
-				</div>
-				<div>
-					<dt>Cargos</dt>
-					<dd>{{ facade.sinMatricula()?.cargos }}</dd>
+					<dt>{{ total.etiqueta }}</dt>
+					<dd>{{ total.valor }}</dd>
 				</div>
 			}
 		</dl>
+	} @else if (facade.error()) {
+		<p class="consistencia__nota" data-testid="totales-no-disponibles">Los totales no están disponibles hasta que cargue la lista.</p>
 	}
 
 	<app-quienes-deben-filters
+		#filtros
 		[buscar]="facade.buscar()"
 		[salonId]="facade.salonId()"
 		[salones]="facade.salones()"
@@ -53,110 +47,135 @@
 		(salonChange)="facade.setSalon($event)"
 	/>
 
+	<!-- Región viva siempre presente: el lector de pantalla anuncia la recarga; lo visible es el texto de abajo (A5b-P04). -->
+	<div class="sr-only" role="status">{{ actualizando() ? 'Actualizando…' : '' }}</div>
+	@if (actualizando()) {
+		<p class="consistencia__actualizando" aria-hidden="true"><i class="pi pi-spin pi-spinner"></i> Actualizando…</p>
+	}
+
 	@if (facade.error()) {
-		<app-error-state message="No se pudo cargar el reporte de consistencia." (retry)="facade.reload()" />
+		<app-error-state
+			message="No se pudo cargar la lista. Revisa tu conexión y pulsa Reintentar; si sigue, avisa a sistemas."
+			[announce]="true"
+			[focusRetry]="!filtros.estaEscribiendo()"
+			(retry)="facade.reload()"
+		/>
 	} @else if (facade.loading() && !facade.cargada()) {
 		<app-table-skeleton [columns]="skeletonColumns" [rows]="8" />
 	} @else if (facade.cargada()) {
 		@if (facade.total() === 0) {
-			<p class="consistencia__vacio">
-				@if (facade.hasFilters()) {
-					Sin resultados para el filtro aplicado.
-				} @else if (facade.vista() === 'sin-cargo') {
-					Todos los matriculados tienen al menos un cargo.
-				} @else {
-					No hay cargos de alumnos sin matrícula.
-				}
-			</p>
-		} @else {
-			<div class="consistencia__tabla" [class.consistencia__tabla--loading]="facade.loading()" [attr.aria-busy]="facade.loading()">
-				<div class="consistencia__wrap">
-					@if (facade.vista() === 'sin-cargo') {
-						<table class="tabla">
-							<caption>Matriculados sin ningún cargo del año</caption>
-							<thead>
-								<tr>
-									<th scope="col">Alumno</th>
-									<th scope="col">Salón</th>
-									<th scope="col"><span class="sr-only">Acciones</span></th>
-								</tr>
-							</thead>
-							<tbody>
-								@for (fila of facade.filasSinCargo(); track fila.estudianteId) {
-									<tr>
-										<td>
-											<span class="alumno">
-												<edu-avatar [label]="iniciales(fila.estudiante)" shape="circle" aria-hidden="true" />
-												{{ fila.estudiante }}
-											</span>
-										</td>
-										<td>{{ fila.salon }}</td>
-										<td class="acciones">
-											<a
-												class="ver"
-												[routerLink]="['/intranet/admin/pagos/estado-cuenta', fila.estudianteId]"
-												[attr.aria-label]="'Ver el estado de cuenta de ' + fila.estudiante"
-											>
-												<i class="pi pi-eye" aria-hidden="true"></i>
-												Estado de cuenta
-											</a>
-										</td>
-									</tr>
-								}
-							</tbody>
-						</table>
+			<!-- Mientras recarga, el vacío es el anterior: no se muestra ni se ofrece salir de él (A5b-P04, A5b-P06). -->
+			@if (!facade.loading()) {
+				<div class="consistencia__vacio" data-testid="sin-resultados">
+					@if (facade.hasFilters()) {
+						<p>Sin resultados para el filtro aplicado.</p>
+						<edu-button label="Quitar filtros" icon="pi pi-times" size="small" severity="secondary" (click)="quitarFiltros(filtros)" />
+					} @else if (facade.vista() === 'sin-cargo') {
+						<p>Todos los matriculados tienen al menos un cargo.</p>
 					} @else {
-						<table class="tabla">
-							<caption>Alumnos con cargos pero sin matrícula activa</caption>
-							<thead>
-								<tr>
-									<th scope="col">Alumno</th>
-									<th scope="col" class="num">Cargos</th>
-									<th scope="col">Detalle</th>
-									<th scope="col"><span class="sr-only">Acciones</span></th>
-								</tr>
-							</thead>
-							<tbody>
-								@for (fila of facade.filasSinMatricula(); track fila.estudianteId) {
-									<tr>
-										<td>
-											<span class="alumno">
-												<edu-avatar [label]="iniciales(fila.estudiante)" shape="circle" aria-hidden="true" />
-												{{ fila.estudiante }}
-											</span>
-										</td>
-										<td class="num">{{ fila.cargos }}</td>
-										<td>
-											<ul class="detalle">
-												@for (cargo of fila.detalle; track cargo.cargoId) {
-													<li>
-														{{ nombreConcepto(cargo.concepto) }}@if (cargo.cuota) {
-															· {{ cargo.cuota }}
-														}
-														· base {{ soles(cargo.montoBase) }}
-														@if (!cargo.datoConfirmado) {
-															· sin dato
-														}
-													</li>
-												}
-											</ul>
-										</td>
-										<td class="acciones">
-											<a
-												class="ver"
-												[routerLink]="['/intranet/admin/pagos/estado-cuenta', fila.estudianteId]"
-												[attr.aria-label]="'Ver el estado de cuenta de ' + fila.estudiante"
-											>
-												<i class="pi pi-eye" aria-hidden="true"></i>
-												Estado de cuenta
-											</a>
-										</td>
-									</tr>
-								}
-							</tbody>
-						</table>
+						<p>No hay cargos de alumnos sin matrícula.</p>
 					}
 				</div>
+			}
+		} @else {
+			<div class="consistencia__tabla" [class.consistencia__tabla--loading]="facade.loading()" [attr.aria-busy]="facade.loading()">
+				@if (esMovil()) {
+					<div class="consistencia__tarjetas">
+						<app-consistencia-tarjetas
+							[vista]="facade.vista()"
+							[filasSinCargo]="facade.filasSinCargo()"
+							[filasSinMatricula]="facade.filasSinMatricula()"
+						/>
+					</div>
+				} @else {
+					<div class="consistencia__wrap">
+						@if (facade.vista() === 'sin-cargo') {
+							<table class="tabla">
+								<caption>Matriculados sin ningún cargo del año</caption>
+								<thead>
+									<tr>
+										<th scope="col" class="col-alumno">Alumno</th>
+										<th scope="col"><span class="sr-only">Acciones</span></th>
+										<th scope="col">Salón</th>
+									</tr>
+								</thead>
+								<tbody>
+									@for (fila of facade.filasSinCargo(); track fila.estudianteId) {
+										<tr>
+											<td class="col-alumno">
+												<span class="alumno">
+													<edu-avatar [label]="iniciales(fila.estudiante)" shape="circle" aria-hidden="true" />
+													{{ fila.estudiante }}
+												</span>
+											</td>
+											<td>
+												<a
+													class="ver"
+													[routerLink]="['/intranet/admin/pagos/estado-cuenta', fila.estudianteId]"
+													[attr.aria-label]="'Ver el estado de cuenta de ' + fila.estudiante"
+												>
+													<i class="pi pi-eye" aria-hidden="true"></i>
+													Estado de cuenta
+												</a>
+											</td>
+											<td>{{ fila.salon }}</td>
+										</tr>
+									}
+								</tbody>
+							</table>
+						} @else {
+							<table class="tabla">
+								<caption>Alumnos con cargos pero sin matrícula activa</caption>
+								<thead>
+									<tr>
+										<th scope="col" class="col-alumno">Alumno</th>
+										<th scope="col"><span class="sr-only">Acciones</span></th>
+										<th scope="col" class="num">Cargos</th>
+										<th scope="col">Detalle</th>
+									</tr>
+								</thead>
+								<tbody>
+									@for (fila of facade.filasSinMatricula(); track fila.estudianteId) {
+										<tr>
+											<td class="col-alumno">
+												<span class="alumno">
+													<edu-avatar [label]="iniciales(fila.estudiante)" shape="circle" aria-hidden="true" />
+													{{ fila.estudiante }}
+												</span>
+											</td>
+											<td>
+												<a
+													class="ver"
+													[routerLink]="['/intranet/admin/pagos/estado-cuenta', fila.estudianteId]"
+													[attr.aria-label]="'Ver el estado de cuenta de ' + fila.estudiante"
+												>
+													<i class="pi pi-eye" aria-hidden="true"></i>
+													Estado de cuenta
+												</a>
+											</td>
+											<td class="num">{{ fila.cargos }}</td>
+											<td>
+												<ul class="detalle">
+													@for (cargo of fila.detalle; track cargo.cargoId) {
+														<li>
+															{{ nombreConcepto(cargo.concepto) }}@if (cargo.cuota) {
+																· {{ cargo.cuota }}
+															}
+															· base {{ soles(cargo.montoBase) }}
+															@if (!cargo.datoConfirmado) {
+																· sin dato
+															}
+														</li>
+													}
+												</ul>
+											</td>
+										</tr>
+									}
+								</tbody>
+							</table>
+						}
+					</div>
+				}
 				<edu-paginator
 					[rows]="facade.pageSize()"
 					[first]="facade.first()"
