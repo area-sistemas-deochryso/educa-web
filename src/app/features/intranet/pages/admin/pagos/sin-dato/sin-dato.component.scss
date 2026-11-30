@@ -123,6 +123,18 @@
 	@include pagos.celda-alumno;
 }
 
+.alumno__texto {
+	display: flex;
+	flex-direction: column;
+}
+
+// Debajo del nombre, más chico y sin negrita: distingue homónimos sin competir con el nombre.
+.alumno__dni {
+	font-size: 0.75rem;
+	font-weight: 400;
+	color: var(--text-color-secondary);
+}
+
 .ver {
 	display: inline-flex;
 	align-items: center;

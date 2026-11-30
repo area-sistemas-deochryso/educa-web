@@ -276,39 +276,6 @@ export interface EstadoCuenta {
 	salonId: number | null;
 	salon: string | null;
 }
-
-export interface SinDatoCargo {
-	cargoId: number;
-	concepto: string;
-	cuota: string | null;
-	vencimiento: string | null;
-	montoBase: number;
-}
-
-export interface SinDatoFila {
-	estudianteId: number;
-	estudiante: string;
-	salonId: number;
-	salon: string;
-	cargos: number;
-	detalle: SinDatoCargo[];
-}
-
-/** `GET /api/pagos/sin-dato`. Refleja hoy, sin fecha. */
-export interface SinDato {
-	fecha: string;
-	alumnos: number;
-	cargos: number;
-	salones: PagosSalonOpcion[];
-	filas: { data: SinDatoFila[]; total: number; page: number; pageSize: number };
-}
-
-export interface SinDatoFiltros {
-	buscar?: string;
-	salonId?: number | null;
-	page?: number;
-	pageSize?: number;
-}
 // #endregion
 
 // #region Consistencia matrícula ↔ cobro (xrepo-123 F4/F5)

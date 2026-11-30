@@ -26,7 +26,10 @@ export class SinDatoTarjetasComponent {
 	readonly filas = input.required<SinDatoFila[]>();
 
 	protected campos(fila: SinDatoFila): RecordCardField[] {
+		// Sin DNI no se agrega el campo (ni guion ni «sin DNI»).
+		const dni: RecordCardField[] = fila.dni ? [{ label: 'DNI', value: fila.dni }] : [];
 		return [
+			...dni,
 			{ label: 'Salón', value: fila.salon },
 			{ label: 'Cargos sin dato', value: String(fila.cargos) },
 		];
