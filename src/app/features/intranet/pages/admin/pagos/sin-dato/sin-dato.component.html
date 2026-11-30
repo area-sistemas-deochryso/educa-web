@@ -89,7 +89,12 @@
 										<td>
 											<span class="alumno">
 												<edu-avatar [label]="iniciales(fila.estudiante)" shape="circle" aria-hidden="true" />
-												{{ fila.estudiante }}
+												<span class="alumno__texto">
+													{{ fila.estudiante }}
+													@if (fila.dni) {
+														<small class="alumno__dni" data-testid="alumno-dni">DNI {{ fila.dni }}</small>
+													}
+												</span>
 											</span>
 										</td>
 										<td>{{ fila.salon }}</td>

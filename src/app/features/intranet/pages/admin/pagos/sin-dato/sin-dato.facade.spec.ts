@@ -12,7 +12,7 @@ const respuesta: SinDato = {
 	cargos: 2,
 	salones: [{ salonId: 3, nombre: '5TO PRIMARIA B' }],
 	filas: {
-		data: [{ estudianteId: 280, estudiante: 'Pérez, Ana', salonId: 3, salon: '5TO PRIMARIA B', cargos: 2, detalle: [] }],
+		data: [{ estudianteId: 280, estudiante: 'Pérez, Ana', salonId: 3, salon: '5TO PRIMARIA B', cargos: 2, detalle: [], dni: '12345678' }],
 		total: 1,
 		page: 1,
 		pageSize: 20,

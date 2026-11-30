@@ -26,5 +26,6 @@ export * from './user.models';
 export * from './pagos.models';
 export * from './pagos-carga-inicial.models';
 export * from './pagos-meses-pagados.models';
+export * from './pagos-sin-dato.models';
 export * from './pagos-importacion.models';
 export * from './mis-pagos.models';

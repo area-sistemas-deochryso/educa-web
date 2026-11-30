@@ -16,7 +16,7 @@ const respuesta: SinDato = {
 	cargos: 2,
 	salones: [{ salonId: 3, nombre: '5TO PRIMARIA B' }],
 	filas: {
-		data: [{ estudianteId: 280, estudiante: 'PÉREZ, ANA', salonId: 3, salon: '5TO PRIMARIA B', cargos: 2, detalle: [] }],
+		data: [{ estudianteId: 280, estudiante: 'PÉREZ, ANA', salonId: 3, salon: '5TO PRIMARIA B', cargos: 2, detalle: [], dni: '12345678' }],
 		total: 1,
 		page: 1,
 		pageSize: 20,
@@ -117,6 +117,42 @@ describe('SinDatoComponent — tabla y tarjetas (A5a-P01)', () => {
 		expect(tarjetas[0].textContent).toContain('5TO PRIMARIA B');
 		const enlace = tarjetas[0].querySelector('a[aria-label="Ver el estado de cuenta de PÉREZ, ANA"]');
 		expect(enlace?.getAttribute('href')).toBe('/intranet/admin/pagos/estado-cuenta/280');
+	});
+});
+
+const sinDni: SinDato = {
+	...respuesta,
+	filas: { ...respuesta.filas, data: [{ ...respuesta.filas.data[0], dni: null }] },
+};
+
+describe('SinDatoComponent — DNI bajo el nombre (P-F12 BE-05)', () => {
+	it('en la tabla muestra el DNI completo debajo del nombre', () => {
+		angosto(false);
+		const { el } = crear();
+
+		const dni = el.querySelector('[data-testid="alumno-dni"]');
+		expect(dni?.textContent?.trim()).toBe('DNI 12345678');
+		expect(dni?.closest('.alumno__texto')?.textContent).toContain('PÉREZ, ANA');
+	});
+
+	it('con dni = null no muestra nada: ni guion ni «sin DNI»', () => {
+		angosto(false);
+		const { el } = crear({}, vi.fn(() => of(sinDni)));
+
+		expect(el.querySelector('[data-testid="alumno-dni"]')).toBeNull();
+		expect(el.querySelector('.alumno__texto')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('PÉREZ, ANA');
+	});
+
+	it('en pantalla angosta la tarjeta trae el campo DNI; con null no lo trae', () => {
+		angosto(true);
+		const con = crear();
+		expect(con.el.querySelector('app-sin-dato-tarjetas app-record-card')?.textContent).toContain('12345678');
+		con.fixture.destroy();
+		TestBed.resetTestingModule();
+
+		const sin = crear({}, vi.fn(() => of(sinDni)));
+		const texto = sin.el.querySelector('app-sin-dato-tarjetas app-record-card')?.textContent ?? '';
+		expect(texto).not.toContain('DNI');
 	});
 });
 
