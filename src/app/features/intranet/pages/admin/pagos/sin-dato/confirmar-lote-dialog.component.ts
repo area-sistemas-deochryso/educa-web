@@ -99,6 +99,9 @@ const TODOS_LOS_CONCEPTOS = { value: null, label: 'Todos los conceptos' };
 						(click)="calcular()"
 					/>
 				</div>
+				@if (motivoSinCalcular(); as motivo) {
+					<small class="dialogo__motivo" data-testid="motivo-sin-calcular">{{ motivo }}</small>
+				}
 
 				@if (facade.error(); as mensaje) {
 					<edu-message severity="danger" [text]="mensaje" />
@@ -152,27 +155,29 @@ const TODOS_LOS_CONCEPTOS = { value: null, label: 'Todos los conceptos' };
 					<edu-message severity="success" [text]="mensajeResultado(res.confirmados, res.omitidos)" />
 				}
 
-				<div class="acciones">
-					<edu-button
-						[label]="facade.resultado() ? 'Cerrar' : 'Cancelar'"
-						severity="secondary"
-						[text]="true"
-						[disabled]="facade.confirmando()"
-						(click)="onVisibleChange(false)"
-					/>
-					@if (facade.vistaPrevia(); as vp) {
-						@if (vp.cargos > 0) {
-							<edu-button
-								[label]="'Confirmar ' + cantidad(vp.cargos)"
-								icon="pi pi-check"
-								[loading]="facade.confirmando()"
-								[disabled]="!puedeConfirmar()"
-								(click)="confirmar(vp.cargos)"
-							/>
-						}
-					}
-				</div>
 			</div>
+
+			<!-- Pie fijo: «Confirmar» no queda bajo el pliegue tras la vista previa (A5a-P10). -->
+			<ng-template #footer>
+				<edu-button
+					[label]="facade.resultado() ? 'Cerrar' : 'Cancelar'"
+					severity="secondary"
+					[text]="true"
+					[disabled]="facade.confirmando()"
+					(click)="onVisibleChange(false)"
+				/>
+				@if (facade.vistaPrevia(); as vp) {
+					@if (vp.cargos > 0) {
+						<edu-button
+							[label]="'Confirmar ' + cantidad(vp.cargos)"
+							icon="pi pi-check"
+							[loading]="facade.confirmando()"
+							[disabled]="!puedeConfirmar()"
+							(click)="confirmar(vp.cargos)"
+						/>
+					}
+				}
+			</ng-template>
 		</edu-dialog>
 	`,
 	styleUrl: './confirmar-lote-dialog.component.scss',
@@ -221,10 +226,20 @@ export class ConfirmarLoteDialogComponent {
 		() => this.desenlace() !== null && !this.facade.confirmando() && !this.facade.calculando() && !this.facade.resultado(),
 	);
 	protected readonly detalleDesenlace = computed(() => DESENLACES.find((d) => d.value === this.desenlace())?.detalle ?? null);
+	/** Por qué «Calcular vista previa» está apagado, dicho junto al botón (A5a-P10). El rango inválido ya tiene su aviso. */
+	protected readonly motivoSinCalcular = computed(() =>
+		this.rangoValido() && !tieneFiltroAdemasDelAnio(this.datos())
+			? 'Elige un salón, un concepto o un rango de cuotas para poder calcular.'
+			: null,
+	);
 
-	open(): void {
+	/**
+	 * `salonId`: el salón que la lista de «Sin dato» ya tiene filtrado, para no pedirlo otra vez (A5a-P03). Solo adelanta
+	 * el filtro: concepto y cuotas parten vacíos y el desenlace sigue sin valor por defecto. Se calcula y se confirma igual.
+	 */
+	open(salonId: number | null = null): void {
 		this.anio.set(new Date().getFullYear());
-		this.salonId.set(null);
+		this.salonId.set(salonId);
 		this.concepto.set(null);
 		this.cuotaDesde.set(null);
 		this.cuotaHasta.set(null);

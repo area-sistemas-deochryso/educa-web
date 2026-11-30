@@ -1,19 +1,22 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, inject, OnInit, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { getPersonInitials } from '@core/helpers';
 import { EduAvatar, EduButton, EduPaginator } from '@edu-ui';
 import type { EduPaginatorPageEvent } from '@edu-ui';
-import { ErrorStateComponent } from '@shared/components';
-import { etiquetaConcepto } from '@shared/utils';
+import { ErrorStateComponent, injectIsMobile } from '@shared/components';
 import { TableSkeletonComponent } from '@intranet-shared/components';
 import type { SkeletonColumnDef } from '@intranet-shared/components';
 import { QuienesDebenFiltersComponent } from '../quienes-deben/quienes-deben-filters.component';
 import { ConfirmarLoteDialogComponent } from './confirmar-lote-dialog.component';
-import { formatFechaConDia, formatSoles } from '../utils/pagos-format.util';
+import { SinDatoDetalleComponent } from './sin-dato-detalle.component';
 import { SinDatoFacade } from './sin-dato.facade';
+import { SinDatoTarjetasComponent } from './sin-dato-tarjetas.component';
 // #endregion
+
+/** Mismo corte móvil que el resto de «Pagos» (A1-P07): bajo él cada alumno es una tarjeta (A5a-P01). */
+const CORTE_TARJETAS = '(max-width: 640px)';
 
 /**
  * «Sin dato»: cargos cuya deuda el colegio aún no confirmó, agrupados por alumno (INV-PG14).
@@ -22,7 +25,18 @@ import { SinDatoFacade } from './sin-dato.facade';
 @Component({
 	selector: 'app-sin-dato',
 	standalone: true,
-	imports: [ConfirmarLoteDialogComponent, EduAvatar, EduButton, EduPaginator, ErrorStateComponent, QuienesDebenFiltersComponent, RouterLink, TableSkeletonComponent],
+	imports: [
+		ConfirmarLoteDialogComponent,
+		EduAvatar,
+		EduButton,
+		EduPaginator,
+		ErrorStateComponent,
+		QuienesDebenFiltersComponent,
+		RouterLink,
+		SinDatoDetalleComponent,
+		SinDatoTarjetasComponent,
+		TableSkeletonComponent,
+	],
 	providers: [SinDatoFacade],
 	templateUrl: './sin-dato.component.html',
 	styleUrl: './sin-dato.component.scss',
@@ -34,11 +48,11 @@ export class SinDatoComponent implements OnInit {
 
 	private readonly dialogoLote = viewChild.required(ConfirmarLoteDialogComponent);
 
-	protected readonly soles = formatSoles;
-
-	protected readonly nombreConcepto = etiquetaConcepto;
-	protected readonly fecha = formatFechaConDia;
+	protected readonly esMovil = injectIsMobile(CORTE_TARJETAS);
 	protected readonly iniciales = getPersonInitials;
+
+	/** Recarga con datos ya en pantalla (la primera carga tiene su esqueleto): se dice y no se actúa sobre filas viejas. */
+	protected readonly actualizando = computed(() => this.facade.loading() && !!this.facade.data() && !this.facade.error());
 
 	protected readonly skeletonColumns: SkeletonColumnDef[] = [
 		{ width: 'flex', cellType: 'text' },
@@ -58,12 +72,19 @@ export class SinDatoComponent implements OnInit {
 		this.facade.reload();
 	}
 
+	/** El diálogo parte del salón que la lista ya tiene filtrado (A5a-P03); sin salón filtrado, igual que siempre. */
 	protected abrirConfirmarLote(): void {
-		this.dialogoLote().open();
+		this.dialogoLote().open(this.facade.salonId());
 	}
 
 	protected onLoteCerrado(huboCambios: boolean): void {
 		if (huboCambios) this.facade.reload();
+	}
+
+	/** «Quitar filtros»: limpia búsqueda y salón y devuelve el foco al buscador, porque el botón desaparece al cargar. */
+	protected quitarFiltros(filtros: QuienesDebenFiltersComponent): void {
+		this.facade.limpiarFiltros();
+		filtros.focusBuscar();
 	}
 
 	protected onPage(event: EduPaginatorPageEvent): void {

@@ -68,6 +68,62 @@ describe('SinDatoFacade', () => {
 		expect(sinDato).toHaveBeenLastCalledWith({ buscar: '', salonId: 3, page: 1, pageSize: 20 });
 	});
 
+	it('«Quitar filtros» limpia búsqueda y salón, vuelve a la página 1 y consulta sin esperar la pausa (A5a-P07)', () => {
+		const sinDato = vi.fn(() => of(respuesta));
+		const facade = crear(sinDato);
+		facade.buscar.set('zzz');
+		facade.salonId.set(3);
+		facade.setPage(2, 20);
+		sinDato.mockClear();
+
+		facade.limpiarFiltros();
+
+		expect(facade.hasFilters()).toBe(false);
+		expect(facade.page()).toBe(1);
+		expect(sinDato).toHaveBeenCalledTimes(1);
+		expect(sinDato).toHaveBeenCalledWith({ buscar: '', salonId: null, page: 1, pageSize: 20 });
+	});
+
+	it('tras «Quitar filtros» volver a escribir el mismo texto consulta de nuevo', () => {
+		const sinDato = vi.fn(() => of(respuesta));
+		const facade = crear(sinDato);
+		facade.onSearchInput('zzz');
+		vi.advanceTimersByTime(300);
+		facade.limpiarFiltros();
+		sinDato.mockClear();
+
+		facade.onSearchInput('zzz');
+		vi.advanceTimersByTime(300);
+
+		expect(sinDato).toHaveBeenCalledTimes(1);
+		expect(sinDato).toHaveBeenCalledWith(expect.objectContaining({ buscar: 'zzz' }));
+	});
+
+	it('escribir lo mismo que ya se consultó no repite la consulta', () => {
+		const sinDato = vi.fn(() => of(respuesta));
+		const facade = crear(sinDato);
+		facade.onSearchInput('ana');
+		vi.advanceTimersByTime(300);
+		sinDato.mockClear();
+
+		facade.onSearchInput('ana');
+		vi.advanceTimersByTime(300);
+
+		expect(sinDato).not.toHaveBeenCalled();
+	});
+
+	it('los totales salen del resultado y desaparecen si la lista falla, para no leer una cifra de otro filtro (A5a-P06)', () => {
+		const sinDato = vi.fn().mockReturnValueOnce(of(respuesta)).mockReturnValueOnce(throwError(() => ({ status: 500 })));
+		const facade = crear(sinDato);
+
+		facade.reload();
+		expect(facade.totales()).toEqual({ alumnos: 1, cargos: 2 });
+
+		facade.reload();
+		expect(facade.error()).toBe(true);
+		expect(facade.totales()).toBeNull();
+	});
+
 	it('un error no se reintenta: queda marcado para que la persona reintente', () => {
 		const sinDato = vi.fn(() => throwError(() => ({ status: 429 })));
 		const facade = crear(sinDato);

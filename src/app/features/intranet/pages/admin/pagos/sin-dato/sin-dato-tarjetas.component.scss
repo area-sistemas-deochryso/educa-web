@@ -1,0 +1,23 @@
+// Las acciones se proyectan en `app-record-card`, pero sus nodos pertenecen a esta plantilla: el encapsulado de este
+// componente sí los alcanza. Mismo botón táctil de 44 px que «¿Quiénes deben?» y «Meses pagados».
+.accion {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.75rem;
+	padding: 0 1rem;
+	border: 1px solid var(--surface-400);
+	border-radius: var(--border-radius, 6px);
+	background: transparent;
+	color: var(--text-color);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+}

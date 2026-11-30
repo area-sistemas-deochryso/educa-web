@@ -146,7 +146,7 @@ Reglas:
 | A5a-P07 | A5a | Sin resultados: «Quitar filtros» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F11 |
 | A5a-P08 | A5a | Conceptos con tilde: «Pensión», «Matrícula», «Inscripción» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F3 |
 | A5a-P09 | A5a | Detalle resumido por concepto, con el total base del alumno | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F11 |
-| A5a-P10 | A5a | Paginador y selector con nombre, objetivos de 44 px, pie fijo en el diálogo y DNI en la fila | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F11 |
+| A5a-P10 | A5a | Paginador y selector con nombre, objetivos de 44 px, pie fijo en el diálogo y DNI en la fila | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). **Parte «DNI en la fila» → pedido de BE-05** (el DTO no trae DNI; F11 entrega el resto). | 2026-11-27 | F11 |
 | A5b-P01 | A5b | En el móvil, cada alumno como tarjeta con su salón y su botón «Estado de cuenta» | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
 | A5b-P02 | A5b | Textos secundarios con contraste suficiente | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F4 |
 | A5b-P03 | A5b | Las dos listas con el estado marcado para lectores de pantalla y con su cantidad a la vista | ✅ Aprobada (A) | Aprobada por el usuario sobre el artifact de la página (opción A). | 2026-11-27 | F12 |
@@ -193,6 +193,7 @@ Aprobadas por el usuario pero que **no entran a ninguna fase** porque exigen bac
 | BE-02 | A5b-P07 «Descargar lista» de Consistencia | Un endpoint de exportación a Excel con el filtro actual (como `deben/excel` y `meses-pagados/excel`). El usuario eligió esta vía (2026-11-27). | Entregado en código: brief 991 cerrado, commit `05ae6ff3` en `main` de `Educa.API`, **sin pushear ni desplegar** al 2026-11-27 · FE: brief 994 |
 | BE-03 | C3-P04 ver cuánto se va a cobrar antes de generar | Importe y vencimiento por concepto en la vista previa por alumno. El usuario eligió esta vía (2026-11-27). | Entregado en código: brief 992 cerrado, commit `7f17187c` en `main` de `Educa.API`, **sin pushear ni desplegar** al 2026-11-27 · FE: brief 995 |
 | BE-04 | A3-P04 «Cobrar matrícula» solo cuando se puede cobrar, en «¿Quiénes deben?» | El estado de la matrícula de cada alumno en la lista de deudores. | Entregado en código: brief 993 cerrado, commit `702d61cf` en `main` de `Educa.API`, **sin pushear ni desplegar** al 2026-11-27 · FE: ✅ entregado en brief 996 (2026-11-30, `chat/996-cobrar-matricula-deudores`, pendiente `/wt-merge`): «Cobrar matrícula» se oculta en tabla y tarjeta móvil solo si `estadoMatricula` llega y no es `Cobrable`; con el campo ausente se ve como antes (el FE puede publicarse antes que el BE) |
+| BE-05 | A5a-P10 (parte «DNI en la fila» de «Sin dato») | El DNI de cada alumno en la fila de `GET /api/pagos/sin-dato` (`AlumnoSinDatoDto` hoy trae `EstudianteId, Estudiante, SalonId, Salon, Cargos, Detalle`, sin DNI). Hallado en F11 (brief 985, 2026-11-30): sin ese campo el FE no puede distinguir homónimos. El resto de A5a-P10 (selector «Salón» con nombre, objetivos de 44 px, pie fijo del diálogo) sí se entregó en F11. | Entregado en código: brief 997 cerrado, commit `57774e4c` en `main` de `Educa.API`, **sin pushear ni desplegar** al 2026-11-30 (`dni` de 8 dígitos o `null` en cada fila; además la búsqueda «Nombre o DNI» ahora busca de verdad por DNI, en «Sin dato» y en «¿Quiénes deben?») · FE: brief 998 (`open/`): mostrar el DNI bajo el nombre; el FE ya quedó preparado en F11 |
 
 El BE entregó los tres pedidos en código el 2026-11-27 (briefs 991-993 cerrados en `educa-coord`). Su parte FE vuelve como briefs propios, fuera de las fases F3…F15: 996 (A3-P04, tras F9), 994 (A5b-P07, tras F12) y 995 (C3-P04, tras F15). Fcierre espera a que cierren y re-mide sus pantallas (aceptado por el usuario el 2026-11-27).
 
@@ -231,7 +232,7 @@ Construidas **solo con lo aprobado**, ordenadas por severidad y por dependencias
 | F8 | A4 · Meses pagados | 8 | 3 | F3, F4, F5, F7 | 982 |
 | F9 | A3 · Panel de cobranza | 7 | 1 | F3, F4, F5, F7 | 983 |
 | F10 | E1 · Mis pagos (Estudiante) | 5 | 1 | F3, F4, F5 | 984 ✅ 2026-11-30 |
-| F11 | A5a · Sin dato | 7 | 1 | F3, F4, F5, F7 | 985 |
+| F11 | A5a · Sin dato | 7 | 1 | F3, F4, F5, F7 | 985 ✅ 2026-11-30 |
 | F12 | A5b · Consistencia | 6 | 1 | F3, F4, F5, F7 | 986 |
 | F13 | C2 · Importar | 5 | 1 | F3, F4, F5, F7 | 987 |
 | F14 | C1 · Configurar año | 4 | 0 | F3, F4, F5 | 988 |
@@ -295,7 +296,7 @@ Mejoras (5): E1-P01, E1-P02, E1-P04, E1-P05, E1-P06. Hallazgos 🟠 que cierra: 
 Cierre: El 🟠 E1-01 resuelto: el acceso desde el inicio medido en clics y comparado con la base de F1; ningún importe tapado a 375 px; la cuenta de un estudiante nunca muestra datos de otro.
 
 ### F11 — A5a · Sin dato
-`depends_on: [F3, F4, F5, F7]` · brief 985 · modo `/design → /execute → /validate`
+`depends_on: [F3, F4, F5, F7]` · brief 985 · modo `/design → /execute → /validate` · ✅ implementado y validado 2026-11-30 (verificado en vivo a 1179 y 375 px; commit y `awaiting-prod/` al cerrar con `/end`). Seis de las 7 mejoras completas (P01, P03, P05, P06, P07, P09); **P10 parcial**: la parte «DNI en la fila» pasa al pedido de BE-05 (entregado en el BE, `57774e4c`; el FE lo muestra el brief 998). 🟠 A5a-01 cerrado (tabla de 936 px → una tarjeta por alumno, sin scroll horizontal); «Confirmar en bloque…» de 7 a 5 clics. Corrección colateral: «Reintentar» de `app-error-state` no hacía nada en ninguna pantalla (`(onClick)` en un `edu-button` sin esa salida) y ahora sí.
 
 Que resolver lo «sin dato» sea rápido: en el móvil cada alumno como tarjeta con sus cargos y su botón «Estado de cuenta», «Confirmar en bloque…» que arranque en el salón ya filtrado, detalle resumido por concepto y estados de recarga y error que no engañan.
 Mejoras (7): A5a-P01, A5a-P03, A5a-P05, A5a-P06, A5a-P07, A5a-P09, A5a-P10. Hallazgos 🟠 que cierra: A5a-01. 

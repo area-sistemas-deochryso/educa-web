@@ -124,7 +124,10 @@ export class PagosApiService {
 		return this.http.get<EstadoCuenta>(`${this.apiUrl}/estudiantes/${estudianteId}/estado-cuenta`);
 	}
 
-	/** Cargos «sin dato» agrupados por alumno. Política `reports`: el llamador aplica debounce. */
+	/**
+	 * Cargos «sin dato» agrupados por alumno. Política `reports`: el llamador aplica debounce.
+	 * Sin toast global: la pantalla muestra su propio error con «Reintentar», y dos avisos serían uno de más (A5a-P06).
+	 */
 	sinDato(filtros: SinDatoFiltros): Observable<SinDato> {
 		return this.http.get<SinDato>(`${this.apiUrl}/sin-dato`, {
 			params: this.params({
@@ -133,6 +136,7 @@ export class PagosApiService {
 				page: filtros.page,
 				pageSize: filtros.pageSize,
 			}),
+			...SIN_TOAST,
 		});
 	}
 
