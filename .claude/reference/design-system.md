@@ -945,6 +945,15 @@ Patrón creado en P-F12 F7 (A2-P02) para que una tabla con muchas columnas se le
 - **Tabla de ≥8 columnas en escritorio** (F9): el objetivo es que quepa sin scroll lateral a ~1100 px (rótulos cortos con el nombre completo en un `sr-only`, el chevron de detalle dentro de la celda del alumno, `padding` de celda de `0.5rem`). Si aun así falta ancho, la columna de acciones va fija a la derecha (`position: sticky; right: 0` con fondo opaco) para que la acción nunca quede fuera de pantalla. Medir con el mismo viewport y `scrollWidth` antes y después.
 - **Panel de cifras en móvil** (F9): solo cambia el aspecto, así que va por CSS (`@media (max-width: 640px)`), sin duplicar el DOM: las frases largas pasan a un `<details>` («Qué significa cada cifra»), un texto de ayuda largo se pliega («Cómo se calcula») y un botón «Ir a …» lleva el foco al encabezado de la lista (`tabindex="-1"`, `scrollIntoView` respetando `prefers-reduced-motion`).
 
+### B17 · Barra fija de cambios sin guardar
+
+Patrón creado en P-F12 F14 (C1-P01) para una página con varias secciones editables, donde el botón de guardar queda lejos de lo editado. Hoy vive en la página (`pages/admin/pagos/configurar-anio/barra-cambios.component`), no en `shared`: promoverlo cuando una segunda pantalla lo necesite.
+
+- **Presentacional**: recibe una entrada por sección con cambios (`nombre`, etiqueta de la acción, `motivo`) y emite «ir» y «descartar». La página decide qué hace cada una; «Descartar» siempre confirma.
+- **No guarda**: lleva a la revisión o a la sección, así lo que viaja es lo que la persona confirmó.
+- **Posición**: `sticky` en el `:host` (hijo directo de la página) con el mixin `pagos.sticky-actions`, que reserva el hueco del FAB. Los títulos que reciben el foco llevan `scroll-margin-block` para no quedar debajo.
+- **Móvil (≤640 px)**: una línea por sección, botones de 44 px y sin `motivo` (lo muestra la sección). Medir el alto con el máximo de secciones: la primera versión ocupaba 412 de 600 px y quedó en 191.
+
 ---
 
 ---

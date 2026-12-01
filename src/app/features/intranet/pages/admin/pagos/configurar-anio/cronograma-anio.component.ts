@@ -61,16 +61,14 @@ export class CronogramaAnioComponent {
 	}
 
 	// #region Handlers
-	protected revisar(): void {
+	/** También la llama la barra de cambios: si no se puede revisar, lleva a la sección, que dice por qué. */
+	revisar(): void {
 		if (this.facade.revisar()) this.enfocar('cronograma-revision-title');
+		else
+			this.enfocar(this.facade.revision() ? 'cronograma-revision-title' : 'cronograma-title');
 	}
 
-	/** «Volver a cargar» y «Volver a leer» desaparecen al usarlos: el foco pasa al título, no al inicio de la página. */
-	protected recargar(): void {
-		this.facade.recargar();
-		this.enfocar('cronograma-title');
-	}
-
+	/** «Volver a leer» desaparece al usarlo: el foco pasa al título, no al inicio de la página. */
 	protected volverALeer(): void {
 		this.facade.volverALeer();
 		this.enfocar('cronograma-title');
@@ -83,7 +81,7 @@ export class CronogramaAnioComponent {
 		if (primeraVacia) this.enfocar(primeraVacia.ids.fecha);
 	}
 
-	protected descartar(): void {
+	descartar(): void {
 		this.confirmacion.confirm({
 			header: 'Descartar cambios',
 			message: 'Se perderán las etiquetas y fechas que escribiste y no guardaste.',

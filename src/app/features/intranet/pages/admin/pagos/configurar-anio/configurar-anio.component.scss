@@ -18,6 +18,8 @@
 .seccion__title {
 	@include pagos.card-title;
 	margin: 0;
+	// Al recibir el foco no queda bajo el encabezado fijo ni bajo la barra de cambios.
+	scroll-margin-block: 8rem;
 }
 
 .seccion__nota {
@@ -200,7 +202,14 @@
 	gap: 1rem;
 }
 
+.error-carga {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
 .revision__titulo {
+	scroll-margin-block: 8rem;
 	margin: 0;
 	font-size: 1rem;
 	font-weight: 600;

@@ -18,7 +18,23 @@
 		}
 	</div>
 
-	<nav class="guia" [attr.aria-label]="etiquetaGuia()">
+	@if (textoErrorCarga(); as texto) {
+		<div class="error-carga">
+			<edu-message severity="danger" [text]="texto" />
+			<div class="acciones">
+				<edu-button
+					data-testid="recargar-todo"
+					label="Volver a cargar todo"
+					icon="pi pi-refresh"
+					severity="secondary"
+					[outlined]="true"
+					(click)="recargarTodo()"
+				/>
+			</div>
+		</div>
+	}
+
+	<nav class="guia" id="guia-pasos" tabindex="-1" [attr.aria-label]="etiquetaGuia()">
 		@if (sinConfigurar()) {
 			<p class="ayuda" data-testid="guia-sin-configurar">{{ textoSinConfigurar() }}</p>
 		}
@@ -46,6 +62,14 @@
 	<app-montos-anio [anio]="anio()" />
 	<app-cronograma-anio [anio]="anio()" />
 	<app-generar-cargos [anio]="anio()" [bloqueo]="textoBloqueo()" [avisos]="avisos()" />
+	@if (cambiosPendientes().length > 0) {
+		<app-barra-cambios
+			[cambios]="cambiosPendientes()"
+			[ocupado]="ocupado()"
+			(ir)="irACambios($event)"
+			(descartar)="descartarCambios($event)"
+		/>
+	}
 	<!-- En la raíz, nunca dentro de un @if: lo usan «Descartar» de las secciones y el aviso de cambios sin guardar. -->
 	<edu-confirm-dialog />
 </div>

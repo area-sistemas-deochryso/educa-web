@@ -317,7 +317,7 @@ Mejoras (5): C2-P01, C2-P02, C2-P03, C2-P04, C2-P06. Hallazgos 🟠 que cierra: 
 Cierre: El 🟠 C2-01 resuelto a 375 px: estado, detalle y acciones de cada fila a la vista.
 
 ### F14 — C1 · Configurar año
-`depends_on: [F3, F4, F5]` · brief 988 · modo `/design → /execute → /validate`
+`depends_on: [F3, F4, F5]` · brief 988 · modo `/design → /execute → /validate` · ✅ implementado y validado 2026-12-01 (verificado en vivo a 1179 y 375 px; en `awaiting-prod/`, pendiente `/wt-merge`). Las 4 mejoras (P01, P02, P04, P06). Decisión del usuario: en la barra, Parámetros ofrece «Ir a guardar» y «Descartar» (descarte nuevo, con confirmación). Desvíos: los dos montos de Parámetros pasan a campo de texto («5,5» se leía como 55 y «-3» se cambiaba a 0); «Volver a cargar todo» relee solo lo que falló; el paso 4 se bloquea también si fallan montos o cronograma; a 375 px la barra omite el motivo (lo muestra la sección). Sin abrir el artifact de la página (404).
 
 Que configurar un año no deje cambios a la deriva: una barra fija con los cambios sin guardar («Revisar cambios» y «Descartar» siempre a mano), mensajes que dicen por qué no se puede guardar, una explicación de los cargos que «nacen sin dato» y un solo «Volver a cargar todo» si falla la carga.
 Mejoras (4): C1-P01, C1-P02, C1-P04, C1-P06. Sin hallazgos 🟠 propios (resuelve 🟡/⚪). 

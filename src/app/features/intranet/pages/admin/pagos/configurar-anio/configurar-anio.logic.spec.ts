@@ -27,6 +27,7 @@ const VACIA: CoberturaMontos = {
 const SIN_BLOQUEO: DatosBloqueo = {
 	cargando: false,
 	errorParametros: false,
+	errorLectura: [],
 	hayParametros: true,
 	sinGuardar: [],
 };
@@ -122,13 +123,13 @@ describe('armarPasos — guía de «Configurar año»', () => {
 		expect(paso(pasos, 4)?.detalle).toBe('Guarda o descarta los cambios antes.');
 	});
 
-	it('con cambios en los parámetros, «Generar» no ofrece descartar: esa sección no tiene «Descartar cambios»', () => {
+	it('con cambios en los parámetros, «Generar» ofrece guardar o descartar como en las demás', () => {
 		for (const sinGuardar of [['parametros'], ['parametros', 'cronograma']] as const) {
 			const pasos = armarPasos(
 				entrada({ sinGuardar, bloqueo: bloqueoGeneracion({ ...SIN_BLOQUEO, sinGuardar }) }),
 			);
 
-			expect(paso(pasos, 4)?.detalle).toBe('Guarda los cambios antes.');
+			expect(paso(pasos, 4)?.detalle).toBe('Guarda o descarta los cambios antes.');
 		}
 	});
 
@@ -139,7 +140,7 @@ describe('armarPasos — guía de «Configurar año»', () => {
 			estado: 'error',
 			etiqueta: 'Error',
 			severidad: 'danger',
-			detalle: 'No se pudo cargar: usa «Volver a cargar».',
+			detalle: 'No se pudo cargar: usa «Volver a cargar todo».',
 		});
 		expect(actuales(pasos)).toEqual([3]);
 	});
@@ -149,7 +150,7 @@ describe('armarPasos — guía de «Configurar año»', () => {
 
 		expect(paso(pasos, 2)).toMatchObject({
 			etiqueta: 'Error',
-			detalle: 'No se pudieron cargar: usa «Volver a cargar».',
+			detalle: 'No se pudieron cargar: usa «Volver a cargar todo».',
 		});
 	});
 
@@ -235,6 +236,7 @@ describe('bloqueoGeneracion — solo bloquea lo que haría fallar o copiar datos
 		const todo: DatosBloqueo = {
 			cargando: true,
 			errorParametros: true,
+			errorLectura: [],
 			hayParametros: false,
 			sinGuardar: ['montos'],
 		};
@@ -255,7 +257,7 @@ describe('bloqueoGeneracion — solo bloquea lo que haría fallar o copiar datos
 			'Primero guarda los parámetros del año (paso 1): sin ellos no se pueden generar cargos.',
 		);
 		expect(bloqueoGeneracion({ ...SIN_BLOQUEO, errorParametros: true })?.texto).toBe(
-			'No se pudieron leer los parámetros del año (paso 1). Vuelve a cargarlos: sin ellos no se pueden generar cargos.',
+			'No se pudieron leer los parámetros del año (paso 1). Usa «Volver a cargar todo»: sin ellos no se pueden generar cargos.',
 		);
 		expect(
 			bloqueoGeneracion({ ...SIN_BLOQUEO, sinGuardar: ['montos', 'cronograma'] })?.texto,
@@ -264,14 +266,18 @@ describe('bloqueoGeneracion — solo bloquea lo que haría fallar o copiar datos
 		);
 	});
 
-	it('con cambios en los parámetros solo pide guardarlos: esa sección no tiene «Descartar cambios»', () => {
+	it('los parámetros también se pueden descartar: el motivo ofrece las dos salidas', () => {
 		expect(bloqueoGeneracion({ ...SIN_BLOQUEO, sinGuardar: ['parametros'] })?.texto).toBe(
-			'Tienes cambios sin guardar en los parámetros. Guárdalos antes de generar: los cargos se crean con lo guardado.',
+			'Tienes cambios sin guardar en los parámetros. Guárdalos o descártalos antes de generar: los cargos se crean con lo guardado.',
 		);
-		expect(
-			bloqueoGeneracion({ ...SIN_BLOQUEO, sinGuardar: ['parametros', 'montos'] })?.texto,
-		).toBe(
-			'Tienes cambios sin guardar en los parámetros y los montos. Guárdalos antes de generar: los cargos se crean con lo guardado.',
+	});
+
+	it('si montos o cronograma no se pudieron leer, «Generar» queda bloqueado (C1-P06)', () => {
+		const bloqueo = bloqueoGeneracion({ ...SIN_BLOQUEO, errorLectura: ['cronograma'] });
+
+		expect(bloqueo?.causa).toBe('error-lectura');
+		expect(bloqueo?.texto).toBe(
+			'No se pudo leer el cronograma. Usa «Volver a cargar todo» antes de generar.',
 		);
 	});
 

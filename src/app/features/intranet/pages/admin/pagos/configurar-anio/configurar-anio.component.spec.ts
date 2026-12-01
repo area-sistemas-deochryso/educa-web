@@ -116,7 +116,7 @@ interface Pantalla {
 
 /** Los campos del formulario de parámetros son `protected`: el spec los escribe como su plantilla. */
 interface FormularioParametros {
-	pagoMinimoPartes: WritableSignal<number | null>;
+	pagoMinimoTexto: WritableSignal<string>;
 }
 
 interface Opciones {
@@ -346,7 +346,7 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 
 		expect(texto(el, '[data-testid="paso-1"]')).toContain('Error');
 		expect(texto(el, '[data-testid="motivo-bloqueo"]')).toBe(
-			'No se pudieron leer los parámetros del año (paso 1). Vuelve a cargarlos: sin ellos no se pueden generar cargos.',
+			'No se pudieron leer los parámetros del año (paso 1). Usa «Volver a cargar todo»: sin ellos no se pueden generar cargos.',
 		);
 		expect(el.querySelector('[data-testid="guia-sin-configurar"]')).toBeNull();
 	});
@@ -356,7 +356,7 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 		const formulario = fixture.debugElement.query(By.directive(ParametrosAnioComponent))
 			.componentInstance as FormularioParametros;
 
-		formulario.pagoMinimoPartes.set(25);
+		formulario.pagoMinimoTexto.set('25');
 		await estabilizar(fixture);
 
 		expect(componente.hasPendingChanges()).toBe(true);
@@ -364,9 +364,9 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 		expect(el.querySelector('[data-testid="paso-1"]')?.getAttribute('aria-current')).toBe(
 			'step',
 		);
-		// Parámetros no tiene «Descartar cambios»: el motivo solo pide guardarlos.
+		// La barra de cambios ofrece descartar los parámetros, así que el motivo también.
 		expect(texto(el, '[data-testid="motivo-bloqueo"]')).toBe(
-			'Tienes cambios sin guardar en los parámetros. Guárdalos antes de generar: los cargos se crean con lo guardado.',
+			'Tienes cambios sin guardar en los parámetros. Guárdalos o descártalos antes de generar: los cargos se crean con lo guardado.',
 		);
 	});
 
@@ -487,5 +487,54 @@ describe('ConfigurarAnioComponent · salir con cambios sin guardar', () => {
 		expect(router.url).toBe('/pagos/configurar-anio');
 		expect(confirmProceed).toHaveBeenCalledWith(expect.objectContaining({ canSave: false }));
 		expect(raiz.querySelector('app-configurar-anio')).not.toBeNull();
+	});
+});
+
+describe('ConfigurarAnioComponent · barra de cambios sin guardar (C1-P01)', () => {
+	const barra = (el: HTMLElement) => el.querySelector('app-barra-cambios');
+
+	it('sin cambios no existe; con cambios en parámetros ofrece ir y descartar', async () => {
+		const { fixture, el } = await crear({ api: API_COMPLETA });
+		expect(barra(el)).toBeNull();
+
+		const formulario = fixture.debugElement.query(By.directive(ParametrosAnioComponent))
+			.componentInstance as FormularioParametros;
+		formulario.pagoMinimoTexto.set('25');
+		await estabilizar(fixture);
+
+		expect(texto(el, '[data-testid="cambio-parametros"]')).toContain('Ir a guardar');
+		const confirmacion = fixture.debugElement.injector.get(EduConfirmationService);
+		const confirmar = vi.spyOn(confirmacion, 'confirm');
+		el.querySelector<HTMLButtonElement>(
+			'[data-testid="barra-descartar-parametros"] button',
+		)?.click();
+		confirmar.mock.calls[0]?.[0].accept?.();
+		await estabilizar(fixture);
+
+		expect(formulario.pagoMinimoTexto()).toBe('20.00');
+		expect(barra(el)).toBeNull();
+	});
+});
+
+describe('ConfigurarAnioComponent · «Volver a cargar todo» (C1-P06)', () => {
+	it('un solo botón relee lo que falló y «Generar» espera hasta entonces', async () => {
+		const configuracionAnio = vi
+			.fn()
+			.mockReturnValueOnce(throwError(() => ({ status: 500 })))
+			.mockReturnValueOnce(throwError(() => ({ status: 500 })))
+			.mockImplementation(() => of(configuracion(ANIO, CONCEPTOS_COMPLETOS, CRONOGRAMA)));
+		const parametrosAnio = vi.fn(() => of(PARAMETROS));
+		const { fixture, el } = await crear({ api: { parametrosAnio, configuracionAnio } });
+
+		expect(el.querySelectorAll('[data-testid="recargar-todo"]')).toHaveLength(1);
+		expect(el.textContent).toContain('No se pudo cargar: montos y cronograma.');
+		expect(texto(el, '[data-testid="paso-4"]')).toContain('Bloqueado');
+
+		el.querySelector<HTMLButtonElement>('[data-testid="recargar-todo"] button')?.click();
+		await estabilizar(fixture);
+
+		expect(parametrosAnio).toHaveBeenCalledTimes(1);
+		expect(el.querySelector('[data-testid="recargar-todo"]')).toBeNull();
+		expect(texto(el, '[data-testid="paso-4"]')).toContain('Disponible');
 	});
 });

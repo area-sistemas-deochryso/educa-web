@@ -146,6 +146,13 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 						</div>
 					</dl>
 
+					@if (vp.nacenSinDato > 0) {
+						<p class="ayuda" data-testid="explicacion-sin-dato">
+							«Sin dato» son cuotas que vencieron antes de la fecha inicial del sistema (sin fecha, todas las ya vencidas): no se sabe si se pagaron. No cuentan como
+							deuda ni admiten pagos hasta que las confirmes en la pestaña «Sin dato».
+						</p>
+					}
+
 					@if (vp.porConcepto.length > 0) {
 						<div class="tabla-scroll">
 							<table class="tabla">
