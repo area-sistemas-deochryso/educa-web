@@ -7,6 +7,8 @@ import {
 	cargosTexto,
 	debeOfrecerMatricula,
 	hayAlgoQueCrear,
+	hayImportes,
+	importeVisible,
 	motivoSinCargos,
 	nombreSinComa,
 	resultadoOferta,
@@ -108,3 +110,21 @@ describe('resultadoOferta / nombreSinComa', () => {
 	});
 });
 
+
+describe('importeVisible', () => {
+	const fila = { concepto: 'MATRICULA', aCrear: 1, yaExisten: 0 };
+
+	it('muestra en soles el importe base de lo que se va a crear', () => {
+		expect(importeVisible({ ...fila, importeBase: 320 })?.replace(/\s/g, ' ')).toBe('S/ 320.00');
+	});
+
+	it('sin dato no muestra nada, nunca «S/ 0.00»: ni con null ni con un BE que aún no lo envía', () => {
+		expect(importeVisible({ ...fila, importeBase: null })).toBeNull();
+		expect(importeVisible(fila)).toBeNull();
+		expect(hayImportes(vp({ porConcepto: [fila, { ...fila, importeBase: null }] }))).toBe(false);
+	});
+
+	it('en lo que ya existe no muestra el monto vigente: puede no ser el del cargo creado', () => {
+		expect(importeVisible({ ...fila, aCrear: 0, yaExisten: 1, importeBase: 320 })).toBeNull();
+	});
+});

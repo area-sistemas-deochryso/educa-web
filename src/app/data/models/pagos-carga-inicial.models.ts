@@ -53,6 +53,10 @@ export interface ConteoConcepto {
 	concepto: string;
 	aCrear: number;
 	yaExisten: number;
+	/** Monto base sin recargo ni ajustes (`INV-PG07`). `null`: varía o no hay monto. Ausente: BE anterior a BE-03. */
+	importeBase?: number | null;
+	/** Siempre `null` en matrícula e inscripción: no tienen cuota (`INV-PG05`). */
+	vencimiento?: string | null;
 }
 
 export type MotivoOmision =
