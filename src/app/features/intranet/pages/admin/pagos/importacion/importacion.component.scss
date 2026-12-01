@@ -51,8 +51,19 @@
 	flex: 0 0 auto;
 }
 
-.campo__archivo {
-	@include pagos.input-nativo;
+.archivo {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.75rem;
+}
+
+.archivo__nombre {
+	min-width: 0;
+	color: var(--text-color);
+	font-size: 0.875rem;
+	font-weight: 400;
+	overflow-wrap: anywhere;
 }
 
 .acciones {
@@ -131,10 +142,6 @@
 }
 
 .resolver {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem;
 	margin-top: 0.375rem;
 }
 
@@ -149,5 +156,22 @@
 
 	ul {
 		padding-left: 1.25rem;
+	}
+}
+
+// Objetivos de 44 px en móvil (C2-P06). Solo esta pantalla: el paginador compartido no cambia para el resto.
+@media (max-width: 640px) {
+	.importacion {
+		--eduui-form-field-padding-y: 0.75rem;
+		--eduui-form-field-padding-y-sm: 0.75rem;
+	}
+
+	.chip {
+		min-height: 2.75rem;
+	}
+
+	edu-paginator ::ng-deep :is(.edu-paginator__nav, .edu-paginator__page) {
+		min-width: 2.75rem;
+		height: 2.75rem;
 	}
 }
