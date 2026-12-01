@@ -38,14 +38,20 @@
 		<div class="oferta__vista" aria-live="polite" data-testid="oferta-vista-previa">
 			<p class="oferta__resumen">{{ resumen(vp) }}</p>
 			@if (vp.porConcepto.length > 0) {
-				<ul class="oferta__conceptos">
+				<ul class="oferta__conceptos" [class.oferta__conceptos--con-importe]="conImportes(vp)">
 					@for (fila of vp.porConcepto; track fila.concepto) {
 						<li>
 							<span>{{ etiqueta(fila.concepto) }}</span>
+							@if (conImportes(vp)) {
+								<span class="oferta__importe">{{ importe(fila) }}</span>
+							}
 							<span>{{ fila.aCrear > 0 ? 'se crea' : fila.yaExisten > 0 ? 'ya existe' : 'se omite' }}</span>
 						</li>
 					}
 				</ul>
+				@if (conImportes(vp)) {
+					<p class="oferta__nota oferta__nota--importe">Importe base, sin recargos ni descuentos.</p>
+				}
 			}
 			@if (motivo(vp); as razon) {
 				<edu-message severity="info" [text]="razon" data-testid="oferta-motivo" />

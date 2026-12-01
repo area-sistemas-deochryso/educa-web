@@ -65,6 +65,22 @@
 	}
 }
 
+/* Tres columnas alineadas solo si hay importes; sin ellos la lista queda como siempre. */
+.oferta__conceptos--con-importe li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto 4.5rem;
+}
+
+.oferta__importe {
+	text-align: right;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.oferta__nota--importe {
+	font-size: 0.85rem;
+}
+
 .oferta__acciones {
 	display: flex;
 	flex-wrap: wrap;

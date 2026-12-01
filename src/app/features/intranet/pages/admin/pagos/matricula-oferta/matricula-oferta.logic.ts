@@ -1,6 +1,6 @@
 // #region Imports
-import type { GenerarCargosAlumnoPayload, ResultadoGeneracion, VistaPreviaGeneracion } from '@data/models';
-import { formatCantidad } from '@shared/utils';
+import type { ConteoConcepto, GenerarCargosAlumnoPayload, ResultadoGeneracion, VistaPreviaGeneracion } from '@data/models';
+import { formatCantidad, formatSoles } from '@shared/utils';
 import { describirMotivoOmision, etiquetaConcepto } from '../utils/carga-inicial.logic';
 // #endregion
 
@@ -44,6 +44,18 @@ export function resumenOferta(vp: VistaPreviaGeneracion): string {
 	if (vp.aCrear === 0) return 'No se crea ningún cargo nuevo.';
 	const yaExisten = vp.yaExisten > 0 ? ` (${formatCantidad(vp.yaExisten)} ${vp.yaExisten === 1 ? 'ya existía' : 'ya existían'})` : '';
 	return `${vp.aCrear === 1 ? 'Se creará' : 'Se crearán'} ${cargosTexto(vp.aCrear)}${yaExisten}.`;
+}
+
+/**
+ * Importe que se muestra junto al concepto, solo en lo que se va a crear: en lo que ya existe el BE informa el monto
+ * vigente del año, que puede no ser el del cargo creado. Sin dato no se muestra nada, nunca «S/ 0.00».
+ */
+export function importeVisible(fila: ConteoConcepto): string | null {
+	return fila.aCrear > 0 && typeof fila.importeBase === 'number' ? formatSoles(fila.importeBase) : null;
+}
+
+export function hayImportes(vp: VistaPreviaGeneracion): boolean {
+	return vp.porConcepto.some((fila) => importeVisible(fila) !== null);
 }
 // #endregion
 

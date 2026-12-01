@@ -25,6 +25,8 @@ import {
 	avisoSinCargo,
 	cargosTexto,
 	hayAlgoQueCrear,
+	hayImportes,
+	importeVisible,
 	motivoSinCargos,
 	nombreSinComa,
 	resultadoOferta,
@@ -70,6 +72,8 @@ export class MatriculaOfertaComponent implements OnDestroy {
 	protected readonly nombreVisible = computed(() => nombreSinComa(this.nombre()));
 	protected readonly etiqueta = etiquetaConcepto;
 	protected readonly resumen = resumenOferta;
+	protected readonly importe = importeVisible;
+	protected readonly conImportes = hayImportes;
 	protected readonly motivo = motivoSinCargos;
 	protected readonly textoResultado = computed(() => {
 		const res = this.facade.resultado();

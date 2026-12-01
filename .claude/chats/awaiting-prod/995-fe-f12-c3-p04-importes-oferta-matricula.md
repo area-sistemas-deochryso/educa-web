@@ -10,7 +10,8 @@ hot-paths: []
 
 > **Origen**: Educa.API chat 992 (BE-03) · commit `7f17187c` (en `main` de `Educa.API`, **sin pushear ni desplegar**) al 2026-11-27 · 2026-11-27
 > **Repo destino**: `educa-web` (frontend, branch `main`). **Solo FE**: el contrato ya está registrado en `educa-coord/contracts/api-catalog.md`.
-> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) · mejora **C3-P04** «Ver cuánto se va a cobrar antes de generar» (aprobada 2026-11-27, opción A; salió del plan F12 por exigir BE → BE-03) · **Creado**: 2026-11-27 · **Estado**: ⏳ pendiente arrancar.
+> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) · mejora **C3-P04** «Ver cuánto se va a cobrar antes de generar» (aprobada 2026-11-27, opción A; salió del plan F12 por exigir BE → BE-03) · **Creado**: 2026-11-27 · **Estado**: ✅ hecho en código (2026-12-01).
+> **Validación prod**: ⏳ pendiente desde 2026-12-01 (requiere BE-03 desplegado antes que el FE).
 > **MODO SUGERIDO**: /design → /execute → /validate (el diseño es chico: cómo se muestra el importe por concepto en la oferta de matrícula).
 > **modules**: `payments`, `ui`
 > **depends_on**: brief 989 (F15 · C3 oferta de matrícula: toca los mismos archivos, **cerrarlo antes**) · **BE-03 desplegado** (ver «Bloqueo de despliegue»)
@@ -69,8 +70,24 @@ Si hace falta otro campo (p. ej. importe por nivel, o recargo) que el endpoint n
 
 ## Criterio de cierre
 
-- [ ] Importe por concepto visible en la vista previa de la oferta de matrícula, con `null`/ausente tratado sin mostrar «S/ 0.00».
-- [ ] Verificado en vivo (BE local con BE-03, BBDD de TEST) a escritorio y a 375 px: el importe mostrado coincide con el `montoBase` del cargo realmente generado.
-- [ ] Con un BE que aún no envía los campos, la pantalla se ve y funciona como antes.
-- [ ] `lint`, `build` y tests en verde; tests nuevos.
-- [ ] Plan actualizado (BE-03 entregado, C3-P04 resuelta).
+- [x] Importe por concepto visible en la vista previa de la oferta de matrícula, con `null`/ausente tratado sin mostrar «S/ 0.00».
+- [x] Verificado en vivo (BE local con BE-03, BBDD de TEST) a escritorio y a 375 px: el importe mostrado coincide con el `montoBase` del cargo realmente generado.
+- [x] Con un BE que aún no envía los campos, la pantalla se ve y funciona como antes.
+- [x] `lint`, `build` y tests en verde; tests nuevos.
+- [x] Plan actualizado (BE-03 entregado, C3-P04 resuelta).
+
+---
+
+## Ejecución (2026-12-01)
+
+**Decisiones (usuario)**: sin total; importe solo en lo que «se crea» (en lo que «ya existe» el monto vigente puede no ser el del cargo creado). `null`/ausente no muestra nada. Nota «Importe base, sin recargos ni descuentos» solo si hay algún importe. `vencimiento` se modela y no se muestra.
+
+**Cambios**: `ConteoConcepto` (+`importeBase?`, `vencimiento?`), `importeVisible`/`hayImportes` en `matricula-oferta.logic.ts`, columna en el componente, tests.
+
+**Validación**: lint 0 errores, build OK, 520 archivos de test en verde.
+
+**En vivo** (BE local `main` con BE-03, `UseTestEnv: true`): vista previa 320.50 / 155.00 = `montoBase` de los cargos 124 y 125 generados (alumno TEST id 282). A 375 px (iframe de ese ancho) sin desbordes. Puerta probada: pestaña de estudiantes del salón; el alta de usuario usa el mismo componente y no se recorrió. «Ya existe» y BE sin los campos: cubiertos por tests, no en vivo.
+
+**Datos de TEST que quedaron**: en INICIAL 3 AÑOS A 2027 (Sede Principal) los alumnos «PUERTA B TEST-F9» (con 2 cargos) y «ALTA PRUEBA TEST-F8» (sin cargos).
+
+**Pendiente**: desplegar BE-03 antes de publicar el FE.
