@@ -16,7 +16,12 @@ import { type EstadoCarga, listaLegible } from './seccion.logic';
 // #region Tipos
 export type SeccionEditable = 'parametros' | 'montos' | 'cronograma';
 
-export type CausaBloqueo = 'cargando' | 'error-parametros' | 'sin-parametros' | 'sin-guardar';
+export type CausaBloqueo =
+	| 'cargando'
+	| 'error-parametros'
+	| 'error-lectura'
+	| 'sin-parametros'
+	| 'sin-guardar';
 
 export interface BloqueoGeneracion {
 	causa: CausaBloqueo;
@@ -27,6 +32,8 @@ export interface DatosBloqueo {
 	cargando: boolean;
 	/** La lectura de los parámetros falló: no se sabe si existen. */
 	errorParametros: boolean;
+	/** Montos o cronograma que no se pudieron leer: no se sabe qué se generaría. */
+	errorLectura: readonly SeccionEditable[];
 	hayParametros: boolean;
 	sinGuardar: readonly SeccionEditable[];
 }
@@ -122,13 +129,6 @@ export function nombresSecciones(secciones: readonly SeccionEditable[]): string 
 	return listaLegible(secciones.map((s) => NOMBRE_SECCION[s]));
 }
 
-/**
- * Parámetros no tiene «Descartar cambios» (la sección se mantuvo mínima): ofrecer descartar solo es cierto si todas las
- * secciones con cambios lo permiten.
- */
-const sePuedenDescartar = (secciones: readonly SeccionEditable[]): boolean =>
-	!secciones.includes('parametros');
-
 /** El aviso antes de perder ediciones: al cambiar de año, al salir de la pestaña o del módulo. */
 export function mensajeCambiosSinGuardar(
 	secciones: readonly SeccionEditable[],
@@ -150,7 +150,13 @@ export function bloqueoGeneracion(d: DatosBloqueo): BloqueoGeneracion | null {
 	if (d.errorParametros) {
 		return {
 			causa: 'error-parametros',
-			texto: 'No se pudieron leer los parámetros del año (paso 1). Vuelve a cargarlos: sin ellos no se pueden generar cargos.',
+			texto: 'No se pudieron leer los parámetros del año (paso 1). Usa «Volver a cargar todo»: sin ellos no se pueden generar cargos.',
+		};
+	}
+	if (d.errorLectura.length > 0) {
+		return {
+			causa: 'error-lectura',
+			texto: `No se pudo leer ${nombresSecciones(d.errorLectura)}. Usa «Volver a cargar todo» antes de generar.`,
 		};
 	}
 	if (!d.hayParametros) {
@@ -160,10 +166,9 @@ export function bloqueoGeneracion(d: DatosBloqueo): BloqueoGeneracion | null {
 		};
 	}
 	if (d.sinGuardar.length > 0) {
-		const accion = sePuedenDescartar(d.sinGuardar) ? 'Guárdalos o descártalos' : 'Guárdalos';
 		return {
 			causa: 'sin-guardar',
-			texto: `Tienes cambios sin guardar en ${nombresSecciones(d.sinGuardar)}. ${accion} antes de generar: los cargos se crean con lo guardado.`,
+			texto: `Tienes cambios sin guardar en ${nombresSecciones(d.sinGuardar)}. Guárdalos o descártalos antes de generar: los cargos se crean con lo guardado.`,
 		};
 	}
 	return null;
@@ -211,6 +216,7 @@ const PRESENTACION: Readonly<Record<EstadoPaso, Presentacion>> = {
 const DETALLE_BLOQUEO: Readonly<Record<CausaBloqueo, string>> = {
 	cargando: 'Cargando la configuración…',
 	'error-parametros': 'Vuelve a cargar los parámetros (paso 1).',
+	'error-lectura': 'Vuelve a cargar lo que falló.',
 	'sin-parametros': 'Necesita los parámetros (paso 1).',
 	'sin-guardar': 'Guarda o descarta los cambios antes.',
 };
@@ -225,7 +231,7 @@ function pasoParametros(e: EntradaPasos): EstadoConDetalle {
 	const { estado, guardados } = e.parametros;
 	if (estado === 'cargando') return CARGANDO;
 	if (estado === 'error') {
-		return { estado: 'error', detalle: 'No se pudieron cargar: usa «Volver a cargar».' };
+		return { estado: 'error', detalle: 'No se pudieron cargar: usa «Volver a cargar todo».' };
 	}
 	if (e.sinGuardar.includes('parametros')) return SIN_GUARDAR;
 	if (guardados) return { estado: 'listo', detalle: 'Guardados.' };
@@ -236,7 +242,7 @@ function pasoMontos(e: EntradaPasos): EstadoConDetalle {
 	const { estado, cobertura } = e.montos;
 	if (estado === 'cargando') return CARGANDO;
 	if (estado === 'error') {
-		return { estado: 'error', detalle: 'No se pudieron cargar: usa «Volver a cargar».' };
+		return { estado: 'error', detalle: 'No se pudieron cargar: usa «Volver a cargar todo».' };
 	}
 	if (e.sinGuardar.includes('montos')) return SIN_GUARDAR;
 	if (cobertura.vacia)
@@ -251,7 +257,7 @@ function pasoCronograma(e: EntradaPasos): EstadoConDetalle {
 	const { estado, cuotasGuardadas } = e.cronograma;
 	if (estado === 'cargando') return CARGANDO;
 	if (estado === 'error') {
-		return { estado: 'error', detalle: 'No se pudo cargar: usa «Volver a cargar».' };
+		return { estado: 'error', detalle: 'No se pudo cargar: usa «Volver a cargar todo».' };
 	}
 	if (e.sinGuardar.includes('cronograma')) return SIN_GUARDAR;
 	if (cuotasGuardadas === 0) {
@@ -269,14 +275,9 @@ function pasoCronograma(e: EntradaPasos): EstadoConDetalle {
 	return { estado: 'listo', detalle: `${CUOTAS_POR_ANIO} cuotas con fecha.` };
 }
 
-function detalleBloqueo(causa: CausaBloqueo, sinGuardar: readonly SeccionEditable[]): string {
-	if (causa === 'sin-guardar' && !sePuedenDescartar(sinGuardar)) return 'Guarda los cambios antes.';
-	return DETALLE_BLOQUEO[causa];
-}
-
 function pasoGenerar(e: EntradaPasos): EstadoConDetalle {
 	if (e.bloqueo) {
-		return { estado: 'bloqueado', detalle: detalleBloqueo(e.bloqueo.causa, e.sinGuardar) };
+		return { estado: 'bloqueado', detalle: DETALLE_BLOQUEO[e.bloqueo.causa] };
 	}
 	if (e.cargosCreados !== null) {
 		const detalle =

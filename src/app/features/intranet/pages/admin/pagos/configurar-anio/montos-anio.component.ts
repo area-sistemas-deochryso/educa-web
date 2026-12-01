@@ -54,22 +54,19 @@ export class MontosAnioComponent {
 		});
 	}
 
-	protected revisar(): void {
+	/** También la llama la barra de cambios: si no se puede revisar, lleva a la sección, que dice por qué. */
+	revisar(): void {
 		if (this.facade.revisar()) this.enfocar('montos-revision-title');
+		else this.enfocar(this.facade.revision() ? 'montos-revision-title' : 'montos-title');
 	}
 
-	/** «Volver a cargar» y «Volver a leer» desaparecen al usarlos: el foco pasa al título, no al inicio de la página. */
-	protected recargar(): void {
-		this.facade.recargar();
-		this.enfocar('montos-title');
-	}
-
+	/** «Volver a leer» desaparece al usarlo: el foco pasa al título, no al inicio de la página. */
 	protected volverALeer(): void {
 		this.facade.volverALeer();
 		this.enfocar('montos-title');
 	}
 
-	protected descartar(): void {
+	descartar(): void {
 		this.confirmacion.confirm({
 			header: 'Descartar cambios',
 			message: 'Se perderán los montos que escribiste y no guardaste.',

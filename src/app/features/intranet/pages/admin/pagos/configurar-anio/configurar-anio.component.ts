@@ -16,17 +16,21 @@ import { FormsModule } from '@angular/forms';
 import type { HasPendingChanges } from '@core/guards';
 import {
 	type EduPassThrough,
+	EduButton,
 	EduConfirmDialog,
 	EduConfirmationService,
+	EduMessage,
 	EduSelect,
 	EduTag,
 } from '@edu-ui';
 import { UnsavedChangesPromptService } from '@intranet-shared/services';
 import { opcionesAnio } from '../utils/carga-inicial.logic';
+import { BarraCambiosComponent, type CambioPendiente } from './barra-cambios.component';
 import {
 	type EntradaPasos,
 	type EstadoCronogramaGuardado,
 	type EstadoMontosGuardados,
+	type SeccionEditable,
 	anioSinConfigurar,
 	armarPasos,
 	avisosGeneracion,
@@ -43,7 +47,14 @@ import { MontosAnioComponent } from './montos-anio.component';
 import { MontosAnioFacade } from './montos-anio.facade';
 import { ParametrosAnioComponent } from './parametros-anio.component';
 import { ParametrosAnioFacade } from './parametros-anio.facade';
+import { listaLegible } from './seccion.logic';
 // #endregion
+
+const TITULO_SECCION: Readonly<Record<SeccionEditable, string>> = {
+	parametros: 'Parámetros',
+	montos: 'Montos',
+	cronograma: 'Cronograma',
+};
 
 /**
  * «Configurar año»: el arranque de un año de cobranza en cuatro pasos que comparten el selector de año
@@ -61,7 +72,10 @@ import { ParametrosAnioFacade } from './parametros-anio.facade';
 		FormsModule,
 		EduSelect,
 		EduTag,
+		EduButton,
+		EduMessage,
 		EduConfirmDialog,
+		BarraCambiosComponent,
 		ParametrosAnioComponent,
 		MontosAnioComponent,
 		CronogramaAnioComponent,
@@ -89,6 +103,8 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 	private readonly document = inject(DOCUMENT);
 	/** Sin `.required`: la guía lo lee antes de que exista la vista hija. */
 	private readonly seccionParametros = viewChild(ParametrosAnioComponent);
+	private readonly seccionMontos = viewChild(MontosAnioComponent);
+	private readonly seccionCronograma = viewChild(CronogramaAnioComponent);
 	// #endregion
 
 	// #region Año
@@ -124,6 +140,13 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 			this.generar.calculando() ||
 			this.generar.generando(),
 	);
+	private readonly conError = computed(() =>
+		seccionesSinGuardar({
+			parametros: this.parametros.estado() === 'error',
+			montos: this.montos.estado() === 'error',
+			cronograma: this.cronograma.estado() === 'error',
+		}),
+	);
 	private readonly bloqueo = computed(() =>
 		bloqueoGeneracion({
 			cargando:
@@ -131,6 +154,7 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 				this.montos.estado() === 'cargando' ||
 				this.cronograma.estado() === 'cargando',
 			errorParametros: this.parametros.estado() === 'error',
+			errorLectura: this.conError().filter((s) => s !== 'parametros'),
 			hayParametros: this.parametros.parametros() !== null,
 			sinGuardar: this.sinGuardar(),
 		}),
@@ -165,6 +189,17 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 	protected readonly sinConfigurar = computed(() => anioSinConfigurar(this.entrada()));
 	protected readonly textoSinConfigurar = computed(() => textoAnioSinConfigurar(this.anio()));
 	protected readonly etiquetaGuia = computed(() => `Pasos para configurar el año ${this.anio()}`);
+	protected readonly textoErrorCarga = computed(() => {
+		const nombres = this.conError().map((s) => TITULO_SECCION[s].toLowerCase());
+		return nombres.length > 0 ? `No se pudo cargar: ${listaLegible(nombres)}.` : null;
+	});
+	protected readonly cambiosPendientes = computed<CambioPendiente[]>(() =>
+		this.sinGuardar().map((seccion) => ({
+			seccion,
+			nombre: TITULO_SECCION[seccion],
+			...this.accionDe(seccion),
+		})),
+	);
 	// #endregion
 
 	constructor() {
@@ -200,6 +235,28 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 	// #endregion
 
 	// #region Handlers
+	/** Solo lo que falló: recargar una sección sana borraría lo que se esté escribiendo en ella. */
+	protected recargarTodo(): void {
+		const fallidas = this.conError();
+		if (fallidas.includes('parametros')) this.parametros.recargar();
+		if (fallidas.includes('montos')) this.montos.recargar();
+		if (fallidas.includes('cronograma')) this.cronograma.recargar();
+		// El botón desaparece al usarlo: el foco pasa a la guía, que dice cómo quedó cada paso.
+		this.document.getElementById('guia-pasos')?.focus();
+	}
+
+	protected irACambios(seccion: SeccionEditable): void {
+		if (seccion === 'montos') this.seccionMontos()?.revisar();
+		else if (seccion === 'cronograma') this.seccionCronograma()?.revisar();
+		else this.irA('parametros-title');
+	}
+
+	protected descartarCambios(seccion: SeccionEditable): void {
+		if (seccion === 'montos') this.seccionMontos()?.descartar();
+		else if (seccion === 'cronograma') this.seccionCronograma()?.descartar();
+		else this.seccionParametros()?.descartar();
+	}
+
 	/** Otro año recarga las cuatro secciones y descarta lo escrito: con cambios sin guardar, primero se pregunta. */
 	protected cambiarAnio(nuevo: number): void {
 		const actual = this.anio();
@@ -231,6 +288,20 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 			false;
 		titulo.scrollIntoView({ block: 'center', behavior: reducirMovimiento ? 'auto' : 'smooth' });
 		titulo.focus({ preventScroll: true });
+	}
+
+	private accionDe(seccion: SeccionEditable): Pick<CambioPendiente, 'etiquetaIr' | 'motivo'> {
+		if (seccion === 'parametros') {
+			return {
+				etiquetaIr: 'Ir a guardar',
+				motivo: this.seccionParametros()?.motivoNoGuardar() ?? null,
+			};
+		}
+		const facade = seccion === 'montos' ? this.montos : this.cronograma;
+		return {
+			etiquetaIr: facade.revision() ? 'Ir a la revisión' : 'Revisar cambios',
+			motivo: facade.motivoNoRevisar(),
+		};
 	}
 	// #endregion
 }

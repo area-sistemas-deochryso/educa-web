@@ -1,0 +1,80 @@
+@use '../styles/pagos' as pagos;
+
+// El `sticky` va en el host: es el hijo directo de la página, que es el alto que debe recorrer.
+:host {
+	@include pagos.sticky-actions(0px);
+	display: block;
+	border-radius: 0;
+}
+
+.barra {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.barra__titulo {
+	font-size: 0.875rem;
+}
+
+.barra__lista {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.5rem;
+		color: var(--text-color);
+	}
+}
+
+.barra__nombre {
+	min-width: 6.5rem;
+	font-size: 0.875rem;
+}
+
+.barra__motivo {
+	@include pagos.hint;
+	flex: 1 1 12rem;
+}
+
+// Móvil: una línea por sección y botones de 44 px. El motivo se omite aquí porque la sección ya lo muestra y la barra
+// llegaba a tapar dos tercios de la pantalla.
+@media (max-width: 640px) {
+	:host {
+		--eduui-form-field-padding-y-sm: 0.875rem;
+		--eduui-form-field-padding-x-sm: 0.25rem;
+		--eduui-form-field-font-size-sm: 0.75rem;
+		// El FAB mide 48 px a 1.5rem del borde de la ventana: con el margen de la página bastan 4rem.
+		padding: 0.5rem calc(4rem + env(safe-area-inset-right, 0px))
+			calc(0.5rem + env(safe-area-inset-bottom, 0px)) 0;
+	}
+
+	.barra,
+	.barra__lista {
+		gap: 0.25rem;
+	}
+
+	.barra__lista li {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		gap: 0.25rem;
+	}
+
+	.barra__nombre {
+		min-width: 0;
+		overflow: hidden;
+		font-size: 0.8125rem;
+		text-overflow: ellipsis;
+	}
+
+	.barra__motivo {
+		display: none;
+	}
+}

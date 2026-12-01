@@ -150,22 +150,6 @@ describe('MontosAnioComponent · grilla', () => {
 		);
 	});
 
-	it('si la carga falla, lo dice y «Volver a cargar» lee de nuevo con el foco en el título', async () => {
-		const configuracionAnio = vi
-			.fn()
-			.mockReturnValueOnce(throwError(() => ({ status: 500 })))
-			.mockReturnValueOnce(of(config(conceptos())));
-		const { fixture, el } = await crear({ configuracionAnio });
-
-		expect(el.textContent).toContain('No se pudieron cargar los montos del año.');
-		await enfocarYClic(fixture, 'recargar-montos');
-
-		expect(configuracionAnio).toHaveBeenCalledTimes(2);
-		expect(el.querySelectorAll('fieldset.concepto')).toHaveLength(3);
-		// El botón desapareció con el foco puesto: el foco no cae al inicio de la página (WCAG 2.4.3).
-		expect(document.activeElement?.id).toBe('montos-title');
-	});
-
 	it('«Volver a leer» confirma la base y deja el foco en el título', async () => {
 		const configuracionAnio = vi
 			.fn()

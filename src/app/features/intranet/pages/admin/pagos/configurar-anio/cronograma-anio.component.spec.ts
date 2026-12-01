@@ -256,23 +256,7 @@ describe('CronogramaAnioComponent', () => {
 	});
 });
 
-describe('CronogramaAnioComponent · foco al volver a cargar o a leer (WCAG 2.4.3)', () => {
-	it('«Volver a cargar» lee de nuevo y deja el foco en el título', async () => {
-		const configuracionAnio = vi
-			.fn()
-			.mockReturnValueOnce(throwError(() => ({ status: 500 })))
-			.mockReturnValueOnce(of(configuracion(cronograma2027)));
-		const { fixture, el } = await crear([], { configuracionAnio });
-		expect(texto(el, 'edu-message')).toContain('No se pudo cargar el cronograma del año.');
-
-		enfocarYClic(el, 'recargar-cronograma');
-		await estable(fixture);
-
-		expect(configuracionAnio).toHaveBeenCalledTimes(2);
-		expect(el.querySelectorAll('li.cuota')).toHaveLength(10);
-		expect(document.activeElement?.id).toBe('cronograma-title');
-	});
-
+describe('CronogramaAnioComponent · foco al volver a leer (WCAG 2.4.3)', () => {
 	it('«Volver a leer» confirma la base y deja el foco en el título', async () => {
 		const configuracionAnio = vi
 			.fn()
