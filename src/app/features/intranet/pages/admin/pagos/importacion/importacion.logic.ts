@@ -340,6 +340,39 @@ export function pendientesDeResolver(filas: readonly FilaVista[]): number {
 
 export const cantidadFilas = (n: number): string => (n === 1 ? '1 fila' : `${n} filas`);
 
+/** Solo las filas sin resolver (se resuelven o se descartan) y las descartadas (se deshace) tienen acciones. */
+export const admiteAcciones = (fila: FilaVista): boolean => fila.estado === 'SIN_RESOLVER' || fila.estado === 'DESCARTADA';
+
+/**
+ * Lo que la persona necesita saber junto a «Confirmar» (C2-P04): qué filas sin resolver puede resolver, cuáles no
+ * tienen a quién elegir y, si no hay nada que confirmar, por qué.
+ */
+export function avisosDeConfirmacion(filas: readonly FilaVista[], aplicables: number): string[] {
+	const sinResolver = filas.filter((f) => f.estado === 'SIN_RESOLVER');
+	const conCandidatos = sinResolver.filter((f) => f.candidatos.length > 0).length;
+	const sinCandidatos = sinResolver.length - conCandidatos;
+	const avisos: string[] = [];
+
+	if (conCandidatos > 0) {
+		const verbo = conCandidatos === 1 ? 'importa' : 'importan';
+		avisos.push(`${cantidadFilas(conCandidatos)} sin resolver: no se ${verbo} hasta que elijas el alumno.`);
+	}
+	if (sinCandidatos > 0) {
+		const verbo = sinCandidatos === 1 ? 'importa' : 'importan';
+		avisos.push(`${cantidadFilas(sinCandidatos)} sin a quién elegir: no se ${verbo}. Corrige el archivo y vuelve a subirlo.`);
+	}
+	if (aplicables === 0 && filas.length > 0) {
+		if (filas.every((f) => f.estado === 'DESCARTADA')) {
+			avisos.push('No hay nada que confirmar: descartaste todas las filas. Deshaz alguna o sube otro archivo.');
+		} else {
+			const conteo = conteoPorEstado(filas);
+			const detalle = ESTADOS_VISTA.filter((e) => conteo.has(e.value)).map((e) => `${e.label}: ${conteo.get(e.value)}`);
+			avisos.push(`No hay nada que confirmar (${detalle.join(' · ')}).`);
+		}
+	}
+	return avisos;
+}
+
 export function resumenResultado(r: { saldosConfirmados: number; pagos: number; descuentos: number }): string {
 	const partes = [
 		`${r.saldosConfirmados} ${r.saldosConfirmados === 1 ? 'saldo' : 'saldos'}`,

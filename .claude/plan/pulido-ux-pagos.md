@@ -310,7 +310,7 @@ Mejoras (6): A5b-P01, A5b-P03, A5b-P04, A5b-P05, A5b-P06, A5b-P09. Hallazgos �
 Cierre: El 🟠 A5b-01 resuelto a 375 px, sin desplazamiento lateral de la página.
 
 ### F13 — C2 · Importar
-`depends_on: [F3, F4, F5, F7]` · brief 987 · modo `/design → /execute → /validate`
+`depends_on: [F3, F4, F5, F7]` · brief 987 · modo `/design → /execute → /validate` · ✅ implementado y validado 2026-12-01 (verificado en vivo a 1179 y 375 px; `awaiting-prod/`, pendiente `/wt-merge`). Las 5 mejoras (C2-P01, P02, P03, P04, P06); 🟠 C2-01 cerrado. Observaciones para Fcierre: el error forzado de la vista previa muestra además el aviso global (la petición no lleva `X-Skip-Error-Toast`); en modo oscuro hay texto en negro heredado en la tabla y los campos de esta pantalla; el botón flotante tapa parte de «Confirmar» a 375 px; los 44 px del paginador se aplicaron solo aquí.
 
 Que importar un archivo sea claro: en el móvil cada fila como tarjeta con su estado y sus acciones, un error de vista previa con «Reintentar», el archivo elegido a la vista, y las filas sin resolver explicadas con la posibilidad de deshacer.
 Mejoras (5): C2-P01, C2-P02, C2-P03, C2-P04, C2-P06. Hallazgos 🟠 que cierra: C2-01. 

@@ -13,6 +13,7 @@
 			<label class="campo campo--anio">
 				<span>Año</span>
 				<edu-select
+					[pt]="ptAnio"
 					[options]="anios"
 					[ngModel]="facade.anio()"
 					(ngModelChange)="facade.cambiarAnio($event)"
@@ -20,17 +21,23 @@
 					appendTo="body"
 				/>
 			</label>
-			<label class="campo campo--archivo">
+			<div class="campo campo--archivo">
 				<span>Archivo Excel (.xlsx)</span>
-				<input
-					type="file"
-					class="campo__archivo"
-					accept=".xlsx"
-					[disabled]="facade.ocupado()"
-					(change)="onArchivo($event)"
-				/>
+				<input #entradaArchivo type="file" accept=".xlsx" hidden [disabled]="facade.ocupado()" (change)="onArchivo($event)" />
+				<div class="archivo">
+					<edu-button
+						[label]="facade.archivo() ? 'Cambiar archivo' : 'Elegir archivo'"
+						icon="pi pi-upload"
+						severity="secondary"
+						[outlined]="true"
+						size="small"
+						[disabled]="facade.ocupado()"
+						(click)="elegirArchivo()"
+					/>
+					<span class="archivo__nombre" role="status">{{ facade.archivo() ?? 'Todavía no elegiste un archivo' }}</span>
+				</div>
 				<small>Una fila por hecho, hasta 3000 filas. Fechas en dd/mm/aaaa y horas en HH:mm.</small>
-			</label>
+			</div>
 		</div>
 		<div class="acciones">
 			<edu-button label="Descargar plantilla" icon="pi pi-download" severity="secondary" [outlined]="true" size="small" (click)="facade.descargarPlantilla()" />
@@ -49,7 +56,16 @@
 			<h3 class="seccion__title">2. Vista previa de «{{ facade.archivo() }}»</h3>
 
 			@if (facade.error(); as mensaje) {
-				<edu-message severity="danger" [text]="mensaje" />
+				@if (facade.vistaPrevia()) {
+					<edu-message severity="danger" [text]="mensaje" />
+				} @else if (!facade.calculando()) {
+					<app-error-state
+						[message]="mensaje + ' Pulsa Reintentar; si sigue, avisa a sistemas.'"
+						[announce]="true"
+						[focusRetry]="true"
+						(retry)="facade.calcular()"
+					/>
+				}
 			}
 
 			@if (facade.calculando()) {
@@ -81,8 +97,8 @@
 						<button
 							type="button"
 							class="chip"
-							[class.chip--activo]="filtro() === chip.value"
-							[attr.aria-pressed]="filtro() === chip.value"
+							[class.chip--activo]="filtroActivo() === chip.value"
+							[attr.aria-pressed]="filtroActivo() === chip.value"
 							(click)="elegirFiltro(chip.value)"
 						>
 							{{ chip.label }} <strong>{{ chip.cantidad }}</strong>
@@ -90,67 +106,62 @@
 					}
 				</div>
 
-				<div class="tabla-wrap">
-					<table class="tabla">
-						<caption>Estado de cada fila del archivo</caption>
-						<thead>
-							<tr>
-								<th scope="col" class="num">Fila</th>
-								<th scope="col">Alumno</th>
-								<th scope="col">Concepto</th>
-								<th scope="col">Tipo</th>
-								<th scope="col">Estado</th>
-								<th scope="col">Detalle</th>
-							</tr>
-						</thead>
-						<tbody>
-							@for (fila of pagina(); track fila.numero) {
+				@if (esMovil()) {
+					<app-importacion-tarjetas
+						[filas]="pagina()"
+						[ocupado]="facade.ocupado()"
+						(resolver)="facade.resolver($event.numero, $event.estudianteId)"
+						(descartar)="facade.descartar($event)"
+						(restaurar)="facade.restaurar($event)"
+					/>
+				} @else {
+					<div class="tabla-wrap">
+						<table class="tabla">
+							<caption>Estado de cada fila del archivo</caption>
+							<thead>
 								<tr>
-									<td class="num">{{ fila.numero }}</td>
-									<td>
-										{{ fila.alumnoResuelto ?? fila.alumno }}
-										@if (fila.alumnoResuelto && fila.alumnoResuelto !== fila.alumno) {
-											<small class="muted">en el archivo: {{ fila.alumno }}</small>
-										}
-									</td>
-									<td>{{ nombreConcepto(fila.concepto) }}@if (fila.cuota) { · cuota {{ fila.cuota }} }</td>
-									<td>{{ fila.tipo }}</td>
-									<td><edu-tag [value]="etiqueta(fila.estado)" [severity]="severidad[fila.estado]" /></td>
-									<td>
-										@if (fila.mensaje) {
-											<span class="detalle">{{ fila.mensaje }}</span>
-										}
-										@if (fila.estado === 'SIN_RESOLVER') {
-											<div class="resolver">
-												@if (fila.candidatos.length > 0) {
-													<edu-select
-														[options]="fila.candidatos"
-														[ngModel]="null"
-														(ngModelChange)="facade.resolver(fila.numero, $event)"
-														optionLabel="label"
-														optionValue="value"
-														placeholder="Elige el alumno"
-														[disabled]="facade.ocupado()"
-														appendTo="body"
-														[attr.aria-label]="'Elegir el alumno de la fila ' + fila.numero"
-													/>
-												}
-												<edu-button
-													label="Descartar fila"
-													severity="secondary"
-													[text]="true"
-													size="small"
-													[disabled]="facade.ocupado()"
-													(click)="facade.descartar(fila.numero)"
-												/>
-											</div>
-										}
-									</td>
+									<th scope="col" class="num">Fila</th>
+									<th scope="col">Alumno</th>
+									<th scope="col">Concepto</th>
+									<th scope="col">Tipo</th>
+									<th scope="col">Estado</th>
+									<th scope="col">Detalle</th>
 								</tr>
-							}
-						</tbody>
-					</table>
-				</div>
+							</thead>
+							<tbody>
+								@for (fila of pagina(); track fila.numero) {
+									<tr>
+										<td class="num">{{ fila.numero }}</td>
+										<td>
+											{{ fila.alumnoResuelto ?? fila.alumno }}
+											@if (fila.alumnoResuelto && fila.alumnoResuelto !== fila.alumno) {
+												<small class="muted">en el archivo: {{ fila.alumno }}</small>
+											}
+										</td>
+										<td>{{ nombreConcepto(fila.concepto) }}@if (fila.cuota) { · cuota {{ fila.cuota }} }</td>
+										<td>{{ fila.tipo }}</td>
+										<td><edu-tag [value]="etiqueta(fila.estado)" [severity]="severidad[fila.estado]" /></td>
+										<td>
+											@if (fila.mensaje) {
+												<span class="detalle">{{ fila.mensaje }}</span>
+											}
+											@if (conAcciones(fila)) {
+												<app-importacion-acciones-fila
+													class="resolver"
+													[fila]="fila"
+													[ocupado]="facade.ocupado()"
+													(resolver)="facade.resolver(fila.numero, $event)"
+													(descartar)="facade.descartar(fila.numero)"
+													(restaurar)="facade.restaurar(fila.numero)"
+												/>
+											}
+										</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				}
 				<edu-paginator
 					[rows]="filasPorPagina"
 					[first]="first()"
@@ -163,8 +174,12 @@
 
 			@if (facade.vistaPrevia(); as vp) {
 				<div class="acciones acciones--fin">
-					@if (pendientes() > 0) {
-						<small class="muted">Las filas sin resolver no se importan hasta que elijas el alumno.</small>
+					@if (avisos().length > 0) {
+						<div class="avisos" role="status">
+							@for (aviso of avisos(); track aviso) {
+								<small class="muted">{{ aviso }}</small>
+							}
+						</div>
 					}
 					<edu-button
 						[label]="'Confirmar ' + cantidad(vp.aplicables)"
