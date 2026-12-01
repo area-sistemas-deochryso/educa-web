@@ -280,3 +280,38 @@ describe('PagosApiService · panel de cobranza (F12 F9, A3-P07)', () => {
 		req.flush(new Blob());
 	});
 });
+
+describe('PagosApiService · descarga de Consistencia (A5b-P07)', () => {
+	let service: PagosApiService;
+	let http: HttpTestingController;
+
+	beforeEach(() => {
+		TestBed.configureTestingModule({ providers: [PagosApiService, provideHttpClient(), provideHttpClientTesting()] });
+		service = TestBed.inject(PagosApiService);
+		http = TestBed.inject(HttpTestingController);
+	});
+	afterEach(() => http.verify());
+
+	it('pide el Excel sin paginar y usa el nombre que entrega el servidor', () => {
+		let nombre = '';
+		service
+			.matriculadosSinCargoExcel({ buscar: ' ana ', salonId: 3, page: 2, pageSize: 20 })
+			.subscribe((archivo) => (nombre = archivo.fileName));
+
+		const req = http.expectOne((r) => r.url === `${API}/consistencia/matriculados-sin-cargo/excel`);
+		expect(req.request.params.keys().sort()).toEqual(['buscar', 'salonId']);
+		expect(req.request.params.get('buscar')).toBe('ana');
+		req.flush(new Blob(), { headers: { 'Content-Disposition': 'attachment; filename="Lista_2027.xlsx"' } });
+		expect(nombre).toBe('Lista_2027.xlsx');
+	});
+
+	it('«cargos sin matrícula» no manda salón y tiene nombre de respaldo', () => {
+		let nombre = '';
+		service.cargosSinMatriculaExcel({ salonId: 3 }).subscribe((archivo) => (nombre = archivo.fileName));
+
+		const req = http.expectOne((r) => r.url === `${API}/consistencia/cargos-sin-matricula/excel`);
+		expect(req.request.params.keys()).toEqual([]);
+		req.flush(new Blob());
+		expect(nombre).toBe('Consistencia_Cargos_Sin_Matricula.xlsx');
+	});
+});
