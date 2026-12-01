@@ -44,6 +44,30 @@ function crear(api: Record<string, unknown>, hoja: unknown[] = HOJA) {
 const archivo = () => ({ name: 'saldos.xlsx', arrayBuffer: async () => new ArrayBuffer(1) }) as unknown as File;
 
 describe('ImportacionFacade', () => {
+	it('deshacer no vuelve a pedir la vista previa si la vigente ya trae la fila', async () => {
+		const vistaPreviaImportacion = vi.fn(() => of(vp(1, true)));
+		const { facade } = crear({ vistaPreviaImportacion });
+		await facade.leerArchivo(archivo());
+
+		facade.descartar(3);
+		facade.restaurar(3);
+
+		expect(facade.descartadas().has(3)).toBe(false);
+		expect(vistaPreviaImportacion).toHaveBeenCalledOnce();
+	});
+
+	it('deshacer recalcula si la vista previa vigente se pidió sin la fila', async () => {
+		const completa = vp(1, true);
+		const vistaPreviaImportacion = vi.fn(() => of({ ...completa, filas: completa.filas.slice(0, 1) }));
+		const { facade } = crear({ vistaPreviaImportacion });
+		await facade.leerArchivo(archivo());
+
+		facade.descartar(3);
+		facade.restaurar(3);
+
+		expect(vistaPreviaImportacion).toHaveBeenCalledTimes(2);
+	});
+
 	it('al leer el archivo calcula la vista previa sin confirmar nada', async () => {
 		const vistaPreviaImportacion = vi.fn(() => of(vp(2)));
 		const confirmarImportacion = vi.fn();

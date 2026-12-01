@@ -146,6 +146,19 @@ export class ImportacionFacade {
 		this.descartadas.update((s) => new Set(s).add(numero));
 	}
 
+	/** Deshace un descarte. Si la vista previa vigente se calculó sin la fila, hay que volver a pedirla. */
+	restaurar(numero: number): void {
+		if (this.ocupado()) return;
+		this.descartadas.update((s) => {
+			const siguientes = new Set(s);
+			siguientes.delete(numero);
+			return siguientes;
+		});
+		const evaluada = this.vistaPrevia()?.filas.some((f) => f.numero === numero);
+		const legible = this.leidas().some((l) => l.numero === numero && l.fila);
+		if (legible && !evaluada) this.calcular();
+	}
+
 	confirmar(): void {
 		const vp = this.vistaPrevia();
 		if (!vp || !this.puedeConfirmar()) return;

@@ -1,16 +1,21 @@
 import { etiquetaConcepto } from '@shared/utils';
 // #region Imports
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { EduButton, EduMessage, EduPaginator, EduSelect, EduTag } from '@edu-ui';
-import type { EduPaginatorPageEvent } from '@edu-ui';
+import type { EduPaginatorPageEvent, EduPassThrough } from '@edu-ui';
+import { ErrorStateComponent, injectIsMobile } from '@shared/components';
 import { opcionesAnio } from '../utils/carga-inicial.logic';
+import { ImportacionAccionesFilaComponent } from './importacion-acciones-fila.component';
+import { ImportacionTarjetasComponent } from './importacion-tarjetas.component';
 import { ImportacionFacade } from './importacion.facade';
 import {
 	ESTADOS_VISTA,
 	type EstadoVista,
 	SEVERIDAD_ESTADO,
+	admiteAcciones,
+	avisosDeConfirmacion,
 	cantidadFilas,
 	conteoPorEstado,
 	etiquetaEstado,
@@ -22,6 +27,9 @@ import {
 
 const FILAS_POR_PAGINA = 50;
 
+/** Mismo corte móvil que el resto de «Pagos»: bajo él cada fila del archivo es una tarjeta (C2-P01). */
+const CORTE_TARJETAS = '(max-width: 640px)';
+
 /**
  * «Importar»: carga inicial desde la plantilla de Excel (P119 F6c). Se baja la plantilla, se sube ya normalizada,
  * se ve el estado de cada fila, se resuelve a mano lo ambiguo y recién entonces se confirma. Antes de confirmar
@@ -30,7 +38,17 @@ const FILAS_POR_PAGINA = 50;
 @Component({
 	selector: 'app-importacion',
 	standalone: true,
-	imports: [FormsModule, EduButton, EduMessage, EduPaginator, EduSelect, EduTag],
+	imports: [
+		EduButton,
+		EduMessage,
+		EduPaginator,
+		EduSelect,
+		EduTag,
+		ErrorStateComponent,
+		FormsModule,
+		ImportacionAccionesFilaComponent,
+		ImportacionTarjetasComponent,
+	],
 	providers: [ImportacionFacade],
 	templateUrl: './importacion.component.html',
 	styleUrl: './importacion.component.scss',
@@ -46,6 +64,11 @@ export class ImportacionComponent {
 	protected readonly severidad = SEVERIDAD_ESTADO;
 	protected readonly cantidad = cantidadFilas;
 	protected readonly resumen = resumenResultado;
+	protected readonly conAcciones = admiteAcciones;
+	protected readonly esMovil = injectIsMobile(CORTE_TARJETAS);
+	protected readonly ptAnio: EduPassThrough = { root: { 'aria-label': 'Año de la importación' } };
+
+	private readonly entradaArchivo = viewChild.required<ElementRef<HTMLInputElement>>('entradaArchivo');
 
 	protected readonly filtro = signal<EstadoVista | null>(null);
 	protected readonly first = signal(0);
@@ -55,9 +78,21 @@ export class ImportacionComponent {
 	protected readonly chips = computed(() =>
 		ESTADOS_VISTA.map((e) => ({ ...e, cantidad: this.conteo().get(e.value) ?? 0 })).filter((e) => e.cantidad > 0),
 	);
-	protected readonly filtradas = computed(() => filtrarPorEstado(this.facade.filasVista(), this.filtro()));
+	/** Si el estado filtrado se quedó sin filas (p. ej. tras «Deshacer»), se vuelven a mostrar todas. */
+	protected readonly filtroActivo = computed(() => {
+		const filtro = this.filtro();
+		return filtro && this.conteo().has(filtro) ? filtro : null;
+	});
+	protected readonly filtradas = computed(() => filtrarPorEstado(this.facade.filasVista(), this.filtroActivo()));
 	protected readonly pagina = computed(() => this.filtradas().slice(this.first(), this.first() + FILAS_POR_PAGINA));
 	protected readonly pendientes = computed(() => pendientesDeResolver(this.facade.filasVista()));
+	protected readonly avisos = computed(() =>
+		avisosDeConfirmacion(this.facade.filasVista(), this.facade.vistaPrevia()?.aplicables ?? 0),
+	);
+
+	protected elegirArchivo(): void {
+		this.entradaArchivo().nativeElement.click();
+	}
 
 	protected async onArchivo(event: Event): Promise<void> {
 		const input = event.target as HTMLInputElement;
