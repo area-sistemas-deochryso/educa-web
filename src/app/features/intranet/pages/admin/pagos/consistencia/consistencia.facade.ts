@@ -3,7 +3,7 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, debounceTime, filter, map, of, switchMap, tap } from 'rxjs';
 
-import { logger } from '@core/helpers';
+import { downloadBlob, logger } from '@core/helpers';
 import type {
 	CargoSinMatriculaFila,
 	CargosSinMatricula,
@@ -50,6 +50,8 @@ export class ConsistenciaFacade {
 	readonly salones = signal<PagosSalonOpcion[]>([]);
 	readonly loading = signal(false);
 	readonly error = signal(false);
+	readonly exporting = signal(false);
+	readonly exportError = signal(false);
 
 	/** La lista de la vista activa; `null` mientras no llegó su primera respuesta. */
 	readonly cargada = computed(() => (this.vista() === 'sin-cargo' ? this.sinCargo() : this.sinMatricula()));
@@ -57,6 +59,8 @@ export class ConsistenciaFacade {
 	readonly filasSinCargo = computed<MatriculadoSinCargoFila[]>(() => this.sinCargo()?.filas.data ?? []);
 	readonly filasSinMatricula = computed<CargoSinMatriculaFila[]>(() => this.sinMatricula()?.filas.data ?? []);
 	readonly total = computed(() => this.cargada()?.filas.total ?? 0);
+	/** Hay algo que descargar: con la lista fallida o vacía no (A5b-P07). */
+	readonly hayFilas = computed(() => !this.error() && this.total() > 0);
 	readonly first = computed(() => (this.page() - 1) * this.pageSize());
 	readonly hasFilters = computed(
 		() => this.buscar().trim() !== '' || (this.vista() === 'sin-cargo' && this.salonId() !== null),
@@ -157,7 +161,32 @@ export class ConsistenciaFacade {
 		});
 	}
 
+	/** Descarga la lista activa con los filtros vigentes, sin paginar. */
+	exportExcel(): void {
+		if (this.exporting()) return;
+		this.exporting.set(true);
+		this.exportError.set(false);
+		const buscar = this.buscar();
+		const descarga$ =
+			this.vista() === 'sin-cargo'
+				? this.api.matriculadosSinCargoExcel({ buscar, salonId: this.salonId() })
+				: this.api.cargosSinMatriculaExcel({ buscar });
+		descarga$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+			next: ({ blob, fileName }) => {
+				downloadBlob(blob, fileName);
+				this.exporting.set(false);
+			},
+			error: (err: unknown) => {
+				logger.error('[ConsistenciaFacade] Error al descargar la lista', err);
+				this.exporting.set(false);
+				this.exportError.set(true);
+			},
+		});
+	}
+
 	private reloadFromFirstPage(): void {
+		// El error de descarga era de otra lista o de otro filtro.
+		this.exportError.set(false);
 		this.page.set(1);
 		this.reload();
 	}

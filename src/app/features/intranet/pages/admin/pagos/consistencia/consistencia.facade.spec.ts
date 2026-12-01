@@ -30,7 +30,7 @@ const sinMatricula: CargosSinMatricula = {
 	},
 };
 
-function crear(api: Partial<Record<'matriculadosSinCargo' | 'cargosSinMatricula', () => unknown>>) {
+function crear(api: Partial<Record<keyof PagosApiService, () => unknown>>) {
 	TestBed.configureTestingModule({
 		providers: [ConsistenciaFacade, { provide: PagosApiService, useValue: api }],
 	});
@@ -179,5 +179,51 @@ describe('ConsistenciaFacade', () => {
 		facade.setVista('sin-cargo');
 		expect(facade.error()).toBe(true);
 		expect(facade.totales()).toBeNull();
+	});
+
+	describe('Descargar lista (A5b-P07)', () => {
+		const archivo = { blob: new Blob(), fileName: 'lista.xlsx' };
+
+		beforeEach(() => {
+			URL.createObjectURL = vi.fn(() => 'blob:x');
+			URL.revokeObjectURL = vi.fn();
+		});
+
+		it('manda los filtros vigentes, sin página, y el salón solo en «sin cargo»', () => {
+			const matriculadosSinCargoExcel = vi.fn(() => of(archivo));
+			const cargosSinMatriculaExcel = vi.fn(() => of(archivo));
+			const facade = crear({
+				matriculadosSinCargo: () => of(sinCargo),
+				cargosSinMatricula: () => of(sinMatricula),
+				matriculadosSinCargoExcel,
+				cargosSinMatriculaExcel,
+			});
+			facade.setSalon(3);
+
+			facade.exportExcel();
+			facade.setVista('sin-matricula');
+			facade.exportExcel();
+
+			expect(matriculadosSinCargoExcel).toHaveBeenCalledWith({ buscar: '', salonId: 3 });
+			expect(cargosSinMatriculaExcel).toHaveBeenCalledWith({ buscar: '' });
+		});
+
+		it('no repite la descarga en curso; si falla lo dice y cambiar el filtro quita el aviso', () => {
+			const respuesta$ = new Subject<typeof archivo>();
+			const matriculadosSinCargoExcel = vi.fn(() => respuesta$);
+			const facade = crear({ matriculadosSinCargo: () => of(sinCargo), matriculadosSinCargoExcel });
+
+			facade.exportExcel();
+			facade.exportExcel();
+			expect(matriculadosSinCargoExcel).toHaveBeenCalledTimes(1);
+			expect(facade.exporting()).toBe(true);
+
+			respuesta$.error(new Error('429'));
+			expect(facade.exporting()).toBe(false);
+			expect(facade.exportError()).toBe(true);
+
+			facade.setSalon(3);
+			expect(facade.exportError()).toBe(false);
+		});
 	});
 });

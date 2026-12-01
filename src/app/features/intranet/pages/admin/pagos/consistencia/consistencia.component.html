@@ -13,16 +13,42 @@
 		</p>
 	</div>
 
-	<edu-select-button
-		class="consistencia__vista"
-		[options]="vistas"
-		optionLabel="label"
-		optionValue="value"
-		[allowEmpty]="false"
-		[ngModel]="facade.vista()"
-		(ngModelChange)="onVista($event)"
-		aria-label="Tipo de inconsistencia"
-	/>
+	<div class="consistencia__barra">
+		<edu-select-button
+			class="consistencia__vista"
+			[options]="vistas"
+			optionLabel="label"
+			optionValue="value"
+			[allowEmpty]="false"
+			[ngModel]="facade.vista()"
+			(ngModelChange)="onVista($event)"
+			aria-label="Tipo de inconsistencia"
+		/>
+		<edu-button
+			class="consistencia__descargar"
+			[label]="facade.exporting() ? 'Descargando…' : 'Descargar lista'"
+			icon="pi pi-file-excel"
+			[outlined]="true"
+			[loading]="facade.exporting()"
+			[disabled]="facade.exporting() || facade.loading() || !facade.hayFilas()"
+			(click)="facade.exportExcel()"
+		/>
+	</div>
+
+	<!-- Un botón deshabilitado no explica por qué: se dice al lado (A5b-P07). -->
+	@if (sinContenido()) {
+		<p class="consistencia__nota" role="status" data-testid="sin-contenido-descarga">
+			{{ facade.hasFilters() ? 'No hay contenido para este filtro' : 'La lista no tiene contenido' }}: no hay nada que
+			descargar.
+		</p>
+	}
+
+	@if (facade.exportError()) {
+		<p class="consistencia__alerta" role="alert">
+			<i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+			No se pudo descargar la lista. Espera un momento y pulsa «Descargar lista» otra vez; si sigue, avisa a sistemas.
+		</p>
+	}
 
 	@if (facade.totales(); as totales) {
 		<dl class="consistencia__totales" [class.consistencia__totales--loading]="actualizando()" aria-label="Totales del conjunto filtrado completo">

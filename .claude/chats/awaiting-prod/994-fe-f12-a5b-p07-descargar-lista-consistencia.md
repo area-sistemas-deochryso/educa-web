@@ -10,7 +10,8 @@ hot-paths: []
 
 > **Origen**: Educa.API chat 991 (BE-02) · commit `05ae6ff3` (en `main` de `Educa.API`, **sin pushear ni desplegar** al 2026-11-27) · 2026-11-27
 > **Repo destino**: `educa-web` (frontend, branch `main`). **Solo FE**: el contrato ya está registrado en `educa-coord/contracts/api-catalog.md`.
-> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) · mejora **A5b-P07** «Descargar lista» (aprobada 2026-11-27, salió del plan F12 por exigir BE → BE-02) · **Creado**: 2026-11-27 · **Estado**: ⏳ pendiente arrancar.
+> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) · mejora **A5b-P07** «Descargar lista» (aprobada 2026-11-27, salió del plan F12 por exigir BE → BE-02) · **Creado**: 2026-11-27 · **Estado**: ✅ código cerrado 2026-12-01.
+> **Validación prod**: ⏳ pendiente desde 2026-12-01
 > **MODO SUGERIDO**: /design → /execute → /validate (el diseño es chico: dónde va el botón y cómo se comporta mientras descarga).
 > **modules**: `payments`, `ui`
 > **depends_on**: brief 986 (A5b · Consistencia, tarjetas y estados, toca los mismos archivos: **cerrarlo antes** o coordinar) · **BE-02 desplegado** (ver «Bloqueo de despliegue»)
@@ -70,3 +71,14 @@ Si hace falta un parámetro, columna o permiso que el endpoint no tiene, **no se
 - [ ] Verificado en vivo (BE local de `main`, BBDD de TEST) a escritorio y a 375 px: el archivo descargado tiene las mismas filas y el mismo total que la lista para el mismo filtro.
 - [ ] `lint`, `build` y tests en verde; tests nuevos para servicio y facade.
 - [ ] Plan actualizado (BE-02 entregado, A5b-P07 resuelta).
+
+---
+
+## Cierre (2026-12-01)
+
+- Decisión del usuario: con lista vacía el botón se deshabilita y una línea al lado explica por qué.
+- Verificado en local (BE `main`, BBDD de TEST): filas del Excel = lista (sin filtro, con búsqueda, cargos sin matrícula); 375 px en iframe.
+- Pendiente post-deploy: clic real en «Descargar lista» en ambas listas (archivo y nombre con año). BE-02 se despliega **antes** que este FE.
+- No comparado: contenido celda a celda del Excel.
+- 3 tests fallan igual en `main`: `crosschex-sync-banner` (1) y `salones-admin` (2).
+- Doc-watch `reference/design-system.md`: descartado, sin patrón nuevo.
