@@ -8,6 +8,8 @@ import {
 	debeOfrecerMatricula,
 	hayAlgoQueCrear,
 	motivoSinCargos,
+	nombreSinComa,
+	resultadoOferta,
 	resumenOferta,
 } from './matricula-oferta.logic';
 
@@ -89,3 +91,20 @@ describe('debeOfrecerMatricula', () => {
 		expect(debeOfrecerMatricula(undefined, 7, true)).toBe(false);
 	});
 });
+
+describe('resultadoOferta / nombreSinComa', () => {
+	it('nombra los conceptos creados y omite «ya existían» cuando son 0', () => {
+		expect(resultadoOferta({ anio: 2027, creados: 2, yaExisten: 0 }, ['MATRICULA', 'INSCRIPCION'])).toBe(
+			'Listo: se crearon 2 cargos (Matrícula e Inscripción).',
+		);
+		expect(resultadoOferta({ anio: 2027, creados: 1, yaExisten: 1 }, ['MATRICULA'])).toBe(
+			'Listo: se creó 1 cargo (Matrícula). 1 ya existía.',
+		);
+	});
+
+	it('el nombre se ve igual venga con coma o sin ella', () => {
+		expect(nombreSinComa('PÉREZ SOTO, ANA')).toBe('PÉREZ SOTO ANA');
+		expect(nombreSinComa('PÉREZ SOTO ANA')).toBe('PÉREZ SOTO ANA');
+	});
+});
+

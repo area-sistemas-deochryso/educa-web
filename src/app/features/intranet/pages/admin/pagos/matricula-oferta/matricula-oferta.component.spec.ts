@@ -1,7 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ErrorHandlerService } from '@core/services';
 import type { VistaPreviaGeneracion } from '@data/models';
 import { MatriculaOfertaComponent, type MatriculaOfertaResultado } from './matricula-oferta.component';
 import { MatriculaOfertaFacade } from './matricula-oferta.facade';
@@ -22,24 +24,35 @@ function montar(opciones: { aCrear?: number; quedaSinCargo?: boolean; resultado?
 		calculando: signal(false),
 		generando: signal(false),
 		error: signal<string | null>(null),
+		conceptosGenerados: signal<string[]>(['MATRICULA']),
 		vistaPrevia: signal<VistaPreviaGeneracion | null>(vistaPrevia(opciones.aCrear ?? 1)),
 		resultado: signal(opciones.resultado ? { anio: 2027, creados: 1, yaExisten: 0 } : null),
 		iniciar: vi.fn(),
 		cambiarNuevo: vi.fn(),
+		calcular: vi.fn(),
 		generar: vi.fn(),
 		quedaSinCargo: vi.fn(() => Promise.resolve(opciones.quedaSinCargo ?? false)),
 	};
-	TestBed.configureTestingModule({ imports: [MatriculaOfertaComponent] });
+	const router = { navigate: vi.fn(() => Promise.resolve(true)) };
+	const errorHandler = { showWarning: vi.fn() };
+	TestBed.configureTestingModule({
+		imports: [MatriculaOfertaComponent],
+		providers: [
+			{ provide: Router, useValue: router },
+			{ provide: ErrorHandlerService, useValue: errorHandler },
+		],
+	});
 	TestBed.overrideComponent(MatriculaOfertaComponent, { set: { providers: [{ provide: MatriculaOfertaFacade, useValue: facade }] } });
 
 	const fixture = TestBed.createComponent(MatriculaOfertaComponent);
 	fixture.componentRef.setInput('estudianteId', 15);
 	fixture.componentRef.setInput('anio', 2027);
-	fixture.componentRef.setInput('nombre', 'Ana Pérez');
+	fixture.componentRef.setInput('nombre', 'Pérez, Ana');
+	fixture.componentRef.setInput('confirmacion', 'Estudiante creado');
 	const emitidos: MatriculaOfertaResultado[] = [];
 	fixture.componentInstance.terminado.subscribe((r) => emitidos.push(r));
 	fixture.detectChanges();
-	return { fixture, facade, emitidos, el: fixture.nativeElement as HTMLElement };
+	return { fixture, facade, emitidos, router, errorHandler, el: fixture.nativeElement as HTMLElement };
 }
 
 describe('MatriculaOfertaComponent', () => {
@@ -52,19 +65,64 @@ describe('MatriculaOfertaComponent', () => {
 	it('muestra el nombre del alumno y el año en el encabezado', () => {
 		const { el } = montar();
 
-		expect(el.textContent).toContain('Ana Pérez');
+		expect(el.textContent).toContain('Estudiante creado: Pérez Ana');
 		expect(el.textContent).toContain('2027');
 	});
 
-	it('«Omitir» emite generado = false y arrastra el aviso de sin cargo', async () => {
-		const { el, emitidos, facade } = montar({ quedaSinCargo: true });
+	it('«Omitir» emite generado = false y avisa «sin cargo» con acceso a Consistencia, una sola vez', async () => {
+		const { el, emitidos, errorHandler, router, fixture } = montar({ quedaSinCargo: true });
 
-		el.querySelector<HTMLElement>('[data-testid="oferta-omitir"]')?.click();
+		el.querySelector<HTMLElement>('[data-testid="oferta-omitir"] button')?.click();
+		await fixture.whenStable();
+		fixture.destroy();
+		await Promise.resolve();
+
+		expect(emitidos).toEqual([{ generado: false }]);
+		expect(errorHandler.showWarning).toHaveBeenCalledOnce();
+		const [, detalle, , accion] = errorHandler.showWarning.mock.calls[0];
+		expect(detalle).toContain('Pérez Ana');
+		expect(accion.label).toBe('Ir a Consistencia');
+		accion.callback();
+		expect(router.navigate).toHaveBeenCalledWith(['/intranet/admin/pagos/consistencia']);
+	});
+
+	it('cerrar el diálogo que la aloja sin decidir también avisa si quedó sin cargo', async () => {
+		const { fixture, errorHandler } = montar({ quedaSinCargo: true });
+
+		fixture.destroy();
 		await Promise.resolve();
 		await Promise.resolve();
 
-		expect(facade.quedaSinCargo).toHaveBeenCalledTimes(1);
-		expect(emitidos).toEqual([{ generado: false, sinCargo: true }]);
+		expect(errorHandler.showWarning).toHaveBeenCalledOnce();
+	});
+
+	it('con el foco al aparecer, no cae en body', async () => {
+		const { fixture, el } = montar();
+		document.body.appendChild(el);
+		await fixture.whenStable();
+
+		expect(el.querySelector('.oferta__encabezado')?.getAttribute('tabindex')).toBe('-1');
+		el.remove();
+	});
+
+	it('con error en la vista previa ofrece «Reintentar», que recalcula', () => {
+		const { fixture, facade, el } = montar();
+		facade.vistaPrevia.set(null);
+		facade.error.set('No se pudo calcular la vista previa.');
+		fixture.detectChanges();
+
+		el.querySelector<HTMLElement>('[data-testid="oferta-reintentar"] button')?.click();
+
+		expect(facade.calcular).toHaveBeenCalledOnce();
+	});
+
+	it('«Ver estado de cuenta» primero cierra la oferta y luego navega al alumno', () => {
+		const { el, emitidos, router } = montar({ resultado: true });
+
+		el.querySelector<HTMLElement>('[data-testid="oferta-estado-cuenta"] button')?.click();
+
+		expect(emitidos).toEqual([{ generado: true }]);
+		expect(router.navigate).toHaveBeenCalledWith(['/intranet/admin/pagos/estado-cuenta', 15]);
 	});
 
 	it('con el resultado ya generado reemplaza Generar/Omitir por «Listo», que emite generado = true', () => {
@@ -76,7 +134,7 @@ describe('MatriculaOfertaComponent', () => {
 
 		el.querySelector<HTMLElement>('[data-testid="oferta-listo"]')?.click();
 
-		expect(emitidos).toEqual([{ generado: true, sinCargo: false }]);
+		expect(emitidos).toEqual([{ generado: true }]);
 	});
 
 	it('con cargos por crear, «Generar» llama al facade', () => {
@@ -89,14 +147,11 @@ describe('MatriculaOfertaComponent', () => {
 		expect(facade.generar).toHaveBeenCalledTimes(1);
 	});
 
-	it('sin nada que crear no ofrece generar: repetir no duplica', () => {
-		const { el, facade } = montar({ aCrear: 0 });
+	it('sin nada que crear solo ofrece «Cerrar»: repetir no duplica', () => {
+		const { el } = montar({ aCrear: 0 });
 
-		// El clic real cae en el <button> interno de edu-button, que deshabilitado no propaga el evento.
-		const boton = el.querySelector<HTMLButtonElement>('[data-testid="oferta-generar"] button');
-		expect(boton?.disabled).toBe(true);
-		boton?.click();
-
-		expect(facade.generar).not.toHaveBeenCalled();
+		expect(el.querySelector('[data-testid="oferta-generar"]')).toBeNull();
+		expect(el.querySelector('[data-testid="oferta-omitir"]')).toBeNull();
+		expect(el.querySelector('[data-testid="oferta-cerrar"]')).not.toBeNull();
 	});
 });

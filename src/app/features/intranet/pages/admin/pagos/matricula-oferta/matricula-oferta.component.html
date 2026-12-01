@@ -1,0 +1,94 @@
+<section class="oferta" aria-labelledby="oferta-title" data-testid="matricula-oferta">
+	<div #encabezado class="oferta__encabezado" tabindex="-1" role="group" aria-labelledby="oferta-confirmacion oferta-title">
+		<p id="oferta-confirmacion" class="oferta__confirmacion">
+			<i class="pi pi-check-circle" aria-hidden="true"></i> {{ confirmacion() }}: <strong>{{ nombreVisible() }}</strong>
+		</p>
+		<h3 id="oferta-title" class="oferta__title">Generar matrícula e inscripción {{ anio() }}</h3>
+	</div>
+	<p class="oferta__nota">Es seguro repetirlo: lo que ya existe no se duplica.</p>
+
+	<edu-checkbox
+		label="Alumno nuevo (también genera la inscripción)"
+		[ngModel]="facade.esNuevo()"
+		(ngModelChange)="facade.cambiarNuevo($event)"
+		[disabled]="facade.calculando() || facade.generando() || facade.resultado() !== null"
+	/>
+
+	@if (facade.error(); as mensaje) {
+		<edu-message severity="danger" [text]="mensaje" />
+		@if (!facade.vistaPrevia() && !facade.calculando()) {
+			<p class="oferta__nota">Reintenta. Si sigue fallando, genera los cargos después desde Pagos › Consistencia.</p>
+			<edu-button
+				class="oferta__reintentar"
+				label="Reintentar"
+				icon="pi pi-refresh"
+				severity="secondary"
+				[outlined]="true"
+				(click)="reintentar()"
+				data-testid="oferta-reintentar"
+			/>
+		}
+	}
+
+	@if (facade.calculando()) {
+		<p class="oferta__estado" aria-live="polite">Calculando vista previa…</p>
+	}
+
+	@if (facade.vistaPrevia(); as vp) {
+		<div class="oferta__vista" aria-live="polite" data-testid="oferta-vista-previa">
+			<p class="oferta__resumen">{{ resumen(vp) }}</p>
+			@if (vp.porConcepto.length > 0) {
+				<ul class="oferta__conceptos">
+					@for (fila of vp.porConcepto; track fila.concepto) {
+						<li>
+							<span>{{ etiqueta(fila.concepto) }}</span>
+							<span>{{ fila.aCrear > 0 ? 'se crea' : fila.yaExisten > 0 ? 'ya existe' : 'se omite' }}</span>
+						</li>
+					}
+				</ul>
+			}
+			@if (motivo(vp); as razon) {
+				<edu-message severity="info" [text]="razon" data-testid="oferta-motivo" />
+			}
+		</div>
+	}
+
+	@if (facade.resultado()) {
+		<div #bloqueResultado class="oferta__resultado" tabindex="-1">
+			<edu-message severity="success" [text]="textoResultado()" data-testid="oferta-resultado" />
+		</div>
+	}
+
+	<div class="oferta__acciones">
+		@if (facade.resultado()) {
+			<edu-button label="Listo" icon="pi pi-check" (click)="cerrar()" data-testid="oferta-listo" />
+			<edu-button
+				label="Ver estado de cuenta"
+				icon="pi pi-arrow-right"
+				severity="secondary"
+				[text]="true"
+				(click)="verEstadoCuenta()"
+				data-testid="oferta-estado-cuenta"
+			/>
+		} @else if (nadaQueCrear()) {
+			<edu-button label="Cerrar" severity="secondary" [outlined]="true" (click)="omitir()" data-testid="oferta-cerrar" />
+		} @else {
+			<edu-button
+				[label]="botonGenerar()"
+				icon="pi pi-check"
+				[loading]="facade.generando()"
+				[disabled]="!puedeGenerar()"
+				(click)="facade.generar()"
+				data-testid="oferta-generar"
+			/>
+			<edu-button
+				label="Omitir"
+				severity="secondary"
+				[text]="true"
+				[disabled]="facade.generando()"
+				(click)="omitir()"
+				data-testid="oferta-omitir"
+			/>
+		}
+	</div>
+</section>

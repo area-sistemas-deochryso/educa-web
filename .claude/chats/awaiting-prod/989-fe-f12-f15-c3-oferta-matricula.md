@@ -20,6 +20,8 @@ hot-paths: []
 
 # F12 · F15 — C3 · Oferta de matrícula
 
+> **Validación prod**: ⏳ pendiente desde 2026-12-01
+
 ## Objetivo
 
 Que la oferta de matrícula se entienda desde sus dos puertas (Usuarios y Salones): «Generar» siempre a la vista en el móvil, error con «Reintentar», después de generar decir qué sigue y llevar ahí, foco que no se pierde y jerarquía y textos coherentes.
@@ -76,3 +78,37 @@ Si una mejora de esta fase exige BE o un contrato, **no se implementa**: se regi
 ## Siguiente
 
 La fase siguiente del plan según su `depends_on` (ver tabla de fases) y, al final, Fcierre (990).
+
+---
+
+## Notas de ejecución (2026-12-01)
+
+**Estado**: implementado y validado (lint 0 errores, build OK, 5630 tests).
+
+**Cómo quedó**
+- El aviso «sin cargo» (con «Ir a Consistencia», 12 s) vive en `MatriculaOfertaComponent`; también salta al cerrar con X/Escape.
+- Input nuevo `confirmacion`; `MatriculaOfertaResultado` ya no trae `sinCargo`.
+- Nombre sin coma en las dos puertas (`nombreSinComa`).
+- «Sección» en Usuarios: valor `salonId`, etiqueta `sección · sede · año`. Antes el valor era la letra y elegir la segunda «A» seleccionaba la primera.
+- `EduAutoComplete.clear()/focus()` nuevos.
+- `EduToast` pasa al top layer (`popover="manual"`): quedaba detrás de cualquier diálogo y el botón del aviso no se podía pulsar. **Afecta a todos los avisos de la intranet.**
+
+**Verificado en vivo** (BBDD de TEST, escrituras simuladas parcheando `fetch`): Usuarios y Salones a escritorio; Salones en iframe de 375 px («Generar» en y=504 de 564, antes 602). El paso 2 de Usuarios no se midió a 375 px. El rol sin permiso de pagos no se probó en vivo (cubierto por tests).
+
+**No visto**: artifact C3 (`artifact not found`); se siguió el documento del plan.
+
+**Fuera de alcance, observado**: en modo oscuro el texto de los avisos emergentes sale negro (hereda `body`).
+
+## ⚠️ Docs flagged for review (skipped)
+
+<!-- doc-watch-skipped -->
+
+| Doc | Disparador |
+|---|---|
+| reference/eduui.md | `shared/edu-ui/lib/toast/**`, `shared/edu-ui/lib/autocomplete/**` |
+| reference/a11y.md, reference/design-system.md | plantillas y SCSS de la oferta, Usuarios y Salones |
+| reference/testing.md | specs nuevos |
+| reference/state-management.md | `matricula-oferta.facade.ts` |
+| reference/dialogs-sync.md | `usuario-form-dialog.component.*` |
+| educa-coord/invariants/matricula.md, estructura-academica.md | `matricula-oferta/**`, `salon-estudiantes-tab/**` |
+

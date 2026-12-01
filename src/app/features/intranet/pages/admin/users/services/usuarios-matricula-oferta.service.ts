@@ -7,9 +7,7 @@ import { ErrorHandlerService, UserPermissionsService } from '@core/services';
 import { SwService } from '@core/services/sw';
 import {
 	type MatriculaOfertaContexto,
-	type MatriculaOfertaResultado,
 	TITULO_AVISO_SIN_CARGO,
-	avisoSinCargo,
 	debeOfrecerMatricula,
 } from '@features/intranet/pages/admin/pagos/matricula-oferta';
 import { PagosApiService } from '@features/intranet/pages/admin/pagos/services';
@@ -67,12 +65,8 @@ export class UsersMatriculaOfertaService {
 		}
 	}
 
-	/** Terminó el paso 2: si se omitió y el alumno quedó sin cargo, un aviso suave; luego se cierra el diálogo. */
-	terminar(resultado: MatriculaOfertaResultado): void {
-		const oferta = this._oferta();
+	/** Terminó el paso 2: se cierra el diálogo (el aviso de «sin cargo» lo da la propia oferta). */
+	terminar(): void {
 		this.store.closeDialog();
-		if (oferta && resultado.sinCargo) {
-			this.errorHandler.showWarning(TITULO_AVISO_SIN_CARGO, avisoSinCargo(oferta.nombre));
-		}
 	}
 }
