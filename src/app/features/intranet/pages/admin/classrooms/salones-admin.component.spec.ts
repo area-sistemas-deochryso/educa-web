@@ -42,7 +42,8 @@ const periodoCerrado = {
 describe('ClassroomsAdminComponent — Reabrir periodo (dev)', () => {
 	let store: ClassroomsAdminStore;
 
-	function render(testTools: boolean): HTMLElement {
+	// El estado del periodo y sus acciones viven en un menú (popup): se prueban por su etiqueta y sus opciones.
+	function render(testTools: boolean) {
 		env.testTools = testTools;
 		store = TestBed.inject(ClassroomsAdminStore);
 		store.setFiltroAnio(2026);
@@ -51,7 +52,11 @@ describe('ClassroomsAdminComponent — Reabrir periodo (dev)', () => {
 
 		const fixture = TestBed.createComponent(ClassroomsAdminComponent);
 		fixture.detectChanges();
-		return fixture.nativeElement as HTMLElement;
+		const component = fixture.componentInstance;
+		return {
+			estado: component.periodLabel(),
+			acciones: component.periodMenuItems().map((item) => item.label),
+		};
 	}
 
 	beforeEach(() => {
@@ -65,13 +70,13 @@ describe('ClassroomsAdminComponent — Reabrir periodo (dev)', () => {
 	});
 
 	it('en desarrollo, con el periodo cerrado, muestra el control', () => {
-		const el = render(true);
-		expect(el.textContent).toContain('Reabrir periodo (dev)');
+		const { acciones } = render(true);
+		expect(acciones).toContain('Reabrir periodo (dev)');
 	});
 
 	it('fuera de desarrollo (build de producción) el control no se renderiza', () => {
-		const el = render(false);
-		expect(el.textContent).toContain('Periodo Cerrado');
-		expect(el.textContent).not.toContain('Reabrir periodo (dev)');
+		const { estado, acciones } = render(false);
+		expect(estado).toContain('Periodo cerrado');
+		expect(acciones).not.toContain('Reabrir periodo (dev)');
 	});
 });

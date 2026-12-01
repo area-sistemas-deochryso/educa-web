@@ -82,7 +82,8 @@ describe('CrossChexSyncBannerComponent', () => {
 	});
 
 	it('QUEUED → indeterminate=true, mensaje "Encolando sincronización…"', () => {
-		const { component } = setupFixture(buildDto({ estado: 'QUEUED' }));
+		// Recién encolado: con un `iniciadoEn` viejo el banner lo da por bloqueado (depende de la hora actual).
+		const { component } = setupFixture(buildDto({ estado: 'QUEUED', iniciadoEn: new Date().toISOString() }));
 		expect(component.visible()).toBe(true);
 		expect(component.indeterminate()).toBe(true);
 		expect(component.mensaje()).toBe('Encolando sincronización…');
