@@ -63,6 +63,11 @@ export class ConsistenciaComponent implements OnInit {
 	/** Recarga con datos ya en pantalla (la primera carga tiene su esqueleto): se dice y no se actúa sobre filas viejas. */
 	protected readonly actualizando = computed(() => this.facade.loading() && !!this.facade.cargada() && !this.facade.error());
 
+	/** La respuesta vigente llegó sin filas: «Descargar lista» queda deshabilitado y se explica. */
+	protected readonly sinContenido = computed(
+		() => !this.facade.loading() && !this.facade.error() && !!this.facade.cargada() && this.facade.total() === 0,
+	);
+
 	protected readonly skeletonColumns: SkeletonColumnDef[] = [
 		{ width: 'flex', cellType: 'text' },
 		{ width: '160px', cellType: 'text' },

@@ -212,4 +212,18 @@ describe('ConsistenciaComponent — estados (A5b-P04, P05, P06)', () => {
 		expect(el.querySelector('[data-testid="sin-resultados"]')?.textContent).toContain('Todos los matriculados tienen al menos un cargo.');
 		expect(el.querySelector('[data-testid="sin-resultados"] button')).toBeNull();
 	});
+
+	it('con la lista vacía deshabilita «Descargar lista» y dice por qué', () => {
+		const { el } = crear(vi.fn(() => of(vacio)));
+
+		expect(el.querySelector<HTMLButtonElement>('.consistencia__descargar button')?.disabled).toBe(true);
+		expect(el.querySelector('[data-testid="sin-contenido-descarga"]')?.textContent).toContain('no hay nada que');
+	});
+
+	it('con filas deja descargar y no muestra el aviso', () => {
+		const { el } = crear();
+
+		expect(el.querySelector<HTMLButtonElement>('.consistencia__descargar button')?.disabled).toBe(false);
+		expect(el.querySelector('[data-testid="sin-contenido-descarga"]')).toBeNull();
+	});
 });

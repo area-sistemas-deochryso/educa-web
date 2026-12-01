@@ -165,6 +165,27 @@ export class PagosApiService {
 			}),
 		});
 	}
+
+	/** Misma lista que la pantalla, sin paginar. Política `reports`: el llamador no descarga en ráfaga. */
+	matriculadosSinCargoExcel(filtros: ConsistenciaFiltros): Observable<PagosArchivo> {
+		return this.http
+			.get(`${this.apiUrl}/consistencia/matriculados-sin-cargo/excel`, {
+				params: this.params({ anio: filtros.anio, buscar: filtros.buscar?.trim(), salonId: filtros.salonId }),
+				responseType: 'blob',
+				observe: 'response',
+			})
+			.pipe(map((res) => ({ blob: res.body as Blob, fileName: this.fileNameOf(res, 'Consistencia_Matriculados_Sin_Cargo.xlsx') })));
+	}
+
+	cargosSinMatriculaExcel(filtros: ConsistenciaFiltros): Observable<PagosArchivo> {
+		return this.http
+			.get(`${this.apiUrl}/consistencia/cargos-sin-matricula/excel`, {
+				params: this.params({ anio: filtros.anio, buscar: filtros.buscar?.trim() }),
+				responseType: 'blob',
+				observe: 'response',
+			})
+			.pipe(map((res) => ({ blob: res.body as Blob, fileName: this.fileNameOf(res, 'Consistencia_Cargos_Sin_Matricula.xlsx') })));
+	}
 	// #endregion
 
 	// #region Registrar pago
