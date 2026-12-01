@@ -29,6 +29,8 @@ export class MatriculaOfertaFacade {
 	readonly generando = signal(false);
 	readonly error = signal<string | null>(null);
 	readonly resultado = signal<ResultadoGeneracion | null>(null);
+	/** Conceptos que se confirmaron: el resultado del BE solo trae cantidades. */
+	readonly conceptosGenerados = signal<string[]>([]);
 
 	private anio = 0;
 	private estudianteId = 0;
@@ -75,6 +77,7 @@ export class MatriculaOfertaFacade {
 		this.api.generarCargosAlumno(armarPayloadAlumno(this.anio, this.estudianteId, this.esNuevo()), vp.aCrear).subscribe({
 			next: (res) => {
 				this.generando.set(false);
+				this.conceptosGenerados.set(vp.porConcepto.filter((fila) => fila.aCrear > 0).map((fila) => fila.concepto));
 				this.vistaPrevia.set(null);
 				this.resultado.set(res);
 			},

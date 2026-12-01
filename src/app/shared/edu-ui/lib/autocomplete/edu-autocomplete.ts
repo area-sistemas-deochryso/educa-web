@@ -213,6 +213,17 @@ export class EduAutoComplete<T = unknown> implements ControlValueAccessor, OnDes
 		if (this.delayTimer) clearTimeout(this.delayTimer);
 	}
 
+	/** Vacía el texto: `writeValue(null)` no llega si el modelo del padre nunca dejó de ser `null`. */
+	clear(): void {
+		this.query.set('');
+		this.value = null;
+		this.onChange(null);
+	}
+
+	focus(): void {
+		this.anchorRef()?.nativeElement.querySelector('input')?.focus();
+	}
+
 	writeValue(value: T | null): void {
 		this.value = value ?? null;
 		const found = this.suggestions().find(

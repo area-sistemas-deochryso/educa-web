@@ -25,7 +25,13 @@
 <!-- #region Ofrecer matrícula e inscripción (P123 F8) -->
 @if (oferta(); as o) {
 	<div class="oferta-matricula">
-		<app-matricula-oferta [estudianteId]="o.estudianteId" [anio]="anio()" [nombre]="o.nombre" (terminado)="onOfertaTerminada($event)" />
+		<app-matricula-oferta
+			[estudianteId]="o.estudianteId"
+			[anio]="anio()"
+			[nombre]="o.nombre"
+			confirmacion="Estudiante agregado al salón"
+			(terminado)="onOfertaTerminada()"
+		/>
 	</div>
 }
 <!-- #endregion -->

@@ -9,6 +9,17 @@
 	pointer-events: none;
 }
 
+/* Anula los estilos que el navegador da a todo `[popover]` (centrado, borde, fondo y recorte). */
+.edu-toast[popover] {
+	inset: auto;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	overflow: visible;
+}
+
 .edu-toast[data-position='top-left'] {
 	top: 1rem;
 	left: 1rem;

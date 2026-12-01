@@ -15,7 +15,6 @@ import {
 	computeSalonesAsignados,
 	computeSalonesMatriz,
 	computeSeccionesOptions,
-	findSalonSeleccionado,
 	type SalonNivelView,
 } from './usuario-form-dialog.helpers';
 import {
@@ -95,6 +94,8 @@ export class UserFormDialogComponent {
 	readonly profesorCursosLoading = input<boolean>(false);
 	/** Paso 2 del alta de un estudiante: oferta de generar su matrícula e inscripción (P123 F8). */
 	readonly matriculaOferta = input<MatriculaOfertaContexto | null>(null);
+	/** Al crear con salón se ofrecerá generar la matrícula (permiso de pagos). */
+	readonly ofreceMatricula = input<boolean>(false);
 
 	readonly visibleChange = output<boolean>();
 	readonly fieldChange = output<{ field: string; value: unknown }>();
@@ -117,7 +118,7 @@ export class UserFormDialogComponent {
 	readonly asignacionStep = signal<'salones' | 'cursos'>('salones');
 
 	readonly _gradoSeleccionado = signal<string | null>(null);
-	readonly _seccionSeleccionada = signal<string | null>(null);
+	readonly _salonElegidoId = signal<number | null>(null);
 
 	readonly canEditPassword = computed(() => canEditPassword(this.userProfile.userRole()));
 	readonly showAsignacionesTab = computed(() => this.needsSalon() || this.isProfesor());
@@ -172,8 +173,10 @@ export class UserFormDialogComponent {
 		computeSeccionesOptions(this.salones(), this._gradoSeleccionado()),
 	);
 
-	readonly salonSeleccionado = computed(() =>
-		findSalonSeleccionado(this.salones(), this._gradoSeleccionado(), this._seccionSeleccionada()),
+	readonly ayudaSeccion = computed(() =>
+		this.ofreceMatricula() && !this.isEditing()
+			? 'Opcional. Si asigna un salón, al guardar se le ofrecerá generar su matrícula e inscripción.'
+			: 'Opcional: Asigne un salón al estudiante',
 	);
 
 	// Salones ya asignados al profesor — enriquecidos con nombre
@@ -280,7 +283,7 @@ export class UserFormDialogComponent {
 
 	onGradoChange(grado: string | null): void {
 		this._gradoSeleccionado.set(grado);
-		this._seccionSeleccionada.set(null);
+		this._salonElegidoId.set(null);
 		// Para Estudiante, limpiar salonId
 		if (this.isEstudiante()) {
 			this.fieldChange.emit({ field: 'salonId', value: undefined });
@@ -289,9 +292,9 @@ export class UserFormDialogComponent {
 		}
 	}
 
-	onSeccionChange(seccion: string | null): void {
-		this._seccionSeleccionada.set(seccion);
-		const salon = this.salonSeleccionado();
+	onSeccionChange(salonId: number | null): void {
+		this._salonElegidoId.set(salonId);
+		const salon = this.salones().find((s) => s.salonId === salonId);
 
 		// Para Estudiante, asignar directamente salonId
 		if (this.isEstudiante()) {
@@ -354,7 +357,7 @@ export class UserFormDialogComponent {
 			const salon = salones.find((s) => s.salonId === salonId);
 			if (salon) {
 				this._gradoSeleccionado.set(salon.grado);
-				this._seccionSeleccionada.set(salon.seccion);
+				this._salonElegidoId.set(salon.salonId);
 
 				if (formData.grado !== salon.grado) {
 					this.fieldChange.emit({ field: 'grado', value: salon.grado });
@@ -365,7 +368,7 @@ export class UserFormDialogComponent {
 			}
 		} else if (formData.grado && !this.isProfesor()) {
 			this._gradoSeleccionado.set(formData.grado ?? null);
-			this._seccionSeleccionada.set(formData.seccion ?? null);
+			this._salonElegidoId.set(null);
 		}
 	});
 

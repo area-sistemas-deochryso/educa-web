@@ -236,7 +236,7 @@ Construidas **solo con lo aprobado**, ordenadas por severidad y por dependencias
 | F12 | A5b · Consistencia | 6 | 1 | F3, F4, F5, F7 | 986 ✅ 2026-11-30 |
 | F13 | C2 · Importar | 5 | 1 | F3, F4, F5, F7 | 987 |
 | F14 | C1 · Configurar año | 4 | 0 | F3, F4, F5 | 988 |
-| F15 | C3 · Oferta de matrícula | 6 | 0 | F3, F4, F5 | 989 |
+| F15 | C3 · Oferta de matrícula | 6 | 0 | F3, F4, F5 | 989 ✅ 2026-12-01 |
 | Fcierre | Re-medición y cierre del plan | — | — | F3…F15 | 990 |
 
 ### F3 — Lenguaje y formato comunes del módulo
@@ -324,7 +324,7 @@ Mejoras (4): C1-P01, C1-P02, C1-P04, C1-P06. Sin hallazgos 🟠 propios (resuelv
 Cierre: Ningún cambio sin guardar queda fuera de la vista; cada bloqueo de guardado explica su causa; verificado a escritorio y a 375 px con estados forzados.
 
 ### F15 — C3 · Oferta de matrícula
-`depends_on: [F3, F4, F5]` · brief 989 · modo `/design → /execute → /validate`
+`depends_on: [F3, F4, F5]` · brief 989 · modo `/design → /execute → /validate` · ✅ implementado y validado 2026-12-01 (en `awaiting-prod/`, pendiente `/wt-merge`). Las 6 mejoras. Desvíos: «Sección» en Usuarios pasa a identificar el salón (elegir la segunda «A» seleccionaba la primera); el aviso emergente compartido sube al top layer (quedaba detrás de los diálogos). Sin medir en vivo: paso 2 de Usuarios a 375 px y el rol sin permiso de pagos. Sin abrir el artifact de la página (no encontrado).
 
 Que la oferta de matrícula se entienda desde sus dos puertas (Usuarios y Salones): «Generar» siempre a la vista en el móvil, error con «Reintentar», después de generar decir qué sigue y llevar ahí, foco que no se pierde y jerarquía y textos coherentes.
 Mejoras (6): C3-P01, C3-P02, C3-P03, C3-P05, C3-P06, C3-P08. Sin hallazgos 🟠 propios (resuelve 🟡/⚪). 

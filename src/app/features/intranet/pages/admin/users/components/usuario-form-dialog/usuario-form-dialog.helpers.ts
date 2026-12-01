@@ -29,14 +29,16 @@ export function computeGradosOptions(salones: SalonListDto[]): { label: string; 
 export function computeSeccionesOptions(
 	salones: SalonListDto[],
 	grado: string | null,
-): { label: string; value: string }[] {
+): { label: string; value: number }[] {
 	if (!grado) return [];
+
+	// Un grado repite letra entre sedes y años: la etiqueta los distingue y el valor es el salón, no la letra.
 
 	return salones
 		.filter((s) => s.grado === grado)
 		.map((s) => ({
-			label: formatSeccionLabel(s.seccion),
-			value: s.seccion,
+			label: `${formatSeccionLabel(s.seccion)} · ${s.sede} · ${s.anio}`,
+			value: s.salonId,
 		}));
 }
 
