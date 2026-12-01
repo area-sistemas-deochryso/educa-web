@@ -1,7 +1,7 @@
 // #region Imports
-import type { GenerarCargosAlumnoPayload, VistaPreviaGeneracion } from '@data/models';
+import type { GenerarCargosAlumnoPayload, ResultadoGeneracion, VistaPreviaGeneracion } from '@data/models';
 import { formatCantidad } from '@shared/utils';
-import { describirMotivoOmision } from '../utils/carga-inicial.logic';
+import { describirMotivoOmision, etiquetaConcepto } from '../utils/carga-inicial.logic';
 // #endregion
 
 /** Estudiante al que se le ofrece generar matrícula e inscripción (lo aloja el paso 2 del alta de usuario). */
@@ -45,6 +45,18 @@ export function resumenOferta(vp: VistaPreviaGeneracion): string {
 	const yaExisten = vp.yaExisten > 0 ? ` (${formatCantidad(vp.yaExisten)} ${vp.yaExisten === 1 ? 'ya existía' : 'ya existían'})` : '';
 	return `${vp.aCrear === 1 ? 'Se creará' : 'Se crearán'} ${cargosTexto(vp.aCrear)}${yaExisten}.`;
 }
+// #endregion
+
+// #region Resultado
+/** Qué se creó, nombrando los conceptos; «ya existían» solo si hubo alguno. */
+export function resultadoOferta(res: ResultadoGeneracion, conceptos: readonly string[]): string {
+	const nombres = conceptos.length > 0 ? ` (${conceptos.map(etiquetaConcepto).join(' e ')})` : '';
+	const yaExisten = res.yaExisten > 0 ? ` ${formatCantidad(res.yaExisten)} ${res.yaExisten === 1 ? 'ya existía' : 'ya existían'}.` : '';
+	return `Listo: ${res.creados === 1 ? 'se creó' : 'se crearon'} ${cargosTexto(res.creados)}${nombres}.${yaExisten}`;
+}
+
+/** Cada puerta recibe el nombre en un formato («APELLIDOS, NOMBRES» o sin coma): se muestra igual en las dos. */
+export const nombreSinComa = (nombre: string): string => nombre.replace(/\s*,\s*/, ' ');
 // #endregion
 
 // #region Avisos

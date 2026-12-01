@@ -1,0 +1,103 @@
+.oferta {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.oferta__encabezado:focus-visible,
+.oferta__resultado:focus-visible {
+	outline: var(--eduui-focus-ring-width) var(--eduui-focus-ring-style) var(--eduui-focus-ring-color);
+	outline-offset: var(--eduui-focus-ring-offset);
+}
+
+.oferta__confirmacion {
+	margin: 0 0 0.5rem;
+	font-size: 0.9rem;
+	color: var(--text-color);
+
+	i {
+		color: var(--green-700, #15803d);
+	}
+}
+
+/* Sin color propio el <h3> heredaba un negro global y en modo oscuro quedaba ilegible (~1:1). */
+.oferta__title {
+	margin: 0;
+	font-size: 1.05rem;
+	color: var(--text-color);
+}
+
+.oferta__nota,
+.oferta__estado {
+	margin: 0;
+	color: var(--text-color-secondary, #64748b);
+	font-size: 0.9rem;
+}
+
+.oferta__reintentar {
+	align-self: flex-start;
+}
+
+/* Subordinado al título: no puede pesar más que él. */
+.oferta__resumen {
+	margin: 0 0 0.25rem;
+	font-size: 0.95rem;
+	font-weight: 600;
+	color: var(--text-color);
+}
+
+/* Ancho acotado: concepto y estado quedan a la vista juntos, no en los extremos del diálogo. */
+.oferta__conceptos {
+	list-style: none;
+	margin: 0 0 0.5rem;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	max-width: 20rem;
+
+	li {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		font-size: 0.9rem;
+		color: var(--text-color);
+	}
+}
+
+.oferta__acciones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+/* Área táctil de 44 px; la casilla no se encoge cuando la etiqueta ocupa dos líneas. */
+:host ::ng-deep {
+	.edu-checkbox {
+		min-height: 2.75rem;
+	}
+
+	.edu-checkbox__box {
+		flex-shrink: 0;
+	}
+}
+
+@media (max-width: 768px) {
+	/* La acción principal siempre a la vista dentro del cuerpo con scroll del diálogo (padding 1.5rem). */
+	.oferta__acciones {
+		position: sticky;
+		bottom: -1.5rem;
+		z-index: 1;
+		padding: 0.75rem 0;
+		background: var(--oferta-fondo, var(--eduui-content-background));
+	}
+
+	/* Al tabular, el foco no queda tapado por la barra fija. */
+	:host ::ng-deep .edu-checkbox__box {
+		scroll-margin-bottom: 5rem;
+	}
+
+	:host ::ng-deep .oferta__acciones .edu-button {
+		min-height: 2.75rem;
+	}
+}

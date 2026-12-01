@@ -45,7 +45,6 @@ import { logger } from '@core/helpers';
 import { ErrorStateComponent } from '@shared/components';
 import { ExcelService, UserPermissionsService } from '@core/services';
 import type { ImportarEstudianteItem } from './services';
-import type { MatriculaOfertaResultado } from '@features/intranet/pages/admin/pagos/matricula-oferta';
 import { validarUsuarios } from './usuarios-validation.helpers';
 import {
 	AutoOpenTarget,
@@ -82,6 +81,9 @@ export class UsersComponent implements AfterViewInit {
 	private route = inject(ActivatedRoute);
 	private router = inject(Router);
 	private userPermisos = inject(UserPermissionsService);
+
+	/** Con permiso de pagos, asignar salón al crear abre la oferta de matrícula: el formulario lo avisa. */
+	readonly puedeOfrecerMatricula = computed(() => this.userPermisos.hasCapability('PAGOS_API_MANAGE'));
 
 	private autoOpenTarget = signal<AutoOpenTarget | null>(null);
 
@@ -272,8 +274,8 @@ export class UsersComponent implements AfterViewInit {
 		this.crudFacade.saveUsuario();
 	}
 
-	onOfertaTerminada(resultado: MatriculaOfertaResultado): void {
-		this.matriculaOfertaService.terminar(resultado);
+	onOfertaTerminada(): void {
+		this.matriculaOfertaService.terminar();
 	}
 
 	onImportar(filas: ImportarEstudianteItem[]): void {

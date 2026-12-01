@@ -1,14 +1,9 @@
-import { Component, ChangeDetectionStrategy, inject, input, signal, effect } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, input, signal, effect, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { ErrorHandlerService, UserPermissionsService } from '@core/services';
+import { UserPermissionsService } from '@core/services';
 import { EstudianteDisponibleDto, MOTIVOS_RETIRO } from '../../models';
-import {
-	MatriculaOfertaComponent,
-	type MatriculaOfertaResultado,
-	TITULO_AVISO_SIN_CARGO,
-	avisoSinCargo,
-} from '@features/intranet/pages/admin/pagos/matricula-oferta';
+import { MatriculaOfertaComponent } from '@features/intranet/pages/admin/pagos/matricula-oferta';
 import { ClassroomStudentsFacade } from './salon-estudiantes-tab.facade';
 import { EduAutoComplete, EduButton, EduMessage, EduSelect, EduTable, EduTag, EduTemplate, EduTooltip } from '@edu-ui';
 import type { EduAutoCompleteCompleteEvent } from '@edu-ui';
@@ -39,7 +34,6 @@ export class ClassroomStudentsTabComponent {
 	// #region Dependencias
 	private readonly facade = inject(ClassroomStudentsFacade);
 	private readonly permisos = inject(UserPermissionsService);
-	private readonly errorHandler = inject(ErrorHandlerService);
 	// #endregion
 
 	// #region Inputs
@@ -48,6 +42,8 @@ export class ClassroomStudentsTabComponent {
 	readonly anio = input<number>(new Date().getFullYear());
 	readonly salonesDisponibles = input<SalonOption[]>([]);
 	// #endregion
+
+	private readonly buscador = viewChild(EduAutoComplete);
 
 	// #region Estado del facade
 	readonly vm = this.facade.vm;
@@ -83,6 +79,7 @@ export class ClassroomStudentsTabComponent {
 		this.oferta.set(null);
 		this.facade.agregar(this.salonId(), estudiante.estudianteId, () => this.ofrecerMatricula(estudiante));
 		this.selectedDisponible.set(null);
+		this.buscador()?.clear();
 	}
 	// #endregion
 
@@ -93,12 +90,10 @@ export class ClassroomStudentsTabComponent {
 		this.oferta.set({ estudianteId: estudiante.estudianteId, nombre: estudiante.nombreCompleto });
 	}
 
-	onOfertaTerminada(resultado: MatriculaOfertaResultado): void {
-		const oferta = this.oferta();
+	onOfertaTerminada(): void {
 		this.oferta.set(null);
-		if (oferta && resultado.sinCargo) {
-			this.errorHandler.showWarning(TITULO_AVISO_SIN_CARGO, avisoSinCargo(oferta.nombre));
-		}
+		// La oferta se va con el foco dentro: vuelve al buscador, listo para agregar al siguiente.
+		this.buscador()?.focus();
 	}
 	// #endregion
 

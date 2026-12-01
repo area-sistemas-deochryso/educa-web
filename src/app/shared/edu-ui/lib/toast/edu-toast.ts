@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, computed, contentChild, contentChildren, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, TemplateRef, afterRenderEffect, computed, contentChild, contentChildren, effect, inject, input, signal, viewChild } from '@angular/core';
 import { EduTemplate } from '../table/edu-template';
 import { EduMessageService, EduToastMessage } from './edu-message.service';
 
@@ -33,7 +33,7 @@ const SEVERITY_ICON: Record<EduToastMessage['severity'], string> = {
 	imports: [NgTemplateOutlet],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	template: `
-		<div class="edu-toast" [attr.data-position]="position()">
+		<div #stack class="edu-toast" [attr.popover]="topLayer ? 'manual' : null" [attr.data-position]="position()">
 			@for (message of visibleMessages(); track message.id) {
 				<div
 					class="edu-toast__item"
@@ -84,6 +84,11 @@ export class EduToast {
 	protected readonly leavingIds = signal<ReadonlySet<number>>(new Set());
 	protected readonly pausedIds = signal<ReadonlySet<number>>(new Set());
 
+	/** Los diálogos viven en el top layer del navegador: sin `popover`, ningún `z-index` pone el aviso por encima. */
+	protected readonly topLayer = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
+	private readonly stack = viewChild.required<ElementRef<HTMLElement>>('stack');
+	private newestShownId = 0;
+
 	private readonly timers = new Map<number, ToastTimer>();
 	private readonly exitTimers = new Map<number, ReturnType<typeof setTimeout>>();
 	/** Motivos de pausa activos por toast (cursor encima, foco dentro): se reanuda al soltar el último. */
@@ -98,6 +103,23 @@ export class EduToast {
 				const life = message.life ?? this.life();
 				this.timers.set(message.id, { remaining: life, startedAt: Date.now(), handle: setTimeout(() => this.dismiss(message.id), life) });
 			}
+		});
+
+		// Cada aviso nuevo vuelve a abrir la pila: así queda sobre cualquier diálogo abierto antes que él.
+		afterRenderEffect(() => {
+			const messages = this.visibleMessages();
+			if (!this.topLayer) return;
+			const el = this.stack().nativeElement;
+			const open = el.matches(':popover-open');
+			if (messages.length === 0) {
+				if (open) el.hidePopover();
+				return;
+			}
+			const newest = Math.max(...messages.map((message) => message.id));
+			if (open && newest <= this.newestShownId) return;
+			if (open) el.hidePopover();
+			el.showPopover();
+			this.newestShownId = newest;
 		});
 
 		inject(DestroyRef).onDestroy(() => {

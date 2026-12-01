@@ -96,23 +96,12 @@ describe('UsersMatriculaOfertaService', () => {
 	});
 
 	describe('terminar', () => {
-		it('si se omitió y quedó sin cargo, avisa suave con el nombre; en todo caso cierra el diálogo', async () => {
-			const buscarEstudiantes = vi.fn(() => of([{ estudianteId: 15, nombreCompleto: 'Pérez, Ana', salon: null }]));
-			const { service, store, errorHandler } = crear({ ...base, buscarEstudiantes });
-			await service.abrir('12345678', 2027);
-
-			service.terminar({ generado: false, sinCargo: true });
-
-			expect(store.closeDialog).toHaveBeenCalled();
-			expect(errorHandler.showWarning).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('Pérez, Ana'));
-		});
-
-		it('si se generó, cierra sin avisar', async () => {
+		it('cierra el diálogo sin avisar: el aviso de «sin cargo» lo da la propia oferta', async () => {
 			const buscarEstudiantes = vi.fn(() => of([{ estudianteId: 15, nombreCompleto: 'Pérez, Ana', salon: null }]));
 			const { service, errorHandler, store } = crear({ ...base, buscarEstudiantes });
 			await service.abrir('12345678', 2027);
 
-			service.terminar({ generado: true, sinCargo: false });
+			service.terminar();
 
 			expect(store.closeDialog).toHaveBeenCalled();
 			expect(errorHandler.showWarning).not.toHaveBeenCalled();
