@@ -16,16 +16,6 @@
 			@if (facade.mensaje(); as m) {
 				<edu-message [severity]="m.severidad" [text]="m.texto" />
 			}
-			<div class="acciones">
-				<edu-button
-					data-testid="recargar-cronograma"
-					label="Volver a cargar"
-					icon="pi pi-refresh"
-					severity="secondary"
-					[outlined]="true"
-					(click)="recargar()"
-				/>
-			</div>
 		}
 		@default {
 			<!-- Junto al título, que recibe el foco al guardar: el resultado queda a la vista -->

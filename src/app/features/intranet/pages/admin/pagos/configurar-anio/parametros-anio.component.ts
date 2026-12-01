@@ -4,6 +4,7 @@ import {
 	Component,
 	ElementRef,
 	Injector,
+	type WritableSignal,
 	afterNextRender,
 	computed,
 	effect,
@@ -14,7 +15,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { EduButton, EduDatePicker, EduInputNumber, EduMessage } from '@edu-ui';
+import { EduButton, EduConfirmationService, EduDatePicker, EduInputText, EduMessage } from '@edu-ui';
 import {
 	type DatosParametros,
 	fechaDesdeIso,
@@ -22,6 +23,13 @@ import {
 	parametrosValidos,
 } from '../utils/carga-inicial.logic';
 import { ParametrosAnioFacade } from './parametros-anio.facade';
+import {
+	ERROR_OBLIGATORIO,
+	type LecturaImporte,
+	leerImporte,
+	motivoNoGuardarParametros,
+	textoImporte,
+} from './parametros-anio.logic';
 import { parametrosCambiaron } from './seccion.logic';
 // #endregion
 
@@ -34,7 +42,7 @@ import { parametrosCambiaron } from './seccion.logic';
 @Component({
 	selector: 'app-parametros-anio',
 	standalone: true,
-	imports: [FormsModule, EduButton, EduDatePicker, EduInputNumber, EduMessage],
+	imports: [FormsModule, EduButton, EduDatePicker, EduInputText, EduMessage],
 	template: `
 		<section class="seccion" aria-labelledby="parametros-title">
 			<h3 id="parametros-title" class="seccion__title" tabindex="-1">1. Parámetros del año {{ anio() }}</h3>
@@ -47,49 +55,53 @@ import { parametrosCambiaron } from './seccion.logic';
 					@if (facade.error(); as mensaje) {
 						<edu-message severity="danger" [text]="mensaje" />
 					}
-					<div class="acciones">
-						<edu-button
-							data-testid="recargar-parametros"
-							label="Volver a cargar"
-							icon="pi pi-refresh"
-							severity="secondary"
-							[outlined]="true"
-							(click)="recargar()"
-						/>
-					</div>
 				}
 				@default {
 					@if (!facade.parametros() && !facade.error()) {
 						<edu-message severity="info" text="Este año todavía no tiene parámetros. Complétalos y guárdalos para poder generar cargos." />
 					}
 					<div class="campos">
-						<label class="campo">
-							<span>Pago mínimo por partes (S/) <span aria-hidden="true">*</span></span>
-							<edu-input-number
-								[ngModel]="pagoMinimoPartes()"
-								(ngModelChange)="pagoMinimoPartes.set($event)"
-								[min]="0"
-								locale="en-US"
-								[minFractionDigits]="2"
-								[maxFractionDigits]="2"
-								[showButtons]="false"
+						<div class="campo">
+							<label for="pago-minimo">Pago mínimo por partes (S/) <span aria-hidden="true">*</span></label>
+							<input
+								eduInputText
+								type="text"
+								inputmode="decimal"
+								autocomplete="off"
 								placeholder="0.00"
+								aria-required="true"
+								id="pago-minimo"
+								[ngModel]="pagoMinimoTexto()"
+								(ngModelChange)="pagoMinimoTexto.set($event)"
+								(blur)="normalizar(pagoMinimoTexto)"
+								[attr.aria-invalid]="errorPagoMinimo() ? 'true' : null"
+								[attr.aria-describedby]="errorPagoMinimo() ? 'pago-minimo-error' : null"
 							/>
+							@if (errorPagoMinimo(); as e) {
+								<small class="campo__error" id="pago-minimo-error">{{ e }}</small>
+							}
 							<small>Un pago por partes se acepta solo si supera este monto.</small>
-						</label>
-						<label class="campo">
-							<span>Recargo por cuota vencida (S/) <span aria-hidden="true">*</span></span>
-							<edu-input-number
-								[ngModel]="montoRecargo()"
-								(ngModelChange)="montoRecargo.set($event)"
-								[min]="0"
-								locale="en-US"
-								[minFractionDigits]="2"
-								[maxFractionDigits]="2"
-								[showButtons]="false"
+						</div>
+						<div class="campo">
+							<label for="recargo-cuota">Recargo por cuota vencida (S/) <span aria-hidden="true">*</span></label>
+							<input
+								eduInputText
+								type="text"
+								inputmode="decimal"
+								autocomplete="off"
 								placeholder="0.00"
+								aria-required="true"
+								id="recargo-cuota"
+								[ngModel]="recargoTexto()"
+								(ngModelChange)="recargoTexto.set($event)"
+								(blur)="normalizar(recargoTexto)"
+								[attr.aria-invalid]="errorRecargo() ? 'true' : null"
+								[attr.aria-describedby]="errorRecargo() ? 'recargo-cuota-error' : null"
 							/>
-						</label>
+							@if (errorRecargo(); as e) {
+								<small class="campo__error" id="recargo-cuota-error">{{ e }}</small>
+							}
+						</div>
 						<label class="campo">
 							<span>Fecha inicial del sistema (opcional)</span>
 							<edu-datepicker
@@ -126,7 +138,20 @@ import { parametrosCambiaron } from './seccion.logic';
 							[disabled]="!puedeGuardar()"
 							(click)="guardar()"
 						/>
+						@if (hayCambios()) {
+							<edu-button
+								data-testid="descartar-parametros"
+								label="Descartar cambios"
+								severity="danger"
+								[outlined]="true"
+								[disabled]="facade.guardando()"
+								(click)="descartar()"
+							/>
+						}
 					</div>
+					@if (!facade.guardando() && motivoNoGuardar(); as motivo) {
+						<p class="ayuda" data-testid="motivo-parametros">{{ motivo }}</p>
+					}
 				}
 			}
 		</section>
@@ -139,6 +164,7 @@ export class ParametrosAnioComponent {
 	protected readonly facade = inject(ParametrosAnioFacade);
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 	private readonly injector = inject(Injector);
+	private readonly confirmacion = inject(EduConfirmationService);
 
 	// #region Formulario
 	/**
@@ -147,29 +173,51 @@ export class ParametrosAnioComponent {
 	 */
 	private readonly base = computed(() => ({ anio: this.anio(), parametros: this.facade.parametros() }));
 
-	protected readonly pagoMinimoPartes = linkedSignal({
+	protected readonly pagoMinimoTexto = linkedSignal({
 		source: this.base,
-		computation: ({ parametros }) => parametros?.pagoMinimoPartes ?? null,
+		computation: ({ parametros }) => textoImporte(parametros?.pagoMinimoPartes),
 	});
-	protected readonly montoRecargo = linkedSignal({
+	protected readonly recargoTexto = linkedSignal({
 		source: this.base,
-		computation: ({ parametros }) => parametros?.montoRecargo ?? null,
+		computation: ({ parametros }) => textoImporte(parametros?.montoRecargo),
 	});
 	protected readonly fechaInicial = linkedSignal({
 		source: this.base,
 		computation: ({ parametros }) => fechaDesdeIso(parametros?.fechaInicial),
 	});
 
+	private readonly pagoMinimo = computed(() => leerImporte(this.pagoMinimoTexto()));
+	private readonly recargo = computed(() => leerImporte(this.recargoTexto()));
+
 	private readonly datos = computed<DatosParametros>(() => ({
 		anio: this.anio(),
-		pagoMinimoPartes: this.pagoMinimoPartes(),
-		montoRecargo: this.montoRecargo(),
+		pagoMinimoPartes: this.pagoMinimo().valor,
+		montoRecargo: this.recargo().valor,
 		fechaInicial: this.fechaInicial(),
 	}));
 	// #endregion
 
 	/** Ediciones respecto de lo guardado; lo lee la pantalla para avisar antes de perderlas. */
-	readonly hayCambios = computed(() => parametrosCambiaron(this.datos(), this.facade.parametros()));
+	readonly hayCambios = computed(
+		() =>
+			parametrosCambiaron(this.datos(), this.facade.parametros()) ||
+			// Algo ilegible también es una edición: en un año sin fila no cambia ningún valor leído.
+			this.pagoMinimo().error !== null ||
+			this.recargo().error !== null,
+	);
+	protected readonly errorPagoMinimo = computed(() => this.errorDe(this.pagoMinimo()));
+	protected readonly errorRecargo = computed(() => this.errorDe(this.recargo()));
+	/** Por qué no se puede guardar; también lo muestra la barra de cambios de la página. */
+	readonly motivoNoGuardar = computed(() =>
+		motivoNoGuardarParametros({
+			camposPorCorregir: [
+				...(this.pagoMinimo().valor === null ? ['Pago mínimo por partes'] : []),
+				...(this.recargo().valor === null ? ['Recargo por cuota vencida'] : []),
+			],
+			fechaEnAnio: this.fechaEnAnio(),
+			hayCambios: this.hayCambios(),
+		}),
+	);
 
 	protected readonly inicioAnio = computed(() => new Date(this.anio(), 0, 1));
 	protected readonly finAnio = computed(() => new Date(this.anio(), 11, 31));
@@ -195,13 +243,39 @@ export class ParametrosAnioComponent {
 		this.facade.guardar(this.datos());
 	}
 
-	/** «Volver a cargar» desaparece al usarlo: el foco pasa al título para no caer al inicio de la página. */
-	protected recargar(): void {
-		this.facade.recargar();
-		afterNextRender(
-			() => this.host.nativeElement.querySelector<HTMLElement>('#parametros-title')?.focus(),
-			{ injector: this.injector },
-		);
+	/** Solo reescribe la forma («5,5» → «5.50»); lo que no se puede leer se deja como está. */
+	protected normalizar(campo: WritableSignal<string>): void {
+		const { valor } = leerImporte(campo());
+		if (valor !== null) campo.set(textoImporte(valor));
+	}
+
+	descartar(): void {
+		this.confirmacion.confirm({
+			header: 'Descartar cambios',
+			message: 'Se perderán los parámetros que escribiste y no guardaste.',
+			icon: 'pi pi-exclamation-triangle',
+			acceptLabel: 'Descartar',
+			rejectLabel: 'Seguir editando',
+			acceptButtonSeverity: 'danger',
+			accept: () => {
+				const parametros = this.facade.parametros();
+				this.pagoMinimoTexto.set(textoImporte(parametros?.pagoMinimoPartes));
+				this.recargoTexto.set(textoImporte(parametros?.montoRecargo));
+				this.fechaInicial.set(fechaDesdeIso(parametros?.fechaInicial));
+				// El botón desaparece al no quedar cambios: el foco vuelve al título.
+				afterNextRender(
+					() => this.host.nativeElement.querySelector<HTMLElement>('#parametros-title')?.focus(),
+					{ injector: this.injector },
+				);
+			},
+		});
+	}
+
+	/** Un campo vacío solo se marca cuando ya hay algo escrito o guardado: un año nuevo no arranca en rojo. */
+	private errorDe(lectura: LecturaImporte): string | null {
+		if (lectura.error) return lectura.error;
+		const empezado = this.facade.parametros() !== null || this.hayCambios();
+		return lectura.valor === null && empezado ? ERROR_OBLIGATORIO : null;
 	}
 	// #endregion
 }

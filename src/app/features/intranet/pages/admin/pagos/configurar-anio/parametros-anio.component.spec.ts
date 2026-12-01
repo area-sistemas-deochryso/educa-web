@@ -4,6 +4,7 @@ import { TimeoutError, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ParametroAnio } from '@data/models';
+import { EduConfirmationService } from '@edu-ui';
 import { PagosApiService } from '../services/pagos-api.service';
 import { ParametrosAnioComponent } from './parametros-anio.component';
 import { ParametrosAnioFacade } from './parametros-anio.facade';
@@ -21,15 +22,19 @@ const sinFila = () =>
 
 /** Los campos del formulario son `protected`: el spec los escribe como lo haría la plantilla. */
 interface Formulario {
-	pagoMinimoPartes: WritableSignal<number | null>;
-	montoRecargo: WritableSignal<number | null>;
+	pagoMinimoTexto: WritableSignal<string>;
+	recargoTexto: WritableSignal<string>;
 	fechaInicial: WritableSignal<Date | null>;
 }
 
 function crear(api: Record<string, unknown>, anio = 2026) {
 	TestBed.configureTestingModule({
 		imports: [ParametrosAnioComponent],
-		providers: [ParametrosAnioFacade, { provide: PagosApiService, useValue: api }],
+		providers: [
+			ParametrosAnioFacade,
+			EduConfirmationService,
+			{ provide: PagosApiService, useValue: api },
+		],
 	});
 	const fixture = TestBed.createComponent(ParametrosAnioComponent);
 	fixture.componentRef.setInput('anio', anio);
@@ -68,12 +73,12 @@ describe('ParametrosAnioComponent — cambios sin guardar', () => {
 			parametrosAnio: () => of(guardados()),
 		});
 
-		form.pagoMinimoPartes.set(25);
+		form.pagoMinimoTexto.set('25');
 		fixture.detectChanges();
 		expect(componente.hayCambios()).toBe(true);
 		expect(botonGuardar(elemento)?.disabled).toBe(false);
 
-		form.pagoMinimoPartes.set(20);
+		form.pagoMinimoTexto.set('20');
 		fixture.detectChanges();
 		expect(componente.hayCambios()).toBe(false);
 		expect(botonGuardar(elemento)?.disabled).toBe(true);
@@ -91,7 +96,7 @@ describe('ParametrosAnioComponent — cambios sin guardar', () => {
 		const { componente, form } = crear({ parametrosAnio: sinFila });
 		expect(componente.hayCambios()).toBe(false);
 
-		form.montoRecargo.set(5);
+		form.recargoTexto.set('5');
 
 		expect(componente.hayCambios()).toBe(true);
 	});
@@ -99,14 +104,14 @@ describe('ParametrosAnioComponent — cambios sin guardar', () => {
 	it('pasar de un año sin fila a otro sin fila (404 → 404) vacía lo escrito', () => {
 		const parametrosAnio = vi.fn(sinFila);
 		const { fixture, componente, form } = crear({ parametrosAnio });
-		form.pagoMinimoPartes.set(25);
+		form.pagoMinimoTexto.set('25');
 		expect(componente.hayCambios()).toBe(true);
 
 		fixture.componentRef.setInput('anio', 2027);
 		fixture.detectChanges();
 
 		expect(parametrosAnio).toHaveBeenLastCalledWith(2027);
-		expect(form.pagoMinimoPartes()).toBeNull();
+		expect(form.pagoMinimoTexto()).toBe('');
 		expect(componente.hayCambios()).toBe(false);
 	});
 });
@@ -118,7 +123,7 @@ describe('ParametrosAnioComponent — guardar', () => {
 			parametrosAnio: () => of(guardados()),
 			guardarParametrosAnio,
 		});
-		form.pagoMinimoPartes.set(25);
+		form.pagoMinimoTexto.set('25');
 		fixture.detectChanges();
 
 		clic(elemento, SELECTOR_GUARDAR);
@@ -135,7 +140,7 @@ describe('ParametrosAnioComponent — guardar', () => {
 		expect(elemento.textContent).toContain('Parámetros guardados.');
 		expect(componente.hayCambios()).toBe(false);
 
-		form.montoRecargo.set(6);
+		form.recargoTexto.set('6');
 		fixture.detectChanges();
 		expect(elemento.textContent).not.toContain('Parámetros guardados.');
 	});
@@ -163,7 +168,7 @@ describe('ParametrosAnioComponent — guardado incierto: sin respuesta, timeout 
 			.mockReturnValueOnce(of(releido));
 		const guardarParametrosAnio = vi.fn(() => throwError(() => error));
 		const pantalla = crear({ parametrosAnio, guardarParametrosAnio });
-		pantalla.form.pagoMinimoPartes.set(7);
+		pantalla.form.pagoMinimoTexto.set('7');
 		pantalla.fixture.detectChanges();
 
 		clic(pantalla.elemento, SELECTOR_GUARDAR);
@@ -177,7 +182,7 @@ describe('ParametrosAnioComponent — guardado incierto: sin respuesta, timeout 
 	it('un 503 y el mismo rowVersion al releer: lo escrito sigue y se puede volver a guardar', () => {
 		const { componente, form, elemento } = guardarSieteCon({ status: 503 }, guardados('v1'));
 
-		expect(form.pagoMinimoPartes()).toBe(7);
+		expect(form.pagoMinimoTexto()).toBe('7');
 		expect(componente.hayCambios()).toBe(true);
 		expect(botonGuardar(elemento)?.disabled).toBe(false);
 		expect(elemento.textContent).toContain('No se pudieron guardar los parámetros.');
@@ -187,7 +192,7 @@ describe('ParametrosAnioComponent — guardado incierto: sin respuesta, timeout 
 	it('un timeout y el mismo rowVersion: lo escrito sigue y dice que no quedaron guardados', () => {
 		const { componente, form, elemento } = guardarSieteCon(new TimeoutError(), guardados('v1'));
 
-		expect(form.pagoMinimoPartes()).toBe(7);
+		expect(form.pagoMinimoTexto()).toBe('7');
 		expect(componente.hayCambios()).toBe(true);
 		expect(botonGuardar(elemento)?.disabled).toBe(false);
 		expect(elemento.textContent).toContain(
@@ -204,7 +209,7 @@ describe('ParametrosAnioComponent — guardado incierto: sin respuesta, timeout 
 			pagoMinimoPartes: 7,
 		});
 
-		expect(form.pagoMinimoPartes()).toBe(7);
+		expect(form.pagoMinimoTexto()).toBe('7.00');
 		expect(componente.hayCambios()).toBe(false);
 		expect(elemento.textContent).toContain('Parámetros guardados.');
 		expect(elemento.textContent).not.toContain('No se pudieron guardar');
@@ -217,7 +222,7 @@ describe('ParametrosAnioComponent — guardado incierto: sin respuesta, timeout 
 			pagoMinimoPartes: 30,
 		});
 
-		expect(form.pagoMinimoPartes()).toBe(30);
+		expect(form.pagoMinimoTexto()).toBe('30.00');
 		expect(componente.hayCambios()).toBe(false);
 		expect(elemento.textContent).toContain(
 			'Otra persona modificó los parámetros al mismo tiempo. Se recargaron: revísalos y vuelve a guardar.',
@@ -227,26 +232,14 @@ describe('ParametrosAnioComponent — guardado incierto: sin respuesta, timeout 
 });
 
 describe('ParametrosAnioComponent — lectura y presentación', () => {
-	it('si la lectura falla muestra el error y «Volver a cargar», que lee de nuevo y deja el foco en el título', async () => {
-		const parametrosAnio = vi
-			.fn()
-			.mockReturnValueOnce(throwError(() => ({ status: 500 })))
-			.mockReturnValueOnce(of(guardados()));
-		const { fixture, componente, elemento } = crear({ parametrosAnio });
+	it('si la lectura falla muestra el error y ningún campo', () => {
+		const { componente, elemento } = crear({
+			parametrosAnio: () => throwError(() => ({ status: 500 })),
+		});
 
 		expect(elemento.textContent).toContain('No se pudieron cargar los parámetros del año.');
-		expect(elemento.querySelector('edu-input-number')).toBeNull();
+		expect(elemento.querySelector('#pago-minimo')).toBeNull();
 		expect(componente.hayCambios()).toBe(false);
-
-		clic(elemento, '[data-testid="recargar-parametros"]');
-		fixture.detectChanges();
-		await fixture.whenStable();
-		fixture.detectChanges();
-
-		expect(parametrosAnio).toHaveBeenCalledTimes(2);
-		expect(elemento.querySelectorAll('edu-input-number')).toHaveLength(2);
-		// El botón desapareció con el foco puesto: el foco no cae al inicio de la página (WCAG 2.4.3).
-		expect(document.activeElement?.id).toBe('parametros-title');
 	});
 
 	it('el título se puede enfocar desde la guía y la fecha se muestra con el año completo', async () => {
@@ -261,5 +254,50 @@ describe('ParametrosAnioComponent — lectura y presentación', () => {
 			'edu-datepicker .edu-datepicker__input',
 		);
 		expect(fecha?.value).toBe('01/03/2026');
+	});
+});
+
+describe('ParametrosAnioComponent — por qué no se puede guardar (C1-P02)', () => {
+	const motivo = (el: HTMLElement) =>
+		el.querySelector('[data-testid="motivo-parametros"]')?.textContent?.trim();
+
+	it('vaciar un obligatorio marca el campo y nombra la causa', () => {
+		const { fixture, form, elemento } = crear({ parametrosAnio: () => of(guardados()) });
+
+		form.pagoMinimoTexto.set('');
+		fixture.detectChanges();
+
+		const campo = elemento.querySelector('#pago-minimo');
+		expect(campo?.getAttribute('aria-invalid')).toBe('true');
+		expect(campo?.getAttribute('aria-describedby')).toBe('pago-minimo-error');
+		expect(motivo(elemento)).toBe('Para guardar, completa o corrige «Pago mínimo por partes».');
+		expect(botonGuardar(elemento)?.disabled).toBe(true);
+	});
+
+	it('un negativo se explica y lo escrito no se cambia', () => {
+		const { fixture, componente, form, elemento } = crear({ parametrosAnio: sinFila });
+
+		form.recargoTexto.set('-3');
+		fixture.detectChanges();
+		elemento.querySelector('#recargo-cuota')?.dispatchEvent(new Event('blur'));
+
+		expect(form.recargoTexto()).toBe('-3');
+		expect(componente.hayCambios()).toBe(true);
+		expect(elemento.textContent).toContain('El monto no puede ser negativo.');
+	});
+
+	it('un año nuevo sin nada escrito no arranca en rojo, pero dice qué falta', () => {
+		const { elemento } = crear({ parametrosAnio: sinFila });
+
+		expect(elemento.querySelector('[aria-invalid="true"]')).toBeNull();
+		expect(motivo(elemento)).toBe(
+			'Para guardar, completa o corrige «Pago mínimo por partes» y «Recargo por cuota vencida».',
+		);
+	});
+
+	it('sin cambios dice que no hay nada que guardar', () => {
+		const { elemento } = crear({ parametrosAnio: () => of(guardados()) });
+
+		expect(motivo(elemento)).toBe('No hay cambios que guardar.');
 	});
 });
