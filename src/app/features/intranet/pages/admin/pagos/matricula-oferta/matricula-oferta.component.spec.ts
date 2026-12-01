@@ -147,6 +147,34 @@ describe('MatriculaOfertaComponent', () => {
 		expect(facade.generar).toHaveBeenCalledTimes(1);
 	});
 
+	it('muestra el importe solo en lo que se crea, con la nota de monto base y sin total', () => {
+		const { fixture, facade, el } = montar();
+		facade.vistaPrevia.set({
+			...vistaPrevia(1),
+			porConcepto: [
+				{ concepto: 'MATRICULA', aCrear: 0, yaExisten: 1, importeBase: 320 },
+				{ concepto: 'INSCRIPCION', aCrear: 1, yaExisten: 0, importeBase: 150 },
+			],
+		});
+		fixture.detectChanges();
+
+		const importes = [...el.querySelectorAll('.oferta__importe')].map((n) => n.textContent?.replace(/\s+/g, ' ').trim());
+		expect(importes).toEqual(['', 'S/ 150.00']);
+		expect(el.textContent).toContain('Importe base, sin recargos ni descuentos.');
+		expect(el.textContent).not.toMatch(/total/i);
+	});
+
+	it('con un BE que aún no envía importes la lista se ve como antes', () => {
+		const { fixture, facade, el } = montar();
+		facade.vistaPrevia.set({ ...vistaPrevia(1), porConcepto: [{ concepto: 'MATRICULA', aCrear: 1, yaExisten: 0 }] });
+		fixture.detectChanges();
+
+		expect(el.querySelectorAll('.oferta__conceptos li span')).toHaveLength(2);
+		expect(el.querySelector('.oferta__importe')).toBeNull();
+		expect(el.textContent).not.toContain('Importe base');
+		expect(el.textContent).not.toContain('S/');
+	});
+
 	it('sin nada que crear solo ofrece «Cerrar»: repetir no duplica', () => {
 		const { el } = montar({ aCrear: 0 });
 
