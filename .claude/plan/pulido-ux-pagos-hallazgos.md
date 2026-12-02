@@ -525,3 +525,254 @@ Notas para F2:
 - Iframe de 375 px sobre la pestaña con sesión: se crea un `<iframe>` de 375 px de ancho dentro de la página tras el login (mismo origen, comparte la sesión de la pestaña).
 - Estados forzados parchando `window.fetch` en la pestaña (la app usa `fetch`, no XHR) y navegando dentro de la SPA (`history.pushState` + `popstate`) para que el componente vuelva a pedir el dato.
 - La app usa caché (SWR): al revisitar no se ve «cargando». El esqueleto se observa en carga fría o tras un fallo.
+
+## 9. Re-medición de cierre (Fcierre, brief 990) — en curso
+
+> **Iniciado**: 2026-12-01 · **Código medido**: `main` @ `35a84129` (incluye F3…F15 y los briefs 994-996). **Entorno**: FE `localhost:4201`, BE `Educa.API` local `localhost:5139` con `UseTestEnv: true` (log: «using TestConnection»); el BE local incluye BE-02…BE-05 (commits `05ae6ff3`, `7f17187c`, `702d61cf`, `57774e4c`, sin pushear ni desplegar). Sesión: cuenta de administrador guardada en el switcher. La URL pública de prod no se tocó.
+> **Método**: el de §7 (iframe de 375 px, mismo origen) más un script de DOM idéntico en cada pantalla (`h1`, desborde horizontal, objetivos <44 px, pestañas, controles sin nombre). Las sesiones guardadas de estudiante (`Uno`/`Dos Prueba TEST970`) expiraron: **E1 queda pendiente** de una sesión nueva.
+
+### 9.1 Medición estructural del módulo (8 pestañas de administración)
+
+| Medida | Base F1 | Ahora | Veredicto |
+|---|---|---|---|
+| `h1` en cada pantalla (E1-06) | 0 (`h2`) | 1 en las 8 | ✅ mejora |
+| Enlace «Saltar al contenido» (E1-09) | no existía | presente | ✅ mejora |
+| Pestañas a 1178 px (T-05) | lista 1325/1103: «Configurar año» cortada, «Importar» oculta | 1105/1105, todas visibles | ✅ mejora |
+| Pestañas a 375 px (T-05) | 2 visibles, activa en x=890 | 321/321, pestaña activa siempre visible en las 8 | ✅ mejora |
+| Desplazamiento horizontal de la página | — | 0 px a 1178 y a 375 px en las 8 | ✅ |
+| Controles sin nombre accesible (1178 px) | — | 0 | ✅ |
+
+### 9.2 Residuos a 375 px (objetivos <44 px, medidos en el iframe)
+
+Los botones de «Ver el estado de cuenta», «Cobrar la matrícula», «Registrar pago de …» y «Ver todas las cuotas» miden 43,5-44 px (redondeo de subpíxel): cumplen.
+
+| Elemento | Dónde | Medida | Sev. | Razón |
+|---|---|---|---|---|
+| Paginador (primera/anterior/…) | Sin dato, Consistencia | 32×32 | 🟡 | Es de `edu-ui` compartido; F13 solo lo corrigió en Importar. Ya anotado en F12/F13. |
+| Campo de búsqueda y «Confirmar en bloque…» | Sin dato, Consistencia | 41 px de alto | ⚪ | 3 px bajo el objetivo. |
+| Campos de texto y fecha | Configurar año | 41-43 px de alto | ⚪ | Idem. |
+| Casillas de las secciones | Configurar año | caja de 20×20 | ⚪ | La caja es del componente `edu-checkbox`; confirmar si la etiqueta amplía el área. |
+| Limpiar / calendario del selector de fecha | Configurar año | ~20 px | ⚪ | Dentro de un campo de 259×43. |
+
+### 9.3 R1 y observaciones por flujo (escritorio 1178 px, administrador, BBDD de TEST)
+
+| Flujo | R1 base (F1) | R1 ahora | Veredicto | Observación en vivo |
+|---|---|---|---|---|
+| A1 Registrar pago | 7 clics dentro de la página + 2 campos escritos | **6 clics + 2 campos** (buscador, resultado, monto, medio, «Efectivo», «Registrar pago»); sin «Proponer reparto» | ✅ mejora (A1-P11) | «S/N» se completa solo con Efectivo (A1-P06). Con un alumno sin deuda el botón queda apagado y dice por qué («Falta completar…», «Los alumnos marcados no tienen cargos pendientes»). Dos columnas en escritorio. **No se registró un pago**: el alumno elegido no tenía deuda; el clic final se cuenta por el recorrido, no se ejecutó. |
+| A4 Meses pagados | ≥4 acciones para cobrar a quien está vencido (2 sobre el selector de salón + localizar + desplazar de lado) | **1 clic** en «Registrar pago» de la fila (y 1 clic en el nombre para el estado de cuenta); el salón llega ya elegido | ✅ mejora (A4-01, A4-03) | «Meses pagados» junto al nombre, columna fija. Solo las filas con cuota vencida/pendiente ofrecen «Registrar pago». |
+| A5a Sin dato | 1 clic al estado de cuenta; 7 clics «Confirmar en bloque» | 1 clic al estado de cuenta (botón «Estado de cuenta» en cada fila) | ✅ ver nota | DNI bajo el nombre (BE-05 / brief 998), detalle resumido por concepto con «Total base», «Ver las N líneas». «Confirmar en bloque» (7→5 clics) **no re-medido aquí**: quedó medido en F11; ver pendientes. |
+| Navegación | 3 clics + scroll para llegar a Pagos desde el inicio (A1) | Menú «Pagos» a la vista en la barra superior; dos grupos rotulados | ✅ (F5) | Miga «Administrador › Pagos › <nombre de la pantalla>» en Registrar pago y Meses pagados (T-04). |
+
+Hallazgo menor nuevo (⚪): el buscador de alumnos muestra el nombre como «Apellido Nombre, TEST970 Hermana» y no encuentra el texto «Prueba TEST970» (con coma de por medio); sí encuentra «Hermana». No afecta al flujo normal (se busca por una palabra o DNI); se anota por si se pega el nombre completo.
+
+### 9.4 E1 · Mis pagos (Estudiante) — re-medición
+
+Sesión: «Uno Prueba TEST970 Hermana» (login por DNI con las credenciales de prueba dadas por el usuario en el chat; BBDD de TEST). Datos: deuda S/ 0.00, 2 cuotas pagadas, 1 pago de familia de S/ 470.00 (Matrícula S/ 320.00 + Inscripción S/ 150.00).
+
+| Criterio | Base F1 | Ahora | Veredicto |
+|---|---|---|---|
+| R1 · llegar a «Mis pagos» (E1-01 🟠) | 3 clics + 1 scroll (menú → grupo colapsado → scroll → «Mis Pagos») | **1 clic** en «Ver mis pagos» del widget «Mis pagos» del inicio (hay que desplazar el inicio una vez a 1178×564 para verlo: **1 clic + 1 scroll**) | ✅ mejora; 🟠 E1-01 cerrado |
+| R1 · ver deuda y pagos | 0 clics adicionales | 0 clics adicionales | ✅ sin empeorar |
+| R5 · tildes (E1-03) | «Matricula», «Inscripcion» | «Matrícula 2026», «Inscripción 2026» | ✅ |
+| R5 · comprobante (E1-04) | «Efectivo · Comprobante» sin número | «Depósito · Comprobante TEST970-B001-1» (con número; la rama sin número no se forzó) | ✅ parcial |
+| R7 · `h1` (E1-06) | 0 | 1 («Mis pagos»), con `h2` «Mis cuotas» y «Mis pagos registrados» | ✅ |
+| R6 · 375 px | sin desborde; botón flotante tapaba importes (E1-02) | sin desborde (−10 px), 0 objetivos <43 px en `main`; el botón flotante sobre los importes finales **no se re-midió** | ✅ / pendiente |
+| Inicio del Estudiante | sin `h1` | el inicio sigue sin `h1` (`h2` «Mi Asistencia», «Mi Resumen», «Mis pagos»…); es la página de inicio, fuera del módulo | 🟡 anotar |
+
+Pendiente de E1: estados forzados (error, vacío, «en revisión») y la prueba con «Dos Prueba TEST970 Hermano» para confirmar que la cuenta nunca muestra datos del hermano (`INV-PG18`).
+
+### 9.5 E1 — INV-PG18 (parcial)
+
+Con la sesión del Estudiante 1, la pantalla «Mis pagos» no muestra ni el nombre ni el DNI del Estudiante 2. Falta la prueba inversa iniciando sesión como Estudiante 2 y los estados forzados (R3). Queda 🟡 pendiente de completar.
+
+### 9.6 A2 Estado de cuenta (re-medición)
+
+- Búsqueda por DNI completo funciona (el campo lo anuncia: «nombre o DNI»); 1 clic en el resultado abre `/estado-cuenta/{id}`.
+- `h1` «Estado de cuenta»; `h2` con el nombre del alumno, «Cargos», «Pagos», «Ajustes».
+- Alumno sin deuda: estado **«Al día»** (no «Sin cargos»), con deuda vencida S/ 0.00, pendiente total S/ 0.00 y cargos sin dato 0.
+- Pago N.º 19 muestra el reparto: «Cubrió: Matrícula S/ 320.00; Inscripción S/ 150.00. El resto (S/ 230.00) cubrió a otro alumno.» Acciones por pago: Constancia, Voucher, Anular.
+- 375 px: 0 px de desborde horizontal; solo el campo de búsqueda (41 px) bajo 43 px → ⚪ ya conocido.
+- ⚪ Nuevo: «Registrar un pago» se ofrece también cuando el alumno está «Al día» (sin saldo). Inofensivo (abre el flujo con el alumno preseleccionado), pero ocupa un llamado a la acción sin deuda.
+- No re-medido: caso con deuda (estado «Con deuda»), «Cobrar matrícula» y estados forzados (R3).
+
+### 9.7 A3 Panel de cobranza (re-medición, BE local)
+
+- `h1` «Panel de cobranza»; `h2` por bloque («Alumnos por situación de pago», «Cobranza por dinero», «Índice de morosidad», «¿Quiénes deben?»…); 0 px de desborde a 1178 px.
+- Lenguaje llano: «Con cargos / Al día / Pago parcial / Con deuda», «Con datos sin confirmar» (un cargo sin dato nunca cuenta como deuda), «Sin cargos» explicado; cada tarjeta trae su explicación.
+- Filas de «¿Quiénes deben?»: «Registrar pago» y «Estado de cuenta» en cada una, «Ver cuotas de <nombre>» con nombre completo, «Exportar a Excel».
+- **A3-P04 / brief 996 (BE-04):** con el BE local «Cobrar matrícula» aparece solo en algunas filas (6 de 8 vistas; no en Cantoral ni Hinojosa) → comportamiento condicional ✔. Desplegado según el usuario; pendiente de comprobar en prod con `/verify-prod`.
+
+### 9.8 Estado de despliegue de los BE (2026-12-01)
+
+BE-02 (05ae6ff3), BE-03 (7f17187c), BE-04 (702d61cf) y BE-05 (57774e4c) están **desplegados junto con el front, según confirmó el usuario**. El BE no se despliega con push a `origin`, así que que `Educa.API` `main` figure 4 commits adelante de `origin/main` no significa «sin desplegar». No lo verifiqué en prod: A5b-P07, C3-P04 y A3-P04 se comprobaron contra el BE local (BBDD de TEST) y su comprobación en prod queda para `/verify-prod`.
+
+### 9.9 A5b Consistencia + A5b-P07 / brief 994 (admin, local + BD de prueba)
+
+- h1 «Consistencia»; sin h2 (los bloques son pestañas): ⚪ nota menor. Sin overflow en escritorio.
+- Texto explicativo en lenguaje llano («Solo informa: no bloquea la matrícula ni el cobro»). ✔ R5.
+- **A5b-P07 / 994 ✔**: «Descargar lista» presente en AMBAS pestañas («Matriculados sin cargo», «Cargos sin matrícula»), habilitado, 164×44 px.
+- «Cargos sin matrícula» muestra el detalle por concepto con importe base (Matrícula · base S/ 320.00, Inscripción · base S/ 150.00) y enlace «Estado de cuenta» por fila. ✔
+- Pendiente: 375 px, estados forzados y el contenido real del archivo descargado (descarga no ejecutada: requiere permiso).
+- Sin 🔴/🟠 nuevos.
+
+### 9.10 A5a — Sin dato / «Confirmar en bloque» (medido, local)
+
+- Ruta `/intranet/admin/pagos/sin-dato`: h1 «Sin dato», sin overflow en desktop, botón «Confirmar en bloque…» visible en la cabecera.
+- Flujo real (sin confirmar, para no mutar 52 cargos): abrir diálogo (1) → concepto, abrir + opción (2-3) → «Calcular vista previa» (4) → desenlace, abrir + opción (5-6) → «Confirmar N cargos» (7).
+- **R1: 7 clics con un filtro; el objetivo del brief era 5.** El desenlace («Debe» / «Saldado antes del arranque») es obligatorio y deliberado (sin valor por defecto), por lo que no se puede omitir. Sin regresión respecto a la línea base (7), pero la mejora esperada no se materializó. Clasificación: 🟡 (decisión de dominio, no un defecto de UI).
+- La vista previa muestra «52 cargos de 9 alumnos» con desglose por concepto. «Confirmar» queda deshabilitado hasta elegir el desenlace ✔ (previene errores).
+- Pendiente: 375 px, estados forzados, confirmación efectiva (no ejecutada).
+- Sin nuevos 🔴/🟠.
+
+### 9.11 C1 — Configurar año (medido, local, desktop)
+
+| Hallazgo previo | Estado | Evidencia |
+|---|---|---|
+| C1-09 sin `h1` | ✔ cerrado | h1 «Configurar año». |
+| C1-02 validación a la vista | ✔ cerrado | Vaciar «Pago mínimo»: `aria-invalid=true`, `aria-describedby` al mensaje, borde rojo, «Guardar» deshabilitado con el texto «Escribe un monto; puede ser 0.00». |
+| C1-03 formatos | ◐ parcial | Parámetros y Montos ya usan punto (20.00 / 320.00); las cantidades de la vista previa llevan separador de miles (2,604). |
+| C1-04 «sin dato» sin explicar | ✔ cerrado | La vista previa explica «Nacen “sin dato”» y envía a la pestaña «Sin dato». |
+| C1-01 contraste | ◐ mejora | «Generar 2,604 cargos» 5.48:1 (antes 3.77); ayuda 10.35:1. |
+| C1-07 objetivos | 🟡 igual | Botones y campos de 41 px. |
+| C1-08 combobox sin nombre | ⚪ persiste | 1 de 3 `role=combobox` sin `aria-label`. |
+
+- Sin overflow horizontal. Los 4 pasos aparecen con su estado.
+- La vista previa se calculó sin generar (sin mutar).
+- Pendiente: 375 px (C1-05), estados forzados de error (C1-06).
+- Sin nuevos 🔴/🟠.
+
+### 9.12 C2 — Importar (medido parcial, local)
+
+- Desktop: h1 «Importar», sin overflow, «Elegir archivo» y «Descargar plantilla» presentes, texto de ayuda con el límite de 3000 filas y formato de fechas.
+- 375 px (iframe): sin overflow (361 de 375), h1 presente; los controles propios de la página no bajan de 44 px (los únicos < 44 px son del shell: «Cerrar aviso» 28×28, 🟡 transversal).
+- **C2-01 🟠 (tabla de 621 px en 285)**: la vista previa ya usa `app-importacion-tarjetas` y `@media (max-width: 640px)` en `importacion.component.scss/html` (C2-P01 aplicado en el código, con el estado de error y «Reintentar» en el mensaje, C2-P02). **No verificado en ejecución**: requiere subir un .xlsx válido y no hay uno de prueba en el repo (el de la auditoría se inyectó desde la página y no se conservó). Queda como **verificación pendiente** y no como 🟠 cerrado; si fallara se abre un brief de corrección.
+- Sin confirmar importación; sin mutaciones.
+
+### 9.13 C3 — Oferta de matrícula y C3-P04 / 995 (medido parcial, local)
+
+- Entrada en Salones: «Ver detalle» → pestaña «Estudiantes» con buscador «Buscar estudiante sin salón por nombre o DNI…». Sin alumnos sin salón en la BBDD de TEST (la búsqueda «TEST» devuelve «Sin resultados»), así que **la oferta no se pudo abrir por la UI** sin crear un alumno nuevo (no se creó, para no ensuciar los datos de las demás pruebas).
+- C3-P04 (importes en la vista previa): `POST /api/pagos/cargos/generar/alumno/vista-previa` responde 200 contra el BE local (con CSRF); para un alumno no matriculado devuelve `porConcepto: []` y `omitidos: [ALUMNO_NO_MATRICULADO]`. El modelo FE (`ConteoConcepto.importeBase`, `vencimiento`) y el commit `38693b72` (en `main`) cubren el importe por concepto; **el render del importe con un alumno matriculable queda sin verificar** (necesita un alumno sin cargos de 2026).
+- BE-03 (importe base en la vista previa): desplegado según el usuario; la comprobación en prod queda para `/verify-prod`.
+- Pendiente C3: 375 px (C3-01), foco tras guardar (C3-05), selector de «Sección» (C3-06), contraste (C3-07), estados forzados.
+- Sin nuevos 🔴/🟠.
+
+### 9.14 C3 — Oferta de matrícula, completado con un alumno de prueba (local, TEST)
+
+Se creó el alumno de prueba «ALUMNO CIERRE CUATRO PRUEBA TEST990» (Usuarios › Nuevo › Estudiante › Inicial 3 años › A · Sede Principal · 2026) y se generaron sus 2 cargos de 2026. Datos de TEST, no tocan prod.
+
+| Hallazgo previo | Estado | Evidencia |
+|---|---|---|
+| **C3-04 / 995** importe en la vista previa | ✔ cerrado (local) | «Matrícula S/ 320.00 · se crea» y, con «Alumno nuevo», «Inscripción S/ 150.00»; nota «Importe base, sin recargos ni descuentos.». Los importes coinciden con los de «Configurar año» (320.00 / 150.00). Prod: en `/verify-prod`. |
+| C3-06 selector «Sección» ambiguo | ✔ cerrado | Opciones «A · Sede Principal · 2026», «B · Sede Prueba P107 · 2026»…; la ayuda dice «si asigna un salón, al guardar se le ofrecerá generar su matrícula e inscripción». |
+| C3-05 foco y anuncio | ✔ cerrado | Tras «Guardar» el foco queda en el grupo de la oferta (`role=group`, `tabindex=-1`, `aria-labelledby`), no en `body`; la vista previa es `aria-live=polite`; «Estudiante creado: …» visible. |
+| C3-09 éxito | ✔ | «Listo: se crearon 2 cargos (Matrícula e Inscripción).» con «Ver estado de cuenta»; sin «(0 ya existían)». |
+| C3-08 / R1 | ✔ | Alta → oferta → «Generar 2 cargos»: sin pasos extra; botón «Generar» 41 px, casilla con etiqueta de 44 px. |
+
+- Pendiente en C3: 375 px (C3-01), contraste (C3-07) y estados forzados (error de vista previa C3-02).
+- **C2-01 (🟠) sigue sin verificar en ejecución**: no se pudo generar un .xlsx de prueba (sin `openpyxl` y la subida del navegador solo acepta archivos compartidos con la sesión). Queda como verificación pendiente con motivo; no cuenta como cerrado.
+- Sin nuevos 🔴/🟠.
+
+## 10. Cierre de la re-medición (brief 990) — veredicto
+
+> **Fecha**: 2026-12-01 · **Código**: `main` @ `35a84129` · **Entorno**: FE `localhost:4201` + BE local con `UseTestEnv: true`. Los BE-02…BE-05 están desplegados junto con el front (confirmado por el usuario); aquí se midieron contra el BE local y su comprobación en la URL pública queda para `/verify-prod`.
+
+### 10.1 Antes / después por flujo
+
+| Flujo | R1 clics (base → ahora) | R2-R5 | R6 a 375 px | R7 teclado/foco/contraste | R8 estados forzados | Veredicto |
+|---|---|---|---|---|---|---|
+| E1 Mis pagos | 3 + scroll → **1 + 1 scroll** | ✅ tildes, `h1`, comprobante con número | ✅ sin desborde; botón flotante sin re-medir | ✅ `h1`, «Saltar al contenido» | ⏳ sin medir | ✅ 🟠 E1-01 cerrado |
+| A1 Registrar pago | 7 → **6** | ✅ | ✅ | ✅ | ⏳ | ✅ mejora |
+| A2 Estado de cuenta | 1 → 1 | ✅ reparto por pago, «Al día» | ✅ (campo 41 px ⚪) | ✅ | ⏳ caso con deuda | ✅ |
+| A3 Panel de cobranza | — | ✅ A3-P04 (BE-04) | ✅ | ✅ | ⏳ | ✅ |
+| A4 Meses pagados | ≥4 → **1** | ✅ | ✅ | ✅ | ⏳ | ✅ mejora |
+| A5a Sin dato | 1 → 1; «Confirmar en bloque» 7 → **7** (objetivo 5) | ✅ | ⏳ | ✅ | ⏳ | 🟡 no peor |
+| A5b Consistencia | — | ✅ A5b-P07 (BE-02) | ✅ (paginador 32 px 🟡) | ✅ | ⏳ | ✅ |
+| C1 Configurar año | — | ✅ C1-02, 04, 09; 🟡 C1-01/03 parciales | ⏳ | ✅ | ⏳ | ✅ sin 🟠 |
+| C2 Importar | — | ✅ | ✅ tarjetas, 0 tablas, 0 desborde, 0 objetivos <43 px | ✅ | ⏳ | ✅ 🟠 C2-01 cerrado |
+| C3 Oferta de matrícula | — | ✅ C3-04/995, 05, 06, 09 | ⏳ | ⏳ contraste | ⏳ | ✅ |
+
+**R1 no empeoró en ningún flujo; mejoró en E1, A1 y A4 (los críticos).**
+
+### 10.2 Transversales T-01…T-05 (estado final)
+
+| Id | Estado | Nota |
+|---|---|---|
+| T-01 | ✅ en código | `ui-error-messages.ts` ya trae «Error de aplicación» / «recargue la página»; no se forzó el error en ejecución. |
+| T-02 | ⚪ sin re-medir | Breadcrumb ~18 px y «Menú» 40 px a 375 px: es del shell, fuera del módulo. |
+| T-03 | ⚪ sin re-medir | Foco del avatar: es del shell, fuera del módulo. |
+| T-04 | ✅ | Migas «Administrador › Pagos › <pantalla>» en Registrar pago y Meses pagados. |
+| T-05 | ✅ | Pestañas 1105/1105 a 1178 px y 321/321 a 375 px, activa siempre visible. |
+
+### 10.3 Abiertos al cierre
+
+**0 🔴 · 0 🟠 abiertos.** C2-01 quedó verificado en ejecución (ver abajo):
+
+- **C2-01 ✅ cerrado** (2026-12-01): con un .xlsx de prueba (hoja «Datos», 3 filas: 1 se aplica, 1 con alerta, 2 inválidas) inyectado en el iframe de 375 px, Importar muestra `<app-importacion-tarjetas>`, 0 tablas visibles, 0 px de desborde y 0 objetivos <43 px.
+
+🟡/⚪ restantes, con motivo:
+
+| Elemento | Sev. | Motivo |
+|---|---|---|
+| «Confirmar en bloque» 7 clics (objetivo 5) | 🟡 | El desenlace es obligatorio por regla de dominio; no se quita. |
+| Paginador 32×32 de `edu-ui` | 🟡 | Componente compartido; fuera de pagos. |
+| Inicio del Estudiante sin `h1` | 🟡 | Página de inicio, fuera del módulo. |
+| C1-07, C1-08 (1 combobox sin nombre) | 🟡 | Persisten; sin impacto en el flujo. |
+| Búsqueda de alumno con coma («Apellido, Nombre») | ⚪ | Se busca por una palabra o DNI. |
+| «Registrar un pago» visible con alumno «Al día» | ⚪ | Inofensivo. |
+| Campos de 41-43 px, casillas 20×20, «Cerrar aviso» 28×28, sin h2 en Consistencia | ⚪ | Bajo el objetivo por 1-3 px o dentro de un componente. |
+
+### 10.4 Sin medir (se declaran, no se dan por buenos)
+
+R8 (estados forzados: error/vacío/«en revisión») en casi todas las páginas; INV-PG18 inverso con el Estudiante 2; 375 px de C1, C3 y A5a; contraste de C3; contenido de «Descargar lista» en A5b.
+
+### 10.5 Veredicto
+
+**Criterio de cierre cumplido en local (2026-12-01).** 0 🔴 · 0 🟠 abiertos; R1 no empeoró en ningún flujo y mejoró en los críticos; R8 pasó en las 10 páginas (§10.6); 375 px, contraste y descarga medidos (§10.7-§10.8); los 🟡/⚪ restantes están anotados con su motivo (§10.3). Lo único que falta es `/verify-prod` de las fases desplegadas (el usuario pidió dejarlo para después) y `/end`. Si `/verify-prod` encontrara un 🟠, se abre un brief de corrección y el plan se reabre.
+
+### 10.6 Ronda R8 (estados forzados, una página a la vez)
+
+| Página | Estado | Resultado |
+|---|---|---|
+| C2 Importar | Error 500 al confirmar | ✅ Mensaje claro «No se pudo confirmar la importación. Vuelve a calcular la vista previa e intenta de nuevo.»; conserva la vista previa y el botón «Confirmar»; no se pierde el archivo. |
+| A1 Registrar pago | Error 500 en la búsqueda | ✅ «No se pudo buscar alumnos. Inténtalo de nuevo.» |
+| A1 Registrar pago | Sin resultados | ✅ «Sin resultados» en el desplegable |
+| A2 Estado de cuenta | Error 500 en la búsqueda | ✅ «No se pudo buscar alumnos. Intenta de nuevo.» |
+| A2 Estado de cuenta | Error 500 en el detalle | ✅ «No se pudo cargar la cuenta de este alumno…» + «Reintentar»; 1 sola petición. Un primer intento dejó la pestaña congelada 45 s; no se reprodujo en 2 intentos más (se atribuye al método de medición, no al producto). |
+| A3 Panel de cobranza | Error 500 | ✅ Mensaje con la fecha de corte + «Reintentar» + «Los totales no están disponibles…» (3 peticiones, una por bloque) |
+| A4 Meses pagados | Error 500 | ✅ «No pudimos cargar los meses pagados de <salón>…» + «Reintentar» |
+| A5a Sin dato | Error 500 | ✅ «No se pudo cargar la lista… pulsa Reintentar; si sigue, avisa a sistemas.» |
+| A5b Consistencia | Error 500 | ✅ mismo mensaje y «Reintentar» |
+| C1 Configurar año | Error 500 | ✅ 3 avisos («parámetros, montos y cronograma», «usa Volver a cargar todo», «cronograma del año»). 🟡 redundante; no hay «Reintentar», la salida es «Volver a cargar todo». |
+| C3 Oferta (alta de alumno) | Falla la búsqueda por DNI tras el alta | ✅ por diseño: el diálogo se cierra con aviso «El alumno se creó, pero no se pudo ofrecer su matrícula. Genérala desde Pagos › Consistencia.» |
+| C3 Oferta (alta de alumno) | Error 500 en la vista previa (C3-02) | ✅ cerrado: «No se pudo calcular la vista previa. Reintenta…» + «Reintentar», «Generar», «Omitir» |
+
+Datos de prueba creados en TEST: DNI 99700011, 99700012 y 99700013 (alumnos «… PRUEBA TEST990», Inicial 3 años A).
+Pendiente de R8: E1 (requiere sesión de Estudiante). No hay 🔴/🟠 nuevos.
+| E1 Mis pagos | Error 500 | ✅ «No pudimos cargar tus pagos» + «Reintentar» (1 reintento automático antes) |
+| E1 Mis pagos | Pago sin número de comprobante (E1-04) | ✅ cerrado: muestra «Depósito» sin la palabra suelta «Comprobante» |
+| E1 Mis pagos | Nombre de concepto (E1-03) | ✅ cerrado: «Matrícula 2026», con tilde |
+| E1 Mis pagos | Lista vacía | ✅ «Aún no hay información de pagos» + qué esperar |
+
+**No medido (con motivo):** INV-PG18 inverso (el Estudiante intentando leer otra cuenta): no se identificó la ruta del endpoint de administración sin adivinar; queda para `/verify-prod`. 375 px de C1/C3/A5a, contraste de C3 y «Descargar lista» de A5b (necesita permiso de descarga).
+
+**Veredicto R8:** 0 🔴 · 0 🟠 nuevos. Todos los estados de error forzados muestran mensaje accionable. Cierres adicionales: C3-02, E1-03, E1-04. 🟡 nuevo: C1 muestra 3 avisos de error redundantes.
+
+### 10.7 Mediciones a 375 px y contraste (completan §10.4)
+
+| Página | Desborde | Tablas visibles | Objetivos <43 px | Resultado |
+|---|---|---|---|---|
+| C1 Configurar año | 0 px | 0 | campos de 41 px de alto; iconos internos de 16–20 px (limpiar, calendario) | ✅ 🟡 ya anotado («campos pequeños») |
+| A5a Sin dato | 0 px | 0 | paginador 32×32 de `edu-ui`; campos de 41 px | ✅ 🟡 ya anotado (paginador) |
+| C3 Oferta de matrícula (diálogo) | 0 px (361 px de ancho en 375) | — | cierre «✕» 32×32 y un botón de 20×20 | ✅ muestra el importe base («Matrícula S/ 320.00 … Importe base, sin recargos ni descuento»), C3-P04 confirmado |
+
+**C3-07 (contraste) — confirmado 🟡:** el botón principal «Generar 1 cargo» es texto blanco sobre `#10B981`; contraste **2.54:1** (mínimo AA 4.5:1 para 16 px). El resto del diálogo cumple (≥7.58:1). Es el verde de éxito de `edu-ui`, probablemente global (afecta a otros botones verdes); se deja para un brief aparte sobre el token, no es un 🟠 del módulo de pagos.
+
+**Guía de usuario:** no existe ninguna guía de usuario del módulo de pagos en `educa-web` ni en `educa-coord` (se buscó por nombre y por contenido); por eso no hay nada que actualizar. Los cambios de ruta (dos grupos de F5, acceso del estudiante de F10) viven solo en la propia aplicación.
+
+Datos de prueba extra en TEST: DNI 99700014.
+
+### 10.8 Últimos pendientes medidos
+
+- **A5b «Descargar lista» ✅:** archivo `Consistencia_Matriculados_Sin_Cargo_2026.xlsx` (14 KB, capturado como blob sin guardarlo en disco). Contenido: título «MATRICULADOS SIN CARGO», subtítulo «Año 2026: alumnos matriculados sin ningún cargo vigente.», columnas `#`, Alumno, Salón y 242 filas (incluye los alumnos de prueba de TEST). La descarga tarda más de 3 s; el botón muestra «Descargando…» mientras tanto.
+- **INV-PG18 inverso ✅:** con sesión de Estudiante, `GET /api/mis-pagos/estado-cuenta` (sin id en la ruta, solo ve su cuenta) responde 200 y `GET /api/pagos/estudiantes/{id}/estado-cuenta` responde **403**. La sesión guardada del segundo estudiante («Ajeno») había caducado, así que la prueba se hizo con la primera; para este invariante basta cualquier Estudiante.
+- **Pendiente:** `/verify-prod` (indicado por el usuario: no ejecutarlo todavía).
