@@ -9,7 +9,16 @@ import { EduTab, EduTabs } from '@edu-ui';
 // #endregion
 
 interface ShellTab {
-	value: 'panel' | 'registrar' | 'meses-pagados' | 'estado-cuenta' | 'sin-dato' | 'consistencia' | 'configurar-anio' | 'importar';
+	value:
+		| 'panel'
+		| 'registrar'
+		| 'meses-pagados'
+		| 'estado-cuenta'
+		| 'sin-dato'
+		| 'fichas'
+		| 'consistencia'
+		| 'configurar-anio'
+		| 'importar';
 	label: string;
 	icon: string;
 }
@@ -26,6 +35,7 @@ const OPERACION: ShellTab[] = [
 	{ value: 'meses-pagados', label: 'Meses pagados', icon: 'pi pi-table' },
 	{ value: 'estado-cuenta', label: 'Estado de cuenta', icon: 'pi pi-file' },
 	{ value: 'sin-dato', label: 'Sin dato', icon: 'pi pi-question-circle' },
+	{ value: 'fichas', label: 'Fichas', icon: 'pi pi-id-card' },
 ];
 
 const CONFIGURACION: ShellTab[] = [
@@ -66,6 +76,11 @@ const HEADERS: Record<ShellTab['value'], ShellHeader> = {
 		icon: 'pi pi-question-circle',
 		title: 'Sin dato',
 		subtitle: 'Cargos que el sistema no sabe si se pagaron: no cuentan como deuda',
+	},
+	fichas: {
+		icon: 'pi pi-id-card',
+		title: 'Fichas de inscripción',
+		subtitle: 'Los datos del postulante y su familia, copiados del papel, hasta que se promueva a estudiante',
 	},
 	consistencia: {
 		icon: 'pi pi-exclamation-triangle',

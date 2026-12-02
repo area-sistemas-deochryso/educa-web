@@ -1,0 +1,135 @@
+// #region Imports
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+
+import type { FaltaParaPromover } from './ficha-form.validation';
+// #endregion
+
+export type SeccionFicha = 'postulante' | 'padre' | 'madre' | 'laboral' | 'responsable' | 'hermanos';
+
+export const SECCIONES: readonly { id: SeccionFicha; etiqueta: string }[] = [
+	{ id: 'postulante', etiqueta: 'Postulante' },
+	{ id: 'padre', etiqueta: 'Padre' },
+	{ id: 'madre', etiqueta: 'Madre' },
+	{ id: 'laboral', etiqueta: 'Datos laborales' },
+	{ id: 'responsable', etiqueta: 'Responsable económico' },
+	{ id: 'hermanos', etiqueta: 'Hermanos' },
+];
+
+/**
+ * Resumen de la ficha: índice de secciones y «qué falta para poder promover». A 375 px pasa arriba y se pliega
+ * (`<details>`). Presentacional: la lista de faltantes la calcula `faltaParaPromover` (provisional hasta el brief 1003).
+ */
+@Component({
+	selector: 'app-ficha-resumen',
+	standalone: true,
+	template: `
+		<details class="resumen" [open]="abierto()">
+			<summary>
+				Resumen de la ficha
+				@if (exigidos().length > 0) {
+					<span class="resumen__cuenta">{{ exigidos().length }} por completar para promover</span>
+				} @else {
+					<span class="resumen__ok">Lista para promover</span>
+				}
+			</summary>
+
+			<nav aria-label="Secciones de la ficha">
+				<ol class="resumen__indice">
+					@for (s of secciones; track s.id) {
+						<li><button type="button" class="resumen__enlace" (click)="ir.emit(s.id)">{{ s.etiqueta }}</button></li>
+					}
+				</ol>
+			</nav>
+
+			<section aria-labelledby="falta-titulo">
+				<h3 id="falta-titulo">Para poder promoverla a estudiante</h3>
+				@if (exigidos().length === 0) {
+					<p class="resumen__nota">Tiene lo que la promoción exige. La sede se elige al promover.</p>
+				} @else {
+					<ul class="resumen__falta">
+						@for (f of exigidos(); track f.clave) {
+							<li><button type="button" class="resumen__enlace" (click)="ir.emit(f.seccion)">{{ f.etiqueta }}</button></li>
+						}
+					</ul>
+				}
+				@if (recomendados().length > 0) {
+					<h3 id="recomendado-titulo">Recomendado, no bloquea</h3>
+					<ul class="resumen__falta" aria-labelledby="recomendado-titulo">
+						@for (f of recomendados(); track f.clave) {
+							<li><button type="button" class="resumen__enlace" (click)="ir.emit(f.seccion)">{{ f.etiqueta }}</button></li>
+						}
+					</ul>
+					<p class="resumen__nota">Sin responsable, el estudiante queda con el apoderado vacío y sus hermanos no se agrupan por correo.</p>
+				}
+				<p class="resumen__nota">Puedes guardar con menos: solo el año, los nombres y el apellido paterno son obligatorios.</p>
+			</section>
+		</details>
+	`,
+	styles: `
+		.resumen {
+			padding: 0.75rem 1rem;
+			border: 1px solid var(--surface-300);
+			border-radius: 8px;
+			font-size: 0.875rem;
+		}
+		summary {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem 0.75rem;
+			align-items: center;
+			min-height: 2.75rem;
+			font-weight: 700;
+			cursor: pointer;
+		}
+		.resumen__cuenta {
+			font-weight: 600;
+			color: var(--orange-700, #b45309);
+		}
+		.resumen__ok {
+			font-weight: 600;
+			color: var(--green-700, #15803d);
+		}
+		h3 {
+			margin: 0.75rem 0 0.25rem;
+			font-size: 0.875rem;
+		}
+		.resumen__indice,
+		.resumen__falta {
+			margin: 0.25rem 0;
+			padding-left: 1.25rem;
+		}
+		.resumen__enlace {
+			/* En bloque, no en línea: con el texto partido en dos líneas la viñeta se pegaba a la última. */
+			display: block;
+			min-height: 2.75rem;
+			padding: 0;
+			border: 0;
+			background: transparent;
+			color: var(--primary-color);
+			font: inherit;
+			text-align: left;
+			text-decoration: underline;
+			cursor: pointer;
+		}
+		.resumen__enlace:focus-visible {
+			outline: 2px solid var(--primary-color);
+			outline-offset: 2px;
+		}
+		.resumen__nota {
+			margin: 0.5rem 0 0;
+			color: var(--text-color-secondary);
+		}
+	`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FichaResumenComponent {
+	readonly faltan = input<FaltaParaPromover[]>([]);
+	/** Abierto por defecto en escritorio; el padre lo pliega en móvil. */
+	readonly abierto = input(true);
+
+	readonly ir = output<SeccionFicha>();
+
+	protected readonly secciones = SECCIONES;
+	protected readonly exigidos = computed(() => this.faltan().filter((f) => f.nivel === 'exigido'));
+	protected readonly recomendados = computed(() => this.faltan().filter((f) => f.nivel === 'recomendado'));
+}

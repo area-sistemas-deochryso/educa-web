@@ -1,0 +1,103 @@
+<div class="persona">
+	@if (modo() === 'personal') {
+		<div class="documento">
+			<div class="campo">
+				<span [id]="id('tipo') + '-label'">Tipo de documento</span>
+				<edu-select-button
+					[formField]="persona().documentoTipo"
+					[options]="tiposDocumento"
+					optionLabel="etiqueta"
+					optionValue="valor"
+					[allowEmpty]="false"
+				/>
+			</div>
+			<label class="campo documento__numero" [for]="id('documento')">
+				<span>Número de documento</span>
+				<span class="documento__fila">
+					<input
+						eduInputText
+						[id]="id('documento')"
+						type="text"
+						autocomplete="off"
+						[formField]="persona().documentoNumero"
+						[attr.aria-invalid]="error('documento') ? 'true' : null"
+						[attr.aria-describedby]="error('documento') ? id('documento') + '-error' : null"
+						(keydown.enter)="onEnterDocumento($event)"
+					/>
+					@if (!soloLectura()) {
+						<button
+							type="button"
+							class="buscar"
+							[disabled]="buscando()"
+							[attr.aria-busy]="buscando()"
+							(click)="buscar.emit()"
+						>
+							<i [class]="buscando() ? 'pi pi-spin pi-spinner' : 'pi pi-search'" aria-hidden="true"></i>
+							Buscar
+						</button>
+					}
+				</span>
+				@if (error('documento'); as e) {
+					<small class="error" [id]="id('documento') + '-error'" role="alert">{{ e }}</small>
+				}
+			</label>
+		</div>
+		@if (mensaje(); as m) {
+			<p class="aviso" role="status">{{ m }}</p>
+		}
+		@if (hayDiferencias() && !soloLectura()) {
+			<div class="actualizar">
+				<p>Lo que escribiste difiere de lo que ya está guardado de esta persona. Por defecto no se cambia lo guardado.</p>
+				<edu-checkbox
+					[formField]="persona().confirmarActualizacion"
+					[inputId]="id('confirmar')"
+					label="Actualizar los datos guardados de esta persona con lo escrito aquí"
+				/>
+			</div>
+		}
+	}
+
+	<div class="grilla">
+		@for (c of campos(); track c.key) {
+			<label class="campo" [class.campo--diferente]="diferencia(c.key)" [for]="id(c.key)">
+				<span>{{ etiqueta(c.key) }}</span>
+				<input
+					eduInputText
+					[id]="id(c.key)"
+					[type]="c.type ?? 'text'"
+					[attr.inputmode]="c.inputmode ?? null"
+					[attr.autocomplete]="c.autocomplete ?? 'off'"
+					[formField]="persona()[c.key]"
+					[attr.aria-invalid]="error(c.key) ? 'true' : null"
+					[attr.aria-describedby]="descripcion(c.key)"
+				/>
+				@if (error(c.key); as e) {
+					<small class="error" [id]="id(c.key) + '-error'" role="alert">{{ e }}</small>
+				}
+				@if (diferencia(c.key); as guardado) {
+					<small class="dif" [id]="id(c.key) + '-dif'">Guardado: {{ guardado }}</small>
+				}
+			</label>
+		}
+
+		@if (modo() === 'personal') {
+			<div class="campo" [class.campo--diferente]="diferencia('fechaNacimiento')">
+				<span [id]="id('fecha') + '-label'">Fecha de nacimiento</span>
+				<edu-datepicker
+					[formField]="persona().fechaNacimiento"
+					dateFormat="dd/mm/yyyy"
+					[maxDate]="hoy"
+					[showClear]="true"
+					[ariaLabel]="'Fecha de nacimiento'"
+				/>
+				@if (diferencia('fechaNacimiento'); as guardado) {
+					<small class="dif">Guardado: {{ guardado }}</small>
+				}
+			</div>
+			<div class="campo">
+				<span [id]="id('vive') + '-label'">¿Vive?</span>
+				<edu-select-button [formField]="persona().vive" [options]="vive" optionLabel="etiqueta" optionValue="valor" />
+			</div>
+		}
+	</div>
+</div>
