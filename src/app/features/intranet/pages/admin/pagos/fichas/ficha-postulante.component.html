@@ -1,0 +1,114 @@
+<div class="persona">
+	<div class="grilla">
+		<div class="campo">
+			<span id="postulante-anio-label">Año de la inscripción</span>
+			<edu-select
+				[formField]="campos().anio"
+				[options]="opcionesAnio()"
+				optionLabel="etiqueta"
+				optionValue="valor"
+				placeholder="Elige el año"
+				appendTo="body"
+				[invalid]="!!error('anio')"
+				[pt]="{ root: { 'aria-labelledby': 'postulante-anio-label' } }"
+			/>
+			@if (error('anio'); as e) {
+				<small class="error" role="alert">{{ e }}</small>
+			}
+		</div>
+
+		@for (c of textos; track c.key) {
+			<label class="campo" for="postulante-{{ c.key }}">
+				<span>{{ c.etiqueta }}</span>
+				<input
+					eduInputText
+					id="postulante-{{ c.key }}"
+					type="text"
+					autocomplete="off"
+					[attr.inputmode]="c.inputmode ?? null"
+					[formField]="campos()[c.key]"
+					[attr.aria-invalid]="error(c.key) ? 'true' : null"
+					[attr.aria-describedby]="error(c.key) ? 'postulante-' + c.key + '-error' : null"
+				/>
+				@if (error(c.key); as e) {
+					<small class="error" id="postulante-{{ c.key }}-error" role="alert">{{ e }}</small>
+				}
+			</label>
+		}
+	</div>
+
+	<div class="documento">
+		<div class="campo">
+			<span id="postulante-tipo-label">Tipo de documento</span>
+			<edu-select-button
+				[formField]="campos().documentoTipo"
+				[options]="tiposDocumento"
+				optionLabel="etiqueta"
+				optionValue="valor"
+				[allowEmpty]="false"
+			/>
+		</div>
+		<label class="campo" for="postulante-documento">
+			<span>Número de documento</span>
+			<input
+				eduInputText
+				id="postulante-documento"
+				type="text"
+				autocomplete="off"
+				[formField]="campos().documentoNumero"
+				[attr.aria-invalid]="error('documento') ? 'true' : null"
+				[attr.aria-describedby]="error('documento') ? 'postulante-documento-error' : null"
+			/>
+			@if (error('documento'); as e) {
+				<small class="error" id="postulante-documento-error" role="alert">{{ e }}</small>
+			}
+		</label>
+	</div>
+
+	<div class="grilla">
+		<div class="campo">
+			<span id="postulante-fecha-label">Fecha de nacimiento</span>
+			<edu-datepicker
+				[formField]="campos().fechaNacimiento"
+				dateFormat="dd/mm/yyyy"
+				[maxDate]="hoy"
+				[showClear]="true"
+				ariaLabel="Fecha de nacimiento del postulante"
+			/>
+		</div>
+		<div class="campo">
+			<span id="postulante-sexo-label">Sexo</span>
+			<edu-select-button [formField]="campos().sexo" [options]="sexos" optionLabel="etiqueta" optionValue="valor" />
+		</div>
+		<div class="campo">
+			<span id="postulante-grado-label">Grado al que postula</span>
+			<edu-select
+				[formField]="campos().gradoId"
+				[options]="grados()"
+				optionLabel="nombre"
+				optionValue="id"
+				placeholder="Sin grado"
+				[showClear]="true"
+				appendTo="body"
+				[pt]="{ root: { 'aria-labelledby': 'postulante-grado-label' } }"
+			/>
+			@if (errorGrados()) {
+				<small class="dif">No se pudo cargar la lista de grados. Puedes guardar la ficha sin grado y elegirlo después.</small>
+			}
+		</div>
+	</div>
+
+	<div class="campo">
+		<edu-checkbox
+			[formField]="campos().tieneNecesidadEspecial"
+			inputId="postulante-necesidad"
+			label="Tiene necesidad educativa especial"
+		/>
+		@if (tieneNecesidad()) {
+			<label class="campo" for="postulante-necesidad-detalle">
+				<span>Detalle de la necesidad educativa especial</span>
+				<textarea eduTextarea id="postulante-necesidad-detalle" rows="2" [formField]="campos().necesidadEspecialDetalle"></textarea>
+			</label>
+		}
+	</div>
+</div>

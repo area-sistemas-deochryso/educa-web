@@ -1,0 +1,109 @@
+@use '../styles/pagos' as pagos;
+
+.persona {
+	display: flex;
+	flex-direction: column;
+	gap: 0.875rem;
+}
+
+.grilla {
+	@include pagos.grilla-campos;
+}
+
+.campo {
+	@include pagos.campo;
+
+	input[type='email'],
+	input[type='tel'] {
+		@include pagos.input-nativo;
+	}
+
+	// Un dato escrito que difiere de lo guardado: borde y nota visibles, no solo color.
+	&--diferente input {
+		border-color: var(--orange-500);
+	}
+}
+
+.documento {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	gap: 0.875rem 1rem;
+	align-items: start;
+
+	&__fila {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+
+		input {
+			flex: 1 1 auto;
+			min-width: 0;
+		}
+	}
+}
+
+// «Buscar» junto al documento: 44 px de alto también en escritorio, como las acciones de la lista.
+.buscar {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.375rem;
+	min-height: 2.75rem;
+	padding: 0 1rem;
+	border: 1px solid var(--surface-400);
+	border-radius: var(--border-radius, 6px);
+	background: transparent;
+	color: var(--text-color);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	white-space: nowrap;
+	cursor: pointer;
+
+	&:disabled {
+		opacity: 0.6;
+		cursor: not-allowed;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+}
+
+.error {
+	color: var(--red-600, #b91c1c);
+	font-weight: 600;
+}
+
+.dif {
+	color: var(--orange-700, #b45309);
+	font-weight: 600;
+}
+
+.aviso {
+	margin: 0;
+	font-size: 0.875rem;
+	color: var(--text-color-secondary);
+}
+
+.actualizar {
+	@include pagos.banner(var(--orange-500));
+	flex-direction: column;
+	gap: 0.5rem;
+
+	p {
+		margin: 0;
+	}
+}
+
+@media (max-width: 640px) {
+	.persona {
+		@include pagos.touch-targets;
+
+		input[type='email'],
+		input[type='tel'] {
+			@include pagos.touch-input;
+		}
+	}
+}
