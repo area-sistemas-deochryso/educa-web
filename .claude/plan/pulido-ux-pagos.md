@@ -1,5 +1,6 @@
 # F12 — Pulido de UX del módulo de pagos (todos los roles)
 
+> **Estado (2026-12-01)**: re-medición de cierre (brief 990) ✅ en local: 0 🔴 / 0 🟠, R1 no peor en ningún flujo. Falta `/verify-prod` de las fases desplegadas y `/end`. Ver `pulido-ux-pagos-hallazgos.md` §10.
 > **Creado**: 2026-11-26 · **Scope**: solo FE (`educa-web`). Sin cambios de BE ni de contratos.
 > **Origen**: pedido del usuario (2026-11-26) — «mejorar aún más la interfaz: al terminar todo el plan la UI debe parecer obvia, fácil, ordenado, limpio, simple, sencillo, eficiente para los distintos flujos para los que fue planeada».
 > **Decisiones de F2 (2026-11-27)**: las 90 propuestas por página aprobadas (87 en fases; 3 salen como pedidos de BE) y 5 transversales aprobados; el orden de las fases F3…F15 aprobado (F5 propuesta al elegir T-05 opción B); ninguna mejora repite trabajo de P98/P110/P84. Ver «Decisiones de mejoras».

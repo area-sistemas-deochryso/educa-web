@@ -8,7 +8,8 @@ hot-paths: []
 ---
 
 > **Repo destino**: `educa-web` (frontend, branch `main`). Sin código de producto: re-medición, documentación y cierre.
-> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: Fcierre — re-medición y cierre del plan · **Creado**: 2026-11-27 · **Estado**: ⏳ pendiente arrancar.
+> **Plan**: [`plan/pulido-ux-pagos.md`](../../plan/pulido-ux-pagos.md) (F12) · **Fase**: Fcierre — re-medición y cierre del plan · **Creado**: 2026-11-27 · **Estado**: ✅ re-medición completa en local 2026-12-02 (0 🔴 / 0 🟠, R1 sin empeorar; ver `plan/pulido-ux-pagos-hallazgos.md` §9-§10).
+> **Validación prod**: ⏳ pendiente desde 2026-12-02 — `/verify-prod` de las fases desplegadas (incluye INV-PG18 inverso con dos sesiones de Estudiante y los 🟡 anotados en §10.3).
 > **MODO SUGERIDO**: `/validate` — repetir la medición, no corregir; lo que falle vuelve como brief de corrección.
 > **modules**: `payments`, `ui`
 > **depends_on**: F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14, F15 (briefs 977-989) y los briefs 994 (A5b-P07), 995 (C3-P04) y 996 (A3-P04), que cambian pantallas que esta fase re-mide. Todos cerrados en local; los que sigan en `awaiting-prod/` se verifican contra producción en el §5.
