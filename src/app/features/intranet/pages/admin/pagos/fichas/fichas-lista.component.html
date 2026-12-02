@@ -1,0 +1,223 @@
+<section class="fichas" aria-label="Fichas de inscripción">
+	<details class="fichas__ayuda">
+		<summary>¿Cómo se llena la ficha?</summary>
+		<ol>
+			<li>Pulsa <strong>Nueva ficha</strong> y copia los datos del papel en el orden en que aparecen: postulante, padre, madre, datos laborales, responsable económico y hermanos.</li>
+			<li>Puedes guardar con lo mínimo (año, nombres y apellido paterno del postulante) y completar después: el papel casi siempre trae espacios en blanco.</li>
+			<li>Si el padre o la madre ya están en otra ficha, escribe su documento: el sistema rellena lo que ya conoce y te avisa si lo que escribiste es distinto.</li>
+			<li>Una ficha <strong>en proceso</strong> se puede editar o descartar. Una <strong>descartada</strong> se puede reabrir. Una <strong>promovida</strong> ya es un estudiante y solo se consulta.</li>
+			<li>Estos datos son personales: solo los ve quien tiene el permiso de pagos.</li>
+		</ol>
+	</details>
+
+	<div class="fichas__acciones">
+		<edu-button label="Nueva ficha" icon="pi pi-plus" (click)="nuevaFicha()" />
+	</div>
+
+	<div class="fichas__filtros">
+		<label class="campo">
+			<span>Buscar postulante</span>
+			<input
+				#buscador
+				type="search"
+				placeholder="Nombre o DNI"
+				autocomplete="off"
+				[value]="facade.buscar()"
+				(input)="facade.onSearchInput($any($event.target).value)"
+			/>
+		</label>
+		<div class="campo">
+			<span id="filtro-anio">Año</span>
+			<edu-select
+				[options]="opcionesAnio"
+				[ngModel]="facade.anio()"
+				(ngModelChange)="facade.setAnio($event)"
+				optionLabel="etiqueta"
+				optionValue="valor"
+				placeholder="Todos los años"
+				appendTo="body"
+				[pt]="{ root: { 'aria-labelledby': 'filtro-anio' } }"
+			/>
+		</div>
+		<div class="campo">
+			<span id="filtro-situacion">Situación</span>
+			<edu-select
+				[options]="opcionesSituacion"
+				[ngModel]="facade.situacion()"
+				(ngModelChange)="cambiarSituacion($event)"
+				optionLabel="etiqueta"
+				optionValue="valor"
+				placeholder="Todas las situaciones"
+				appendTo="body"
+				[pt]="{ root: { 'aria-labelledby': 'filtro-situacion' } }"
+			/>
+		</div>
+	</div>
+
+	@if (facade.mensajeAccion(); as mensaje) {
+		<edu-message severity="danger">{{ mensaje }}</edu-message>
+	}
+
+	<!-- Región viva siempre presente: el lector de pantalla anuncia la recarga; lo visible es el texto de abajo. -->
+	<div class="sr-only" role="status">{{ actualizando() ? 'Actualizando…' : '' }}</div>
+	@if (actualizando()) {
+		<p class="fichas__actualizando" aria-hidden="true"><i class="pi pi-spin pi-spinner"></i> Actualizando…</p>
+	}
+
+	@if (facade.error()) {
+		<app-error-state
+			message="No se pudo cargar la lista de fichas. Revisa tu conexión y pulsa Reintentar; si sigue, avisa a sistemas."
+			[announce]="true"
+			(retry)="facade.reload()"
+		/>
+	} @else if (facade.loading() && !facade.data()) {
+		<app-table-skeleton [columns]="skeletonColumns" [rows]="8" />
+	} @else if (facade.data()) {
+		@if (facade.total() === 0) {
+			@if (!facade.loading()) {
+				<div class="fichas__vacio" data-testid="sin-resultados">
+					@if (facade.hasFilters()) {
+						<p>Sin resultados para el filtro aplicado.</p>
+						<edu-button label="Quitar filtros" icon="pi pi-times" size="small" severity="secondary" (click)="quitarFiltros()" />
+					} @else {
+						<p>Aún no hay fichas. Pulsa «Nueva ficha» para registrar la primera.</p>
+					}
+				</div>
+			}
+		} @else {
+			<div class="fichas__tabla" [class.fichas__tabla--loading]="facade.loading()" [attr.aria-busy]="facade.loading()">
+				@if (esMovil()) {
+					<div class="fichas__tarjetas">
+						<app-record-card-list aria-label="Fichas de inscripción">
+							@for (fila of facade.filas(); track fila.id) {
+								<app-record-card [title]="fila.nombreCompleto" [fields]="campos(fila)">
+										<a
+											actions
+											class="accion"
+											[routerLink]="enlaceFicha(fila)"
+											[attr.aria-label]="verbo(fila) + ' la ficha de ' + fila.nombreCompleto"
+										>
+											{{ verbo(fila) }}
+										</a>
+										@if (fila.situacion === 'EN_PROCESO') {
+											<button
+												actions
+												type="button"
+												class="accion"
+												[disabled]="facade.accionEn() !== null"
+												[attr.aria-label]="'Descartar la ficha de ' + fila.nombreCompleto"
+												(click)="descartar(fila)"
+											>
+												Descartar
+											</button>
+										}
+										@if (fila.situacion === 'DESCARTADO') {
+											<button
+												actions
+												type="button"
+												class="accion"
+												[disabled]="facade.accionEn() !== null"
+												[attr.aria-label]="'Reabrir la ficha de ' + fila.nombreCompleto"
+												(click)="reabrir(fila)"
+											>
+												Reabrir
+											</button>
+										}
+								</app-record-card>
+							}
+						</app-record-card-list>
+					</div>
+				} @else {
+					<div class="fichas__wrap">
+						<table class="tabla">
+							<caption>Fichas de inscripción</caption>
+							<thead>
+								<tr>
+									<th scope="col">Postulante</th>
+									<th scope="col" class="num">Año</th>
+									<th scope="col">Grado</th>
+									<th scope="col">Padre y madre</th>
+									<th scope="col">Situación</th>
+									<th scope="col"><span class="sr-only">Acciones</span></th>
+								</tr>
+							</thead>
+							<tbody>
+								@for (fila of facade.filas(); track fila.id) {
+									<tr>
+										<td>
+											<span class="postulante">
+												{{ fila.nombreCompleto }}
+												@if (documento(fila.documentoTipo, fila.documentoNumero); as doc) {
+													<small class="postulante__doc" data-testid="postulante-doc">{{ doc }}</small>
+												}
+											</span>
+										</td>
+										<td class="num">{{ fila.anio }}</td>
+										<td>{{ fila.grado ?? '' }}</td>
+										<td>
+											<span class="familia">
+												@if (fila.padre) {
+													<span>{{ fila.padre }}</span>
+												}
+												@if (fila.madre) {
+													<span>{{ fila.madre }}</span>
+												}
+											</span>
+										</td>
+										<td>
+											<edu-tag [value]="etiquetaSituacion[fila.situacion]" [severity]="severidadSituacion[fila.situacion]" />
+										</td>
+										<td>
+											<span class="acciones-fila">
+												<a
+													class="ver"
+													[routerLink]="enlaceFicha(fila)"
+													[attr.aria-label]="verbo(fila) + ' la ficha de ' + fila.nombreCompleto"
+												>
+													{{ verbo(fila) }}
+												</a>
+												@if (fila.situacion === 'EN_PROCESO') {
+													<button
+														type="button"
+														class="ver"
+														[disabled]="facade.accionEn() !== null"
+														[attr.aria-label]="'Descartar la ficha de ' + fila.nombreCompleto"
+														(click)="descartar(fila)"
+													>
+														Descartar
+													</button>
+												}
+												@if (fila.situacion === 'DESCARTADO') {
+													<button
+														type="button"
+														class="ver"
+														[disabled]="facade.accionEn() !== null"
+														[attr.aria-label]="'Reabrir la ficha de ' + fila.nombreCompleto"
+														(click)="reabrir(fila)"
+													>
+														Reabrir
+													</button>
+												}
+											</span>
+										</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				}
+				<edu-paginator
+					[rows]="facade.pageSize()"
+					[first]="facade.first()"
+					[totalRecords]="facade.total()"
+					[rowsPerPageOptions]="[10, 20, 50, 100]"
+					[showCurrentPageReport]="true"
+					currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} fichas"
+					(onPageChange)="onPage($event)"
+				/>
+			</div>
+		}
+	}
+
+	<edu-confirm-dialog />
+</section>

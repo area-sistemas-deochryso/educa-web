@@ -16,7 +16,7 @@ const hijasStub = rutasPagos.map((r) => {
 	return 'redirectTo' in resto ? resto : { ...resto, component: PantallaStubComponent };
 });
 
-const OPERACION = ['Panel de cobranza', 'Registrar pago', 'Meses pagados', 'Estado de cuenta', 'Sin dato'];
+const OPERACION = ['Panel de cobranza', 'Registrar pago', 'Meses pagados', 'Estado de cuenta', 'Sin dato', 'Fichas'];
 const CONFIGURACION = ['Consistencia', 'Configurar año', 'Importar'];
 
 describe('PagosShellComponent — navegación en dos grupos (F12 F5)', () => {
@@ -54,11 +54,11 @@ describe('PagosShellComponent — navegación en dos grupos (F12 F5)', () => {
 		expect(porGrupo(raiz)).toEqual({ Operación: OPERACION, Configuración: CONFIGURACION });
 	});
 
-	it('siguen siendo las 8 pestañas, en una sola lista de pestañas, sin rótulos que cuenten como pestaña', async () => {
+	it('son las 9 pestañas, en una sola lista de pestañas, sin rótulos que cuenten como pestaña', async () => {
 		const { raiz } = await abrir('/pagos/panel');
 
 		expect(raiz.querySelectorAll('[role="tablist"]')).toHaveLength(1);
-		expect(raiz.querySelectorAll('[role="tab"]')).toHaveLength(8);
+		expect(raiz.querySelectorAll('[role="tab"]')).toHaveLength(9);
 		expect(raiz.querySelectorAll('.grupo-rotulo[role="presentation"]')).toHaveLength(2);
 	});
 
@@ -90,6 +90,19 @@ describe('PagosShellComponent — navegación en dos grupos (F12 F5)', () => {
 
 		expect(raiz.querySelector('app-page-header')?.textContent).toContain('Consistencia');
 	});
+
+	describe('Fichas (xrepo-125 F3)', () => {
+		it.each(['/pagos/fichas', '/pagos/fichas/nueva', '/pagos/fichas/12'])(
+			'«%s» deja marcada la pestaña «Fichas» y su encabezado',
+			async (url) => {
+				const { raiz } = await abrir(url);
+
+				const activas = Array.from(raiz.querySelectorAll('.edu-tab--active')).map((e) => e.textContent?.trim());
+				expect(activas).toEqual(['Fichas']);
+				expect(raiz.querySelector('app-page-header')?.textContent).toContain('Fichas de inscripción');
+			},
+		);
+	});
 });
 
 describe('pagos.routes — nombre de la miga de pan (T-04)', () => {
@@ -98,6 +111,8 @@ describe('pagos.routes — nombre de la miga de pan (T-04)', () => {
 		['consistencia', 'Consistencia'],
 		['configurar-anio', 'Configurar año'],
 		['importar', 'Importar'],
+		['fichas', 'Fichas'],
+		['fichas/:id', 'Ficha'],
 	])('«%s» declara la miga «%s», que no tienen entrada propia en el menú', (path, nombre) => {
 		expect(rutasPagos.find((r) => r.path === path)?.data).toEqual({ breadcrumbLabel: nombre });
 	});

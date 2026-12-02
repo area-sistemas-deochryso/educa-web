@@ -64,4 +64,19 @@ export default [
 		title: 'Intranet - Pagos: Importar',
 		data: { breadcrumbLabel: 'Importar' },
 	},
+	{
+		path: 'fichas',
+		loadComponent: () => import('./fichas/fichas-lista.component').then((m) => m.FichasListaComponent),
+		title: 'Intranet - Pagos: Fichas',
+		data: { breadcrumbLabel: 'Fichas' },
+	},
+	{
+		// `:id` es el id de la ficha o la palabra `nueva` (crear). Tras crear, la URL pasa al id sin recrear el componente.
+		path: 'fichas/:id',
+		loadComponent: () => import('./fichas/ficha-form.component').then((m) => m.FichaFormComponent),
+		// Con datos de la ficha sin guardar, salir de la pantalla pregunta antes (el formulario es dueño del aviso).
+		canDeactivate: [pendingChangesGuard],
+		title: 'Intranet - Pagos: Ficha de inscripción',
+		data: { breadcrumbLabel: 'Ficha' },
+	},
 ] satisfies Routes;

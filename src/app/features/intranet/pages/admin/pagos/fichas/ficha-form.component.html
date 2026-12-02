@@ -1,0 +1,230 @@
+<section class="ficha" aria-label="Ficha de inscripción">
+	<a class="ficha__volver" routerLink="/intranet/admin/pagos/fichas">
+		<i class="pi pi-arrow-left" aria-hidden="true"></i> Volver a la lista
+	</a>
+
+	@if (facade.errorCarga()) {
+		<app-error-state
+			message="No se pudo cargar la ficha. Revisa tu conexión y pulsa Reintentar; si sigue, avisa a sistemas."
+			[announce]="true"
+			(retry)="facade.recargar()"
+		/>
+	} @else if (facade.cargando()) {
+		<p class="ficha__cargando" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Cargando la ficha…</p>
+	} @else {
+		<div class="ficha__encabezado">
+			<h2 class="ficha__titulo">{{ titulo() }}</h2>
+			@if (facade.detalle(); as d) {
+				<edu-tag [value]="etiquetaSituacion[d.situacion]" [severity]="severidadSituacion[d.situacion]" />
+			}
+		</div>
+
+		@if (facade.soloLectura()) {
+			<edu-message severity="info">
+				@if (facade.detalle()?.situacion === 'PROMOVIDO') {
+					Esta ficha ya se promovió a estudiante: solo se consulta.
+				} @else {
+					Esta ficha está descartada: para modificarla, reábrela.
+					<edu-button label="Reabrir ficha" icon="pi pi-replay" size="small" severity="secondary" [outlined]="true" (click)="facade.reabrir()" />
+				}
+			</edu-message>
+		}
+
+		@if (facade.errorGuardado(); as err) {
+			<div class="ficha__aviso ficha__aviso--error" role="alert">
+				@switch (err.tipo) {
+					@case ('duplicado') {
+						<p>Ya existe una ficha de este postulante para ese año{{ err.situacion === 'DESCARTADO' ? ' (está descartada)' : '' }}.</p>
+						<edu-button
+							[label]="err.situacion === 'DESCARTADO' ? 'Abrir para reabrirla' : 'Abrir la ficha existente'"
+							size="small"
+							severity="secondary"
+							[outlined]="true"
+							(click)="abrirExistente(err.fichaId)"
+						/>
+					}
+					@case ('estudiante') {
+						<p>El documento de este postulante ya pertenece a un estudiante activo, así que no se registra como postulante.</p>
+						@if (err.estudianteId !== null) {
+							<a [routerLink]="['/intranet/admin/pagos/estado-cuenta', err.estudianteId]">Ver su estado de cuenta</a>
+						}
+					}
+					@case ('conflicto') {
+						<p>Otra persona modificó esta ficha mientras la editabas. Lo que escribiste no se guardó.</p>
+						@if (!facade.esNueva()) {
+							<edu-button label="Volver a leer la ficha" size="small" severity="secondary" [outlined]="true" (click)="facade.recargar()" />
+						}
+					}
+					@default {
+						<p>{{ err.mensaje }}</p>
+					}
+				}
+			</div>
+		}
+
+		@if (facade.advertencias().length > 0) {
+			<div class="ficha__aviso" role="status">
+				<p><strong>Se guardó la ficha, con estos avisos:</strong></p>
+				<ul>
+					@for (a of facade.advertencias(); track $index) {
+						<li>{{ textoAdvertencia(a) }}</li>
+					}
+				</ul>
+			</div>
+		}
+
+		<div class="ficha__cuerpo">
+			<aside class="ficha__resumen" aria-label="Resumen de la ficha">
+				<app-ficha-resumen [faltan]="facade.falta()" [abierto]="!esMovil()" (ir)="irASeccion($event)" />
+			</aside>
+
+			<form class="ficha__form" novalidate (submit)="$event.preventDefault(); guardar()">
+				<section class="seccion" aria-labelledby="titulo-postulante">
+					<h3 class="seccion__titulo" id="sec-postulante" tabindex="-1"><span id="titulo-postulante">Postulante</span></h3>
+					<app-ficha-postulante
+						[campos]="facade.campos"
+						[errores]="facade.erroresVisibles()"
+						[grados]="facade.grados()"
+						[errorGrados]="facade.errorGrados()"
+						[anios]="anios()"
+						[tieneNecesidad]="facade.model().tieneNecesidadEspecial"
+					/>
+				</section>
+
+				<section class="seccion" aria-labelledby="titulo-padre">
+					<h3 class="seccion__titulo" id="sec-padre" tabindex="-1"><span id="titulo-padre">Padre</span></h3>
+					<app-ficha-persona
+						bloque="padre"
+						[persona]="facade.campos.padre"
+						[errores]="facade.erroresVisibles()"
+						[diferencias]="facade.diferencias().padre"
+						[buscando]="facade.buscandoPersona() === 'padre'"
+						[mensaje]="facade.mensajePersona()?.bloque === 'padre' ? facade.mensajePersona()!.texto : null"
+						[soloLectura]="facade.soloLectura()"
+						(buscar)="facade.buscarPersona('padre')"
+					/>
+				</section>
+
+				<section class="seccion" aria-labelledby="titulo-madre">
+					<h3 class="seccion__titulo" id="sec-madre" tabindex="-1"><span id="titulo-madre">Madre</span></h3>
+					<app-ficha-persona
+						bloque="madre"
+						[persona]="facade.campos.madre"
+						[errores]="facade.erroresVisibles()"
+						[diferencias]="facade.diferencias().madre"
+						[buscando]="facade.buscandoPersona() === 'madre'"
+						[mensaje]="facade.mensajePersona()?.bloque === 'madre' ? facade.mensajePersona()!.texto : null"
+						[soloLectura]="facade.soloLectura()"
+						(buscar)="facade.buscarPersona('madre')"
+					/>
+				</section>
+
+				<section class="seccion" aria-labelledby="titulo-laboral">
+					<h3 class="seccion__titulo" id="sec-laboral" tabindex="-1"><span id="titulo-laboral">Datos laborales</span></h3>
+					<div class="seccion__dos">
+						<div>
+							<h4 class="seccion__sub">Del padre</h4>
+							<app-ficha-persona bloque="padre" modo="laboral" [persona]="facade.campos.padre" [errores]="facade.erroresVisibles()" />
+						</div>
+						<div>
+							<h4 class="seccion__sub">De la madre</h4>
+							<app-ficha-persona bloque="madre" modo="laboral" [persona]="facade.campos.madre" [errores]="facade.erroresVisibles()" />
+						</div>
+					</div>
+				</section>
+
+				<section class="seccion" aria-labelledby="titulo-responsable">
+					<h3 class="seccion__titulo" id="sec-responsable" tabindex="-1"><span id="titulo-responsable">Responsable económico</span></h3>
+					<div class="seccion__dos">
+						<div class="campo">
+							<span id="responsable-rol-label">¿Quién es el responsable?</span>
+							<edu-select-button
+								[formField]="facade.campos.responsableRol"
+								[options]="rolesResponsable"
+								optionLabel="etiqueta"
+								optionValue="valor"
+							/>
+							@if (facade.erroresVisibles()['responsable.rol']; as e) {
+								<small class="error" role="alert">{{ e }}</small>
+							}
+						</div>
+						<label class="campo" for="responsable-correo">
+							<span>Correo del responsable económico</span>
+							<input
+								eduInputText
+								id="responsable-correo"
+								type="email"
+								inputmode="email"
+								autocomplete="off"
+								[formField]="facade.campos.responsableCorreo"
+								[attr.aria-invalid]="facade.erroresVisibles()['responsable.correo'] ? 'true' : null"
+								[attr.aria-describedby]="facade.erroresVisibles()['responsable.correo'] ? 'responsable-correo-error' : null"
+							/>
+							@if (facade.erroresVisibles()['responsable.correo']; as e) {
+								<small class="error" id="responsable-correo-error" role="alert">{{ e }}</small>
+							}
+							<small>Se copia al apoderado del estudiante solo al promover; editarlo después no lo actualiza.</small>
+						</label>
+					</div>
+					@if (facade.model().responsableRol === 'OTRO') {
+						<h4 class="seccion__sub">Datos de la otra persona</h4>
+						<app-ficha-persona
+							bloque="responsable"
+							[persona]="facade.campos.responsable"
+							[errores]="facade.erroresVisibles()"
+							[diferencias]="facade.diferencias().responsable"
+							[buscando]="facade.buscandoPersona() === 'responsable'"
+							[mensaje]="facade.mensajePersona()?.bloque === 'responsable' ? facade.mensajePersona()!.texto : null"
+							[soloLectura]="facade.soloLectura()"
+							(buscar)="facade.buscarPersona('responsable')"
+						/>
+					}
+				</section>
+
+				<section class="seccion" aria-labelledby="titulo-hermanos">
+					<h3 class="seccion__titulo" id="sec-hermanos" tabindex="-1"><span id="titulo-hermanos">Hermanos en la institución</span></h3>
+					<div class="campo">
+						<edu-checkbox [formField]="facade.campos.tieneHermanos" inputId="tiene-hermanos" label="Tiene hermanos en el colegio" />
+					</div>
+					@if (facade.model().tieneHermanos) {
+						<label class="campo" for="hermanos-grado">
+							<span>Grado de los hermanos</span>
+							<input eduInputText id="hermanos-grado" type="text" autocomplete="off" [formField]="facade.campos.hermanosGrado" />
+						</label>
+					}
+					@if (facade.hermanosSugeridos().length > 0) {
+						<div class="sugeridos" role="note">
+							<p><strong>El sistema encontró otras fichas con la misma persona familiar.</strong> Es solo una sugerencia: no se enlaza ni se calcula ningún descuento.</p>
+							<ul>
+								@for (h of facade.hermanosSugeridos(); track h.fichaId) {
+									<li>
+										<a [routerLink]="['/intranet/admin/pagos/fichas', h.fichaId]">{{ h.nombreCompleto }}</a>
+										· {{ h.anio }} · comparte {{ h.comparte.join(', ').toLowerCase() }}
+									</li>
+								}
+							</ul>
+						</div>
+					}
+				</section>
+
+				<div class="barra">
+					@if (!facade.soloLectura()) {
+						<edu-button
+							type="submit"
+							[label]="facade.esNueva() ? 'Guardar ficha' : 'Guardar cambios'"
+							icon="pi pi-save"
+							[loading]="facade.guardando()"
+							[disabled]="facade.guardando()"
+						/>
+					}
+					<a class="barra__cancelar" routerLink="/intranet/admin/pagos/fichas">{{ facade.soloLectura() ? 'Volver' : 'Cancelar' }}</a>
+					@if (facade.haySinGuardar() && !facade.soloLectura()) {
+						<span class="barra__nota" role="status">Hay cambios sin guardar</span>
+					}
+				</div>
+			</form>
+		</div>
+	}
+
+	<edu-confirm-dialog />
+</section>
