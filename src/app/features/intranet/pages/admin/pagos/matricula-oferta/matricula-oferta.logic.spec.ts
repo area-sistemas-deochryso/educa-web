@@ -21,6 +21,7 @@ const vp = (parcial: Partial<VistaPreviaGeneracion>): VistaPreviaGeneracion => (
 	yaExisten: 0,
 	nacenSinDato: 0,
 	nacenConfirmados: 0,
+	matriculados: 1,
 	porConcepto: [],
 	omitidos: [],
 	...parcial,

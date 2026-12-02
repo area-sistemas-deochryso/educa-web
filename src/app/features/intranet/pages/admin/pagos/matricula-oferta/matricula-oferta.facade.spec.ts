@@ -12,6 +12,7 @@ const vistaPrevia = (aCrear: number, extra: Partial<VistaPreviaGeneracion> = {})
 	yaExisten: 0,
 	nacenSinDato: 0,
 	nacenConfirmados: aCrear,
+	matriculados: 1,
 	porConcepto: [],
 	omitidos: [],
 	...extra,

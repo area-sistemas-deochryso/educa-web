@@ -2,7 +2,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import type { ConceptoGenerable, EstudianteBusqueda } from '@data/models';
+import type { ConceptoGenerable, EstudianteBusqueda, VistaPreviaGeneracion } from '@data/models';
 import { EduAutoComplete, EduButton, EduCheckbox, EduMessage, EduTemplate } from '@edu-ui';
 import { CONCEPTOS, armarPayloadGeneracion, cantidadCargos, describirOmision, etiquetaConcepto } from '../utils/carga-inicial.logic';
 import { formatCantidad } from '@shared/utils';
@@ -189,7 +189,7 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 					}
 
 					@if (vp.aCrear === 0) {
-						<edu-message severity="info" text="No hay cargos nuevos para crear con esta elección." />
+						<edu-message severity="info" [text]="mensajeSinCargos(vp)" />
 					} @else {
 						<div class="acciones">
 							<edu-button
@@ -251,6 +251,13 @@ export class GenerarCargosComponent {
 			this.bloqueo();
 			untracked(() => this.facade.invalidar());
 		});
+	}
+
+	/** Sin nada que crear: el campo del servidor dice si es porque nadie está matriculado o porque no se eligió nada. */
+	protected mensajeSinCargos(vp: VistaPreviaGeneracion): string {
+		if (vp.matriculados > 0 || vp.yaExisten > 0 || vp.omitidos.length > 0) return 'No hay cargos nuevos para crear con esta elección.';
+		const donde = this.salonId() === null ? 'en un salón' : 'en ese salón';
+		return `No hay alumnos matriculados ${donde} de ${vp.anio}: asigna salón primero.`;
 	}
 
 	protected elegido(concepto: ConceptoGenerable): boolean {

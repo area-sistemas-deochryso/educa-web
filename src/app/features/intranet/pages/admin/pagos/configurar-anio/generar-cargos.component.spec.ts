@@ -15,6 +15,7 @@ const vistaPrevia: VistaPreviaGeneracion = {
 	yaExisten: 0,
 	nacenSinDato: 0,
 	nacenConfirmados: 30,
+	matriculados: 30,
 	porConcepto: [{ concepto: 'MATRICULA', aCrear: 30, yaExisten: 0 }],
 	omitidos: [],
 };
@@ -59,6 +60,33 @@ function clic(elemento: HTMLElement, selector: string): void {
 	expect(objetivo, `no existe ${selector}`).toBeTruthy();
 	objetivo?.click();
 }
+
+describe('GenerarCargosComponent — sin cargos para crear (P119 F8)', () => {
+	function calcularCon(parcial: Partial<VistaPreviaGeneracion>, salonId: number | null = null) {
+		const vp = { ...vistaPrevia, aCrear: 0, nacenConfirmados: 0, porConcepto: [], ...parcial };
+		const { fixture, elemento } = crear({ vistaPreviaGeneracion: vi.fn(() => of(vp)) });
+		if (salonId !== null) (fixture.componentInstance as unknown as Handlers).cambiarSalon({ salonId, nuevos: [] });
+		clic(elemento, SELECTOR_CALCULAR);
+		fixture.detectChanges();
+		return elemento.querySelector('edu-message')?.textContent ?? '';
+	}
+
+	it('0 matriculados: avisa que nadie está matriculado en un salón del año', () => {
+		expect(calcularCon({ matriculados: 0 })).toContain('No hay alumnos matriculados en un salón de 2027: asigna salón primero');
+	});
+
+	it('0 matriculados con salón elegido: dice «en ese salón»', () => {
+		expect(calcularCon({ matriculados: 0 }, 9)).toContain('No hay alumnos matriculados en ese salón de 2027');
+	});
+
+	it('hay matriculados pero nada que crear: mantiene el mensaje de siempre', () => {
+		expect(calcularCon({ matriculados: 12 })).toContain('No hay cargos nuevos para crear con esta elección.');
+	});
+
+	it('con cargos por crear no aparece ningún aviso de vacío', () => {
+		expect(calcularCon({ aCrear: 5, matriculados: 5 })).toBe('');
+	});
+});
 
 describe('GenerarCargosComponent — paso 4', () => {
 	it('el título dice «4. Generar cargos del año» y se puede enfocar desde la guía', () => {

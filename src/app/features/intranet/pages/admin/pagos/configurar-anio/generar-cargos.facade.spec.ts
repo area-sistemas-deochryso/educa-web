@@ -14,6 +14,7 @@ const vistaPrevia = (aCrear: number): VistaPreviaGeneracion => ({
 	yaExisten: 0,
 	nacenSinDato: aCrear,
 	nacenConfirmados: 0,
+	matriculados: 1,
 	porConcepto: [],
 	omitidos: [],
 });

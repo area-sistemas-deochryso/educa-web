@@ -68,7 +68,7 @@ describe('PanelCobranzaComponent', () => {
 		const caja = root.querySelector('.error-box');
 
 		expect(caja?.getAttribute('role')).toBe('alert');
-		expect(caja?.textContent).toMatch(/No pudimos cargar el panel de cobranza al \w{3}\.? \d{2}\/\d{2}\/\d{4}\./);
+		expect(caja?.textContent).toMatch(/No pudimos cargar el panel de cobranza al \p{L}{3}\.? \d{2}\/\d{2}\/\d{4}\./u);
 		expect(caja?.textContent).toContain('Revisa tu conexión e inténtalo de nuevo.');
 		expect(caja?.textContent).toContain('Reintentar');
 	});

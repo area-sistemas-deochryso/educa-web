@@ -79,6 +79,8 @@ export interface VistaPreviaGeneracion {
 	yaExisten: number;
 	nacenSinDato: number;
 	nacenConfirmados: number;
+	/** Alumnos matriculados en un salón del año (o del salón elegido). Distingue «nadie matriculado» de «nada elegido para crear». */
+	matriculados: number;
 	porConcepto: ConteoConcepto[];
 	omitidos: CargoOmitido[];
 }
