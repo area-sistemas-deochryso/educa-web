@@ -1,7 +1,7 @@
 // * Tests for AttendanceEstudianteComponent — validates data loading and state management.
 // #region Imports
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { of, Subject } from 'rxjs';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -24,6 +24,15 @@ const emptyTable = {
 	counts: { T: 0, A: 0, F: 0, N: 0, '-': 0, X: 0 },
 	columnTotals: [],
 	grandTotal: '0/0',
+};
+
+const combinedTable = {
+	title: 'Mis Asistencias',
+	selectedMonth: 1,
+	selectedYear: 2026,
+	weeks: [],
+	ingresosCounts: { T: 0, A: 0, F: 0, J: 0, '-': 0, X: 0 },
+	salidasCounts: { T: 0, A: 0, F: 0, J: 0, '-': 0, X: 0 },
 };
 
 const mockResumen = {
@@ -54,6 +63,7 @@ describe('AttendanceEstudianteComponent', () => {
 		attendanceDataServiceMock = {
 			createEmptyTable: vi.fn().mockReturnValue(emptyTable),
 			processAsistencias: vi.fn().mockReturnValue({ ingresos: emptyTable, salidas: emptyTable }),
+			combineTables: vi.fn().mockReturnValue(combinedTable),
 		};
 
 		TestBed.configureTestingModule({
@@ -181,6 +191,92 @@ describe('AttendanceEstudianteComponent', () => {
 
 		component.ngOnInit();
 		expect(component.fueraDeAlcance()).toBe(false);
+	});
+
+	// #endregion
+
+	// #region Vista unificada
+
+	it('abre en vista unificada', () => {
+		expect(component.viewMode()).toBe('unified');
+	});
+
+	it('el selector cambia a vista separada y vuelve a unificada', () => {
+		component.setViewMode('split');
+		expect(component.viewMode()).toBe('split');
+
+		component.setViewMode('unified');
+		expect(component.viewMode()).toBe('unified');
+	});
+
+	it('onMonthChange hace un solo fetch y actualiza ingresos y salidas', () => {
+		const ingresosMayo = { ...emptyTable, title: 'Ingresos', selectedMonth: 5 };
+		const salidasMayo = { ...emptyTable, title: 'Salidas', selectedMonth: 5 };
+		component.ngOnInit();
+		(asistenciaServiceMock.getMisAsistencias as Mock).mockClear();
+		(attendanceDataServiceMock.processAsistencias as Mock).mockReturnValue({
+			ingresos: ingresosMayo,
+			salidas: salidasMayo,
+		});
+
+		component.onMonthChange(5);
+
+		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalledTimes(1);
+		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalledWith(5, expect.any(Number));
+		expect(component.ingresos().selectedMonth).toBe(5);
+		expect(component.salidas().selectedMonth).toBe(5);
+	});
+
+	it('combined arma la tabla unificada desde ingresos() y salidas()', () => {
+		expect(component.combined()).toEqual(combinedTable);
+		expect(attendanceDataServiceMock.combineTables).toHaveBeenCalledWith(
+			component.ingresos(),
+			component.salidas(),
+			'Mis Asistencias',
+		);
+	});
+
+	it('al volver a unificada con meses desalineados (combined null) recarga el mes de ingresos', () => {
+		(attendanceDataServiceMock.combineTables as Mock).mockReturnValue(null);
+		component.setViewMode('split');
+		(asistenciaServiceMock.getMisAsistencias as Mock).mockClear();
+
+		component.setViewMode('unified');
+
+		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalledTimes(1);
+		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalledWith(
+			component.ingresos().selectedMonth,
+			expect.any(Number),
+		);
+	});
+
+	// #endregion
+
+	// #region Template — INV-C11 con vista unificada
+
+	it('INV-C11: fuera de alcance muestra el aviso, sin selector de vista ni calendarios', () => {
+		asistenciaServiceMock.getMisAsistencias = vi
+			.fn()
+			.mockReturnValue(of({ ...mockResumen, graOrden: 4 }));
+
+		const fixture = TestBed.createComponent(AttendanceEstudianteComponent);
+		fixture.detectChanges();
+		const host = fixture.nativeElement as HTMLElement;
+
+		expect(host.querySelector('app-attendance-scope-student-notice')).not.toBeNull();
+		expect(host.querySelector('[data-testid="view-mode-selector"]')).toBeNull();
+		expect(host.querySelector('app-attendance-combined-heatmap')).toBeNull();
+		expect(host.querySelector('app-attendance-heatmap')).toBeNull();
+	});
+
+	it('dentro de alcance con datos: selector visible y calendario unificado por defecto', () => {
+		const fixture = TestBed.createComponent(AttendanceEstudianteComponent);
+		fixture.detectChanges();
+		const host = fixture.nativeElement as HTMLElement;
+
+		expect(host.querySelector('[data-testid="view-mode-selector"]')).not.toBeNull();
+		expect(host.querySelector('app-attendance-combined-heatmap')).not.toBeNull();
+		expect(host.querySelector('app-attendance-heatmap')).toBeNull();
 	});
 
 	// #endregion

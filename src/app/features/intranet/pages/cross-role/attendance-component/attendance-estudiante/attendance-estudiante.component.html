@@ -20,9 +20,29 @@
 	<app-attendance-legend />
 
 	@if (hasData()) {
-		<!-- * Student tables: ingresos and salidas -->
-		<app-attendance-heatmap [table]="ingresos()" icon="pi pi-sign-in" (monthChange)="onIngresosMonthChange($event)" />
-		<app-attendance-heatmap [table]="salidas()" icon="pi pi-sign-out" (monthChange)="onSalidasMonthChange($event)" />
+		<!-- * View selector: unified (entry + exit per cell) or split (one calendar each). -->
+		<div class="view-mode-selector">
+			<edu-select-button
+				[options]="viewModeOptions"
+				[ngModel]="viewMode()"
+				(ngModelChange)="setViewMode($event)"
+				optionLabel="label"
+				optionValue="value"
+				[allowEmpty]="false"
+				[pt]="{ root: { 'aria-label': 'Vista del calendario' } }"
+				data-testid="view-mode-selector"
+			/>
+		</div>
+
+		@if (viewMode() === 'unified') {
+			@if (combined(); as table) {
+				<app-attendance-combined-heatmap [table]="table" (monthChange)="onMonthChange($event)" />
+			}
+		} @else {
+			<!-- * Student tables: ingresos and salidas -->
+			<app-attendance-heatmap [table]="ingresos()" icon="pi pi-sign-in" (monthChange)="onIngresosMonthChange($event)" />
+			<app-attendance-heatmap [table]="salidas()" icon="pi pi-sign-out" (monthChange)="onSalidasMonthChange($event)" />
+		}
 	} @else if (!loading()) {
 		<!-- ! Empty state after load -->
 		<app-empty-state message="No se encontraron registros de asistencia." />

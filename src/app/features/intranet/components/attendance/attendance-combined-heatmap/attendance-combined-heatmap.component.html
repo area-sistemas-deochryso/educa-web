@@ -1,0 +1,118 @@
+<!-- #region Header -->
+<section class="attendance-combined-heatmap">
+	<div class="section-header">
+		<div class="section-title-row">
+			<h2>
+				@if (icon()) {
+					<i [class]="icon()" aria-hidden="true"></i>
+				}
+				{{ table().title }}
+			</h2>
+			<div class="counter-rows">
+				<div class="counter-row" data-testid="ingresos-counts">
+					<span class="counter-label">Ingresos:</span>
+					@for (status of countedStatuses; track status) {
+						<span class="status-chip" [class]="getStatusClass(status)">
+							{{ table().ingresosCounts[status] }}{{ status }}
+						</span>
+					}
+				</div>
+				<div class="counter-row" data-testid="salidas-counts">
+					<span class="counter-label">Salidas:</span>
+					@for (status of countedStatuses; track status) {
+						<span class="status-chip" [class]="getStatusClass(status)">
+							{{ table().salidasCounts[status] }}{{ status }}
+						</span>
+					}
+				</div>
+			</div>
+		</div>
+		<app-attendance-temporal-nav
+			mode="month"
+			[currentDate]="currentMonthDate()"
+			(previous)="onPreviousMonth()"
+			(next)="onNextMonth()"
+			(pickerOpen)="toggleMonthSelect()"
+		/>
+		@if (monthSelectVisible()) {
+			<edu-select
+				[options]="monthOptions"
+				[ngModel]="table().selectedMonth"
+				(ngModelChange)="onMonthSelected($event)"
+				optionLabel="label"
+				optionValue="value"
+				class="month-select-dropdown"
+				[filter]="true"
+				[pt]="{
+					root: {
+						'aria-label': 'Seleccionar mes',
+					},
+				}"
+			/>
+		}
+	</div>
+	<!-- #endregion -->
+
+	<!-- #region Calendar grid -->
+	<div class="calendar-grid" [style.--day-cols]="dayHeaders().length">
+		<div class="calendar-row calendar-header-row">
+			<span class="week-label"></span>
+			@for (header of dayHeaders(); track header) {
+				<span class="calendar-header-cell">{{ header }}</span>
+			}
+		</div>
+		@for (week of table().weeks; track week.week; let i = $index) {
+			<div class="calendar-row">
+				<span class="week-label">Semana {{ i + 1 }}</span>
+				@for (day of week.days; track $index) {
+					@if (day.date) {
+						<div
+							class="calendar-cell"
+							data-testid="combined-cell"
+							role="img"
+							[attr.aria-label]="dayTooltip(day)"
+							[eduTooltip]="dayTooltip(day)"
+							eduTooltipPosition="top"
+						>
+							@for (mark of [day.ingreso, day.salida]; track $index; let first = $first) {
+								<div class="cell-half" [class]="getStatusClass(mark.status)">
+									@if (first) {
+										<!-- * Inside the entry half so it inherits that half's contrast color. -->
+										<span class="cell-day-number">{{ day.date.getDate() }}</span>
+									}
+									@if (mark.status !== 'X') {
+										<!-- * Same icons as the split view: entry (sign-in) / exit (sign-out). -->
+										<i
+											class="cell-half-icon pi"
+											[class.pi-sign-in]="first"
+											[class.pi-sign-out]="!first"
+											aria-hidden="true"
+										></i>
+									}
+									@if (hasMark(mark)) {
+										<span class="cell-status-letter">{{ mark.status }}</span>
+										@if (splitTime(mark.hora); as t) {
+											<span class="cell-time">
+												<span class="cell-time-value">{{ t.time }}</span>
+												@if (t.period) {
+													<span class="cell-time-period">{{ t.period }}</span>
+												}
+											</span>
+										}
+									} @else if (mark.status === '-') {
+										<span class="cell-status-letter cell-pending">—</span>
+									}
+								</div>
+							}
+						</div>
+					} @else {
+						<div class="calendar-cell calendar-cell-empty" data-testid="empty-cell">
+							<div class="cell-empty-inner"></div>
+						</div>
+					}
+				}
+			</div>
+		}
+	</div>
+	<!-- #endregion -->
+</section>
