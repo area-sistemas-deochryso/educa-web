@@ -80,8 +80,8 @@ describe('AttendanceCombinedHeatmapComponent', () => {
 		render();
 		const [ingreso, salida] = halves(0);
 
-		expect(ingreso.querySelector('.cell-half-icon')?.classList).toContain('pi-sign-in');
-		expect(salida.querySelector('.cell-half-icon')?.classList).toContain('pi-sign-out');
+		expect(ingreso.querySelector('.cell-half-icon')?.classList).toContain('pi-arrow-down-left');
+		expect(salida.querySelector('.cell-half-icon')?.classList).toContain('pi-arrow-up-right');
 		expect(ingreso.querySelector('.cell-half-icon')?.getAttribute('aria-hidden')).toBe('true');
 	});
 
@@ -90,7 +90,7 @@ describe('AttendanceCombinedHeatmapComponent', () => {
 		const [, pendiente] = halves(1);
 		const [ingresoX, salidaX] = halves(2);
 
-		expect(pendiente.querySelector('.cell-half-icon')?.classList).toContain('pi-sign-out');
+		expect(pendiente.querySelector('.cell-half-icon')?.classList).toContain('pi-arrow-up-right');
 		expect(ingresoX.querySelector('.cell-half-icon')).toBeNull();
 		expect(salidaX.querySelector('.cell-half-icon')).toBeNull();
 	});
