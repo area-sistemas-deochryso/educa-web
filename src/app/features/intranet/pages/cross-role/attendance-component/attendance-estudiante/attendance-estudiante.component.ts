@@ -1,5 +1,6 @@
 // #region Imports
 import { AttendanceSignalRService } from '@core/services';
+import { ViewAsContextService } from '@core/services/view-as';
 import { AttendanceService } from '@intranet-shared/services';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { logger } from '@core/helpers';
@@ -58,10 +59,15 @@ export class AttendanceEstudianteComponent implements OnInit {
 	private authStore = inject(AuthStore);
 	private destroyRef = inject(DestroyRef);
 	private asistenciaSignalR = inject(AttendanceSignalRService);
+	private viewAsContext = inject(ViewAsContextService);
 
-	// * Prefer full name; fallback keeps UI stable if profile is missing.
+	// * INV-VIEWAS01 (identity labels): the impersonated student's name under "ver como",
+	//   then the session user's; the fallback keeps the UI stable if the profile is missing.
 	private readonly userName = computed(
-		() => this.authStore.user()?.nombreCompleto ?? 'Estudiante',
+		() =>
+			this.viewAsContext.activeContext()?.nombreCompleto ??
+			this.authStore.user()?.nombreCompleto ??
+			'Estudiante',
 	);
 
 	// * Student view uses personalized table titles.

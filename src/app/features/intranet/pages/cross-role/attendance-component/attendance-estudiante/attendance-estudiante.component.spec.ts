@@ -3,7 +3,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { of, Subject } from 'rxjs';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 
@@ -12,6 +12,7 @@ import { AttendanceSignalRService } from '@core/services';
 import { AttendanceService } from '@intranet-shared/services';
 import { AttendanceDataService } from '@features/intranet/services/attendance/attendance-data.service';
 import { AuthStore } from '@core/store';
+import { ViewAsContext, ViewAsContextService } from '@core/services/view-as';
 
 // #endregion
 
@@ -53,8 +54,10 @@ describe('AttendanceEstudianteComponent', () => {
 	let component: AttendanceEstudianteComponent;
 	let asistenciaServiceMock: Partial<AttendanceService>;
 	let attendanceDataServiceMock: Partial<AttendanceDataService>;
+	const viewAsActiveContext = signal<ViewAsContext | null>(null);
 
 	beforeEach(() => {
+		viewAsActiveContext.set(null);
 		asistenciaServiceMock = {
 			getMisAsistencias: vi.fn().mockReturnValue(of(mockResumen)),
 			getEstadosValidos: vi.fn().mockReturnValue(of([])),
@@ -75,6 +78,7 @@ describe('AttendanceEstudianteComponent', () => {
 				{ provide: AttendanceService, useValue: asistenciaServiceMock },
 				{ provide: AttendanceDataService, useValue: attendanceDataServiceMock },
 				{ provide: AuthStore, useValue: { user: () => ({ nombreCompleto: 'Test User' }) } },
+				{ provide: ViewAsContextService, useValue: { activeContext: viewAsActiveContext } },
 				{ provide: AttendanceSignalRService, useValue: { connect: vi.fn().mockResolvedValue(undefined), asistenciaRegistrada$: new Subject() } },
 			],
 		});
@@ -128,6 +132,21 @@ describe('AttendanceEstudianteComponent', () => {
 			currentMonth,
 			currentYear,
 			'Test User',
+			mockResumen.conteoEstados,
+			mockResumen.feriados,
+		);
+	});
+
+	it('INV-VIEWAS01: under "ver como" the table titles use the impersonated student name', () => {
+		viewAsActiveContext.set({ entityId: 21, rol: 'Estudiante', nombreCompleto: 'PURIS ENCISO AKEMY' });
+
+		component.ngOnInit();
+
+		expect(attendanceDataServiceMock.processAsistencias).toHaveBeenCalledWith(
+			mockResumen.detalle,
+			expect.any(Number),
+			expect.any(Number),
+			'PURIS ENCISO AKEMY',
 			mockResumen.conteoEstados,
 			mockResumen.feriados,
 		);
