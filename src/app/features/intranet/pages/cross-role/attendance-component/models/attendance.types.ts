@@ -39,6 +39,35 @@ export interface AttendanceTable {
 	dayHeaders?: string[];
 }
 
+// * Unified view: entry and exit of the same day in one cell.
+export interface AttendanceMark {
+	status: AttendanceStatus;
+	hora: string | null;
+}
+
+export interface CombinedAttendanceDay {
+	day: string;
+	date: Date | null;
+	ingreso: AttendanceMark;
+	salida: AttendanceMark;
+}
+
+export interface CombinedAttendanceWeek {
+	week: string;
+	days: CombinedAttendanceDay[];
+}
+
+export interface CombinedAttendanceTable {
+	title: string;
+	selectedMonth: number;
+	selectedYear: number;
+	weeks: CombinedAttendanceWeek[];
+	ingresosCounts: StatusCounts;
+	salidasCounts: StatusCounts;
+	/** Encabezados de columna (5 = lun-vie, 6 = con sábado). Omitido → lun-vie. */
+	dayHeaders?: string[];
+}
+
 export interface MonthOption {
 	label: string;
 	value: number;

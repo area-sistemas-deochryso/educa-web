@@ -1,0 +1,48 @@
+// * Attendance status palette shared by the heatmap and the unified (entry + exit) calendar.
+$color-asistio: var(--intranet-accent-color-green);
+$color-tardanza: var(--intranet-accent-color-yellow);
+$color-falta: var(--red-500);
+$color-justificado: var(--attendance-justificado);
+
+// * Emits the `.status-*` classes returned by `getStatusClass()` (attendance.constants.ts).
+@mixin status-classes {
+	.status-asistio {
+		background-color: $color-asistio;
+		color: white;
+
+		.cell-day-number { color: rgba(255, 255, 255, 0.8); }
+	}
+
+	.status-tardanza {
+		background-color: $color-tardanza;
+		color: var(--gray-700);
+
+		.cell-day-number { color: rgba(0, 0, 0, 0.5); }
+	}
+
+	.status-falta {
+		background-color: $color-falta;
+		color: white;
+
+		.cell-day-number { color: rgba(255, 255, 255, 0.8); }
+	}
+
+	.status-justificado {
+		background-color: $color-justificado;
+		color: white;
+
+		.cell-day-number { color: rgba(255, 255, 255, 0.8); }
+	}
+
+	.status-pendiente {
+		background-color: var(--gray-200);
+		color: var(--gray-500);
+
+		.cell-day-number { color: var(--gray-500); }
+	}
+
+	.status-sin-registro {
+		background-color: transparent;
+		color: var(--gray-500);
+	}
+}

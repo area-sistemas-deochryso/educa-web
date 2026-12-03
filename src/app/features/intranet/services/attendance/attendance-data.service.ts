@@ -5,6 +5,8 @@ import {
 	AttendanceDay,
 	AttendanceWeek,
 	AttendanceTable,
+	CombinedAttendanceTable,
+	CombinedAttendanceWeek,
 	StatusCounts,
 } from '@features/intranet/pages/cross-role/attendance-component/models/attendance.types';
 import {
@@ -75,6 +77,49 @@ export class AttendanceDataService {
 		salidasTable.dayHeaders = dayHeaders;
 
 		return { ingresos: ingresosTable, salidas: salidasTable };
+	}
+
+	/**
+	 * Une las tablas de ingresos y salidas de `processAsistencias` en una sola (vista unificada).
+	 * Ambas salen de `buildWeeksFromAsistencias` con la misma forma (semanas, días, orden), así que
+	 * se combinan por índice: los estados F/X y los conteos no se recalculan.
+	 * Devuelve `null` si las tablas son de meses distintos o no tienen la misma forma.
+	 */
+	combineTables(
+		ingresos: AttendanceTable,
+		salidas: AttendanceTable,
+		title: string,
+	): CombinedAttendanceTable | null {
+		const sameMonth =
+			ingresos.selectedMonth === salidas.selectedMonth &&
+			ingresos.selectedYear === salidas.selectedYear;
+		const sameShape =
+			ingresos.weeks.length === salidas.weeks.length &&
+			ingresos.weeks.every((w, i) => w.days.length === salidas.weeks[i].days.length);
+		if (!sameMonth || !sameShape) return null;
+
+		const weeks: CombinedAttendanceWeek[] = ingresos.weeks.map((week, weekIndex) => ({
+			week: week.week,
+			days: week.days.map((day, dayIndex) => {
+				const salida = salidas.weeks[weekIndex].days[dayIndex];
+				return {
+					day: day.day,
+					date: day.date,
+					ingreso: { status: day.status, hora: day.hora ?? null },
+					salida: { status: salida.status, hora: salida.hora ?? null },
+				};
+			}),
+		}));
+
+		return {
+			title,
+			selectedMonth: ingresos.selectedMonth,
+			selectedYear: ingresos.selectedYear,
+			weeks,
+			ingresosCounts: { ...ingresos.counts },
+			salidasCounts: { ...salidas.counts },
+			dayHeaders: ingresos.dayHeaders,
+		};
 	}
 
 	/**
