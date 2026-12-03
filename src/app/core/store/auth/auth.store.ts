@@ -1,5 +1,6 @@
 // #region Imports
-import { AuthUser } from '@core/services/auth';
+// * Type-only: AuthService imports this store, a value import here would close a runtime cycle.
+import type { AuthUser } from '@core/services/auth';
 import { computed, inject } from '@angular/core';
 import {
 	patchState,

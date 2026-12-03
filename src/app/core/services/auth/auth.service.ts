@@ -16,6 +16,7 @@ import { logger, Duration, parseProblemDetails } from '@core/helpers';
 import { resetErrorInterceptorState } from '@core/interceptors/error/error.interceptor';
 import { resetRateLimitState } from '@core/interceptors/rate-limit/rate-limit.interceptor';
 import { UI_AUTH_MESSAGES } from '@app/shared/constants';
+import { AuthStore } from '@core/store';
 
 // #endregion
 // #region Implementation
@@ -31,6 +32,7 @@ export class AuthService {
 	private storage = inject(StorageService);
 	private activityTracker = inject(ActivityTrackerService);
 	private errorReporter = inject(ErrorReporterService);
+	private authStore = inject(AuthStore);
 
 	// #region Reactive state
 	private readonly _isAuthenticated = signal(this.storage.hasUserInfo());
@@ -126,7 +128,7 @@ export class AuthService {
 						dni: profile.dni,
 						nombreCompleto: profile.nombreCompleto,
 					};
-					this._currentUser.set(updatedUser);
+					this.setCurrentUser(updatedUser);
 					this.storage.setUser(updatedUser);
 				}
 			}),
@@ -165,7 +167,7 @@ export class AuthService {
 		this.errorReporter.resetOnLogout();
 
 		this._isAuthenticated.set(false);
-		this._currentUser.set(null);
+		this.setCurrentUser(null);
 		this._dimensionesSaludCritica.set([]);
 		this.resetAttempts();
 	}
@@ -215,7 +217,7 @@ export class AuthService {
 					entityId: session.entityId,
 					sedeId: session.sedeId,
 				};
-				this._currentUser.set(user);
+				this.setCurrentUser(user);
 				this.storage.setUser(user);
 				this._isAuthenticated.set(true);
 				this.setDimensionesSaludCritica(session.dimensionesSaludCritica);
@@ -236,6 +238,21 @@ export class AuthService {
 	// #region Private helpers
 
 	/**
+	 * Single write path for the session user. `AuthStore` keeps a parallel copy that some
+	 * components read (`attendance-estudiante`, `estudiante-grupos-tab`, `horarios.store`);
+	 * it only loads from storage at boot, so without this sync it kept the previous user after
+	 * a login or session switch without reload (stale name/entityId).
+	 */
+	private setCurrentUser(user: AuthUser | null): void {
+		this._currentUser.set(user);
+		if (user) {
+			this.authStore.setUser(user);
+		} else {
+			this.authStore.reset();
+		}
+	}
+
+	/**
 	 * Persist user info (without token) and update reactive state.
 	 */
 	private handleSuccessfulLogin(response: LoginResponse, rememberMe = false): void {
@@ -254,7 +271,7 @@ export class AuthService {
 		}
 
 		this._isAuthenticated.set(true);
-		this._currentUser.set(user);
+		this.setCurrentUser(user);
 		this.setDimensionesSaludCritica(response.dimensionesSaludCritica);
 		this.resetAttempts();
 		this.activityTracker.track('STATE_CHANGE', `Login exitoso: ${user.rol}`);

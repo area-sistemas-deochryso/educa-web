@@ -10,6 +10,7 @@ import { AuthApiService } from './auth-api.service';
 import { StorageService } from '../storage';
 import { AuthUser, LoginResponse, StoredSession } from './auth.models';
 import { UI_AUTH_MESSAGES } from '@app/shared/constants';
+import { AuthStore } from '@core/store';
 
 // #endregion
 
@@ -307,6 +308,28 @@ describe('AuthService', () => {
 			expect(service.currentUser?.rol).toBe('Director');
 			expect(service.currentUser?.entityId).toBe(10);
 			expect(storageMock.setUser).toHaveBeenCalled();
+		});
+
+		it('switchSession also updates AuthStore (no stale boot-time user without reload)', () => {
+			const authStore = TestBed.inject(AuthStore);
+			apiMock.switchSession = vi.fn().mockReturnValue(of(mockSession));
+
+			service.switchSession('sess-1').subscribe();
+
+			expect(authStore.user()?.nombreCompleto).toBe('Director Test');
+			expect(authStore.user()?.entityId).toBe(10);
+			expect(authStore.isAuthenticated()).toBe(true);
+		});
+
+		it('logout clears AuthStore', () => {
+			const authStore = TestBed.inject(AuthStore);
+			apiMock.switchSession = vi.fn().mockReturnValue(of(mockSession));
+			service.switchSession('sess-1').subscribe();
+
+			service.logout();
+
+			expect(authStore.user()).toBeNull();
+			expect(authStore.isAuthenticated()).toBe(false);
 		});
 
 		it('should delegate removeSession to API', () => {
