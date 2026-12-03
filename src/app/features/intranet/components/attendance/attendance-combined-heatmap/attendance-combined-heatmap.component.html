@@ -81,11 +81,11 @@
 										<span class="cell-day-number">{{ day.date.getDate() }}</span>
 									}
 									@if (mark.status !== 'X') {
-										<!-- * Same icons as the split view: entry (sign-in) / exit (sign-out). -->
+										<!-- * Opposite arrows (in ↙ / out ↗): sign-in/sign-out look alike at this size. -->
 										<i
 											class="cell-half-icon pi"
-											[class.pi-sign-in]="first"
-											[class.pi-sign-out]="!first"
+											[class.pi-arrow-down-left]="first"
+											[class.pi-arrow-up-right]="!first"
 											aria-hidden="true"
 										></i>
 									}
