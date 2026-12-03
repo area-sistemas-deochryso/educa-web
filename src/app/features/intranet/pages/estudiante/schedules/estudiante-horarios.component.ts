@@ -4,36 +4,16 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 
 import { PageHeaderComponent } from '@intranet-shared/components';
-import { buildCursoHubLink } from '@intranet-shared/helpers';
+import { buildBlocks, buildCursoHubLink, getNextOccurrence, type HorarioBlock } from '@intranet-shared/helpers';
 import { PluralizePipe } from '@intranet-shared/pipes';
 import { SkeletonLoaderComponent } from '@shared/components';
 import { StudentSchedulesFacade } from './services/estudiante-horarios.facade';
 import { EstudianteFacade } from '../services/estudiante.facade';
-import { HorarioProfesorDto } from '../models';
-import { cursoColorFor, darkenColor } from '@intranet-shared/config/curso-colors';
 import { ThemeService } from '@core/services/theme';
 import { EduTooltip } from '@edu-ui';
 
 // #endregion
-// #region Block interface
-interface HorarioBlock {
-	id: number;
-	cursoId: number;
-	cursoNombre: string;
-	horaInicio: string;
-	horaFin: string;
-	salonId: number;
-	salonDescripcion: string;
-	cantidadEstudiantes: number;
-	dia: number;
-	color: string;
-	borderColor: string;
-	topPx: number;
-	heightPx: number;
-	style: Record<string, string>;
-	tooltip: string;
-}
-
+// #region Types
 type CountdownUrgency = 'normal' | 'warning' | 'danger-low' | 'danger';
 
 interface CountdownInfo {
@@ -44,52 +24,6 @@ interface CountdownInfo {
 
 // #endregion
 // #region Helpers
-const HORA_INICIO_DIA = 7 * 60;
-const PX_PER_HOUR = 60;
-
-function buildBlocks(horarios: HorarioProfesorDto[], dark: boolean): HorarioBlock[] {
-	return horarios.map((h) => {
-		const [hi, mi] = h.horaInicio.split(':').map(Number);
-		const [hf, mf] = h.horaFin.split(':').map(Number);
-		const startMin = hi * 60 + mi;
-		const endMin = hf * 60 + mf;
-		const duration = endMin - startMin;
-		const offset = startMin - HORA_INICIO_DIA;
-		const color = cursoColorFor(h.cursoId, dark);
-		const borderColor = darkenColor(color);
-		const topPx = (offset / 60) * PX_PER_HOUR;
-		const heightPx = (duration / 60) * PX_PER_HOUR;
-
-		return {
-			id: h.id,
-			cursoId: h.cursoId,
-			cursoNombre: h.cursoNombre,
-			horaInicio: h.horaInicio,
-			horaFin: h.horaFin,
-			salonId: h.salonId,
-			salonDescripcion: h.salonDescripcion,
-			cantidadEstudiantes: h.cantidadEstudiantes,
-			dia: h.diaSemana,
-			color,
-			borderColor,
-			topPx,
-			heightPx,
-			style: {
-				top: `${topPx}px`,
-				height: `${heightPx}px`,
-				background: color,
-				borderLeft: `4px solid ${borderColor}`,
-			},
-			tooltip: `${h.horaInicio} - ${h.horaFin}\n${h.salonDescripcion}`,
-		};
-	});
-}
-
-function timeToMinutes(time: string): number {
-	const [h, m] = time.split(':').map(Number);
-	return h * 60 + m;
-}
-
 function getUrgency(remainingMs: number): CountdownUrgency {
 	const mins = remainingMs / 60_000;
 	if (mins < 10) return 'danger';
@@ -109,35 +43,6 @@ function formatCountdown(remainingMs: number): string {
 	if (h > 0) return `${h}h ${m}m`;
 	if (m > 0) return `${m}m ${s}s`;
 	return `${s}s`;
-}
-
-function getNextOccurrence(block: HorarioBlock, now: Date): Date {
-	const jsDay = now.getDay();
-	const todayDia = jsDay >= 1 && jsDay <= 5 ? jsDay : 0;
-	const nowMinutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
-	const startMin = timeToMinutes(block.horaInicio);
-
-	if (todayDia === block.dia && startMin > nowMinutes) {
-		const d = new Date(now);
-		d.setHours(Math.floor(startMin / 60), startMin % 60, 0, 0);
-		return d;
-	}
-
-	for (let offset = 1; offset <= 7; offset++) {
-		const target = new Date(now);
-		target.setDate(target.getDate() + offset);
-		const targetJsDay = target.getDay();
-		const targetDia = targetJsDay >= 1 && targetJsDay <= 5 ? targetJsDay : 0;
-		if (targetDia === block.dia) {
-			target.setHours(Math.floor(startMin / 60), startMin % 60, 0, 0);
-			return target;
-		}
-	}
-
-	const fallback = new Date(now);
-	fallback.setDate(fallback.getDate() + 7);
-	fallback.setHours(Math.floor(startMin / 60), startMin % 60, 0, 0);
-	return fallback;
 }
 
 function buildCountdownMap(blocks: HorarioBlock[], now: Date): Map<number, CountdownInfo> {
@@ -178,7 +83,7 @@ export class StudentSchedulesComponent implements OnInit {
 	readonly skeletonColumns = Array(6);
 
 	readonly weeklyBlocks = computed<HorarioBlock[]>(() =>
-		buildBlocks(this.vm().horarios, this.theme.isDarkMode()),
+		buildBlocks(this.vm().horarios, new Map(), this.theme.isDarkMode()),
 	);
 
 	readonly blocksByDay = computed<Map<number, HorarioBlock[]>>(() => {

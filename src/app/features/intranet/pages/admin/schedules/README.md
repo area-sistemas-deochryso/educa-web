@@ -55,11 +55,16 @@ Smart component con 20+ event handlers:
 - ✅ ConfirmDialog para delete y toggle
 - ✅ Template con estructura completa y placeholders
 
-### 6. **Vista Semanal** (`components/horarios-weekly-view/`)
+### 6. **Vista Semanal** (`components/schedule-weekly-grid/`, montada por `schedule-grid-layout`)
 Componente presentacional con grid interactivo:
-- ✅ **Grid visual**: Lunes a Viernes con columna de horas (07:00-17:00)
+- ✅ **Eje lineal**: Lunes a Viernes con columna de horas (07:00–17:00; se extiende si hay datos fuera de rango), línea por hora y punteada cada 30 min
+- ✅ **Bloques proporcionales**: cada bloque mide exactamente su rango (`helpers/weekly-grid-layout.utils.ts` → `placeBlock`), a **96 px/h**. Los huecos reales (recreo 11:00–11:40) se ven como huecos.
+- ✅ **Geometría compartida**: los minutos salen de `timeToMinutes`/`blockGeometry` en `@intranet-shared/helpers` — la misma que usan las vistas de estudiante y profesor (60 px/h); solo cambia la escala.
+- ✅ **Bloques solapados** (conflictos, inactivos superpuestos): columnas paralelas dentro del día (`assignLanes`); dos bloques contiguos no se solapan.
+- ✅ **Tarjeta adaptable al alto** (`blockDensity`): `compact` (curso + hora), `medium` (+ profesor), `full` (+ avisos). El tooltip siempre muestra todo.
+- ✅ **Comprimir horas sin clases**: colapsa tramos de ≥2 horas que **ningún bloque toca** en ningún día (por solapamiento, no por hora de inicio); cada tramo se puede expandir.
+- ✅ **Crear desde la grilla**: click en una franja horaria emite `emptySlotClick` con día + hora
 - ✅ **Bloques de colores**: Asignación automática de colores por curso
-- ✅ **Posicionamiento dinámico**: Cálculo de top/height basado en hora inicio/fin
 - ✅ **Interactividad**: Click en bloque, hover con acciones (ver/editar)
 - ✅ **Tooltips**: Info completa al hover (curso, horario, salón, profesor, estudiantes)
 - ✅ **Estados visuales**: Bloques inactivos con opacidad y badge "INACTIVO"
@@ -69,7 +74,7 @@ Componente presentacional con grid interactivo:
 
 ### 7. **Estilos Completos**
 - ✅ `horarios.component.scss`: Layout principal, header, stats, filtros, tabs
-- ✅ `horarios-weekly-view.component.scss`: Grid de 60px por hora, bloques flotantes
+- ✅ `schedule-weekly-grid.component.scss`: columnas por día con bloques absolutos sobre un eje lineal (alto fijado por el eje, no por el contenido)
 - ✅ Responsive breakpoints: 1024px, 768px
 - ✅ Variables CSS de PrimeNG (--surface-*, --primary-color, etc.)
 
@@ -187,8 +192,8 @@ Componente presentacional con grid interactivo:
 
 ### Bloques de Horario
 - **Color**: Asignado automáticamente por curso (8 colores disponibles)
-- **Altura**: Proporcional a la duración (60px = 1 hora)
-- **Contenido**: Curso, horario, salón, profesor, estudiantes
+- **Altura**: Proporcional a la duración (96 px = 1 hora en admin; 60 px en estudiante/profesor)
+- **Contenido**: Curso, horario, profesor y avisos según el alto del bloque; todo en el tooltip
 - **Hover**: Muestra acciones (ver/editar) + tooltip completo
 - **Inactivo**: Opacidad 50% + badge "INACTIVO"
 
@@ -251,11 +256,15 @@ this.facade.asignarProfesor({
 
 ### 5. Vista Semanal
 ```html
-<app-horarios-weekly-view
-  [blocks]="vm().horariosSemanales"
-  [loading]="vm().loading"
-  (blockClick)="onViewDetail($event)"
-  (editClick)="onEdit($event)"
+<app-schedule-weekly-grid
+  [blocks]="blocks()"
+  [loading]="loading()"
+  [isAdmin]="isAdmin()"
+  [contextSalonId]="contextSalonId()"
+  (blockClick)="blockClick.emit($event)"
+  (emptySlotClick)="emptySlotClick.emit($event)"
+  (editClick)="editClick.emit($event)"
+  (viewDetailClick)="viewDetailClick.emit($event)"
 />
 ```
 
@@ -280,7 +289,7 @@ this.facade.asignarProfesor({
 1. **Store**: Mutaciones quirúrgicas, computed signals, validaciones
 2. **Facade**: Estrategias CRUD, manejo de errores, stats incrementales
 3. **Component**: Event handlers, confirmaciones, wizard flow
-4. **Weekly View**: Cálculo de posiciones, colores, responsive
+4. **Weekly Grid**: `helpers/weekly-grid-layout.utils.spec.ts` cubre eje, posición, compresión y columnas paralelas
 
 ## 📝 Próximos Pasos
 

@@ -1138,7 +1138,7 @@ Las páginas que renderizan sobre `<canvas>` o usan layout imperativo no se rige
 
 - Header + toolbar siguen el estándar (B2/B7, A2 vía global).
 - El área del editor (canvas + tooltips de selección + overlays decorativos) usa shadows y backgrounds propios porque el feedback visual depende del depth (selección flotante, drag previews, overlays sobre el grid).
-- Los subcomponentes `campus-editor`, `horarios-curso-picker`, `horarios-weekly-view`, `permisos-edit-dialog` están listados como excepciones (Plan 20 F5.2).
+- Los subcomponentes `campus-editor`, `horarios-curso-picker`, `permisos-edit-dialog` están listados como excepciones (Plan 20 F5.2). (`horarios-weekly-view` se borró como código muerto en el brief 1006.)
 - `campus-minimap.service.ts` usa `ctx.fillStyle = '#dc2626'` literal porque Canvas API no resuelve `var()`.
 
 No abrir excepciones nuevas para "componentes con animación" o "páginas complejas" — el listado vive en la task `design-system-from-usuarios.md` y se actualiza con justificación.

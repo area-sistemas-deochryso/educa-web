@@ -106,8 +106,10 @@ export interface HorarioWeeklyBlock {
   horario: HorarioResponseDto;
   dia: number;
   color: string; // Color asignado por curso
-  duracionMinutos: number;
-  posicionVertical: number; // Para posicionar en grid
+  /** Inicio del bloque en minutos desde medianoche. */
+  startMinutes: number;
+  /** Fin del bloque en minutos desde medianoche. */
+  endMinutes: number;
 }
 
 export interface HorarioWeeklyData {

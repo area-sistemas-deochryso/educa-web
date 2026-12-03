@@ -25,11 +25,24 @@
 
 // #endregion
 // #region CSS Grid layout
+$time-column-width: 70px;
+
 .weekly-grid {
-  display: grid;
-  grid-template-columns: 70px repeat(5, 1fr);
   border: 1px solid var(--surface-border);
   border-radius: 8px;
+}
+
+.grid-head,
+.grid-body {
+  display: grid;
+  grid-template-columns: $time-column-width repeat(5, 1fr);
+}
+
+// Eje lineal: el alto lo fija el eje (inline), no el contenido de las tarjetas.
+.grid-body {
+  position: relative;
+  box-sizing: content-box;
+  padding-bottom: 1rem; // espacio para la etiqueta final del eje
 }
 
 // #endregion
@@ -78,31 +91,58 @@
 
 // #endregion
 // #region Time labels
-.time-label {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-color-secondary);
+.time-column {
+  position: relative;
   background: var(--surface-100);
   border-right: 2px solid var(--surface-border);
-  border-bottom: 1px solid var(--surface-border);
-  min-height: 56px;
+  margin-bottom: -1rem; // cubre también el padding inferior del body
+}
+
+// Cada etiqueta se apoya sobre la línea de su hora (texto justo debajo de la línea).
+.time-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+  color: var(--text-color-secondary);
+
+  &--end {
+    padding-top: 0;
+    transform: translateY(-2px);
+  }
 }
 
 // #endregion
-// #region Grid cells
-.grid-cell {
+// #region Day columns & hour slots
+.day-column {
   position: relative;
   border-right: 1px solid var(--surface-border);
-  border-bottom: 1px solid var(--surface-border);
-  min-height: 56px;
-  padding: 2px;
 
-  &:nth-child(6n+1) {
+  // time-column es el hijo 1; los 5 días son 2..6 (las franjas colapsadas van después, fuera del flujo).
+  &:nth-child(6) {
     border-right: none;
+  }
+}
+
+.hour-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--surface-border);
+
+  // Marca de media hora
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed var(--surface-border);
+    pointer-events: none;
   }
 
   &.clickable {
@@ -137,14 +177,18 @@
 // #endregion
 // #region Collapsed empty-hours row
 .collapsed-row {
-  grid-column: 1 / -1;
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  width: 100%;
-  padding: 0.3rem 0.5rem;
+  padding: 0 0.5rem;
   border: none;
+  border-top: 1px solid var(--surface-border);
   border-bottom: 1px solid var(--surface-border);
   background: repeating-linear-gradient(
     45deg,
@@ -170,19 +214,18 @@
 
 // #endregion
 // #region Block cards
+// top/height/left/width llegan inline desde el eje (con el margen entre bloques ya descontado).
 .block-card {
-  position: relative;
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
   border-radius: 4px;
-  padding: 0.375rem 0.5rem;
+  padding: 0.25rem 0.5rem;
   cursor: pointer;
   color: var(--white-color);
   font-size: 0.75rem;
-  transition: all 0.15s ease;
+  transition: box-shadow 0.15s ease, opacity 0.15s ease;
   overflow: hidden;
-
-  & + .block-card {
-    margin-top: 2px;
-  }
 
   &:hover {
     box-shadow: var(--shadow-2);
@@ -230,13 +273,45 @@
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
+  min-width: 0;
 
   .block-curso {
     font-weight: 700;
     font-size: 0.8rem;
     line-height: 1.2;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    // Un nombre largo (DPCC) no estira la tarjeta: el alto lo fija la duración.
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
+
+  .block-time,
+  .block-profesor {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// Densidad según el alto del bloque: lo que no entra queda en el tooltip.
+.block-card[data-density='compact'] .block-content {
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: 0.35rem;
+  row-gap: 0;
+
+  .block-curso {
+    -webkit-line-clamp: 1;
+  }
+}
+
+.block-card[data-density='medium'] .block-content .block-curso {
+  -webkit-line-clamp: 1;
+}
+
+.block-content {
 
   .block-time {
     font-size: 0.7rem;
