@@ -28,6 +28,7 @@ export interface SalonOption {
   gradoOrden: number;
   seccion: string;
   sede: string;
+  anio: number;
   totalEstudiantes: number;
   tutorNombre: string | null;
 }

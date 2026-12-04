@@ -312,7 +312,7 @@ describe('SchedulesApiService', () => {
 	// #region Import
 	describe('importarHorarios', () => {
 		const items: ImportarHorarioItem[] = [
-			{ diaSemana: 1, horaInicio: '08:00', horaFin: '09:00', salonId: 10, cursoId: 100 },
+			{ fila: 2, diaSemana: 1, horaInicio: '08:00', horaFin: '09:00', salonId: 10, cursoId: 100 },
 		];
 
 		it('should POST importar horarios', () => {
@@ -322,7 +322,7 @@ describe('SchedulesApiService', () => {
 
 			const req = httpMock.expectOne('/api/horario/importar');
 			expect(req.request.method).toBe('POST');
-			expect(req.request.body).toEqual({ items });
+			expect(req.request.body).toEqual({ horarios: items });
 			req.flush(mockImportResult);
 		});
 	});

@@ -112,7 +112,7 @@ export class SchedulesApiService {
   // #region Import
 
   importarHorarios(items: ImportarHorarioItem[]): Observable<ImportarHorariosResult> {
-    return this.http.post<ImportarHorariosResult>(`${this.apiUrl}/importar`, { items });
+    return this.http.post<ImportarHorariosResult>(`${this.apiUrl}/importar`, { horarios: items });
   }
 
   // #endregion
