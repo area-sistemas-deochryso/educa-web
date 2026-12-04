@@ -6,8 +6,11 @@ import { ErrorHandlerService, WalFacadeHelper } from '@core/services';
 import { environment } from '@config';
 import type {
   HorarioAsignarEstudiantesDto,
+  HorarioAsignarEstudiantesSalonDto,
+  HorarioAsignarEstudiantesSalonResultadoDto,
   HorarioAsignarProfesorDto,
 } from '../models/horario.interface';
+import { resumirAsignacionSalon } from '../helpers/horario-asignacion-salon.utils';
 import {
   UI_HORARIOS_SUCCESS_MESSAGES,
   UI_SUMMARIES,
@@ -106,6 +109,60 @@ export class SchedulesAssignmentService {
       },
       onError: (err) => {
         this.errHandler.handle(err, 'asignar los estudiantes', () => {
+          this.store.setLoading(false);
+        });
+      },
+      optimistic: {
+        apply: () => {
+          this.store.setLoading(true);
+        },
+        rollback: () => {
+          this.store.setLoading(false);
+        },
+      },
+    });
+  }
+
+  /**
+   * Brief 1009: asigna los estudiantes a todos los horarios activos del salón en una sola request
+   * (una operación WAL, no N). Parcial: lo que se cruza (INV-U05) se reporta en el aviso.
+   */
+  asignarEstudiantesATodosLosHorarios(
+    salonId: number,
+    data: HorarioAsignarEstudiantesSalonDto,
+    callbacks: { refreshHorarios: () => void; loadDetalle: (id: number) => void },
+    horarioAbiertoId: number | null,
+  ): void {
+    const endpoint = `${this.apiUrl}/salon/${salonId}/asignar-estudiantes`;
+
+    this.wal.execute<HorarioAsignarEstudiantesSalonResultadoDto>({
+      operation: 'CUSTOM',
+      resourceType: 'horarios',
+      resourceId: salonId,
+      endpoint,
+      method: 'POST',
+      payload: data,
+      http$: () => this.api.asignarEstudiantesATodosLosHorarios(salonId, data),
+      onCommit: (resultado) => {
+        this.store.setLoading(false);
+        callbacks.refreshHorarios();
+
+        if (horarioAbiertoId !== null && this.store.formStore.detailDrawerVisible()) {
+          callbacks.loadDetalle(horarioAbiertoId);
+        }
+
+        const resumen = resumirAsignacionSalon(resultado);
+        if (resumen.severity === 'warn') {
+          // * Vida larga: el admin tiene que leer qué horarios quedaron con cruce.
+          this.errorHandler.showWarning(UI_SUMMARIES.scheduleConflict, resumen.detail, 10000);
+        } else if (resumen.severity === 'info') {
+          this.errorHandler.showInfo(UI_SUMMARIES.success, resumen.detail);
+        } else {
+          this.errorHandler.showSuccess(UI_SUMMARIES.success, resumen.detail);
+        }
+      },
+      onError: (err) => {
+        this.errHandler.handle(err, 'asignar los estudiantes a los horarios del salón', () => {
           this.store.setLoading(false);
         });
       },

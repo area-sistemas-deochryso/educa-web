@@ -31,6 +31,9 @@ function createMockApi() {
 		asignarProfesor: vi.fn().mockReturnValue(of(true)),
 		asignarEstudiantes: vi.fn().mockReturnValue(of(true)),
 		asignarTodosEstudiantes: vi.fn().mockReturnValue(of(true)),
+		asignarEstudiantesATodosLosHorarios: vi.fn().mockReturnValue(
+			of({ horariosSalon: 3, asignados: 3, yaEstaban: 0, conCruce: [] }),
+		),
 		desasignarProfesor: vi.fn().mockReturnValue(of(true)),
 		desasignarEstudiante: vi.fn().mockReturnValue(of(true)),
 	};
@@ -85,6 +88,8 @@ function createMockStore() {
 function createMockErrorHandler() {
 	return {
 		showSuccess: vi.fn(),
+		showInfo: vi.fn(),
+		showWarning: vi.fn(),
 		showError: vi.fn(),
 		handle: vi.fn(),
 	};
@@ -325,6 +330,46 @@ describe('SchedulesAssignmentService', () => {
 			);
 			expect(store.setLoading).toHaveBeenCalledWith(false);
 			expect(callbacks.refreshHorarios).toHaveBeenCalled();
+		});
+	});
+	// #endregion
+
+	// #region asignarEstudiantesATodosLosHorarios (brief 1009)
+	describe('asignarEstudiantesATodosLosHorarios', () => {
+		const data = { estudianteIds: [7], usuarioReg: 'admin' };
+
+		it('hace una sola operación WAL CUSTOM contra el endpoint del salón', () => {
+			const callbacks = { refreshHorarios: vi.fn(), loadDetalle: vi.fn() };
+
+			service.asignarEstudiantesATodosLosHorarios(37, data, callbacks, 10);
+
+			expect(wal.execute).toHaveBeenCalledTimes(1);
+			const config = wal.last();
+			expect(config.operation).toBe('CUSTOM');
+			expect(config.method).toBe('POST');
+			expect(config.endpoint).toContain('/api/horario/salon/37/asignar-estudiantes');
+			expect(config.payload).toEqual(data);
+			expect(api.asignarEstudiantesATodosLosHorarios).toHaveBeenCalledWith(37, data);
+			expect(callbacks.refreshHorarios).toHaveBeenCalled();
+			expect(errorHandler.showSuccess).toHaveBeenCalled();
+		});
+
+		it('con cruces avisa con advertencia en vez de éxito', () => {
+			api.asignarEstudiantesATodosLosHorarios.mockReturnValueOnce(
+				of({
+					horariosSalon: 2,
+					asignados: 1,
+					yaEstaban: 0,
+					conCruce: [
+						{ estudianteId: 7, estudianteNombre: 'Ana', horarioId: 2, cursoNombre: 'Física', diaSemana: 1, horaInicio: '08:00', horaFin: '09:00' },
+					],
+				}),
+			);
+
+			service.asignarEstudiantesATodosLosHorarios(37, data, { refreshHorarios: vi.fn(), loadDetalle: vi.fn() }, null);
+
+			expect(errorHandler.showWarning).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('Física'), 10000);
+			expect(errorHandler.showSuccess).not.toHaveBeenCalled();
 		});
 	});
 	// #endregion

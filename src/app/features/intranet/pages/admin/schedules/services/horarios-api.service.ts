@@ -8,6 +8,8 @@ import {
   type DiaSemana,
   type EstudianteHorarioDto,
   HorarioAsignarEstudiantesDto,
+  type HorarioAsignarEstudiantesSalonDto,
+  type HorarioAsignarEstudiantesSalonResultadoDto,
   HorarioAsignarProfesorDto,
   HorarioCreateDto,
   HorarioDetalleResponseDto,
@@ -88,6 +90,17 @@ export class SchedulesApiService {
 
   asignarEstudiantes(data: HorarioAsignarEstudiantesDto): Observable<boolean> {
     return this.http.post<boolean>(`${this.apiUrl}/asignar-estudiantes`, data);
+  }
+
+  /** Asigna los estudiantes a todos los horarios activos del salón en una sola operación (brief 1009). */
+  asignarEstudiantesATodosLosHorarios(
+    salonId: number,
+    data: HorarioAsignarEstudiantesSalonDto,
+  ): Observable<HorarioAsignarEstudiantesSalonResultadoDto> {
+    return this.http.post<HorarioAsignarEstudiantesSalonResultadoDto>(
+      `${this.apiUrl}/salon/${salonId}/asignar-estudiantes`,
+      data,
+    );
   }
 
   asignarTodosEstudiantes(

@@ -313,6 +313,19 @@
 				<p class="student-selection-empty">Ningún estudiante coincide con la búsqueda.</p>
 			}
 		</div>
+
+		<!-- * Brief 1009: alumno nuevo o que cambió de salón → todos sus horarios en un paso. -->
+		@if ((salonDeSeleccion()?.horariosActivos ?? 0) > 1) {
+			<label class="student-selection-all-schedules">
+				<edu-checkbox
+					[binary]="true"
+					[ngModel]="asignarEnTodoElSalon()"
+					(ngModelChange)="asignarEnTodoElSalon.set($event)"
+					data-info-anchor="admin-schedules-asignar-todo-el-salon-checkbox"
+				/>
+				<span>Asignar también a todos los horarios del salón ({{ salonDeSeleccion()!.horariosActivos }})</span>
+			</label>
+		}
 	} @else {
 		<p class="student-selection-empty">No hay estudiantes disponibles en este salón.</p>
 	}
