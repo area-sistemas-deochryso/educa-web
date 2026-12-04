@@ -23,11 +23,38 @@ export interface ExcelExportConfig<T> {
 	headerStyle?: ExcelHeaderStyle;
 }
 
+/** Desplegable en una columna, alimentado por un rango del mismo libro (ej. `Referencia!$A$2:$A$9`). */
+export interface ExcelListValidation {
+	columnKey: string;
+	range: string;
+}
+
+export interface ExcelSheetDef {
+	sheetName: string;
+	columns: ExcelColumnDef[];
+	data: Record<string, unknown>[];
+	/** Columnas con formato texto: Excel no convierte lo tipeado (ej. `08:00`) a número. */
+	textColumns?: string[];
+	/** Se aplican a las primeras filas de datos (desde la 2). */
+	listValidations?: ExcelListValidation[];
+}
+
+export interface ExcelWorkbookConfig {
+	fileName: string;
+	sheets: ExcelSheetDef[];
+	headerStyle?: ExcelHeaderStyle;
+}
+
 export interface ExcelImportResult<T> {
 	sheetName: string;
 	data: T[];
 }
 // #endregion
+
+/** Filas de datos que reciben los desplegables. */
+const VALIDATED_ROWS = 200;
+
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 const DEFAULT_HEADER_STYLE: ExcelHeaderStyle = {
 	bold: true,
@@ -52,6 +79,45 @@ export class ExcelService {
 		// Fallback: CSV nativo (se abre en Excel sin problemas)
 		logger.warn('ExcelJS no disponible — exportando como CSV');
 		this.exportAsCsv(config);
+	}
+
+	/** Libro de varias hojas con desplegables. Sin fallback CSV: un CSV no soporta ninguna de las dos cosas. */
+	async exportWorkbook(config: ExcelWorkbookConfig): Promise<void> {
+		const buffer = await this.buildWorkbook(config);
+		this.downloadBlob(new Blob([new Uint8Array(buffer)], { type: XLSX_MIME }), config.fileName);
+	}
+
+	async buildWorkbook(config: ExcelWorkbookConfig): Promise<ArrayBuffer> {
+		const ExcelJS = await this.loadExcelJS();
+		if (!ExcelJS) throw new Error('ExcelJS no disponible');
+
+		const workbook = new ExcelJS.Workbook();
+		const style = config.headerStyle ?? DEFAULT_HEADER_STYLE;
+
+		for (const def of config.sheets) {
+			const sheet = workbook.addWorksheet(def.sheetName);
+			sheet.columns = def.columns.map((c) => ({ header: c.header, key: c.key, width: c.width }));
+			for (const key of def.textColumns ?? []) {
+				sheet.getColumn(key).numFmt = '@';
+			}
+			this.styleHeader(sheet.getRow(1), style);
+			for (const row of def.data) {
+				sheet.addRow(row);
+			}
+
+			for (const validation of def.listValidations ?? []) {
+				const column = sheet.getColumn(validation.columnKey).number;
+				for (let row = 2; row <= VALIDATED_ROWS + 1; row++) {
+					sheet.getCell(row, column).dataValidation = {
+						type: 'list',
+						allowBlank: true,
+						formulae: [validation.range],
+					};
+				}
+			}
+		}
+
+		return workbook.xlsx.writeBuffer();
 	}
 
 	// #endregion
@@ -90,11 +156,7 @@ export class ExcelService {
 			width: c.width,
 		}));
 
-		const headerRow = sheet.getRow(1);
-		headerRow.font = { bold: style.bold, color: { argb: style.fontColor } };
-		headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: style.bgColor } };
-		headerRow.alignment = { horizontal: 'center', vertical: 'middle' };
-		headerRow.height = style.height;
+		this.styleHeader(sheet.getRow(1), style);
 
 		for (const row of config.data) {
 			sheet.addRow(row);
@@ -110,6 +172,14 @@ export class ExcelService {
 	}
 
 	// #endregion
+
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	private styleHeader(headerRow: any, style: ExcelHeaderStyle): void {
+		headerRow.font = { bold: style.bold, color: { argb: style.fontColor } };
+		headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: style.bgColor } };
+		headerRow.alignment = { horizontal: 'center', vertical: 'middle' };
+		headerRow.height = style.height;
+	}
 
 	// #region Fallback CSV export (sin dependencias)
 

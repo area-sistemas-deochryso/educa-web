@@ -229,6 +229,8 @@
 <!-- #region Dialog: Importar Horarios -->
 <app-schedules-import-dialog
 	[visible]="vm().importDialogVisible"
+	[salones]="vm().salonesOptions"
+	[cursos]="vm().cursosOptions"
 	[loading]="vm().importLoading"
 	[result]="vm().importResult"
 	(visibleChange)="onImportDialogVisibleChange($event)"

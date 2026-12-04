@@ -5,6 +5,8 @@ import { validateRangoYDuracion } from './horario-form.utils';
 // #region Tipos de importacion
 
 export interface ImportarHorarioItem {
+	/** Fila del archivo: el backend la devuelve en sus errores. */
+	fila: number;
 	diaSemana: DiaSemana;
 	horaInicio: string;
 	horaFin: string;
@@ -20,9 +22,7 @@ export interface ImportarHorariosResult {
 
 export interface ImportarHorarioError {
 	fila: number;
-	dia: string;
-	horaInicio: string;
-	horaFin: string;
+	detalle: string;
 	razon: string;
 }
 
@@ -38,6 +38,9 @@ export interface HorarioImportRow {
 	horaFin: string;
 	salonId: number | null;
 	cursoId: number | null;
+	/** Nombre resuelto (o lo que traía el archivo, si no se pudo resolver). */
+	salonLabel: string;
+	cursoLabel: string;
 	valido: boolean;
 	error: string | null;
 }
@@ -108,10 +111,15 @@ export function parseDiaSemana(value: unknown): DiaSemana | null {
 
 /**
  * Normaliza una hora a formato HH:mm.
- * Acepta "8:00", "08:00", "8", "0800".
+ * Acepta "8:00", "08:00", "8", "0800" y la fracción de día con que Excel guarda las celdas de hora.
  */
 export function parseHora(value: unknown): string {
 	if (value == null || value === '') return '';
+
+	if (typeof value === 'number' && value > 0 && value < 1) {
+		const minutos = Math.round(value * 24 * 60);
+		return `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;
+	}
 
 	const text = String(value).trim();
 

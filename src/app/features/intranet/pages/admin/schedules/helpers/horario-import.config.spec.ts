@@ -97,6 +97,8 @@ describe('markIntraBatchConflicts', () => {
 			horaFin: '09:00',
 			salonId: 1,
 			cursoId: 1,
+			salonLabel: 'Salón',
+			cursoLabel: 'Curso',
 			valido: true,
 			error: null,
 			...overrides,
