@@ -24,8 +24,13 @@ export class SchedulesApiService {
 
   // #region CRUD Básico
 
-  getAll(): Observable<HorarioResponseDto[]> {
-    return this.http.get<HorarioResponseDto[]>(`${this.apiUrl}`);
+  /**
+   * Lista horarios. `incluirInactivos` trae también los archivados (INV-D03) para poder
+   * restaurarlos; el BE exige HORARIOS_MANAGE para ese opt-in (403 si falta).
+   */
+  getAll(options: { incluirInactivos?: boolean } = {}): Observable<HorarioResponseDto[]> {
+    const params = options.incluirInactivos ? { incluirInactivos: true } : undefined;
+    return this.http.get<HorarioResponseDto[]>(`${this.apiUrl}`, { params });
   }
 
   getById(id: number): Observable<HorarioDetalleResponseDto | null> {
