@@ -5,7 +5,10 @@
 			<li>Pulsa <strong>Nueva ficha</strong> y copia los datos del papel en el orden en que aparecen: postulante, padre, madre, datos laborales, responsable económico y hermanos.</li>
 			<li>Puedes guardar con lo mínimo (año, nombres y apellido paterno del postulante) y completar después: el papel casi siempre trae espacios en blanco.</li>
 			<li>Si el padre o la madre ya están en otra ficha, escribe su documento: el sistema rellena lo que ya conoce y te avisa si lo que escribiste es distinto.</li>
-			<li>Una ficha <strong>en proceso</strong> se puede editar o descartar. Una <strong>descartada</strong> se puede reabrir. Una <strong>promovida</strong> ya es un estudiante y solo se consulta.</li>
+			<li>Una ficha <strong>en proceso</strong> se puede editar, descartar o promover. Una <strong>descartada</strong> se puede reabrir. Una <strong>promovida</strong> ya es un estudiante: solo se consulta y tiene el enlace <strong>Ver estudiante</strong>.</li>
+			<li>Para <strong>promover</strong>, la ficha necesita el DNI del postulante (un carné de extranjería no sirve), sus nombres y su apellido paterno. Pulsa <strong>Promover</strong>: verás el estudiante que se crea, los familiares que se vinculan y quién queda de apoderado, y eliges la sede. Nada se escribe hasta que confirmas.</li>
+			<li>Después se ofrece generar la <strong>matrícula y la inscripción</strong> del año de la ficha, con su vista previa. El alumno ya viene marcado como nuevo. Puedes omitirlo y hacerlo luego desde Pagos.</li>
+			<li>Promover dos veces no crea dos estudiantes. Si el DNI era de un estudiante inactivo, se reincorpora ese mismo.</li>
 			<li>Estos datos son personales: solo los ve quien tiene el permiso de pagos.</li>
 		</ol>
 	</details>
@@ -105,11 +108,31 @@
 												type="button"
 												class="accion"
 												[disabled]="facade.accionEn() !== null"
+												[attr.aria-label]="'Promover a estudiante la ficha de ' + fila.nombreCompleto"
+												(click)="promover(fila)"
+											>
+												Promover
+											</button>
+											<button
+												actions
+												type="button"
+												class="accion"
+												[disabled]="facade.accionEn() !== null"
 												[attr.aria-label]="'Descartar la ficha de ' + fila.nombreCompleto"
 												(click)="descartar(fila)"
 											>
 												Descartar
 											</button>
+										}
+										@if (fila.situacion === 'PROMOVIDO' && fila.estudianteId) {
+											<a
+												actions
+												class="accion"
+												[routerLink]="enlaceEstudiante(fila.estudianteId)"
+												[attr.aria-label]="'Ver el estudiante ' + fila.nombreCompleto"
+											>
+												Ver estudiante
+											</a>
 										}
 										@if (fila.situacion === 'DESCARTADO') {
 											<button
@@ -181,11 +204,30 @@
 														type="button"
 														class="ver"
 														[disabled]="facade.accionEn() !== null"
+														[attr.aria-label]="'Promover a estudiante la ficha de ' + fila.nombreCompleto"
+														(click)="promover(fila)"
+													>
+														Promover
+													</button>
+													<button
+														type="button"
+														class="ver"
+														[disabled]="facade.accionEn() !== null"
 														[attr.aria-label]="'Descartar la ficha de ' + fila.nombreCompleto"
 														(click)="descartar(fila)"
 													>
 														Descartar
 													</button>
+												}
+												@if (fila.situacion === 'PROMOVIDO' && fila.estudianteId) {
+													<a
+														class="ver"
+														[routerLink]="enlaceEstudiante(fila.estudianteId)"
+														[attr.aria-label]="'Ver el estudiante ' + fila.nombreCompleto"
+														data-testid="ver-estudiante"
+													>
+														Ver estudiante
+													</a>
 												}
 												@if (fila.situacion === 'DESCARTADO') {
 													<button
@@ -220,4 +262,5 @@
 	}
 
 	<edu-confirm-dialog />
+	<app-ficha-promover-dialog [fichaId]="promoverId()" (cerrado)="onPromoverCerrado($event)" />
 </section>

@@ -66,6 +66,8 @@ export class MatriculaOfertaComponent implements OnDestroy {
 	readonly nombre = input.required<string>();
 	/** Qué acaba de pasar en quien lo aloja («Estudiante creado»). */
 	readonly confirmacion = input.required<string>();
+	/** Marca inicial de «alumno nuevo»: un alumno que viene de una ficha promovida ya nace nuevo (xrepo-125 F5). */
+	readonly esNuevo = input(false);
 	/** El ofrecimiento terminó (se generó, o la persona lo omitió o cerró). */
 	readonly terminado = output<MatriculaOfertaResultado>();
 
@@ -89,7 +91,8 @@ export class MatriculaOfertaComponent implements OnDestroy {
 		effect(() => {
 			const id = this.estudianteId();
 			const anio = this.anio();
-			untracked(() => this.facade.iniciar(id, anio));
+			const esNuevo = this.esNuevo();
+			untracked(() => this.facade.iniciar(id, anio, esNuevo));
 		});
 		// La oferta reemplaza a lo que tenía el foco: se lleva aquí para que no caiga en `body` y se anuncie.
 		afterNextRender(() => this.encabezado().nativeElement.focus());

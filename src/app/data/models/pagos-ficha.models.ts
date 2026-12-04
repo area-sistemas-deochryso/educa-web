@@ -43,6 +43,8 @@ export interface FichaListaItem {
 	padre: string | null;
 	madre: string | null;
 	fechaReg: string;
+	/** Solo en una ficha promovida: el estudiante que nació de ella (xrepo-125 F5). */
+	estudianteId?: number | null;
 }
 
 /** `GET /api/pagos/fichas`: `pageSize` máximo 100. */
@@ -128,6 +130,8 @@ export interface FichaDetalle {
 	fechaMod: string | null;
 	rowVersion: string;
 	hermanosSugeridos: HermanoSugerido[];
+	/** Solo en una ficha promovida: el estudiante que nació de ella. */
+	estudianteId?: number | null;
 }
 
 /** Un dato de una persona ya guardada que difiere de lo enviado; no se pisó salvo `actualizado`. */
@@ -224,6 +228,39 @@ export const FICHA_ERROR = {
 	NoEncontrada: 'FICHA_NO_ENCONTRADA',
 	Promovida: 'FICHA_PROMOVIDA_NO_MODIFICABLE',
 	DescartadaReabrirPrimero: 'FICHA_DESCARTADA_REABRIR_PRIMERO',
+	PromocionIncompleta: 'FICHA_PROMOCION_INCOMPLETA',
+	PostulanteEgresado: 'FICHA_POSTULANTE_EGRESADO',
 } as const;
+// #endregion
+
+// #region Promoción (xrepo-125 F4/F5)
+/** Sede activa para elegir al promover (`GET /api/pagos/fichas/sedes`). */
+export interface SedeFicha {
+	id: number;
+	nombre: string;
+}
+
+/** Un dato que falta para promover, con el motivo en lenguaje de pantalla (`FICHA_PROMOCION_INCOMPLETA`). */
+export interface FaltantePromocion {
+	campo: string;
+	motivo: string;
+}
+
+/**
+ * Resultado de `POST /api/pagos/fichas/{id}/promover` (`INV-PG22`). `yaPromovida`: la ficha ya tenía su estudiante y se
+ * devolvió el mismo. `reactivado`: el DNI era de un estudiante inactivo y se reincorporó (no es nuevo). `esNuevo` decide
+ * si el flujo de matrícula ofrece también la inscripción (`INV-PG06`). No genera cargos.
+ */
+export interface PromocionFichaResultado {
+	fichaId: number;
+	estudianteId: number;
+	nombreCompleto: string;
+	anio: number;
+	esNuevo: boolean;
+	yaPromovida: boolean;
+	reactivado: boolean;
+	/** Salón activo del estudiante en el año tras promover; `null`/ausente si no tiene (los cargos esperan a que tenga). */
+	salonId?: number | null;
+}
 // #endregion
 // #endregion

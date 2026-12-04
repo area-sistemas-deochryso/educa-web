@@ -36,6 +36,16 @@ describe('MatriculaOfertaFacade', () => {
 		expect(generarCargosAlumno).not.toHaveBeenCalled();
 	});
 
+	it('un alumno que viene de una ficha promovida arranca marcado como nuevo (xrepo-125 F5)', () => {
+		const vistaPreviaGeneracionAlumno = vi.fn(() => of(vistaPrevia(2)));
+		const facade = crear({ vistaPreviaGeneracionAlumno });
+
+		facade.iniciar(15, 2027, true);
+
+		expect(facade.esNuevo()).toBe(true);
+		expect(vistaPreviaGeneracionAlumno).toHaveBeenCalledWith({ anio: 2027, estudianteId: 15, esNuevo: true });
+	});
+
 	it('marcar «alumno nuevo» recalcula la vista previa con esNuevo = true', () => {
 		const vistaPreviaGeneracionAlumno = vi.fn((p: { esNuevo: boolean }) => of(vistaPrevia(p.esNuevo ? 2 : 1)));
 		const facade = crear({ vistaPreviaGeneracionAlumno });

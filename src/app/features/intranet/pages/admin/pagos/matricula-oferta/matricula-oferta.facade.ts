@@ -35,11 +35,11 @@ export class MatriculaOfertaFacade {
 	private anio = 0;
 	private estudianteId = 0;
 
-	/** Fija el alumno y el año y calcula la primera vista previa. */
-	iniciar(estudianteId: number, anio: number): void {
+	/** Fija el alumno, el año y la marca inicial de «alumno nuevo», y calcula la primera vista previa. */
+	iniciar(estudianteId: number, anio: number, esNuevo = false): void {
 		this.estudianteId = estudianteId;
 		this.anio = anio;
-		this.esNuevo.set(false);
+		this.esNuevo.set(esNuevo);
 		this.resultado.set(null);
 		this.calcular();
 	}
