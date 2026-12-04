@@ -58,6 +58,8 @@ export const UI_HORARIOS_SUCCESS_MESSAGES = {
 } as const;
 
 export const UI_HORARIOS_SUCCESS_MESSAGES_DYNAMIC = {
+	createdMany: (creados: number, total: number): string =>
+		creados === total ? `${total} horarios creados correctamente` : `${creados} de ${total} horarios creados`,
 	toggleEstado: (activo: boolean): string =>
 		`Horario ${activo ? 'restaurado' : 'archivado'} correctamente`,
 } as const;

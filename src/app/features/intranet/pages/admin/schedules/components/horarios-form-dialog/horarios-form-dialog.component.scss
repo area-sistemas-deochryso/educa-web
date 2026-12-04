@@ -22,6 +22,15 @@
 				grid-column: 1 / -1;
 			}
 
+			// Casilla con su texto en la misma línea (C4)
+			label.checkbox-field {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				font-weight: 500;
+				cursor: pointer;
+			}
+
 			small.text-muted {
 				font-size: 0.8rem;
 				color: var(--text-color-secondary);

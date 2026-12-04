@@ -10,6 +10,8 @@ const DEFAULT_DURATION_MIN = 60;
 
 const initialFormData: HorarioFormData = {
 	diaSemana: null,
+	diasExtra: [],
+	asignarTodosEstudiantes: true,
 	horaInicio: '07:00',
 	horaFin: '08:00',
 	salonId: null,

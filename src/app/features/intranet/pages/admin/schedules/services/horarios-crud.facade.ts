@@ -4,10 +4,11 @@ import { firstValueFrom } from 'rxjs';
 import { getEstadoToggleDeltas, getEstadoRollbackDeltas, facadeErrorHandler } from '@core/helpers';
 import { ErrorHandlerService, WalFacadeHelper } from '@core/services';
 import { environment } from '@config';
-import { type ImportarHorarioItem } from '../helpers/horario-import.config';
+import { getDiaLabel, type ImportarHorarioItem } from '../helpers/horario-import.config';
 import {
   type HorarioAsignarEstudiantesDto,
   type HorarioAsignarProfesorDto,
+  type DiaSemana,
   type HorarioCreateDto,
   type HorarioUpdateDto,
 } from '../models/horario.interface';
@@ -26,6 +27,18 @@ import { SchedulesStore } from './horarios.store';
  * CRUD facade: create, update, delete, toggle, assignment operations.
  * Delegates refresh to SchedulesDataFacade after mutations.
  */
+export interface CreateHorarioOptions {
+  /** C4: tras crear, asignar a todos los estudiantes del salón (`POST /{id}/asignar-todos-estudiantes`). */
+  asignarTodosEstudiantes?: boolean;
+}
+
+interface CreateBatch {
+  total: number;
+  pendientes: number;
+  confirmados: number;
+  ids: number[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class SchedulesCrudFacade {
   private api = inject(SchedulesApiService);
@@ -44,41 +57,80 @@ export class SchedulesCrudFacade {
   // #region Comandos CRUD
 
   /**
-   * CREAR: Optimistic close dialog + WAL (refetch on commit for server ID)
+   * CREAR un horario: atajo de `createForDays` con un solo día.
    */
-  create(data: HorarioCreateDto): void {
-    const endpoint = this.apiUrl;
-    this.store.formStore.rememberDuration(data.horaInicio, data.horaFin);
+  create(data: HorarioCreateDto, options: CreateHorarioOptions = {}): void {
+    const { diaSemana, ...base } = data;
+    this.createForDays(base, [diaSemana], options);
+  }
 
-    this.wal.execute({
-      operation: 'CREATE',
-      resourceType: 'horarios',
-      endpoint,
-      method: 'POST',
-      payload: data,
-      http$: () => this.api.create(data),
-      onCommit: (created) => {
-        this.dataFacade.silentRefreshAfterCrud();
-        this.store.incrementarEstadistica('totalHorarios', 1);
-        this.store.incrementarEstadistica('horariosActivos', 1);
-        this.errorHandler.showSuccess(
-          UI_SUMMARIES.success,
-          UI_HORARIOS_SUCCESS_MESSAGES.created
-        );
-        if (created?.id) {
-          this.dataFacade.loadDetalle(created.id);
-        }
-      },
-      onError: (err) => {
-        this.errHandler.handle(err, 'crear horario');
-      },
-      optimistic: {
-        apply: () => {
-          this.store.formStore.closeDialog();
+  /**
+   * CREAR el mismo bloque en varios días (C3): un POST por día. La cola del WAL los envía en
+   * secuencia y cada uno confirma o falla por separado (un cruce en un día no frena los demás).
+   * Con `asignarTodosEstudiantes` (C4), cada horario creado encadena la asignación de todo el salón.
+   * Al terminar el lote: un refresco y un solo aviso; el detalle se abre solo si fue un horario.
+   */
+  createForDays(
+    base: Omit<HorarioCreateDto, 'diaSemana'>,
+    dias: readonly DiaSemana[],
+    options: CreateHorarioOptions = {},
+  ): void {
+    if (dias.length === 0) return;
+    this.store.formStore.rememberDuration(base.horaInicio, base.horaFin);
+
+    const lote: CreateBatch = { total: dias.length, pendientes: dias.length, confirmados: 0, ids: [] };
+    const settle = (): void => {
+      lote.pendientes--;
+      if (lote.pendientes === 0) this.finishCreateBatch(lote);
+    };
+
+    for (const diaSemana of dias) {
+      const data: HorarioCreateDto = { ...base, diaSemana };
+      this.wal.execute({
+        operation: 'CREATE',
+        resourceType: 'horarios',
+        endpoint: this.apiUrl,
+        method: 'POST',
+        payload: data,
+        http$: () => this.api.create(data),
+        onCommit: (created) => {
+          this.store.incrementarEstadistica('totalHorarios', 1);
+          this.store.incrementarEstadistica('horariosActivos', 1);
+          lote.confirmados++;
+          if (created?.id) {
+            lote.ids.push(created.id);
+            if (options.asignarTodosEstudiantes) {
+              this.assignment.asignarTodosEstudiantes(created.id, base.usuarioReg, this.assignmentCallbacks, {
+                quiet: true,
+              });
+            }
+          }
+          settle();
         },
-        rollback: () => {},
-      },
-    });
+        onError: (err) => {
+          this.errHandler.handle(err, dias.length > 1 ? `crear el horario del ${getDiaLabel(diaSemana)}` : 'crear horario');
+          settle();
+        },
+        optimistic: {
+          apply: () => {
+            this.store.formStore.closeDialog();
+          },
+          rollback: () => {},
+        },
+      });
+    }
+  }
+
+  private finishCreateBatch(lote: CreateBatch): void {
+    if (lote.confirmados === 0) return;
+    this.dataFacade.silentRefreshAfterCrud();
+    this.errorHandler.showSuccess(
+      UI_SUMMARIES.success,
+      lote.total === 1
+        ? UI_HORARIOS_SUCCESS_MESSAGES.created
+        : UI_HORARIOS_SUCCESS_MESSAGES_DYNAMIC.createdMany(lote.confirmados, lote.total),
+    );
+    if (lote.total === 1 && lote.ids.length === 1) this.dataFacade.loadDetalle(lote.ids[0]);
   }
 
   /**

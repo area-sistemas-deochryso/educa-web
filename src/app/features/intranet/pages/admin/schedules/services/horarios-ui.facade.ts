@@ -99,6 +99,7 @@ export class SchedulesUiFacade {
 
     this.store.formStore.setFormData({
       diaSemana: horario.diaSemana,
+      diasExtra: [],
       horaInicio: horario.horaInicio,
       horaFin: horario.horaFin,
       salonId: horario.salonId,

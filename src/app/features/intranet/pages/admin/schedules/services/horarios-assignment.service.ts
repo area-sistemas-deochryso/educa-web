@@ -124,6 +124,8 @@ export class SchedulesAssignmentService {
     horarioId: number,
     usuarioReg: string,
     callbacks: { refreshHorarios: () => void; loadDetalle: (id: number) => void },
+    /** `quiet`: sin aviso de éxito; lo usa la creación (C4), que ya avisa por el lote. */
+    options: { quiet?: boolean } = {},
   ): void {
     const endpoint = `${this.apiUrl}/${horarioId}/asignar-todos-estudiantes?usuarioReg=${usuarioReg}`;
 
@@ -143,10 +145,12 @@ export class SchedulesAssignmentService {
           callbacks.loadDetalle(horarioId);
         }
 
-        this.errorHandler.showSuccess(
-          UI_SUMMARIES.success,
-          UI_HORARIOS_SUCCESS_MESSAGES.todosEstudiantesAssigned,
-        );
+        if (!options.quiet) {
+          this.errorHandler.showSuccess(
+            UI_SUMMARIES.success,
+            UI_HORARIOS_SUCCESS_MESSAGES.todosEstudiantesAssigned,
+          );
+        }
       },
       onError: (err) => {
         this.errHandler.handle(err, 'asignar los estudiantes', () => {

@@ -269,14 +269,17 @@ export class SchedulesComponent implements OnInit {
 		}
 
 		if (editingId === null) {
-			this.crudFacade.create({
-				diaSemana,
-				horaInicio: formData.horaInicio,
-				horaFin: formData.horaFin,
-				salonId,
-				cursoId,
-				usuarioReg: currentUser.dni || currentUser.nombreCompleto,
-			});
+			this.crudFacade.createForDays(
+				{
+					horaInicio: formData.horaInicio,
+					horaFin: formData.horaFin,
+					salonId,
+					cursoId,
+					usuarioReg: currentUser.dni || currentUser.nombreCompleto,
+				},
+				[diaSemana, ...formData.diasExtra],
+				{ asignarTodosEstudiantes: formData.asignarTodosEstudiantes },
+			);
 		} else {
 			this.crudFacade.update(editingId, {
 				id: editingId,
