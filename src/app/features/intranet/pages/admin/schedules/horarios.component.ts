@@ -27,7 +27,7 @@ import { SchedulesStatsSkeletonComponent } from './components/horarios-stats-ske
 import { ScheduleGridLayoutComponent } from './components/schedule-grid-layout/schedule-grid-layout.component';
 import { ScheduleGlobalViewComponent } from './components/schedule-global-view/schedule-global-view.component';
 
-import { logger } from '@core/helpers';
+import { detectarNivel, logger } from '@core/helpers';
 import {
 	UI_CONFIRM_HEADERS,
 	UI_CONFIRM_LABELS,
@@ -125,7 +125,7 @@ export class SchedulesComponent implements OnInit {
 	readonly cursoPickerGrado = computed<CoursePickerGrado | null>(() => {
 		const { formData, salonesOptions } = this.vm();
 		const salon = salonesOptions.find((s) => s.value === formData.salonId);
-		return salon ? { id: salon.gradoId, label: salon.grado } : null;
+		return salon ? { id: salon.gradoId, label: salon.grado, nivel: detectarNivel(salon.grado) } : null;
 	});
 
 	readonly statsItems = computed<KpiStatItem[]>(() => {

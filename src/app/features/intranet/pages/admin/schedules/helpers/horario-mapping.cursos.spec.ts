@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cursosSinGrado, filterCursosByGrado, mapCursoToOption } from './horario-mapping.utils';
+import { cursosSinGrado, filterCursosByGrado, groupCursosForGrado, mapCursoToOption } from './horario-mapping.utils';
 import type { CursoListaDto } from '../models/curso.interface';
 
 const curso = (id: number, nombre: string, grados: { id: number; nombre: string }[]): CursoListaDto => ({
@@ -34,6 +34,22 @@ describe('selector de cursos — filtro por grado del salón (brief 1006, B4)', 
 
 	it('sin grado (salón no elegido) muestra todos', () => {
 		expect(filterCursosByGrado(opciones, null)).toHaveLength(4);
+	});
+
+	it('un curso de varios niveles aparece solo en el tab del nivel del salón', () => {
+		const PRIMERO_PRI = { id: 3, nombre: 'PRIMARIA 1er Grado' };
+		const multinivel = mapCursoToOption(curso(5, 'Computación', [PRIMERO_PRI, TERCERO_SEC]));
+
+		const porNivel = groupCursosForGrado([...opciones, multinivel], TERCERO_SEC.id, 'Secundaria');
+
+		expect(porNivel.primaria).toEqual([]);
+		expect(porNivel.inicial).toEqual([]);
+		expect(porNivel.secundaria.map((c) => c.label)).toEqual(['Matemática II', 'Inglés', 'Computación']);
+	});
+
+	it('sin nivel detectable agrupa por los niveles de cada curso', () => {
+		const porNivel = groupCursosForGrado(opciones, TERCERO_SEC.id, null);
+		expect(porNivel.secundaria.map((c) => c.label)).toEqual(['Matemática II', 'Inglés']);
 	});
 });
 

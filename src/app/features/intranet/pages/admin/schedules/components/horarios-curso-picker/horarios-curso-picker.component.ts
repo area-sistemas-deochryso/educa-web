@@ -1,8 +1,14 @@
 // #region Imports
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 
+import type { NivelEducativo } from '@core/helpers';
 import type { CursoOption, CursosPorNivel } from '../../models/curso.interface';
-import { cursosSinGrado, filterCursosByGrado, groupCursosByNivel } from '../../helpers/horario-mapping.utils';
+import {
+	cursosSinGrado,
+	groupCursosByNivel,
+	groupCursosForGrado,
+	nivelKey,
+} from '../../helpers/horario-mapping.utils';
 import { EduBadge, EduButton, EduDialog, EduSpinner, EduTab, EduTabPanel, EduTabs, EduTooltip } from '@edu-ui';
 
 // #endregion
@@ -11,6 +17,8 @@ import { EduBadge, EduButton, EduDialog, EduSpinner, EduTab, EduTabPanel, EduTab
 export interface CoursePickerGrado {
 	id: number;
 	label: string;
+	/** Nivel del salón (derivado del nombre del grado); `null` si no se pudo detectar. */
+	nivel: NivelEducativo | null;
 }
 
 type NivelTab = keyof CursosPorNivel;
@@ -52,8 +60,8 @@ export class SchedulesCoursePickerComponent {
 
 	readonly cursosPorNivel = computed<CursosPorNivel>(() => {
 		const grado = this.salonGrado();
-		const gradoId = grado && !this.showAll() ? grado.id : null;
-		return groupCursosByNivel(filterCursosByGrado(this.cursos(), gradoId));
+		if (!grado || this.showAll()) return groupCursosByNivel(this.cursos());
+		return groupCursosForGrado(this.cursos(), grado.id, grado.nivel);
 	});
 
 	readonly visibleCount = computed(() => {
@@ -70,8 +78,10 @@ export class SchedulesCoursePickerComponent {
 			.join(', '),
 	);
 
-	/** Abre en el primer nivel con cursos (para 3° Secundaria, Secundaria; no Inicial vacío). */
+	/** Abre en el nivel del salón; sin salón (o nivel desconocido), en el primer nivel con cursos. */
 	readonly initialTab = computed<NivelTab>(() => {
+		const nivel = this.salonGrado()?.nivel;
+		if (nivel) return nivelKey(nivel);
 		const porNivel = this.cursosPorNivel();
 		return NIVEL_TABS.find((n) => porNivel[n].length > 0) ?? 'inicial';
 	});

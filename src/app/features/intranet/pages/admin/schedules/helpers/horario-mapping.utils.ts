@@ -1,4 +1,4 @@
-import { determinarNiveles } from '@core/helpers';
+import { determinarNiveles, type NivelEducativo } from '@core/helpers';
 import { formatFullName } from '@shared/pipes';
 import type { CursoListaDto, CursoOption, CursosPorNivel } from '../models/curso.interface';
 import type { ProfesorListDto, ProfesorOption } from '../models/profesor.interface';
@@ -56,6 +56,33 @@ export function groupCursosByNivel(cursos: CursoOption[]): CursosPorNivel {
 export function filterCursosByGrado(cursos: CursoOption[], gradoId: number | null): CursoOption[] {
 	if (gradoId === null) return cursos;
 	return cursos.filter((c) => c.gradoIds.includes(gradoId));
+}
+
+const NIVEL_KEYS: Record<NivelEducativo, keyof CursosPorNivel> = {
+	Inicial: 'inicial',
+	Primaria: 'primaria',
+	Secundaria: 'secundaria',
+};
+
+/** Tab del selector que corresponde a un nivel educativo. */
+export function nivelKey(nivel: NivelEducativo): keyof CursosPorNivel {
+	return NIVEL_KEYS[nivel];
+}
+
+/**
+ * Cursos del grado de un salón, agrupados solo bajo el nivel de ese salón.
+ * Un curso vinculado a ese grado puede estar vinculado también a grados de otros
+ * niveles (ej. «Arte» de Inicial a Secundaria); agruparlo por sus propios niveles
+ * lo repetiría en tabs que no aplican al salón. Sin nivel conocido, agrupa normal.
+ */
+export function groupCursosForGrado(
+	cursos: CursoOption[],
+	gradoId: number,
+	nivel: NivelEducativo | null,
+): CursosPorNivel {
+	const delGrado = filterCursosByGrado(cursos, gradoId);
+	if (nivel === null) return groupCursosByNivel(delGrado);
+	return { inicial: [], primaria: [], secundaria: [], [nivelKey(nivel)]: delGrado };
 }
 
 /**
