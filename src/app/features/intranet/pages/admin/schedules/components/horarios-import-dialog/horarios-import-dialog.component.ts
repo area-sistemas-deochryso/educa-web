@@ -8,14 +8,12 @@ import {
 	type HorarioImportRow,
 	type ImportarHorarioItem,
 	type ImportarHorariosResult,
-	findColumnKey,
-	getDiaLabel,
 	markIntraBatchConflicts,
-	parseDiaSemana,
-	parseHora,
-	parseId,
-	validateImportRowRango,
 } from '../../helpers/horario-import.config';
+import { buildImportRows } from '../../helpers/horario-import.rows';
+import { buildHorarioTemplate } from '../../helpers/horario-import.template';
+import type { CursoOption } from '../../models/curso.interface';
+import type { SalonOption } from '../../models/salon.interface';
 import { EduButton, EduDialog, EduSpinner, EduTable, EduTag, EduTemplate } from '@edu-ui';
 
 // #endregion
@@ -36,6 +34,8 @@ export class SchedulesImportDialogComponent {
 
 	// #region Inputs / Outputs
 	readonly visible = input.required<boolean>();
+	readonly salones = input.required<SalonOption[]>();
+	readonly cursos = input.required<CursoOption[]>();
 	readonly loading = input<boolean>(false);
 	readonly result = input<ImportarHorariosResult | null>(null);
 
@@ -55,9 +55,29 @@ export class SchedulesImportDialogComponent {
 	readonly validCount = computed(() => this.filas().filter((f) => f.valido).length);
 	readonly invalidCount = computed(() => this.filas().filter((f) => !f.valido).length);
 	readonly canImport = computed(() => this.validCount() > 0 && !this.loading());
+	readonly canDownloadTemplate = computed(() => this.salones().length > 0 && this.cursos().length > 0);
+	/** Errores del backend con la fila descrita por nombre, en vez del detalle con IDs. */
+	readonly errorRows = computed(() => {
+		const porFila = new Map(this.filas().map((f) => [f.fila, f]));
+		return (this.result()?.errores ?? []).map((error) => {
+			const f = porFila.get(error.fila);
+			if (!f) return error;
+			return { ...error, detalle: `${f.diaLabel} ${f.horaInicio}-${f.horaFin} · ${f.salonLabel} · ${f.cursoLabel}` };
+		});
+	});
 	// #endregion
 
 	// #region Handlers - step navigation
+
+	async onDownloadTemplate(): Promise<void> {
+		this.parseError.set(null);
+		try {
+			await this.excelService.exportWorkbook(buildHorarioTemplate(this.salones(), this.cursos()));
+		} catch (error) {
+			logger.error('No se pudo generar la plantilla de horarios', error);
+			this.parseError.set('No se pudo generar la plantilla. Inténtalo de nuevo.');
+		}
+	}
 
 	onSelectFile(event: Event): void {
 		const fileInput = event.target as HTMLInputElement;
@@ -74,7 +94,7 @@ export class SchedulesImportDialogComponent {
 				const parsed = await this.parseExcel(buffer);
 				if (parsed.length === 0) {
 					this.parseError.set(
-						'No se encontraron horarios. Verifica que las columnas sean: Dia, HoraInicio, HoraFin, SalonId, CursoId.',
+						'No se encontraron horarios. Verifica que las columnas sean: Dia, HoraInicio, HoraFin, Salon, Curso.',
 					);
 					this.filas.set([]);
 				} else {
@@ -97,6 +117,7 @@ export class SchedulesImportDialogComponent {
 				f.valido && f.diaSemana != null && f.salonId != null && f.cursoId != null,
 		);
 		const payload: ImportarHorarioItem[] = validRows.map((f) => ({
+			fila: f.fila,
 			diaSemana: f.diaSemana,
 			horaInicio: f.horaInicio,
 			horaFin: f.horaFin,
@@ -134,65 +155,9 @@ export class SchedulesImportDialogComponent {
 
 	private async parseExcel(buffer: ArrayBuffer): Promise<HorarioImportRow[]> {
 		const sheets = await this.excelService.parseXlsx(buffer);
-		const rows: HorarioImportRow[] = [];
-
-		if (sheets.length === 0) return rows;
-
-		// Usar la primera hoja
-		const sheet = sheets[0];
-		if (sheet.data.length === 0) return rows;
-
-		const sampleKeys = Object.keys(sheet.data[0]);
-		const diaKey = findColumnKey(sampleKeys, 'diaSemana');
-		const inicioKey = findColumnKey(sampleKeys, 'horaInicio');
-		const finKey = findColumnKey(sampleKeys, 'horaFin');
-		const salonKey = findColumnKey(sampleKeys, 'salonId');
-		const cursoKey = findColumnKey(sampleKeys, 'cursoId');
-
-		if (!diaKey && !inicioKey && !finKey) {
-			logger.warn('No se detectaron columnas de horario en el archivo');
-			return rows;
-		}
-
-		for (let i = 0; i < sheet.data.length; i++) {
-			const raw = sheet.data[i];
-			const fila = i + 2; // +2 porque fila 1 es el header
-
-			const diaSemana = diaKey ? parseDiaSemana(raw[diaKey]) : null;
-			const horaInicio = inicioKey ? parseHora(raw[inicioKey]) : '';
-			const horaFin = finKey ? parseHora(raw[finKey]) : '';
-			const salonId = salonKey ? parseId(raw[salonKey]) : null;
-			const cursoId = cursoKey ? parseId(raw[cursoKey]) : null;
-
-			// Validar fila
-			const errors: string[] = [];
-			if (!diaSemana) errors.push('Dia invalido');
-			if (!horaInicio) errors.push('Hora inicio');
-			if (!horaFin) errors.push('Hora fin');
-			if (!salonId) errors.push('Salon ID');
-			if (!cursoId) errors.push('Curso ID');
-			if (horaInicio && horaFin && horaInicio >= horaFin) {
-				errors.push('Inicio >= Fin');
-			} else if (horaInicio && horaFin) {
-				const rangoError = validateImportRowRango(horaInicio, horaFin);
-				if (rangoError) errors.push(rangoError);
-			}
-
-			const valido = errors.length === 0;
-
-			rows.push({
-				fila,
-				diaSemana,
-				diaLabel: getDiaLabel(diaSemana),
-				horaInicio,
-				horaFin,
-				salonId,
-				cursoId,
-				valido,
-				error: valido ? null : errors.join(', '),
-			});
-		}
-
+		// La primera hoja es la de horarios; la plantilla trae además «Referencia».
+		const rows = buildImportRows(sheets[0]?.data ?? [], this.salones(), this.cursos());
+		if (rows.length === 0) logger.warn('No se detectaron horarios en el archivo');
 		return rows;
 	}
 	// #endregion

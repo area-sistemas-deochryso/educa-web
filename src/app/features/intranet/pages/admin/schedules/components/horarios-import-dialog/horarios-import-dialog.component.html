@@ -5,7 +5,7 @@
 			[modal]="true"
 			[draggable]="false"
 			[resizable]="false"
-			[style]="{ width: '700px', maxWidth: '95vw' }"
+			[style]="{ width: '900px', maxWidth: '95vw' }"
 			styleClass="import-dialog"
 		>
 			<ng-template #header>
@@ -38,6 +38,15 @@
 							data-info-anchor="admin-schedules-import-seleccionar-archivo-btn"
 							(click)="fileInput.click()"
 						/>
+						<edu-button
+							type="button"
+							icon="pi pi-download"
+							label="Descargar plantilla"
+							[text]="true"
+							[disabled]="!canDownloadTemplate()"
+							data-info-anchor="admin-schedules-import-descargar-plantilla-btn"
+							(click)="onDownloadTemplate()"
+						/>
 						@if (fileName()) {
 							<span class="file-name">
 								<i class="pi pi-check-circle text-green-500"></i>
@@ -56,11 +65,11 @@
 					<div class="column-hint">
 						<p class="hint-title">Columnas esperadas:</p>
 						<div class="hint-grid">
-							<span><strong>Dia</strong> - Nombre ("Lunes") o numero (1-7)</span>
+							<span><strong>Dia</strong> - Lunes a viernes: nombre ("Lunes") o número (1-5)</span>
 							<span><strong>HoraInicio</strong> - Formato HH:mm (ej: 08:00)</span>
 							<span><strong>HoraFin</strong> - Formato HH:mm (ej: 09:30)</span>
-							<span><strong>SalonId</strong> - ID del salon</span>
-							<span><strong>CursoId</strong> - ID del curso</span>
+							<span><strong>Salon</strong> - Nombre ("2DO SECUNDARIA A - Sede Principal - 2026") o ID. Sin año se toma el actual</span>
+							<span><strong>Curso</strong> - Nombre del curso o ID</span>
 						</div>
 					</div>
 				</div>
@@ -103,9 +112,9 @@
 								<th style="width: 100px">Dia</th>
 								<th style="width: 90px">Inicio</th>
 								<th style="width: 90px">Fin</th>
-								<th style="width: 90px">Salon ID</th>
-								<th style="width: 90px">Curso ID</th>
-								<th>Estado</th>
+								<th style="min-width: 160px">Salón</th>
+								<th style="min-width: 130px">Curso</th>
+								<th style="min-width: 220px">Estado</th>
 							</tr>
 						</ng-template>
 						<ng-template pTemplate="body" let-fila>
@@ -114,13 +123,13 @@
 								<td>{{ fila.diaLabel }}</td>
 								<td>{{ fila.horaInicio || '—' }}</td>
 								<td>{{ fila.horaFin || '—' }}</td>
-								<td>{{ fila.salonId ?? '—' }}</td>
-								<td>{{ fila.cursoId ?? '—' }}</td>
+								<td>{{ fila.salonLabel || '—' }}</td>
+								<td>{{ fila.cursoLabel || '—' }}</td>
 								<td>
 									@if (fila.valido) {
 										<edu-tag value="OK" severity="success" />
 									} @else {
-										<edu-tag [value]="fila.error!" severity="danger" />
+										<span class="error-reason">{{ fila.error }}</span>
 									}
 								</td>
 							</tr>
@@ -158,7 +167,7 @@
 
 						@if (result()!.errores.length > 0) {
 							<edu-table
-								[value]="result()!.errores"
+								[value]="errorRows()"
 								[dataKey]="'fila'"
 								styleClass="p-datatable-sm error-table"
 								[scrollable]="true"
@@ -172,18 +181,14 @@
 								<ng-template pTemplate="header">
 									<tr>
 										<th style="width: 60px">Fila</th>
-										<th style="width: 90px">Dia</th>
-										<th style="width: 90px">Inicio</th>
-										<th style="width: 90px">Fin</th>
-										<th>Razon</th>
+										<th>Horario</th>
+										<th>Razón</th>
 									</tr>
 								</ng-template>
 								<ng-template pTemplate="body" let-err>
 									<tr>
 										<td>{{ err.fila }}</td>
-										<td>{{ err.dia }}</td>
-										<td>{{ err.horaInicio }}</td>
-										<td>{{ err.horaFin }}</td>
+										<td>{{ err.detalle }}</td>
 										<td class="error-reason">{{ err.razon }}</td>
 									</tr>
 								</ng-template>

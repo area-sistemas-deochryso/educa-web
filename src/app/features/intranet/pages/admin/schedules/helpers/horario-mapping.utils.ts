@@ -14,6 +14,7 @@ export function mapSalonToOption(salon: SalonListDto): SalonOption {
 		gradoOrden: salon.gradoOrden,
 		seccion: salon.seccion,
 		sede: salon.sede,
+		anio: salon.anio,
 		totalEstudiantes: salon.totalEstudiantes,
 		tutorNombre: salon.tutorNombre,
 	};
@@ -59,7 +60,7 @@ export function filterCursosByGrado(cursos: CursoOption[], gradoId: number | nul
 }
 
 /** Minúsculas y sin tildes: «matematica» encuentra «Matemática». */
-function foldForSearch(text: string): string {
+export function foldForSearch(text: string): string {
 	return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
