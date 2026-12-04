@@ -50,6 +50,31 @@ export interface HorarioAsignarEstudiantesDto {
   usuarioReg: string;
 }
 
+/** `POST /api/horario/salon/{salonId}/asignar-estudiantes` (brief 1009). */
+export interface HorarioAsignarEstudiantesSalonDto {
+  estudianteIds: number[];
+  usuarioReg: string;
+}
+
+/** Horario del salón que no se asignó porque el estudiante ya tiene otra clase a esa hora (INV-U05). */
+export interface HorarioCruceEstudianteDto {
+  estudianteId: number;
+  estudianteNombre: string;
+  horarioId: number;
+  cursoNombre: string;
+  diaSemana: number;
+  horaInicio: string;
+  horaFin: string;
+}
+
+/** Resultado parcial: los conteos son de parejas horario×estudiante. */
+export interface HorarioAsignarEstudiantesSalonResultadoDto {
+  horariosSalon: number;
+  asignados: number;
+  yaEstaban: number;
+  conCruce: HorarioCruceEstudianteDto[];
+}
+
 // #endregion
 // #region Tipos semánticos
 

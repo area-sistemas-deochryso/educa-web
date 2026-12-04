@@ -7,6 +7,7 @@ import { environment } from '@config';
 import { getDiaLabel, type ImportarHorarioItem } from '../helpers/horario-import.config';
 import {
   type HorarioAsignarEstudiantesDto,
+  type HorarioAsignarEstudiantesSalonDto,
   type HorarioAsignarProfesorDto,
   type DiaSemana,
   type HorarioCreateDto,
@@ -311,6 +312,11 @@ export class SchedulesCrudFacade {
 
   asignarTodosEstudiantes(horarioId: number, usuarioReg: string): void {
     this.assignment.asignarTodosEstudiantes(horarioId, usuarioReg, this.assignmentCallbacks);
+  }
+
+  /** Brief 1009: los estudiantes quedan en todos los horarios activos del salón (una request). */
+  asignarEstudiantesATodosLosHorarios(salonId: number, data: HorarioAsignarEstudiantesSalonDto, horarioAbiertoId: number | null): void {
+    this.assignment.asignarEstudiantesATodosLosHorarios(salonId, data, this.assignmentCallbacks, horarioAbiertoId);
   }
 
   desasignarProfesor(horarioId: number, usuarioMod: string): void {
