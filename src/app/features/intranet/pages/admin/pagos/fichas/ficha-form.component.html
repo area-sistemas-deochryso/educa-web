@@ -217,9 +217,24 @@
 							[disabled]="facade.guardando()"
 						/>
 					}
+					@if (!facade.esNueva() && facade.detalle()?.situacion === 'EN_PROCESO') {
+						<edu-button
+							type="button"
+							label="Promover a estudiante"
+							icon="pi pi-user-plus"
+							severity="secondary"
+							[outlined]="true"
+							[disabled]="!puedeAbrirPromover() || facade.guardando()"
+							(click)="abrirPromover()"
+							data-testid="ficha-promover"
+						/>
+					}
+					@if (facade.detalle()?.estudianteId; as estudianteId) {
+						<a class="barra__cancelar" [routerLink]="enlaceEstudiante(estudianteId)" data-testid="ficha-ver-estudiante">Ver estudiante</a>
+					}
 					<a class="barra__cancelar" routerLink="/intranet/admin/pagos/fichas">{{ facade.soloLectura() ? 'Volver' : 'Cancelar' }}</a>
 					@if (facade.haySinGuardar() && !facade.soloLectura()) {
-						<span class="barra__nota" role="status">Hay cambios sin guardar</span>
+						<span class="barra__nota" role="status">Hay cambios sin guardar{{ facade.esNueva() ? '' : ': guarda antes de promover' }}</span>
 					}
 				</div>
 			</form>
@@ -227,4 +242,5 @@
 	}
 
 	<edu-confirm-dialog />
+	<app-ficha-promover-dialog [fichaId]="promoverId()" (cerrado)="onPromoverCerrado($event)" />
 </section>

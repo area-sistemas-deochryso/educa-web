@@ -1,5 +1,5 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, OnInit, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
@@ -18,6 +18,8 @@ import { TableSkeletonComponent } from '@intranet-shared/components';
 import type { SkeletonColumnDef } from '@intranet-shared/components';
 import { ErrorStateComponent, RecordCardComponent, RecordCardListComponent, injectIsMobile } from '@shared/components';
 import type { RecordCardField } from '@shared/components';
+import { FichaPromoverDialogComponent, type PromoverCerrado } from './ficha-promover-dialog.component';
+import { enlaceEstudiante } from './ficha-promover.logic';
 import { FichasListaFacade } from './fichas-lista.facade';
 import {
 	OPCIONES_SITUACION,
@@ -47,6 +49,7 @@ const CORTE_TARJETAS = '(max-width: 640px)';
 		EduSelect,
 		EduTag,
 		ErrorStateComponent,
+		FichaPromoverDialogComponent,
 		FormsModule,
 		RecordCardComponent,
 		RecordCardListComponent,
@@ -72,6 +75,10 @@ export class FichasListaComponent implements OnInit {
 	protected readonly severidadSituacion = SITUACION_SEVERIDAD;
 	protected readonly documento = documentoVisible;
 	protected readonly esEditable = esEditable;
+	protected readonly enlaceEstudiante = enlaceEstudiante;
+
+	/** Ficha con el diálogo de promover abierto; `null` = cerrado. */
+	protected readonly promoverId = signal<number | null>(null);
 
 	/** Recarga con datos ya en pantalla (la primera carga tiene su esqueleto): se dice y no se actúa sobre filas viejas. */
 	protected readonly actualizando = computed(() => this.facade.loading() && !!this.facade.data() && !this.facade.error());
@@ -126,6 +133,16 @@ export class FichasListaComponent implements OnInit {
 			acceptButtonSeverity: 'danger',
 			accept: () => void this.facade.descartar(fila.id),
 		});
+	}
+
+	protected promover(fila: FichaListaItem): void {
+		this.promoverId.set(fila.id);
+	}
+
+	/** Tras promover, la fila pasa a «Promovido» con su enlace: se recarga. */
+	protected onPromoverCerrado(e: PromoverCerrado): void {
+		this.promoverId.set(null);
+		if (e.promovida) this.facade.reload();
 	}
 
 	protected reabrir(fila: FichaListaItem): void {

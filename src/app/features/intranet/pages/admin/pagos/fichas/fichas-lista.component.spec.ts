@@ -150,8 +150,30 @@ describe('FichasListaComponent', () => {
 		cargar([fila({ id: 1 }), fila({ id: 2, situacion: 'DESCARTADO' })]);
 
 		const botones = Array.from(host().querySelectorAll<HTMLButtonElement>('tbody button'));
-		expect(botones.length).toBe(2);
+		// Promover y Descartar de la fila en proceso, Reabrir de la descartada.
+		expect(botones.length).toBe(3);
 		expect(botones.every((b) => b.disabled)).toBe(true);
+	});
+
+	it('una ficha en proceso ofrece Promover y abre el diálogo con esa ficha', () => {
+		cargar([fila({ id: 1 })]);
+
+		const promover = Array.from(host().querySelectorAll<HTMLButtonElement>('tbody button')).find((b) =>
+			b.textContent?.includes('Promover'),
+		);
+		expect(promover).toBeDefined();
+		promover?.click();
+		fixture.detectChanges();
+
+		expect((fixture.componentInstance as unknown as { promoverId: () => number | null }).promoverId()).toBe(1);
+	});
+
+	it('una ficha promovida enlaza a su estudiante', () => {
+		cargar([fila({ id: 1, situacion: 'PROMOVIDO', estudianteId: 90 })]);
+
+		const enlace = host().querySelector<HTMLAnchorElement>('[data-testid="ver-estudiante"]');
+		expect(enlace?.getAttribute('href')).toBe('/intranet/admin/pagos/estado-cuenta/90');
+		expect(Array.from(host().querySelectorAll('tbody button')).some((b) => b.textContent?.includes('Promover'))).toBe(false);
 	});
 
 	it('muestra el error de una acción en una alerta', () => {

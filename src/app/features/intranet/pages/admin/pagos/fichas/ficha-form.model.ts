@@ -188,6 +188,10 @@ export function personaDesdeDetalle(p: PersonaFichaDetalle | null): PersonaForm 
 	};
 }
 
+/**
+ * El BE omite en el JSON las propiedades `null` (`gradoId`, `sexo`, `responsableRol` llegan `undefined`): se normalizan a
+ * `null` para que `faltaParaPromover` y los controles vean «vacío» y no un valor desconocido.
+ */
 export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
 	return {
 		anio: d.anio,
@@ -197,12 +201,12 @@ export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
 		documentoTipo: d.documentoTipo ?? 'DNI',
 		documentoNumero: d.documentoNumero ?? '',
 		fechaNacimiento: fechaDesdeIso(d.fechaNacimiento),
-		sexo: d.sexo,
+		sexo: d.sexo ?? null,
 		paisNacimiento: d.paisNacimiento ?? '',
 		nacionalidad: d.nacionalidad ?? '',
 		ubigeo: d.ubigeo ?? '',
 		domicilio: d.domicilio ?? '',
-		gradoId: d.gradoId,
+		gradoId: d.gradoId ?? null,
 		viveCon: d.viveCon ?? '',
 		tieneNecesidadEspecial: d.tieneNecesidadEspecial,
 		necesidadEspecialDetalle: d.necesidadEspecialDetalle ?? '',
@@ -211,7 +215,7 @@ export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
 		hermanosGrado: d.hermanosGrado ?? '',
 		padre: personaDesdeDetalle(d.padre),
 		madre: personaDesdeDetalle(d.madre),
-		responsableRol: d.responsableRol,
+		responsableRol: d.responsableRol ?? null,
 		responsable: personaDesdeDetalle(d.responsable),
 		responsableCorreo: d.responsableCorreo ?? '',
 	};
