@@ -172,6 +172,13 @@ export class SchedulesCrudFacade {
   toggleEstado(id: number, estadoActual: boolean): void {
     const nuevoEstado = !estadoActual;
     const endpoint = `${this.apiUrl}/${id}/toggle-estado`;
+    // `horariosSinProfesor` cuenta solo activos-sin-profesor (mismo criterio que `delete`):
+    // desactivar uno lo resta, reactivarlo lo vuelve a sumar.
+    const sinProfesor = this.store.horarios().find((h) => h.id === id)?.profesorId === null;
+    const sinProfesorDelta = sinProfesor ? (estadoActual ? -1 : 1) : 0;
+    // El BE solo devuelve horarios activos (HorEstado = true), así que tras recargar el total
+    // no incluye archivados. Se ajusta igual en optimistic para no mostrar un número que cambia al recargar.
+    const totalDelta = estadoActual ? -1 : 1;
 
     this.wal.execute({
       operation: 'TOGGLE',
@@ -196,66 +203,16 @@ export class SchedulesCrudFacade {
           this.store.toggleHorarioEstado(id);
           this.store.incrementarEstadistica('horariosActivos', activosDelta);
           this.store.incrementarEstadistica('horariosInactivos', inactivosDelta);
+          if (sinProfesorDelta) this.store.incrementarEstadistica('horariosSinProfesor', sinProfesorDelta);
+          this.store.incrementarEstadistica('totalHorarios', totalDelta);
         },
         rollback: () => {
           const { activosDelta, inactivosDelta } = getEstadoRollbackDeltas(estadoActual);
           this.store.toggleHorarioEstado(id);
           this.store.incrementarEstadistica('horariosActivos', activosDelta);
           this.store.incrementarEstadistica('horariosInactivos', inactivosDelta);
-        },
-      },
-    });
-  }
-
-  /**
-   * ELIMINAR: Optimistic remove + WAL
-   */
-  delete(id: number): void {
-    const horario = this.store.horarios().find((h) => h.id === id);
-    const endpoint = `${this.apiUrl}/${id}`;
-
-    this.wal.execute({
-      operation: 'DELETE',
-      resourceType: 'horarios',
-      resourceId: id,
-      endpoint,
-      method: 'DELETE',
-      payload: null,
-      http$: () => this.api.delete(id),
-      onCommit: () => {
-        this.errorHandler.showSuccess(
-          UI_SUMMARIES.success,
-          UI_HORARIOS_SUCCESS_MESSAGES.deleted
-        );
-      },
-      onError: (err) => {
-        this.errHandler.handle(err, 'eliminar horario');
-      },
-      optimistic: {
-        apply: () => {
-          // BE hace soft delete (`HorEstado=false`): horario queda en lista como inactivo.
-          // `totalHorarios` no cambia. `horariosSinProfesor` decrementa solo si era activo
-          // y sin profesor (el contador refleja activos-sin-profesor).
-          if (horario) {
-            const { activosDelta, inactivosDelta } = getEstadoToggleDeltas(horario.estado, 'delete-soft');
-            this.store.updateHorario(id, { estado: false });
-            this.store.incrementarEstadistica('horariosActivos', activosDelta);
-            this.store.incrementarEstadistica('horariosInactivos', inactivosDelta);
-            if (horario.estado && horario.profesorId === null) {
-              this.store.incrementarEstadistica('horariosSinProfesor', -1);
-            }
-          }
-        },
-        rollback: () => {
-          if (horario) {
-            const { activosDelta, inactivosDelta } = getEstadoRollbackDeltas(horario.estado, 'delete-soft');
-            this.store.updateHorario(id, { estado: horario.estado });
-            this.store.incrementarEstadistica('horariosActivos', activosDelta);
-            this.store.incrementarEstadistica('horariosInactivos', inactivosDelta);
-            if (horario.estado && horario.profesorId === null) {
-              this.store.incrementarEstadistica('horariosSinProfesor', 1);
-            }
-          }
+          if (sinProfesorDelta) this.store.incrementarEstadistica('horariosSinProfesor', -sinProfesorDelta);
+          this.store.incrementarEstadistica('totalHorarios', -totalDelta);
         },
       },
     });

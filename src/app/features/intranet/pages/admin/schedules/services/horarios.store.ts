@@ -267,6 +267,11 @@ export class SchedulesStore {
 		this._horarios.update((list) =>
 			list.map((h) => (h.id === id ? { ...h, estado: !h.estado } : h)),
 		);
+		// El drawer de detalle lee `_horarioDetalle`, no la lista: sin esto seguía mostrando "Activo"
+		// y el botón "Archivar", y un segundo click restauraba (el BE hace `!HorEstado`).
+		this._horarioDetalle.update((detalle) =>
+			detalle && detalle.id === id ? { ...detalle, estado: !detalle.estado } : detalle,
+		);
 		this.syncHorariosDownstream();
 	}
 

@@ -9,6 +9,7 @@ export function mapSalonToOption(salon: SalonListDto): SalonOption {
 	return {
 		value: salon.salonId,
 		label: salon.nombreSalon,
+		gradoId: salon.gradoId,
 		grado: salon.grado,
 		gradoOrden: salon.gradoOrden,
 		seccion: salon.seccion,
@@ -32,6 +33,7 @@ export function mapCursoToOption(curso: CursoListaDto): CursoOption {
 		value: curso.id,
 		label: curso.nombre,
 		grados,
+		gradoIds: curso.grados.map((g) => g.id),
 		niveles,
 	};
 }
@@ -48,6 +50,20 @@ export function groupCursosByNivel(cursos: CursoOption[]): CursosPorNivel {
 		primaria: cursos.filter((c) => c.niveles.includes('Primaria')),
 		secundaria: cursos.filter((c) => c.niveles.includes('Secundaria')),
 	};
+}
+
+/** Cursos vinculados (CursoGrado) al grado dado. Sin grado (`null`) devuelve todos. */
+export function filterCursosByGrado(cursos: CursoOption[], gradoId: number | null): CursoOption[] {
+	if (gradoId === null) return cursos;
+	return cursos.filter((c) => c.gradoIds.includes(gradoId));
+}
+
+/**
+ * Cursos sin ningún grado vinculado: no caen en ningún nivel, así que el selector
+ * no los puede mostrar. Se listan aparte para avisar por qué faltan.
+ */
+export function cursosSinGrado(cursos: CursoOption[]): CursoOption[] {
+	return cursos.filter((c) => c.gradoIds.length === 0);
 }
 
 /** Convierte un ProfesorListDto a ProfesorOption para dropdown. */

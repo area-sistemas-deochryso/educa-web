@@ -18,7 +18,7 @@ Módulo CRUD completo para la gestión de horarios escolares con vista semanal i
 
 ### 2. **API Service** (`services/horarios-api.service.ts`)
 Gateway puro de I/O con todos los endpoints:
-- ✅ CRUD básico: `getAll()`, `getById()`, `create()`, `update()`, `delete()`, `toggleEstado()`
+- ✅ CRUD básico: `getAll()`, `getById()`, `create()`, `update()`, `toggleEstado()` (archivar/restaurar; no hay `delete()`: ver B2 del brief 1006)
 - ✅ Consultas especializadas: `getBySalon()`, `getByProfesor()`, `getByDiaSemana()`
 - ✅ Asignaciones: `asignarProfesor()`, `asignarEstudiantes()`, `asignarTodosEstudiantes()`
 - ✅ Error handling con `catchError` retornando arrays vacíos
@@ -39,7 +39,7 @@ Orquestación de RxJS → Signals:
 - ✅ **Estrategia CREAR**: Refetch items + stats incrementales
 - ✅ **Estrategia EDITAR**: Mutación quirúrgica local (no refetch)
 - ✅ **Estrategia TOGGLE**: Mutación quirúrgica + stats incrementales
-- ✅ **Estrategia ELIMINAR**: Mutación quirúrgica + stats incrementales
+- ✅ **Estrategia ARCHIVAR/RESTAURAR** (`toggleEstado`): Mutación quirúrgica + stats incrementales. Antes existía además "Eliminar", que en el BE hacía lo mismo (`HorEstado = false`, INV-D03) salteando la máquina de estados; se unificó en una sola acción reversible.
 - ✅ Comandos de carga: `loadAll()`, `loadBySalon()`, `loadByProfesor()`, `loadDetalle()`
 - ✅ Comandos de UI: `openNewDialog()`, `openEditDialog()`, wizard navigation
 - ✅ Manejo de errores centralizado con mensajes específicos (conflictos, validación, not found)
@@ -48,11 +48,11 @@ Orquestación de RxJS → Signals:
 ### 5. **Componente Principal** (`horarios.component.ts`)
 Smart component con 20+ event handlers:
 - ✅ Lifecycle: `ngOnInit()` con `loadData()`
-- ✅ CRUD handlers: `onNew()`, `onEdit()`, `onDelete()`, `onToggleEstado()`
+- ✅ CRUD handlers: `onNew()`, `onEdit()`, `onToggleEstado()` (archivar/restaurar)
 - ✅ Filtros: handlers para salón, profesor, día, estado + `onClearFiltros()`
 - ✅ Wizard: `onNextStep()`, `onPrevStep()`, `onSaveHorario()`
 - ✅ Asignaciones: `onAsignarProfesor()`, `onAsignarTodosEstudiantes()`
-- ✅ ConfirmDialog para delete y toggle
+- ✅ ConfirmDialog para archivar/restaurar
 - ✅ Template con estructura completa y placeholders
 
 ### 6. **Vista Semanal** (`components/schedule-weekly-grid/`, montada por `schedule-grid-layout`)
@@ -102,7 +102,7 @@ Componente presentacional con grid interactivo:
    - Side drawer con `p-drawer`
    - Vista completa del horario
    - Lista de estudiantes asignados
-   - Acciones: Editar, Eliminar, Toggle estado
+   - Acciones: Editar, Archivar/Restaurar
    - Botones para asignar profesor/estudiantes
 
 3. **`horarios-filters/`**
@@ -113,7 +113,7 @@ Componente presentacional con grid interactivo:
 4. **`horarios-table/`** (Vista Lista alternativa)
    - Tabla con `p-table`
    - Columnas: Día, Horario, Salón, Curso, Profesor, Estado
-   - Acciones por fila: Ver, Editar, Toggle, Eliminar
+   - Acciones por fila: Ver, Editar, Archivar/Restaurar
    - Sorting, paginación (10 filas)
    - Export a Excel/PDF
 
@@ -281,7 +281,7 @@ this.facade.asignarProfesor({
 - **CREAR**: 2 requests (create + getAll) → ~500ms
 - **EDITAR**: 1 request (update) → ~200ms (sin refetch)
 - **TOGGLE**: 1 request (toggle) → ~200ms (sin refetch)
-- **ELIMINAR**: 1 request (delete) → ~200ms (sin refetch)
+- **ARCHIVAR/RESTAURAR**: 1 request (toggle-estado) → ~200ms (sin refetch)
 
 ## 🧪 Testing
 

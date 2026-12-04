@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import type { ModoAsignacion } from '@data/adapters';
 import { ModoAsignacionBadgeComponent } from '@shared/components';
 import type { HorarioDetalleResponseDto, EstudianteHorarioDto } from '../../models/horario.interface';
-import { EstadoLabelPipe, EstadoSeverityPipe, EstadoToggleIconPipe, EstadoToggleLabelPipe } from '@intranet-shared/pipes';
+import { EstadoLabelPipe, EstadoSeverityPipe } from '@intranet-shared/pipes';
 import type { ProfesorOption } from '../../models/profesor.interface';
 import { EduBadge, EduButton, EduDrawer, EduSelect, EduTag, EduTooltip } from '@edu-ui';
 
@@ -14,7 +14,7 @@ import { EduBadge, EduButton, EduDrawer, EduSelect, EduTag, EduTooltip } from '@
 @Component({
 	selector: 'app-schedule-detail-drawer',
 	standalone: true,
-	imports: [FormsModule, RouterLink, EduBadge, EduButton, EduDrawer, EduSelect, EduTag, EduTooltip, ModoAsignacionBadgeComponent, EstadoLabelPipe, EstadoSeverityPipe, EstadoToggleIconPipe, EstadoToggleLabelPipe],
+	imports: [FormsModule, RouterLink, EduBadge, EduButton, EduDrawer, EduSelect, EduTag, EduTooltip, ModoAsignacionBadgeComponent, EstadoLabelPipe, EstadoSeverityPipe],
 	templateUrl: './horario-detail-drawer.component.html',
 	styleUrl: './horario-detail-drawer.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,7 +33,7 @@ export class ScheduleDetailDrawerComponent {
 	readonly visibleChange = output<boolean>();
 	readonly closeDrawer = output<void>();
 	readonly edit = output<number>();
-	readonly delete = output<number>();
+	/** Archivar (activo) / Restaurar (inactivo). Única acción de baja: es reversible (INV-D03). */
 	readonly toggleEstado = output<{ id: number; estadoActual: boolean }>();
 	readonly asignarProfesor = output<{ horarioId: number; profesorId: number; habilitarCurso: boolean }>();
 	readonly asignarTodosEstudiantes = output<number>();
@@ -68,6 +68,8 @@ export class ScheduleDetailDrawerComponent {
 		return id !== null && this.profesoresOptions().some((o) => o.value === id && o.requiereHabilitacion);
 	}
 
+	readonly archiveActionLabel = computed(() => (this.detalle()?.estado ? 'Archivar horario' : 'Restaurar horario'));
+
 	/** Único candidato a profesor disponible para un horario todavía sin asignar. */
 	readonly isSingleCandidate = computed(() => {
 		const options = this.profesoresOptions();
@@ -94,13 +96,6 @@ export class ScheduleDetailDrawerComponent {
 		const detalle = this.detalle();
 		if (detalle) {
 			this.edit.emit(detalle.id);
-		}
-	}
-
-	onDelete(): void {
-		const detalle = this.detalle();
-		if (detalle) {
-			this.delete.emit(detalle.id);
 		}
 	}
 

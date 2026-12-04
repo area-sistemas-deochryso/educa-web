@@ -37,7 +37,12 @@
             }
           </div>
           <div class="entity-badge">
-            <span class="badge-count">{{ entity.withProfesor }}/{{ entity.totalSchedules }}</span>
+            <span
+              class="badge-count"
+              [eduTooltip]="getBadgeLabel(entity)"
+              eduTooltipPosition="left"
+              [attr.aria-label]="getBadgeLabel(entity)"
+            >{{ entity.withProfesor }}/{{ entity.totalSchedules }}</span>
           </div>
         </div>
       }

@@ -7,7 +7,10 @@ import { type DependencyCheck, DependencyGuidanceComponent } from '@shared/compo
 import { FormsModule } from '@angular/forms';
 
 import { ScheduleDetailDrawerComponent } from './components/horario-detail-drawer/horario-detail-drawer.component';
-import { SchedulesCoursePickerComponent } from './components/horarios-curso-picker/horarios-curso-picker.component';
+import {
+	SchedulesCoursePickerComponent,
+	type CoursePickerGrado,
+} from './components/horarios-curso-picker/horarios-curso-picker.component';
 import { SchedulesFormDialogComponent } from './components/horarios-form-dialog/horarios-form-dialog.component';
 import { SchedulesImportDialogComponent } from './components/horarios-import-dialog/horarios-import-dialog.component';
 import { PageHeaderComponent, PeriodToggleComponent, KpiStatsComponent, type KpiStatItem } from '@intranet-shared/components';
@@ -29,8 +32,7 @@ import {
 	UI_CONFIRM_HEADERS,
 	UI_CONFIRM_LABELS,
 	UI_HORARIOS_CONFIRM_MESSAGES,
-	buildDeleteHorarioMessage,
-	buildToggleHorarioMessage,
+	buildArchivarHorarioMessage,
 } from '@app/shared/constants';
 import { EduButton, EduCheckbox, EduConfirmDialog, EduConfirmationService, EduDialog, EduInputText, EduSelect, EduTag, EduTooltip } from '@edu-ui';
 
@@ -119,6 +121,13 @@ export class SchedulesComponent implements OnInit {
 			targetLabel: 'Ir a Usuarios',
 		}]);
 
+	/** Grado del salón elegido en el formulario: el selector de cursos muestra solo los vinculados a él. */
+	readonly cursoPickerGrado = computed<CoursePickerGrado | null>(() => {
+		const { formData, salonesOptions } = this.vm();
+		const salon = salonesOptions.find((s) => s.value === formData.salonId);
+		return salon ? { id: salon.gradoId, label: salon.grado } : null;
+	});
+
 	readonly statsItems = computed<KpiStatItem[]>(() => {
 		const stats = this.vm().estadisticas;
 		if (!stats) return [];
@@ -188,44 +197,26 @@ export class SchedulesComponent implements OnInit {
 		this.dataFacade.loadDetalle(id);
 	}
 
+	/**
+	 * Archivar / Restaurar (B2, brief 1006). Antes había además un "Eliminar" que en el BE hacía lo mismo
+	 * (`HorEstado = false`, INV-D03) pero salteando la máquina de estados: quedó una sola acción reversible.
+	 */
 	onToggleEstado(id: number, estadoActual: boolean): void {
-		const accion = estadoActual ? 'desactivar' : 'activar';
-		const header = estadoActual
-			? UI_CONFIRM_HEADERS.deactivateHorario
-			: UI_CONFIRM_HEADERS.activateHorario;
+		const horario = this.vm().horarios.find((h) => h.id === id);
+		const descripcion = horario
+			? `el horario de ${horario.cursoNombre} (${horario.diaSemanaDescripcion} ${horario.horaInicio}-${horario.horaFin})`
+			: 'este horario';
+		const archivar = estadoActual;
 
 		this.confirmationService.confirm({
-			message: buildToggleHorarioMessage(accion),
-			header,
-			icon: 'pi pi-exclamation-triangle',
-			acceptLabel: UI_CONFIRM_LABELS.yes,
-			rejectLabel: UI_CONFIRM_LABELS.no,
+			message: buildArchivarHorarioMessage(archivar, descripcion),
+			header: archivar ? UI_CONFIRM_HEADERS.archiveHorario : UI_CONFIRM_HEADERS.restoreHorario,
+			icon: archivar ? 'pi pi-inbox' : 'pi pi-replay',
+			acceptLabel: archivar ? 'Archivar' : 'Restaurar',
+			rejectLabel: UI_CONFIRM_LABELS.cancel,
 			accept: () => {
 				if (this.vm().loading) return;
 				this.crudFacade.toggleEstado(id, estadoActual);
-			},
-		});
-	}
-
-	onDelete(id: number): void {
-		const horario = this.vm().horarios.find((h) => h.id === id);
-		if (!horario) return;
-
-		this.confirmationService.confirm({
-			message: buildDeleteHorarioMessage(
-				horario.cursoNombre,
-				horario.diaSemanaDescripcion,
-				horario.horaInicio,
-				horario.horaFin,
-			),
-			header: UI_CONFIRM_HEADERS.delete,
-			icon: 'pi pi-exclamation-triangle',
-			acceptLabel: UI_CONFIRM_LABELS.yesDelete,
-			rejectLabel: UI_CONFIRM_LABELS.cancel,
-			acceptButtonStyleClass: 'p-button-danger',
-			accept: () => {
-				if (this.vm().loading) return;
-				this.crudFacade.delete(id);
 			},
 		});
 	}

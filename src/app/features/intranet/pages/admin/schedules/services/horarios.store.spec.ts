@@ -357,6 +357,20 @@ describe('SchedulesStore', () => {
 			cantidadEstudiantes: 2,
 		} as never;
 
+		it('toggleHorarioEstado también actualiza el detalle abierto en el drawer (brief 1006)', () => {
+			store.setHorarioDetalle({ ...(mockDetalle as object), estado: true } as never);
+			const id = (store.horarioDetalle() as { id: number }).id;
+			store.toggleHorarioEstado(id);
+			expect((store.horarioDetalle() as { estado: boolean }).estado).toBe(false);
+		});
+
+		it('toggleHorarioEstado no toca el detalle de otro horario', () => {
+			store.setHorarioDetalle({ ...(mockDetalle as object), estado: true } as never);
+			const id = (store.horarioDetalle() as { id: number }).id;
+			store.toggleHorarioEstado(id + 999);
+			expect((store.horarioDetalle() as { estado: boolean }).estado).toBe(true);
+		});
+
 		it('should clear profesor from detalle', () => {
 			store.setHorarioDetalle(mockDetalle);
 			store.clearDetalleProfesor();
