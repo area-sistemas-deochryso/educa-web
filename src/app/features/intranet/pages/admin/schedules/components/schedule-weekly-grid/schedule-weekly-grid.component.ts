@@ -7,16 +7,37 @@ import type {
   EmptySlotClickEvent,
   HorarioWeeklyBlock,
 } from '../../models/horario.interface';
-import { DIAS_SEMANA, HORAS_DIA } from '../../models/horario.interface';
+import { DIAS_SEMANA } from '../../models/horario.interface';
+import {
+  ADMIN_PX_PER_HOUR,
+  assignLanes,
+  blockDensity,
+  buildAxis,
+  hasCollapsibleRuns,
+  minutesToTime,
+  placeBlock,
+  type BlockDensity,
+  type HourSegment,
+} from '../../helpers/weekly-grid-layout.utils';
 import { EduToggle, EduTooltip } from '@edu-ui';
 
-/** Fila renderizable de la grilla: una hora normal o un tramo colapsado de horas vacías. */
-type GridRow =
-  | { kind: 'hour'; key: string; hora: string }
-  | { kind: 'collapsed'; key: string; startIndex: number; count: number; from: string; to: string };
+// #region Types
+/** Bloque listo para dibujar: posición vertical proporcional y columna paralela si se solapa. */
+interface PlacedBlock {
+  block: HorarioWeeklyBlock;
+  /** Posición ya con el margen entre bloques descontado (lista para el style inline). */
+  topPx: number;
+  heightPx: number;
+  left: string;
+  width: string;
+  density: BlockDensity;
+}
+// #endregion
 
-/** Cantidad mínima de horas vacías consecutivas para colapsarlas en una fila delgada. */
-const MIN_COLLAPSE_RUN = 2;
+/** Separación vertical (px por lado) entre bloques contiguos: 12:25–13:10 y 13:10–14:00 no se pegan. */
+const BLOCK_GAP_Y = 1;
+/** Separación horizontal (px por lado) respecto del borde de la columna y de bloques paralelos. */
+const BLOCK_GAP_X = 2;
 
 /** Clave de localStorage para la preferencia de compresión (por-navegador, no compartida con el store). */
 const COMPRESS_PREF_KEY = 'educaweb.schedule-weekly-grid.compressEmptyHours';
@@ -30,6 +51,7 @@ const COMPRESS_PREF_KEY = 'educaweb.schedule-weekly-grid.compressEmptyHours';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ScheduleWeeklyGridComponent {
+  // #region Inputs / Outputs
   readonly blocks = input.required<HorarioWeeklyBlock[]>();
   readonly loading = input<boolean>(false);
   readonly isAdmin = input<boolean>(true);
@@ -39,95 +61,87 @@ export class ScheduleWeeklyGridComponent {
   readonly emptySlotClick = output<EmptySlotClickEvent>();
   readonly editClick = output<number>();
   readonly viewDetailClick = output<number>();
+  // #endregion
 
+  // #region Estado
   readonly DIAS = DIAS_SEMANA.filter((d) => d.value <= 5);
-  readonly HORAS = HORAS_DIA;
+  readonly pxPerHour = ADMIN_PX_PER_HOUR;
 
   /** Preferencia persistida: comprimir tramos de horas sin clases. */
   readonly compressEmptyHours = signal<boolean>(this.readCompressPref());
 
-  /** Tramos colapsados que el usuario expandió manualmente (por índice de inicio). */
+  /** Tramos colapsados que el usuario expandió manualmente (por minuto de inicio). */
   private readonly expandedRuns = signal<ReadonlySet<number>>(new Set<number>());
+  // #endregion
 
-  readonly blocksByDayAndHour = computed(() => {
-    const map = new Map<string, HorarioWeeklyBlock[]>();
-    for (const block of this.blocks()) {
-      const startHour = block.horario.horaInicio.substring(0, 2);
-      const key = `${block.dia}-${startHour}`;
-      const existing = map.get(key) || [];
-      existing.push(block);
-      map.set(key, existing);
+  // #region Eje y posicionamiento
+  /** Solo los bloques de lunes a viernes cuentan para el eje (son los únicos que se dibujan). */
+  private readonly visibleBlocks = computed(() =>
+    this.blocks().filter((b) => this.DIAS.some((d) => d.value === b.dia)),
+  );
+
+  readonly axis = computed(() =>
+    buildAxis(this.visibleBlocks(), {
+      compress: this.compressEmptyHours(),
+      expanded: this.expandedRuns(),
+      pxPerHour: this.pxPerHour,
+    }),
+  );
+
+  readonly hourSegments = computed<HourSegment[]>(() =>
+    this.axis().segments.filter((s): s is HourSegment => s.kind === 'hour'),
+  );
+
+  readonly collapsedSegments = computed(() => this.axis().segments.filter((s) => s.kind === 'collapsed'));
+
+  readonly axisEndLabel = computed(() => minutesToTime(this.axis().endMinutes));
+
+  readonly hasCompressibleGaps = computed(() => hasCollapsibleRuns(this.visibleBlocks()));
+
+  readonly placedBlocksByDay = computed<Map<number, PlacedBlock[]>>(() => {
+    const axis = this.axis();
+    const byDay = new Map<number, HorarioWeeklyBlock[]>();
+    for (const block of this.visibleBlocks()) {
+      const list = byDay.get(block.dia);
+      if (list) list.push(block);
+      else byDay.set(block.dia, [block]);
     }
-    return map;
+
+    const result = new Map<number, PlacedBlock[]>();
+    for (const [dia, dayBlocks] of byDay) {
+      const lanes = assignLanes(dayBlocks);
+      result.set(
+        dia,
+        dayBlocks.map((block) => {
+          const { topPx, heightPx } = placeBlock(block, axis, this.pxPerHour);
+          const { lane, laneCount } = lanes.get(block) ?? { lane: 0, laneCount: 1 };
+          const leftPct = (lane / laneCount) * 100;
+          const widthPct = 100 / laneCount;
+          return {
+            block,
+            topPx: topPx + BLOCK_GAP_Y,
+            heightPx: Math.max(heightPx - 2 * BLOCK_GAP_Y, 0),
+            left: `calc(${leftPct}% + ${BLOCK_GAP_X}px)`,
+            width: `calc(${widthPct}% - ${2 * BLOCK_GAP_X}px)`,
+            density: blockDensity(heightPx),
+          };
+        }),
+      );
+    }
+    return result;
   });
 
-  getBlocksForSlot(dia: number, hora: string): HorarioWeeklyBlock[] {
-    const hourNum = hora.substring(0, 2);
-    return this.blocksByDayAndHour().get(`${dia}-${hourNum}`) || [];
+  placedBlocksFor(dia: number): PlacedBlock[] {
+    return this.placedBlocksByDay().get(dia) ?? [];
   }
 
-  isSlotEmpty(dia: number, hora: string): boolean {
-    return this.getBlocksForSlot(dia, hora).length === 0;
-  }
-
-  /** true si ninguna hora del día tiene bloques asignados (columna completa vacía). */
+  /** true si el día no tiene bloques (columna completa vacía). */
   isDayEmpty(dia: number): boolean {
     return !this.blocks().some((block) => block.dia === dia);
   }
+  // #endregion
 
-  /** true si esa hora no tiene bloques en ningún día (fila completa vacía). */
-  isHourEmpty(hora: string): boolean {
-    const hourNum = hora.substring(0, 2);
-    const map = this.blocksByDayAndHour();
-    return !this.DIAS.some((d) => (map.get(`${d.value}-${hourNum}`)?.length ?? 0) > 0);
-  }
-
-  /** Cantidad de tramos colapsados actualmente visibles (para mostrar/ocultar el toggle). */
-  readonly hasCompressibleGaps = computed(() =>
-    this.buildRows(true, new Set<number>()).some((r) => r.kind === 'collapsed'),
-  );
-
-  /** Filas a renderizar: cuando la compresión está activa, los tramos de horas vacías se colapsan. */
-  readonly displayRows = computed<GridRow[]>(() =>
-    this.buildRows(this.compressEmptyHours(), this.expandedRuns()),
-  );
-
-  private buildRows(compress: boolean, expanded: ReadonlySet<number>): GridRow[] {
-    const horas = this.HORAS;
-    if (!compress) {
-      return horas.map((hora) => ({ kind: 'hour', key: `h-${hora}`, hora }));
-    }
-    const emptyFlags = horas.map((h) => this.isHourEmpty(h));
-    const rows: GridRow[] = [];
-    let i = 0;
-    while (i < horas.length) {
-      if (!emptyFlags[i]) {
-        rows.push({ kind: 'hour', key: `h-${horas[i]}`, hora: horas[i] });
-        i++;
-        continue;
-      }
-      let j = i;
-      while (j < horas.length && emptyFlags[j]) j++;
-      const runLen = j - i;
-      if (runLen >= MIN_COLLAPSE_RUN && !expanded.has(i)) {
-        rows.push({
-          kind: 'collapsed',
-          key: `c-${i}`,
-          startIndex: i,
-          count: runLen,
-          from: horas[i],
-          to: horas[j - 1],
-        });
-      } else {
-        for (let k = i; k < j; k++) {
-          rows.push({ kind: 'hour', key: `h-${horas[k]}`, hora: horas[k] });
-        }
-      }
-      i = j;
-    }
-    return rows;
-  }
-
+  // #region Compresión
   onToggleCompress(value: boolean): void {
     this.compressEmptyHours.set(value);
     this.expandedRuns.set(new Set<number>());
@@ -135,9 +149,9 @@ export class ScheduleWeeklyGridComponent {
   }
 
   /** Expande in-place un tramo colapsado sin desactivar la compresión global. */
-  expandRun(startIndex: number): void {
+  expandRun(startMinutes: number): void {
     const next = new Set(this.expandedRuns());
-    next.add(startIndex);
+    next.add(startMinutes);
     this.expandedRuns.set(next);
   }
 
@@ -156,7 +170,9 @@ export class ScheduleWeeklyGridComponent {
       // localStorage no disponible (modo privado / SSR): la preferencia queda solo en memoria.
     }
   }
+  // #endregion
 
+  // #region Estado del bloque
   hasNoProfesor(block: HorarioWeeklyBlock): boolean {
     return block.horario.profesorId === null;
   }
@@ -191,7 +207,9 @@ export class ScheduleWeeklyGridComponent {
     }
     return lines.join('\n');
   }
+  // #endregion
 
+  // #region Event handlers
   onBlockClick(block: HorarioWeeklyBlock): void {
     this.blockClick.emit(block.horario.id);
   }
@@ -214,6 +232,7 @@ export class ScheduleWeeklyGridComponent {
       salonId: this.contextSalonId() ?? undefined,
     });
   }
+  // #endregion
 
   readonly darkenColor = darkenCursoColor;
 }

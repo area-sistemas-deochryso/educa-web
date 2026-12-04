@@ -5,7 +5,8 @@ import {
   UI_ADMIN_ERROR_DETAILS,
   UI_SUMMARIES,
 } from '@app/shared/constants';
-import type { EmptySlotClickEvent } from '../models/horario.interface';
+import { addMinutes, durationMinutes, suggestNextSlot } from '../helpers/horario-form.utils';
+import type { EmptySlotClickEvent, HorarioFormData } from '../models/horario.interface';
 import { SchedulesStore } from './horarios.store';
 
 /**
@@ -24,29 +25,66 @@ export class SchedulesUiFacade {
   // #region Comandos de dialog
 
   /**
-   * Abrir dialog para crear nuevo horario
+   * Abrir dialog para crear nuevo horario. Con un salón elegido en la vista «Por salón» (C1),
+   * el formulario arranca con ese salón; la hora de fin sigue la última duración creada (C6).
    */
-  openNewDialog(): void {
-    this.store.formStore.clearFormData();
-    this.store.formStore.setEditingId(null);
-    this.store.formStore.resetWizard();
-    this.store.formStore.openDialog();
+  openNewDialog(salonId: number | null = null): void {
+    const form = this.store.formStore;
+    form.clearFormData();
+    form.setEditingId(null);
+    form.resetWizard();
+
+    const { horaInicio } = form.formData();
+    form.setFormData({ salonId, horaFin: addMinutes(horaInicio, form.lastDurationMin()) });
+    form.openDialog();
   }
 
+  /** Crear desde una celda vacía (C2): el día y la hora de la celda cuentan como elegidos por el admin. */
   openNewDialogWithContext(context: EmptySlotClickEvent): void {
-    this.store.formStore.clearFormData();
-    this.store.formStore.setEditingId(null);
-    this.store.formStore.resetWizard();
+    const form = this.store.formStore;
+    form.clearFormData();
+    form.setEditingId(null);
+    form.resetWizard();
 
-    const nextHour = String(parseInt(context.hora.substring(0, 2)) + 1).padStart(2, '0') + ':00';
-    this.store.formStore.setFormData({
+    form.setFormData({
       diaSemana: context.dia,
       horaInicio: context.hora,
-      horaFin: nextHour,
+      horaFin: addMinutes(context.hora, form.lastDurationMin()),
       salonId: context.salonId ?? null,
     });
+    form.markHorasElegidas();
+    form.openDialog();
+  }
 
-    this.store.formStore.openDialog();
+  /**
+   * Cambio de un campo del formulario. Pasa siempre por `setFormData`: mutar el objeto del
+   * signal (lo que hacía `[(ngModel)]="formData().x"`) dejaba `formValid` sin recalcular.
+   *
+   * C6: al mover la hora de inicio, la de fin la acompaña conservando la duración. Al crear,
+   * mientras el admin no haya tocado las horas, elegir día y salón propone el hueco que sigue
+   * al último bloque de ese salón ese día.
+   */
+  updateForm(patch: Partial<HorarioFormData>): void {
+    const form = this.store.formStore;
+    const current = form.formData();
+    const next: Partial<HorarioFormData> = { ...patch };
+
+    if (patch.horaInicio !== undefined || patch.horaFin !== undefined) {
+      form.markHorasElegidas();
+    }
+
+    if (patch.horaInicio && patch.horaFin === undefined) {
+      const duracion = durationMinutes(current.horaInicio, current.horaFin) ?? form.lastDurationMin();
+      next.horaFin = addMinutes(patch.horaInicio, duracion);
+    }
+
+    if (form.isCreating() && !form.horasElegidas() && (patch.diaSemana !== undefined || patch.salonId !== undefined)) {
+      const merged = { ...current, ...next };
+      const slot = suggestNextSlot(this.store.horarios(), merged.salonId, merged.diaSemana, form.lastDurationMin());
+      if (slot) Object.assign(next, slot);
+    }
+
+    form.setFormData(next);
   }
 
   /**
@@ -61,6 +99,7 @@ export class SchedulesUiFacade {
 
     this.store.formStore.setFormData({
       diaSemana: horario.diaSemana,
+      diasExtra: [],
       horaInicio: horario.horaInicio,
       horaFin: horario.horaFin,
       salonId: horario.salonId,

@@ -41,6 +41,20 @@ readonly users = signal<User[]>([]); // Cualquiera puede .set()
 
 **DON'T**: Signals como streams de eventos (usar `Subject`), `effect()` para derivar datos (usar `computed()`), exponer signals mutables, `BehaviorSubject` como estado (usar signal), `detectChanges()`/`markForCheck()`.
 
+### No mutar el valor de un signal desde el template (`[(ngModel)]="state().campo"`)
+
+`[(ngModel)]="formData().horaFin"` se expande a `(ngModelChange)="formData().horaFin = $event"`: **muta el objeto** que el signal ya tiene, sin `set`/`update`. El signal no se entera, así que todo `computed` que dependa de él (validaciones, `vm`, opciones derivadas) queda con el valor viejo. El template sí muestra el valor nuevo (lee el objeto mutado en el siguiente CD), y eso esconde el bug. Caso real: brief 1006, `formValid` dejaba «Crear» habilitado con una hora de fin fuera de rango.
+
+```html
+<!-- ❌ muta el estado del store por debajo del signal -->
+<input [(ngModel)]="formData().horaFin" />
+
+<!-- ✅ el cambio sube como parche y el store hace set/update -->
+<input [ngModel]="formData().horaFin" (ngModelChange)="fieldChange.emit({ horaFin: $event })" />
+```
+
+Aplica a cualquier binding de dos vías (`[(ngModel)]`, `[(value)]`) cuyo destino sea una propiedad **dentro** de un signal, `input()` o `computed()`. Lo correcto es tratar el valor del signal como inmutable. Para formularios nuevos, usar Signal Forms (`reference/signal-forms.md`).
+
 ## Frontera RxJS → Signals
 
 RxJS termina antes del template. No mezclar signals dentro de pipes.

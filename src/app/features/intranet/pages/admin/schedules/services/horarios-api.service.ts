@@ -40,10 +40,6 @@ export class SchedulesApiService {
     return this.http.put<HorarioDetalleResponseDto>(`${this.apiUrl}/${id}`, data);
   }
 
-  delete(id: number): Observable<boolean> {
-    return this.http.delete<boolean>(`${this.apiUrl}/${id}`);
-  }
-
   toggleEstado(id: number): Observable<boolean> {
     return this.http.put<boolean>(`${this.apiUrl}/${id}/toggle-estado`, {});
   }

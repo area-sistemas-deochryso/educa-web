@@ -12,6 +12,53 @@ function toMinutes(hora: string): number {
 	return h * 60 + m;
 }
 
+function toHora(minutos: number): string {
+	const acotado = Math.min(Math.max(minutos, 0), 23 * 60 + 59);
+	return `${String(Math.floor(acotado / 60)).padStart(2, '0')}:${String(acotado % 60).padStart(2, '0')}`;
+}
+
+/** Hora `HH:mm` desplazada `minutos` hacia adelante (acotada al mismo día). */
+export function addMinutes(hora: string, minutos: number): string {
+	return toHora(toMinutes(hora) + minutos);
+}
+
+/** Minutos entre dos horas `HH:mm`; `null` si falta alguna o el rango no es positivo. */
+export function durationMinutes(horaInicio: string, horaFin: string): number | null {
+	if (!horaInicio || !horaFin) return null;
+	const duracion = toMinutes(horaFin) - toMinutes(horaInicio);
+	return duracion > 0 ? duracion : null;
+}
+
+/** Lo mínimo de un horario existente que hace falta para proponer el siguiente bloque. */
+export interface HorarioSlotRef {
+	salonId: number;
+	diaSemana: number;
+	horaFin: string;
+	estado: boolean;
+}
+
+/**
+ * Propone el rango de un bloque nuevo (C6): empieza donde termina el último bloque activo
+ * del salón ese día (o a la primera hora del día si no tiene ninguno) y dura `duracionMin`.
+ * `null` si faltan salón o día, o si el bloque propuesto pasaría del rango visible.
+ */
+export function suggestNextSlot(
+	horarios: readonly HorarioSlotRef[],
+	salonId: number | null,
+	diaSemana: number | null,
+	duracionMin: number,
+): { horaInicio: string; horaFin: string } | null {
+	if (salonId === null || diaSemana === null) return null;
+
+	const fines = horarios
+		.filter((h) => h.estado && h.salonId === salonId && h.diaSemana === diaSemana)
+		.map((h) => h.horaFin);
+	const horaInicio = fines.reduce((max, fin) => (fin > max ? fin : max), PRIMERA_HORA_VISIBLE);
+	const horaFin = addMinutes(horaInicio, duracionMin);
+
+	return horaFin <= ULTIMA_HORA_VISIBLE ? { horaInicio, horaFin } : null;
+}
+
 /**
  * La grilla semanal solo renderiza filas para HORAS_DIA (07:00–17:00), ubicando cada
  * bloque por la hora de HoraInicio. Un horario que empieza o termina fuera de ese rango

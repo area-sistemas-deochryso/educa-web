@@ -62,6 +62,10 @@ export type HorarioVistaType = (typeof HORARIO_VISTAS)[number];
 export interface HorarioFormData {
   // Paso 1: Datos básicos
   diaSemana: DiaSemana | null;
+  /** Solo al crear (C3): otros días en los que se repite el mismo bloque, además de `diaSemana`. */
+  diasExtra: DiaSemana[];
+  /** Solo al crear (C4): asignar a todos los estudiantes del salón después de crear. */
+  asignarTodosEstudiantes: boolean;
   horaInicio: string;
   horaFin: string;
   salonId: number | null;
@@ -106,8 +110,10 @@ export interface HorarioWeeklyBlock {
   horario: HorarioResponseDto;
   dia: number;
   color: string; // Color asignado por curso
-  duracionMinutos: number;
-  posicionVertical: number; // Para posicionar en grid
+  /** Inicio del bloque en minutos desde medianoche. */
+  startMinutes: number;
+  /** Fin del bloque en minutos desde medianoche. */
+  endMinutes: number;
 }
 
 export interface HorarioWeeklyData {

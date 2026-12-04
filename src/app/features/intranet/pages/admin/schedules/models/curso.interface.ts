@@ -23,6 +23,8 @@ export interface CursoOption {
   value: number; // cursoId
   label: string; // "Matemática"
   grados: string[]; // ["1°", "2°", "3°"]
+  /** Ids de los grados vinculados (CursoGrado): permite filtrar por el grado del salón. */
+  gradoIds: number[];
   niveles: string[]; // ["Inicial", "Primaria", "Secundaria"]
 }
 

@@ -22,8 +22,37 @@ export interface HorarioBlock {
 // #endregion
 
 // #region Constants
-const HORA_INICIO_DIA = 7 * 60; // 07:00 en minutos
+/** Inicio del eje de tiempo de las grillas semanales (07:00), en minutos desde medianoche. */
+export const DAY_START_MINUTES = 7 * 60;
+/** Fin del eje de tiempo de las grillas semanales (17:00), en minutos desde medianoche. */
+export const DAY_END_MINUTES = 17 * 60;
 const PX_PER_HOUR = 60;
+// #endregion
+
+// #region Geometry
+/** "HH:mm" → minutos desde medianoche. */
+export function timeToMinutes(time: string): number {
+	const [h, m] = time.split(':').map(Number);
+	return h * 60 + m;
+}
+
+/**
+ * Posición vertical de un bloque en una grilla de eje lineal que arranca en DAY_START_MINUTES.
+ * Es la única fuente de la geometría: las vistas de estudiante, profesor y admin
+ * comparten los minutos y cada una elige solo su escala (`pxPerHour`).
+ */
+export function blockGeometry(
+	horaInicio: string,
+	horaFin: string,
+	pxPerHour: number,
+): { topPx: number; heightPx: number } {
+	const startMin = timeToMinutes(horaInicio);
+	const endMin = timeToMinutes(horaFin);
+	return {
+		topPx: ((startMin - DAY_START_MINUTES) / 60) * pxPerHour,
+		heightPx: ((endMin - startMin) / 60) * pxPerHour,
+	};
+}
 // #endregion
 
 // #region Block builder
@@ -33,16 +62,9 @@ export function buildBlocks(
 	dark = false,
 ): HorarioBlock[] {
 	return horarios.map((h) => {
-		const [hi, mi] = h.horaInicio.split(':').map(Number);
-		const [hf, mf] = h.horaFin.split(':').map(Number);
-		const startMin = hi * 60 + mi;
-		const endMin = hf * 60 + mf;
-		const duration = endMin - startMin;
-		const offset = startMin - HORA_INICIO_DIA;
 		const color = cursoColorFor(h.cursoId, dark);
 		const borderColor = darkenColor(color);
-		const topPx = (offset / 60) * PX_PER_HOUR;
-		const heightPx = (duration / 60) * PX_PER_HOUR;
+		const { topPx, heightPx } = blockGeometry(h.horaInicio, h.horaFin, PX_PER_HOUR);
 
 		return {
 			id: h.id,
@@ -71,11 +93,6 @@ export function buildBlocks(
 // #endregion
 
 // #region Fecha / día de la semana
-function timeToMinutes(time: string): number {
-	const [h, m] = time.split(':').map(Number);
-	return h * 60 + m;
-}
-
 /** Día de bloque (1-5, lunes-viernes) correspondiente a `now`. Fin de semana colapsa a 0 (no matchea ningún bloque real). */
 export function todayDia(now: Date): number {
 	const jsDay = now.getDay();

@@ -22,7 +22,63 @@
 				<edu-spinner />
 			</div>
 		} @else {
-			<edu-tabs value="inicial">
+			<!-- Filtro por grado del salón (B4) -->
+			@if (salonGrado(); as grado) {
+				<div class="picker-filter" role="status">
+					<span>
+						<i class="pi pi-filter"></i>
+						@if (isFilteredByGrado()) {
+							Mostrando {{ visibleCount() }} {{ visibleCount() === 1 ? 'curso' : 'cursos' }} de <strong>{{ grado.label }}</strong>
+						} @else {
+							Mostrando todos los cursos
+						}
+					</span>
+					<edu-button
+						[label]="isFilteredByGrado() ? 'Ver todos los cursos' : 'Solo ' + grado.label"
+						[text]="true"
+						size="small"
+						data-info-anchor="admin-schedules-curso-picker-ver-todos-btn"
+						(click)="toggleShowAll()"
+					/>
+				</div>
+				@if (isFilteredByGrado() && visibleCount() === 0 && !search()) {
+					<p class="picker-notice">
+						Ningún curso tiene vinculado {{ grado.label }}. Vincula los grados del curso en
+						Cursos, o usa «Ver todos los cursos» para elegir uno igual.
+					</p>
+				}
+			}
+
+			<!-- Cursos sin grado: no caen en ningún nivel (B3) -->
+			@if (cursosSinGrado().length > 0) {
+				<p class="picker-notice">
+					<i class="pi pi-info-circle"></i>
+					{{ cursosSinGrado().length }}
+					{{ cursosSinGrado().length === 1 ? 'curso no aparece porque no tiene' : 'cursos no aparecen porque no tienen' }}
+					grados vinculados: <strong>{{ cursosSinGradoLabel() }}</strong>. Vincúlalos en Cursos.
+				</p>
+			}
+
+			<!-- Buscador por nombre (C5) -->
+			<div class="picker-search">
+				<i class="pi pi-search" aria-hidden="true"></i>
+				<input
+					type="search"
+					eduInputText
+					class="w-full"
+					placeholder="Buscar curso por nombre..."
+					aria-label="Buscar curso por nombre"
+					data-info-anchor="admin-schedules-curso-picker-search"
+					[value]="search()"
+					(input)="onSearchInput($event)"
+					(keydown.enter)="onSearchEnter()"
+				/>
+			</div>
+			@if (search() && visibleCount() === 0) {
+				<p class="picker-notice">Ningún curso coincide con «{{ search() }}».</p>
+			}
+
+			<edu-tabs [value]="initialTab()">
 				
 					<edu-tab value="inicial" data-info-anchor="tab-switch">
 						<i class="pi pi-sun"></i>

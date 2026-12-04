@@ -10,20 +10,42 @@
 >
 	<div class="dialog-content">
 		<div class="form-grid">
-			<!-- Dia de la semana -->
+			<!-- Dia de la semana: al crear se pueden marcar varios (C3) -->
 			<div class="form-field">
-				<label for="diaSemana">Dia de la semana *</label>
-				<edu-select
-					id="diaSemana"
-					[(ngModel)]="formData().diaSemana"
-					[options]="diasOptions"
-					data-info-anchor="admin-schedules-form-dia-select"
-					placeholder="Seleccionar dia"
-					optionLabel="label"
-					optionValue="value"
-					appendTo="body"
-					class="w-full"
-				/>
+				@if (isEditing()) {
+					<label for="diaSemana">Dia de la semana *</label>
+					<edu-select
+						id="diaSemana"
+						[ngModel]="formData().diaSemana"
+						(ngModelChange)="onFieldChange({ diaSemana: $event })"
+						[options]="diasOptions"
+						data-info-anchor="admin-schedules-form-dia-select"
+						placeholder="Seleccionar dia"
+						optionLabel="label"
+						optionValue="value"
+						appendTo="body"
+						class="w-full"
+					/>
+				} @else {
+					<label for="diasSemana">Días *</label>
+					<edu-multi-select
+						inputId="diasSemana"
+						[ngModel]="diasSeleccionados()"
+						(ngModelChange)="onDiasChange($event)"
+						[options]="diasOptions"
+						data-info-anchor="admin-schedules-form-dias-multiselect"
+						placeholder="Seleccionar días"
+						optionLabel="label"
+						optionValue="value"
+						display="chip"
+						appendTo="body"
+						class="w-full"
+						[pt]="{ root: { 'aria-label': 'Días en los que se dicta el bloque' } }"
+					/>
+					@if (diasSeleccionados().length > 1) {
+						<small class="text-muted">Se crea un horario por día, con las mismas horas.</small>
+					}
+				}
 			</div>
 
 			<!-- Hora inicio -->
@@ -36,7 +58,8 @@
 					min="07:00"
 					max="17:00"
 					data-info-anchor="admin-schedules-form-hora-inicio-input"
-					[(ngModel)]="formData().horaInicio"
+					[ngModel]="formData().horaInicio"
+					(ngModelChange)="onFieldChange({ horaInicio: $event })"
 					class="w-full"
 				/>
 			</div>
@@ -51,7 +74,8 @@
 					min="07:00"
 					max="17:00"
 					data-info-anchor="admin-schedules-form-hora-fin-input"
-					[(ngModel)]="formData().horaFin"
+					[ngModel]="formData().horaFin"
+					(ngModelChange)="onFieldChange({ horaFin: $event })"
 					class="w-full"
 				/>
 			</div>
@@ -61,7 +85,8 @@
 				<label for="salon">Salon *</label>
 				<edu-select
 					id="salon"
-					[(ngModel)]="formData().salonId"
+					[ngModel]="formData().salonId"
+					(ngModelChange)="onFieldChange({ salonId: $event })"
 					[options]="salonesOptions()"
 					data-info-anchor="admin-schedules-form-salon-select"
 					placeholder="Seleccionar salon disponible"
@@ -168,6 +193,21 @@
 					</small>
 				}
 			</div>
+			<!-- Asignación de estudiantes al crear (C4) -->
+			@if (!isEditing()) {
+				<div class="form-field full-width">
+					<label class="checkbox-field">
+						<edu-checkbox
+							[binary]="true"
+							[ngModel]="formData().asignarTodosEstudiantes"
+							(ngModelChange)="onFieldChange({ asignarTodosEstudiantes: $event })"
+							data-info-anchor="admin-schedules-form-asignar-todos-checkbox"
+						/>
+						<span>Asignar a todos los estudiantes del salón</span>
+					</label>
+					<small class="text-muted">Desmárcala si solo una parte del salón lleva este curso; luego los eliges desde el detalle.</small>
+				</div>
+			}
 		</div>
 	</div>
 
@@ -182,7 +222,7 @@
 			eduTooltipPosition="top"
 		/>
 		<edu-button
-			[label]="isEditing() ? 'Actualizar' : 'Crear'"
+			[label]="saveLabel()"
 			icon="pi pi-check"
 			data-info-anchor="admin-schedules-form-guardar-btn"
 			(click)="onSave()"

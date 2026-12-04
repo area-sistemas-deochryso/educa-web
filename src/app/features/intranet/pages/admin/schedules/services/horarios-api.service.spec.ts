@@ -152,18 +152,6 @@ describe('SchedulesApiService', () => {
 		});
 	});
 
-	describe('delete', () => {
-		it('should DELETE horario by id', () => {
-			service.delete(1).subscribe((deleted) => {
-				expect(deleted).toBe(true);
-			});
-
-			const req = httpMock.expectOne('/api/horario/1');
-			expect(req.request.method).toBe('DELETE');
-			req.flush(true);
-		});
-	});
-
 	describe('toggleEstado', () => {
 		it('should PUT toggle estado', () => {
 			service.toggleEstado(1).subscribe((toggled) => {

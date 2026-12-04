@@ -23,6 +23,7 @@ export interface SalonListDto {
 export interface SalonOption {
   value: number; // salonId
   label: string; // "3° A - Sede Principal"
+  gradoId: number;
   grado: string;
   gradoOrden: number;
   seccion: string;

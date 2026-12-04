@@ -130,8 +130,11 @@
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   }
 
+  // `nowrap`: en columna con wrap, `stretch` toma el ancho de la línea (el max-content del hijo
+  // más ancho), no el del contenedor, y la barra desborda la página.
   .view-toolbar {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
   }
 }
@@ -141,12 +144,27 @@
     grid-template-columns: 1fr 1fr;
   }
 
+  // Las tres pestañas no entran en 375 px: scroll horizontal en vez de desbordar la página.
+  // `position: relative` hace que el `.edu-button__status` (absoluto) quede recortado por el scroll;
+  // sin eso se posiciona contra el documento y vuelve a estirar la página.
   .view-tabs {
+    position: relative;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+
     .tab-button {
-      flex: 1;
+      flex: 1 0 auto;
       padding: 0.625rem 0.75rem;
       font-size: 0.85rem;
     }
+  }
+
+  // Los dos selects (160 px mínimo cada uno) bajan a otra línea si no entran.
+  .view-filters-inline {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    min-width: 0;
   }
 }
 

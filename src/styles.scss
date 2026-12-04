@@ -199,6 +199,24 @@ button.motion-press:not(:disabled) {
 	animation-name: toast-enter-bottom;
 }
 
+/*
+ * Toast vs drawer derecho (brief 1006, B5). El toast vive en el top layer (`popover`), así que siempre queda
+ * por encima del drawer, y en `top-right` tapaba el título del drawer (ej. "Matemátic…" en horarios).
+ * Mientras haya un drawer derecho abierto, los toasts `top-right` pasan arriba a la izquierda, sobre la
+ * página oscurecida. No usa `bottom-right` porque ahí tapaba los botones del pie del drawer.
+ * El selector no depende del ancho del drawer (cada drawer define el suyo).
+ */
+body:has(.edu-drawer-panel[data-position='right']) .edu-toast[data-position='top-right'] {
+	right: auto;
+	left: 1rem;
+
+	// En pantallas angostas el drawer ocupa hasta el 90vw y no queda lugar al costado:
+	// se baja por debajo del encabezado estándar del drawer (padding 1rem×2 + botón 2rem).
+	@media (max-width: 768px) {
+		top: 5rem;
+	}
+}
+
 /* Self-hosted fonts for better performance (eliminates external dependency) */
 @font-face {
 	font-family: 'Inter';
