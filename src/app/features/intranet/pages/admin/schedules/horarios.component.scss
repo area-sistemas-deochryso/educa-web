@@ -191,7 +191,6 @@
       margin-bottom: 0.25rem;
       font-weight: 600;
     }
-
     &.selectable {
       cursor: pointer;
 
@@ -215,6 +214,17 @@
       font-weight: 500;
     }
   }
+}
+
+// Brief 1009: opción del lote, fuera de la lista con scroll para que siempre se vea.
+.student-selection-all-schedules {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.5rem 0;
+  border-top: 1px solid var(--surface-border);
+  cursor: pointer;
 }
 
 .student-selection-hint {

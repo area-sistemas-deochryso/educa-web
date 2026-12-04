@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- Razón: componente de página cohesivo (CRUD + filtros + dialogs + drawer + import). 307 líneas — 7 sobre el límite por el filtro de completitud (sin profesor/sin estudiantes). */
+/* eslint-disable max-lines -- Razón: componente de página cohesivo (CRUD + filtros + dialogs + drawer + import). Sobre el límite por el filtro de completitud (sin profesor/sin estudiantes) y la casilla «todos los horarios del salón» (brief 1009). */
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 
@@ -57,6 +57,16 @@ export class SchedulesComponent implements OnInit {
 
 	readonly selectedEstudianteIds = signal<number[]>([]);
 	readonly studentSearch = signal('');
+	/** Brief 1009: además de este horario, asignar a todos los horarios activos del salón. */
+	readonly asignarEnTodoElSalon = signal(false);
+
+	/** Salón del horario abierto en el diálogo y cuántos horarios activos tiene. */
+	readonly salonDeSeleccion = computed(() => {
+		const { horarios, studentSelectionHorarioId: id } = this.vm();
+		const salonId = horarios.find((h) => h.id === id)?.salonId;
+		if (!salonId) return null;
+		return { salonId, horariosActivos: horarios.filter((h) => h.salonId === salonId && h.estado).length };
+	});
 
 	/** Disponibles filtrados por nombre o DNI (sin distinguir tildes ni mayúsculas). */
 	readonly filteredEstudiantes = computed(() => {
@@ -95,6 +105,7 @@ export class SchedulesComponent implements OnInit {
 			void this.vm().estudiantesDisponibles;
 			this.selectedEstudianteIds.set([]);
 			this.studentSearch.set('');
+			this.asignarEnTodoElSalon.set(false);
 		});
 	}
 	// #endregion
@@ -353,8 +364,11 @@ export class SchedulesComponent implements OnInit {
 
 		const total = this.vm().estudiantesDisponibles.length;
 		const usuarioReg = currentUser.dni || currentUser.nombreCompleto;
+		const salon = this.salonDeSeleccion();
 
-		if (selected.length === total) {
+		if (this.asignarEnTodoElSalon() && salon) {
+			this.crudFacade.asignarEstudiantesATodosLosHorarios(salon.salonId, { estudianteIds: selected, usuarioReg }, horarioId);
+		} else if (selected.length === total) {
 			this.crudFacade.asignarTodosEstudiantes(horarioId, usuarioReg);
 		} else {
 			this.crudFacade.asignarEstudiantes({
