@@ -1,6 +1,7 @@
 import type { DiaSemana } from '@data/models';
 import { timeRangesOverlap } from '@shared/models';
 import { validateRangoYDuracion } from './horario-form.utils';
+import type { HorarioCruceEstudianteDto } from '../models/horario.interface';
 
 // #region Tipos de importacion
 
@@ -14,10 +15,24 @@ export interface ImportarHorarioItem {
 	cursoId: number;
 }
 
+export interface ImportarHorariosRequest {
+	horarios: ImportarHorarioItem[];
+	/** Brief 1010: el BE asigna los matriculados de cada salón a los horarios creados, en la misma transacción. */
+	asignarEstudiantesSalon: boolean;
+}
+
+/** Política parcial: lo que se cruza (INV-U05) no se asigna y se reporta. */
+export interface ImportarHorariosAsignacion {
+	asignados: number;
+	conCruce: HorarioCruceEstudianteDto[];
+}
+
 export interface ImportarHorariosResult {
 	creados: number;
 	rechazados: number;
 	errores: ImportarHorarioError[];
+	/** Null si la importación no pidió asignar estudiantes. */
+	asignacion?: ImportarHorariosAsignacion | null;
 }
 
 export interface ImportarHorarioError {

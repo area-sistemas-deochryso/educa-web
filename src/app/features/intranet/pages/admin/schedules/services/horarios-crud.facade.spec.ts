@@ -478,7 +478,10 @@ describe('SchedulesCrudFacade', () => {
 		it('success con creados>0 refresca y muestra mensaje', async () => {
 			api.importarHorarios.mockReturnValue(of({ creados: 5, errores: [] }));
 
-			facade.importarHorarios([{ diaSemana: 1 } as Partial<ImportarHorarioItem> as ImportarHorarioItem]);
+			facade.importarHorarios({
+				horarios: [{ diaSemana: 1 } as Partial<ImportarHorarioItem> as ImportarHorarioItem],
+				asignarEstudiantesSalon: false,
+			});
 			await Promise.resolve();
 
 			expect(store.importLoading()).toBe(false);
@@ -490,7 +493,10 @@ describe('SchedulesCrudFacade', () => {
 		it('success con creados=0 no refresca ni notifica éxito', async () => {
 			api.importarHorarios.mockReturnValue(of({ creados: 0, errores: [{ fila: 1, mensaje: 'dup' }] }));
 
-			facade.importarHorarios([{ diaSemana: 1 } as Partial<ImportarHorarioItem> as ImportarHorarioItem]);
+			facade.importarHorarios({
+				horarios: [{ diaSemana: 1 } as Partial<ImportarHorarioItem> as ImportarHorarioItem],
+				asignarEstudiantesSalon: false,
+			});
 			await Promise.resolve();
 
 			expect(dataFacade.silentRefreshAfterCrud).not.toHaveBeenCalled();

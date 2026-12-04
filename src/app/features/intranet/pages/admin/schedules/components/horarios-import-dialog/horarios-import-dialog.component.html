@@ -99,6 +99,22 @@
 						/>
 					</div>
 
+					<!-- Brief 1010: arriba de la tabla para que se vea sin bajar con lotes grandes. -->
+					<div class="assign-option">
+						<label class="checkbox-field">
+							<edu-checkbox
+								[binary]="true"
+								[ngModel]="asignarEstudiantesSalon()"
+								(ngModelChange)="asignarEstudiantesSalon.set($event)"
+								data-info-anchor="admin-schedules-import-asignar-todos-checkbox"
+							/>
+							<span>Asignar a todos los estudiantes del salón</span>
+						</label>
+						<small class="text-muted">
+							Solo a los horarios que se creen ahora. Si un estudiante ya tiene clase a esa hora, no se le asigna y se te avisa.
+						</small>
+					</div>
+
 					<edu-table
 						[value]="filas()"
 						[dataKey]="'fila'"
@@ -163,7 +179,28 @@
 								<span class="result-number">{{ result()!.rechazados }}</span>
 								<span class="result-label">rechazados</span>
 							</div>
+							@if (result()!.asignacion; as asignacion) {
+								<div class="result-stat">
+									<i class="pi pi-users text-primary"></i>
+									<span class="result-number">{{ asignacion.asignados }}</span>
+									<span class="result-label">asignaciones de estudiantes</span>
+								</div>
+							}
 						</div>
+
+						@if (crucesAsignacion().length > 0) {
+							<div class="cruces-asignacion">
+								<span class="cruces-title">
+									<i class="pi pi-exclamation-triangle"></i>
+									No se asignó por cruce de horario ({{ crucesAsignacion().length }}):
+								</span>
+								<ul>
+									@for (cruce of crucesAsignacion(); track $index) {
+										<li>{{ cruce }}</li>
+									}
+								</ul>
+							</div>
+						}
 
 						@if (result()!.errores.length > 0) {
 							<edu-table

@@ -13,7 +13,7 @@ export interface ResumenAsignacionSalon {
 	detail: string;
 }
 
-function describirCruce(cruce: HorarioCruceEstudianteDto): string {
+export function describirCruce(cruce: HorarioCruceEstudianteDto): string {
 	const dia = getDiaLabel(cruce.diaSemana as DiaSemana);
 	return `${cruce.estudianteNombre}: ${cruce.cursoNombre} (${dia} ${cruce.horaInicio}-${cruce.horaFin})`;
 }
