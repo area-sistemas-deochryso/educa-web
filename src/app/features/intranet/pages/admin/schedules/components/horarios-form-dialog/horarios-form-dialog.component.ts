@@ -32,6 +32,8 @@ export class SchedulesFormDialogComponent {
 	// #region Outputs
 	readonly visibleChange = output<boolean>();
 	readonly save = output<void>();
+	/** Cada cambio de campo sube como parche: el estado del formulario vive en el store, no se muta acá. */
+	readonly fieldChange = output<Partial<HorarioFormData>>();
 	readonly openCursoDialog = output<void>();
 	readonly clearCurso = output<void>();
 	// #endregion
@@ -50,6 +52,10 @@ export class SchedulesFormDialogComponent {
 		if (!visible) {
 			this.visibleChange.emit(false);
 		}
+	}
+
+	onFieldChange(patch: Partial<HorarioFormData>): void {
+		this.fieldChange.emit(patch);
 	}
 
 	onSave(): void {

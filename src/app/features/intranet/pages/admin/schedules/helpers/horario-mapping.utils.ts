@@ -58,6 +58,18 @@ export function filterCursosByGrado(cursos: CursoOption[], gradoId: number | nul
 	return cursos.filter((c) => c.gradoIds.includes(gradoId));
 }
 
+/** Minúsculas y sin tildes: «matematica» encuentra «Matemática». */
+function foldForSearch(text: string): string {
+	return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+/** Cursos cuyo nombre contiene el término (sin distinguir mayúsculas ni tildes). Término vacío devuelve todos. */
+export function filterCursosByNombre(cursos: CursoOption[], term: string): CursoOption[] {
+	const needle = foldForSearch(term);
+	if (!needle) return cursos;
+	return cursos.filter((c) => foldForSearch(c.label).includes(needle));
+}
+
 const NIVEL_KEYS: Record<NivelEducativo, keyof CursosPorNivel> = {
 	Inicial: 'inicial',
 	Primaria: 'primaria',

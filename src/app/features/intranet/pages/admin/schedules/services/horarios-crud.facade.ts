@@ -48,6 +48,7 @@ export class SchedulesCrudFacade {
    */
   create(data: HorarioCreateDto): void {
     const endpoint = this.apiUrl;
+    this.store.formStore.rememberDuration(data.horaInicio, data.horaFin);
 
     this.wal.execute({
       operation: 'CREATE',

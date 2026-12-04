@@ -3,7 +3,10 @@ import { computed, Injectable, signal } from '@angular/core';
 import {
 	type HorarioFormData,
 } from '../models/horario.interface';
-import { validateHorarioForm, validateHoraInicio, validateHoraFin } from '../helpers/horario-form.utils';
+import { durationMinutes, validateHorarioForm, validateHoraInicio, validateHoraFin } from '../helpers/horario-form.utils';
+
+/** Duración propuesta antes de crear el primer bloque de la sesión. */
+const DEFAULT_DURATION_MIN = 60;
 
 const initialFormData: HorarioFormData = {
 	diaSemana: null,
@@ -28,6 +31,10 @@ export class SchedulesFormStore {
 	private readonly _dialogVisible = signal(false);
 	private readonly _detailDrawerVisible = signal(false);
 	private readonly _cursoDialogVisible = signal(false);
+	/** Duración del último bloque creado (C6): la usa la hora de fin propuesta. Sobrevive al cierre del diálogo. */
+	private readonly _lastDurationMin = signal(DEFAULT_DURATION_MIN);
+	/** El admin eligió las horas (a mano o desde una celda): no se le proponen otras al cambiar día o salón. */
+	private readonly _horasElegidas = signal(false);
 	// #endregion
 
 	// #region Lecturas públicas (readonly)
@@ -37,6 +44,8 @@ export class SchedulesFormStore {
 	readonly dialogVisible = this._dialogVisible.asReadonly();
 	readonly detailDrawerVisible = this._detailDrawerVisible.asReadonly();
 	readonly cursoDialogVisible = this._cursoDialogVisible.asReadonly();
+	readonly lastDurationMin = this._lastDurationMin.asReadonly();
+	readonly horasElegidas = this._horasElegidas.asReadonly();
 	// #endregion
 
 	// #region Computed - Validaciones
@@ -73,6 +82,7 @@ export class SchedulesFormStore {
 		this._wizardStep.set(0);
 		this._formData.set({ ...initialFormData });
 		this._editingId.set(null);
+		this._horasElegidas.set(false);
 	}
 
 	openDetailDrawer(): void {
@@ -114,6 +124,17 @@ export class SchedulesFormStore {
 	clearFormData(): void {
 		this._formData.set({ ...initialFormData });
 		this._editingId.set(null);
+		this._horasElegidas.set(false);
+	}
+
+	markHorasElegidas(): void {
+		this._horasElegidas.set(true);
+	}
+
+	/** Guarda la duración del bloque que se acaba de crear; un rango inválido no la cambia. */
+	rememberDuration(horaInicio: string, horaFin: string): void {
+		const duracion = durationMinutes(horaInicio, horaFin);
+		if (duracion !== null) this._lastDurationMin.set(duracion);
 	}
 
 	setEditingId(id: number | null): void {

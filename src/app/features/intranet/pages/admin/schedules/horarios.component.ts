@@ -19,6 +19,7 @@ import {
 	type EmptySlotClickEvent,
 	type EstudianteHorarioDto,
 	type HorarioCompletitudFiltro,
+	type HorarioFormData,
 	HorarioResponseDto,
 	type HorarioVistaType,
 } from './models/horario.interface';
@@ -186,7 +187,7 @@ export class SchedulesComponent implements OnInit {
 	// #endregion
 	// #region Event handlers - CRUD
 	onNew(): void {
-		this.uiFacade.openNewDialog();
+		this.uiFacade.openNewDialog(this.vm().contextSalonId);
 	}
 
 	onEdit(id: number): void {
@@ -287,6 +288,10 @@ export class SchedulesComponent implements OnInit {
 				usuarioMod: currentUser.dni || currentUser.nombreCompleto,
 			});
 		}
+	}
+
+	onFormFieldChange(patch: Partial<HorarioFormData>): void {
+		this.uiFacade.updateForm(patch);
 	}
 
 	onCancelDialog(): void {

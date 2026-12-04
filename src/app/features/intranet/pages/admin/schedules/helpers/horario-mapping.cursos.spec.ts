@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cursosSinGrado, filterCursosByGrado, groupCursosForGrado, mapCursoToOption } from './horario-mapping.utils';
+import { cursosSinGrado, filterCursosByGrado, filterCursosByNombre, groupCursosForGrado, mapCursoToOption } from './horario-mapping.utils';
 import type { CursoListaDto } from '../models/curso.interface';
 
 const curso = (id: number, nombre: string, grados: { id: number; nombre: string }[]): CursoListaDto => ({
@@ -56,5 +56,20 @@ describe('selector de cursos — filtro por grado del salón (brief 1006, B4)', 
 describe('selector de cursos — cursos sin grado (B3)', () => {
 	it('lista los cursos sin ningún grado vinculado', () => {
 		expect(cursosSinGrado(opciones).map((c) => c.label)).toEqual(['Arte']);
+	});
+});
+
+describe('selector de cursos — buscador (brief 1006, C5)', () => {
+	it('encuentra sin distinguir mayúsculas ni tildes', () => {
+		expect(filterCursosByNombre(opciones, 'MATEMATICA').map((c) => c.label)).toEqual(['Matemática II', 'Matemática I']);
+		expect(filterCursosByNombre(opciones, 'ingles').map((c) => c.label)).toEqual(['Inglés']);
+	});
+
+	it('un término vacío o de espacios devuelve todos', () => {
+		expect(filterCursosByNombre(opciones, '   ')).toHaveLength(4);
+	});
+
+	it('sin coincidencias devuelve una lista vacía', () => {
+		expect(filterCursosByNombre(opciones, 'química')).toEqual([]);
 	});
 });

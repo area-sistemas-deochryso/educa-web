@@ -41,7 +41,7 @@
 						(click)="toggleShowAll()"
 					/>
 				</div>
-				@if (isFilteredByGrado() && visibleCount() === 0) {
+				@if (isFilteredByGrado() && visibleCount() === 0 && !search()) {
 					<p class="picker-notice">
 						Ningún curso tiene vinculado {{ grado.label }}. Vincula los grados del curso en
 						Cursos, o usa «Ver todos los cursos» para elegir uno igual.
@@ -57,6 +57,25 @@
 					{{ cursosSinGrado().length === 1 ? 'curso no aparece porque no tiene' : 'cursos no aparecen porque no tienen' }}
 					grados vinculados: <strong>{{ cursosSinGradoLabel() }}</strong>. Vincúlalos en Cursos.
 				</p>
+			}
+
+			<!-- Buscador por nombre (C5) -->
+			<div class="picker-search">
+				<i class="pi pi-search" aria-hidden="true"></i>
+				<input
+					type="search"
+					eduInputText
+					class="w-full"
+					placeholder="Buscar curso por nombre..."
+					aria-label="Buscar curso por nombre"
+					data-info-anchor="admin-schedules-curso-picker-search"
+					[value]="search()"
+					(input)="onSearchInput($event)"
+					(keydown.enter)="onSearchEnter()"
+				/>
+			</div>
+			@if (search() && visibleCount() === 0) {
+				<p class="picker-notice">Ningún curso coincide con «{{ search() }}».</p>
 			}
 
 			<edu-tabs [value]="initialTab()">

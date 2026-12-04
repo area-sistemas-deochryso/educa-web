@@ -15,7 +15,8 @@
 				<label for="diaSemana">Dia de la semana *</label>
 				<edu-select
 					id="diaSemana"
-					[(ngModel)]="formData().diaSemana"
+					[ngModel]="formData().diaSemana"
+					(ngModelChange)="onFieldChange({ diaSemana: $event })"
 					[options]="diasOptions"
 					data-info-anchor="admin-schedules-form-dia-select"
 					placeholder="Seleccionar dia"
@@ -36,7 +37,8 @@
 					min="07:00"
 					max="17:00"
 					data-info-anchor="admin-schedules-form-hora-inicio-input"
-					[(ngModel)]="formData().horaInicio"
+					[ngModel]="formData().horaInicio"
+					(ngModelChange)="onFieldChange({ horaInicio: $event })"
 					class="w-full"
 				/>
 			</div>
@@ -51,7 +53,8 @@
 					min="07:00"
 					max="17:00"
 					data-info-anchor="admin-schedules-form-hora-fin-input"
-					[(ngModel)]="formData().horaFin"
+					[ngModel]="formData().horaFin"
+					(ngModelChange)="onFieldChange({ horaFin: $event })"
 					class="w-full"
 				/>
 			</div>
@@ -61,7 +64,8 @@
 				<label for="salon">Salon *</label>
 				<edu-select
 					id="salon"
-					[(ngModel)]="formData().salonId"
+					[ngModel]="formData().salonId"
+					(ngModelChange)="onFieldChange({ salonId: $event })"
 					[options]="salonesOptions()"
 					data-info-anchor="admin-schedules-form-salon-select"
 					placeholder="Seleccionar salon disponible"

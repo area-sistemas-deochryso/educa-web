@@ -5,11 +5,12 @@ import type { NivelEducativo } from '@core/helpers';
 import type { CursoOption, CursosPorNivel } from '../../models/curso.interface';
 import {
 	cursosSinGrado,
+	filterCursosByNombre,
 	groupCursosByNivel,
 	groupCursosForGrado,
 	nivelKey,
 } from '../../helpers/horario-mapping.utils';
-import { EduBadge, EduButton, EduDialog, EduSpinner, EduTab, EduTabPanel, EduTabs, EduTooltip } from '@edu-ui';
+import { EduBadge, EduButton, EduDialog, EduInputText, EduSpinner, EduTab, EduTabPanel, EduTabs, EduTooltip } from '@edu-ui';
 
 // #endregion
 // #region Types
@@ -29,7 +30,7 @@ const NIVEL_TABS: NivelTab[] = ['inicial', 'primaria', 'secundaria'];
 @Component({
 	selector: 'app-schedules-course-picker',
 	standalone: true,
-	imports: [EduBadge, EduButton, EduDialog, EduSpinner, EduTabs, EduTab, EduTabPanel, EduTooltip],
+	imports: [EduBadge, EduButton, EduDialog, EduInputText, EduSpinner, EduTabs, EduTab, EduTabPanel, EduTooltip],
 	templateUrl: './horarios-curso-picker.component.html',
 	styleUrl: './horarios-curso-picker.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,18 +57,29 @@ export class SchedulesCoursePickerComponent {
 		computation: () => false,
 	});
 
+	/** Búsqueda por nombre (C5). Se vacía en cada apertura. */
+	readonly search = linkedSignal<boolean, string>({
+		source: () => this.visible(),
+		computation: () => '',
+	});
+
 	readonly isFilteredByGrado = computed(() => this.salonGrado() !== null && !this.showAll());
 
 	readonly cursosPorNivel = computed<CursosPorNivel>(() => {
+		const cursos = filterCursosByNombre(this.cursos(), this.search());
 		const grado = this.salonGrado();
-		if (!grado || this.showAll()) return groupCursosByNivel(this.cursos());
-		return groupCursosForGrado(this.cursos(), grado.id, grado.nivel);
+		if (!grado || this.showAll()) return groupCursosByNivel(cursos);
+		return groupCursosForGrado(cursos, grado.id, grado.nivel);
 	});
 
-	readonly visibleCount = computed(() => {
+	/** Cursos visibles sin repetir: uno multinivel aparece en varios tabs cuando no hay filtro por grado. */
+	private readonly visibleCursos = computed(() => {
 		const porNivel = this.cursosPorNivel();
-		return new Set(NIVEL_TABS.flatMap((n) => porNivel[n].map((c) => c.value))).size;
+		const byId = new Map(NIVEL_TABS.flatMap((n) => porNivel[n].map((c) => [c.value, c] as const)));
+		return [...byId.values()];
 	});
+
+	readonly visibleCount = computed(() => this.visibleCursos().length);
 
 	/** Cursos sin ningún grado vinculado: no aparecen en ningún tab (B3). */
 	readonly cursosSinGrado = computed(() => cursosSinGrado(this.cursos()));
@@ -92,6 +104,16 @@ export class SchedulesCoursePickerComponent {
 		if (!visible) {
 			this.visibleChange.emit(false);
 		}
+	}
+
+	onSearchInput(event: Event): void {
+		this.search.set((event.target as HTMLInputElement).value);
+	}
+
+	/** Enter con un único resultado lo elige: buscar + Enter, sin tocar el mouse. */
+	onSearchEnter(): void {
+		const [unico, ...resto] = this.visibleCursos();
+		if (unico && resto.length === 0) this.onSelectCurso(unico.value);
 	}
 
 	toggleShowAll(): void {

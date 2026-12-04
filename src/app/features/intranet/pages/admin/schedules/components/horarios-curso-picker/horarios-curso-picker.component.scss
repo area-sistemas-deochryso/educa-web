@@ -228,3 +228,22 @@
 	}
 }
 // #endregion
+
+// Buscador (C5): ícono dentro del input, a la izquierda.
+.picker-search {
+	position: relative;
+	margin-bottom: 0.75rem;
+
+	i {
+		position: absolute;
+		left: 0.75rem;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--text-color-secondary);
+		pointer-events: none;
+	}
+
+	input {
+		padding-left: 2.25rem;
+	}
+}
