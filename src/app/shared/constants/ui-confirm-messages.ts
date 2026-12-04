@@ -7,15 +7,6 @@ export const buildDeletePermisosUsuarioMessage = (nombre: string, rol: string): 
 	].join('\n\n');
 };
 
-export const buildDeleteHorarioMessage = (
-	cursoNombre: string,
-	diaSemanaDescripcion: string,
-	horaInicio: string,
-	horaFin: string,
-): string => {
-	return `¿Está seguro de eliminar el horario de ${cursoNombre} (${diaSemanaDescripcion} ${horaInicio}-${horaFin})?`;
-};
-
 export const buildDeletePermisoRolMessage = (rol: string): string => {
 	return `¿Está seguro de eliminar los permisos del rol "${rol}"?`;
 };
@@ -32,8 +23,14 @@ export const buildToggleUsuarioMessage = (nombre: string, estadoActual: boolean)
 	return `¿Está seguro de ${estadoActual ? 'desactivar' : 'activar'} al usuario "${nombre}"?`;
 };
 
-export const buildToggleHorarioMessage = (accion: string): string => {
-	return `¿Está seguro de ${accion} este horario?`;
+/**
+ * Archivar un horario es un soft-delete reversible (INV-D03: `HorEstado = false`):
+ * el mensaje lo dice para que no se lea como un borrado definitivo.
+ */
+export const buildArchivarHorarioMessage = (archivar: boolean, descripcion: string): string => {
+	return archivar
+		? `¿Archivar ${descripcion}? Dejará de aparecer en la grilla y en los listados.`
+		: `¿Restaurar ${descripcion}? Volverá a estar activo.`;
 };
 
 export const buildDuplicateNameMessage = (
@@ -59,8 +56,8 @@ export const UI_CONFIRM_HEADERS = {
 	assign: 'Confirmar Asignación',
 	activateUser: 'Activar Usuario',
 	deactivateUser: 'Desactivar Usuario',
-	activateHorario: 'Activar Horario',
-	deactivateHorario: 'Desactivar Horario',
+	restoreHorario: 'Restaurar Horario',
+	archiveHorario: 'Archivar Horario',
 	duplicateName: 'Posible Duplicado',
 } as const;
 

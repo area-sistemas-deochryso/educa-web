@@ -1,4 +1,4 @@
-// * Behavior tests para SchedulesCrudFacade — create/update/toggle/delete/import con WAL optimistic.
+// * Behavior tests para SchedulesCrudFacade — create/update/toggle (archivar/restaurar)/import con WAL optimistic.
 // Verifica la cadena completa: comando → apply → onCommit/rollback → store state + stats.
 // #region Imports
 import { TestBed } from '@angular/core/testing';
@@ -101,7 +101,6 @@ function createMockApi() {
 	return {
 		create: vi.fn().mockReturnValue(of({})),
 		update: vi.fn().mockReturnValue(of({})),
-		delete: vi.fn().mockReturnValue(of(true)),
 		toggleEstado: vi.fn().mockReturnValue(of(true)),
 		importarHorarios: vi.fn(),
 	};
@@ -186,6 +185,53 @@ describe('SchedulesCrudFacade', () => {
 			wal.fail(new Error('boom'));
 
 			expect(store.estadisticas()).toEqual(before);
+		});
+	});
+
+	describe('createForDays (brief 1006, C3/C4)', () => {
+		const base = { horaInicio: '10:00', horaFin: '10:45', salonId: 10, cursoId: 100, usuarioReg: '12345678' };
+		const commitAll = (ids: (number | null)[]) =>
+			ids.forEach((id, i) => wal.execute.mock.calls[i][0].onCommit(id === null ? undefined : { id }));
+
+		it('manda un POST por día con el mismo bloque', () => {
+			facade.createForDays(base, [1, 3, 5]);
+
+			expect(wal.execute).toHaveBeenCalledTimes(3);
+			expect(wal.execute.mock.calls.map(([cfg]) => (cfg as unknown as { payload: { diaSemana: number } }).payload.diaSemana)).toEqual([1, 3, 5]);
+		});
+
+		it('un solo aviso y un refresco al terminar el lote, sin abrir el detalle', () => {
+			facade.createForDays(base, [1, 3]);
+			commitAll([41, 42]);
+
+			expect(errorHandler.showSuccess).toHaveBeenCalledTimes(1);
+			expect(errorHandler.showSuccess).toHaveBeenCalledWith(expect.anything(), '2 horarios creados correctamente');
+			expect(dataFacade.silentRefreshAfterCrud).toHaveBeenCalledTimes(1);
+			expect(dataFacade.loadDetalle).not.toHaveBeenCalled();
+		});
+
+		it('si un día falla, los demás se crean y el aviso dice cuántos', () => {
+			facade.createForDays(base, [1, 3]);
+			wal.execute.mock.calls[0][0].onCommit({ id: 41 });
+			wal.execute.mock.calls[1][0].onError(new Error('cruce'));
+
+			expect(errorHandler.showSuccess).toHaveBeenCalledWith(expect.anything(), '1 de 2 horarios creados');
+		});
+
+		it('con asignarTodosEstudiantes encadena la asignación por cada horario creado, sin aviso propio', () => {
+			facade.createForDays(base, [1, 3], { asignarTodosEstudiantes: true });
+			commitAll([41, 42]);
+
+			expect(assignment.asignarTodosEstudiantes).toHaveBeenCalledTimes(2);
+			expect(assignment.asignarTodosEstudiantes).toHaveBeenCalledWith(41, '12345678', expect.anything(), { quiet: true });
+		});
+
+		it('sin asignarTodosEstudiantes no asigna', () => {
+			facade.createForDays(base, [2]);
+			commitAll([41]);
+
+			expect(assignment.asignarTodosEstudiantes).not.toHaveBeenCalled();
+			expect(dataFacade.loadDetalle).toHaveBeenCalledWith(41);
 		});
 	});
 	// #endregion
@@ -291,54 +337,58 @@ describe('SchedulesCrudFacade', () => {
 
 			expect(store.estadisticas()).toEqual(before);
 		});
-	});
-	// #endregion
 
-	// #region DELETE (soft — BE hace `HorEstado=false`)
-	describe('delete', () => {
-		it('apply marca el horario como inactivo, mantiene total y ajusta activos/inactivos', () => {
-			// id=1 activo con profesor
+		it('archivar (INV-D03) deja el horario en la lista como inactivo y resta 1 al total (el BE no devuelve archivados)', () => {
 			const before = store.estadisticas();
 			assertDefined(before);
-			facade.delete(1);
+			facade.toggleEstado(1, true);
 
 			const item = store.horarios().find((h) => h.id === 1);
-			expect(item).toBeDefined();
 			assertDefined(item);
 			expect(item.estado).toBe(false);
 			const after = store.estadisticas();
 			assertDefined(after);
-			expect(after.totalHorarios).toBe(before.totalHorarios);
-			expect(after.horariosActivos).toBe(before.horariosActivos - 1);
-			expect(after.horariosInactivos).toBe(before.horariosInactivos + 1);
+			expect(after.totalHorarios).toBe(before.totalHorarios - 1);
 		});
 
-		it('apply decrementa horariosSinProfesor cuando el horario era activo y sin profesor', () => {
-			// id=2 sin profesor (debe estar activo en el seed para que decremente)
+		it('restaurar suma 1 al total', () => {
+			// id=3 estaba inactivo → queda activo
+			const before = store.estadisticas();
+			assertDefined(before);
+			facade.toggleEstado(3, false);
+			const after = store.estadisticas();
+			assertDefined(after);
+			expect(after.totalHorarios).toBe(before.totalHorarios + 1);
+		});
+
+		it('apply decrementa horariosSinProfesor al archivar uno sin profesor (cuenta solo activos)', () => {
+			// id=2 activo sin profesor
 			const beforeStats = store.estadisticas();
 			assertDefined(beforeStats);
 			const before = beforeStats.horariosSinProfesor;
-			facade.delete(2);
+			facade.toggleEstado(2, true);
 			const afterStats = store.estadisticas();
 			assertDefined(afterStats);
 			expect(afterStats.horariosSinProfesor).toBe(before - 1);
 		});
 
-		it('rollback restaura el estado del horario y las stats', () => {
-			const beforeHorarios = store.horarios().map((h) => ({ ...h }));
-			const statsBefore = store.estadisticas();
-			assertDefined(statsBefore);
-			const beforeStats = { ...statsBefore };
+		it('apply no toca horariosSinProfesor si el horario tiene profesor', () => {
+			const beforeStats = store.estadisticas();
+			assertDefined(beforeStats);
+			const before = beforeStats.horariosSinProfesor;
+			facade.toggleEstado(1, true);
+			const afterStats = store.estadisticas();
+			assertDefined(afterStats);
+			expect(afterStats.horariosSinProfesor).toBe(before);
+		});
 
-			facade.delete(1);
+		it('rollback restaura horariosSinProfesor', () => {
+			const stats = store.estadisticas();
+			assertDefined(stats);
+			const before = { ...stats };
+			facade.toggleEstado(2, true);
 			wal.fail(new Error('server'));
-
-			expect(store.horarios()).toHaveLength(beforeHorarios.length);
-			const item = store.horarios().find((h) => h.id === 1);
-			expect(item).toBeDefined();
-			assertDefined(item);
-			expect(item.estado).toBe(true);
-			expect(store.estadisticas()).toEqual(beforeStats);
+			expect(store.estadisticas()).toEqual(before);
 		});
 	});
 	// #endregion

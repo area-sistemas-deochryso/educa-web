@@ -18,7 +18,7 @@ Módulo CRUD completo para la gestión de horarios escolares con vista semanal i
 
 ### 2. **API Service** (`services/horarios-api.service.ts`)
 Gateway puro de I/O con todos los endpoints:
-- ✅ CRUD básico: `getAll()`, `getById()`, `create()`, `update()`, `delete()`, `toggleEstado()`
+- ✅ CRUD básico: `getAll()`, `getById()`, `create()`, `update()`, `toggleEstado()` (archivar/restaurar; no hay `delete()`: ver B2 del brief 1006)
 - ✅ Consultas especializadas: `getBySalon()`, `getByProfesor()`, `getByDiaSemana()`
 - ✅ Asignaciones: `asignarProfesor()`, `asignarEstudiantes()`, `asignarTodosEstudiantes()`
 - ✅ Error handling con `catchError` retornando arrays vacíos
@@ -39,7 +39,7 @@ Orquestación de RxJS → Signals:
 - ✅ **Estrategia CREAR**: Refetch items + stats incrementales
 - ✅ **Estrategia EDITAR**: Mutación quirúrgica local (no refetch)
 - ✅ **Estrategia TOGGLE**: Mutación quirúrgica + stats incrementales
-- ✅ **Estrategia ELIMINAR**: Mutación quirúrgica + stats incrementales
+- ✅ **Estrategia ARCHIVAR/RESTAURAR** (`toggleEstado`): Mutación quirúrgica + stats incrementales. Antes existía además "Eliminar", que en el BE hacía lo mismo (`HorEstado = false`, INV-D03) salteando la máquina de estados; se unificó en una sola acción reversible.
 - ✅ Comandos de carga: `loadAll()`, `loadBySalon()`, `loadByProfesor()`, `loadDetalle()`
 - ✅ Comandos de UI: `openNewDialog()`, `openEditDialog()`, wizard navigation
 - ✅ Manejo de errores centralizado con mensajes específicos (conflictos, validación, not found)
@@ -48,18 +48,23 @@ Orquestación de RxJS → Signals:
 ### 5. **Componente Principal** (`horarios.component.ts`)
 Smart component con 20+ event handlers:
 - ✅ Lifecycle: `ngOnInit()` con `loadData()`
-- ✅ CRUD handlers: `onNew()`, `onEdit()`, `onDelete()`, `onToggleEstado()`
+- ✅ CRUD handlers: `onNew()`, `onEdit()`, `onToggleEstado()` (archivar/restaurar)
 - ✅ Filtros: handlers para salón, profesor, día, estado + `onClearFiltros()`
 - ✅ Wizard: `onNextStep()`, `onPrevStep()`, `onSaveHorario()`
 - ✅ Asignaciones: `onAsignarProfesor()`, `onAsignarTodosEstudiantes()`
-- ✅ ConfirmDialog para delete y toggle
+- ✅ ConfirmDialog para archivar/restaurar
 - ✅ Template con estructura completa y placeholders
 
-### 6. **Vista Semanal** (`components/horarios-weekly-view/`)
+### 6. **Vista Semanal** (`components/schedule-weekly-grid/`, montada por `schedule-grid-layout`)
 Componente presentacional con grid interactivo:
-- ✅ **Grid visual**: Lunes a Viernes con columna de horas (07:00-17:00)
+- ✅ **Eje lineal**: Lunes a Viernes con columna de horas (07:00–17:00; se extiende si hay datos fuera de rango), línea por hora y punteada cada 30 min
+- ✅ **Bloques proporcionales**: cada bloque mide exactamente su rango (`helpers/weekly-grid-layout.utils.ts` → `placeBlock`), a **96 px/h**. Los huecos reales (recreo 11:00–11:40) se ven como huecos.
+- ✅ **Geometría compartida**: los minutos salen de `timeToMinutes`/`blockGeometry` en `@intranet-shared/helpers` — la misma que usan las vistas de estudiante y profesor (60 px/h); solo cambia la escala.
+- ✅ **Bloques solapados** (conflictos, inactivos superpuestos): columnas paralelas dentro del día (`assignLanes`); dos bloques contiguos no se solapan.
+- ✅ **Tarjeta adaptable al alto** (`blockDensity`): `compact` (curso + hora), `medium` (+ profesor), `full` (+ avisos). El tooltip siempre muestra todo.
+- ✅ **Comprimir horas sin clases**: colapsa tramos de ≥2 horas que **ningún bloque toca** en ningún día (por solapamiento, no por hora de inicio); cada tramo se puede expandir.
+- ✅ **Crear desde la grilla**: click en una franja horaria emite `emptySlotClick` con día + hora
 - ✅ **Bloques de colores**: Asignación automática de colores por curso
-- ✅ **Posicionamiento dinámico**: Cálculo de top/height basado en hora inicio/fin
 - ✅ **Interactividad**: Click en bloque, hover con acciones (ver/editar)
 - ✅ **Tooltips**: Info completa al hover (curso, horario, salón, profesor, estudiantes)
 - ✅ **Estados visuales**: Bloques inactivos con opacidad y badge "INACTIVO"
@@ -69,7 +74,7 @@ Componente presentacional con grid interactivo:
 
 ### 7. **Estilos Completos**
 - ✅ `horarios.component.scss`: Layout principal, header, stats, filtros, tabs
-- ✅ `horarios-weekly-view.component.scss`: Grid de 60px por hora, bloques flotantes
+- ✅ `schedule-weekly-grid.component.scss`: columnas por día con bloques absolutos sobre un eje lineal (alto fijado por el eje, no por el contenido)
 - ✅ Responsive breakpoints: 1024px, 768px
 - ✅ Variables CSS de PrimeNG (--surface-*, --primary-color, etc.)
 
@@ -97,7 +102,7 @@ Componente presentacional con grid interactivo:
    - Side drawer con `p-drawer`
    - Vista completa del horario
    - Lista de estudiantes asignados
-   - Acciones: Editar, Eliminar, Toggle estado
+   - Acciones: Editar, Archivar/Restaurar
    - Botones para asignar profesor/estudiantes
 
 3. **`horarios-filters/`**
@@ -108,7 +113,7 @@ Componente presentacional con grid interactivo:
 4. **`horarios-table/`** (Vista Lista alternativa)
    - Tabla con `p-table`
    - Columnas: Día, Horario, Salón, Curso, Profesor, Estado
-   - Acciones por fila: Ver, Editar, Toggle, Eliminar
+   - Acciones por fila: Ver, Editar, Archivar/Restaurar
    - Sorting, paginación (10 filas)
    - Export a Excel/PDF
 
@@ -187,8 +192,8 @@ Componente presentacional con grid interactivo:
 
 ### Bloques de Horario
 - **Color**: Asignado automáticamente por curso (8 colores disponibles)
-- **Altura**: Proporcional a la duración (60px = 1 hora)
-- **Contenido**: Curso, horario, salón, profesor, estudiantes
+- **Altura**: Proporcional a la duración (96 px = 1 hora en admin; 60 px en estudiante/profesor)
+- **Contenido**: Curso, horario, profesor y avisos según el alto del bloque; todo en el tooltip
 - **Hover**: Muestra acciones (ver/editar) + tooltip completo
 - **Inactivo**: Opacidad 50% + badge "INACTIVO"
 
@@ -251,11 +256,15 @@ this.facade.asignarProfesor({
 
 ### 5. Vista Semanal
 ```html
-<app-horarios-weekly-view
-  [blocks]="vm().horariosSemanales"
-  [loading]="vm().loading"
-  (blockClick)="onViewDetail($event)"
-  (editClick)="onEdit($event)"
+<app-schedule-weekly-grid
+  [blocks]="blocks()"
+  [loading]="loading()"
+  [isAdmin]="isAdmin()"
+  [contextSalonId]="contextSalonId()"
+  (blockClick)="blockClick.emit($event)"
+  (emptySlotClick)="emptySlotClick.emit($event)"
+  (editClick)="editClick.emit($event)"
+  (viewDetailClick)="viewDetailClick.emit($event)"
 />
 ```
 
@@ -272,7 +281,7 @@ this.facade.asignarProfesor({
 - **CREAR**: 2 requests (create + getAll) → ~500ms
 - **EDITAR**: 1 request (update) → ~200ms (sin refetch)
 - **TOGGLE**: 1 request (toggle) → ~200ms (sin refetch)
-- **ELIMINAR**: 1 request (delete) → ~200ms (sin refetch)
+- **ARCHIVAR/RESTAURAR**: 1 request (toggle-estado) → ~200ms (sin refetch)
 
 ## 🧪 Testing
 
@@ -280,7 +289,7 @@ this.facade.asignarProfesor({
 1. **Store**: Mutaciones quirúrgicas, computed signals, validaciones
 2. **Facade**: Estrategias CRUD, manejo de errores, stats incrementales
 3. **Component**: Event handlers, confirmaciones, wizard flow
-4. **Weekly View**: Cálculo de posiciones, colores, responsive
+4. **Weekly Grid**: `helpers/weekly-grid-layout.utils.spec.ts` cubre eje, posición, compresión y columnas paralelas
 
 ## 📝 Próximos Pasos
 

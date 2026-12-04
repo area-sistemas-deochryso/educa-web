@@ -62,33 +62,17 @@
 						/>
 
 						<edu-button
-							[icon]="detalle()!.estado | estadoToggleIcon"
+							[icon]="detalle()!.estado ? 'pi pi-inbox' : 'pi pi-replay'"
 							[text]="true"
 							[rounded]="true"
 							[severity]="detalle()!.estado ? 'warn' : 'success'"
 							data-info-anchor="admin-schedules-detail-toggle-estado-btn"
 							(click)="onToggleEstado()"
-							[eduTooltip]="detalle()!.estado | estadoToggleLabel"
+							[eduTooltip]="archiveActionLabel()"
 							eduTooltipPosition="top"
 							[pt]="{
 								root: {
-									'aria-label': detalle()!.estado | estadoToggleLabel,
-								},
-							}"
-						/>
-
-						<edu-button
-							icon="pi pi-trash"
-							[text]="true"
-							[rounded]="true"
-							severity="danger"
-							data-info-anchor="admin-schedules-detail-eliminar-btn"
-							(click)="onDelete()"
-							eduTooltip="Eliminar horario"
-							eduTooltipPosition="top"
-							[pt]="{
-								root: {
-									'aria-label': 'Eliminar',
+									'aria-label': archiveActionLabel(),
 								},
 							}"
 						/>

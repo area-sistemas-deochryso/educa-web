@@ -23,6 +23,9 @@
 }
 
 .entity-panel {
+  // Sin `min-width: 0`, el nombre de salón más largo (nowrap) fija el mínimo de la columna `1fr`
+  // y en móvil la página desborda en horizontal en vez de truncar el nombre.
+  min-width: 0;
   min-height: 0;
   height: 100%;
 

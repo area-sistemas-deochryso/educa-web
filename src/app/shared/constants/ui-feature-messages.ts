@@ -50,7 +50,6 @@ export const UI_ADMIN_ERROR_DETAILS_DYNAMIC = {
 export const UI_HORARIOS_SUCCESS_MESSAGES = {
 	created: 'Horario creado correctamente',
 	updated: 'Horario actualizado correctamente',
-	deleted: 'Horario eliminado correctamente',
 	profesorAssigned: 'Profesor asignado correctamente',
 	estudiantesAssigned: 'Estudiantes asignados correctamente',
 	todosEstudiantesAssigned: 'Todos los estudiantes del salón fueron asignados',
@@ -59,8 +58,10 @@ export const UI_HORARIOS_SUCCESS_MESSAGES = {
 } as const;
 
 export const UI_HORARIOS_SUCCESS_MESSAGES_DYNAMIC = {
+	createdMany: (creados: number, total: number): string =>
+		creados === total ? `${total} horarios creados correctamente` : `${creados} de ${total} horarios creados`,
 	toggleEstado: (activo: boolean): string =>
-		`Horario ${activo ? 'activado' : 'desactivado'} correctamente`,
+		`Horario ${activo ? 'restaurado' : 'archivado'} correctamente`,
 } as const;
 
 // #endregion

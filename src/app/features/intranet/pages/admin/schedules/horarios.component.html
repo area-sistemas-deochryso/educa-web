@@ -204,6 +204,7 @@
 	[cursoSeleccionadoNiveles]="cursoSeleccionadoNiveles()"
 	(visibleChange)="onCancelDialog()"
 	(save)="onSaveHorario()"
+	(fieldChange)="onFormFieldChange($event)"
 	(openCursoDialog)="onOpenCursoDialog()"
 	(clearCurso)="onSelectCurso(null!)"
 />
@@ -216,7 +217,8 @@
 <!-- #region Modal de Seleccion de Cursos por Nivel -->
 <app-schedules-course-picker
 	[visible]="vm().cursoDialogVisible"
-	[cursosPorNivel]="vm().cursosPorNivel"
+	[cursos]="vm().cursosOptions"
+	[salonGrado]="cursoPickerGrado()"
 	[loading]="vm().optionsLoading"
 	[selectedCursoId]="vm().formData.cursoId"
 	(visibleChange)="onCloseCursoDialog()"
@@ -245,7 +247,6 @@
 	(visibleChange)="vm().detailDrawerVisible && !$event && onCloseDetailDrawer()"
 	(closeDrawer)="onCloseDetailDrawer()"
 	(edit)="onEdit($event)"
-	(delete)="onDelete($event)"
 	(toggleEstado)="onToggleEstado($event.id, $event.estadoActual)"
 	(asignarProfesor)="onAsignarProfesor($event.horarioId, $event.profesorId, $event.habilitarCurso)"
 	(asignarTodosEstudiantes)="onOpenStudentSelection($event)"

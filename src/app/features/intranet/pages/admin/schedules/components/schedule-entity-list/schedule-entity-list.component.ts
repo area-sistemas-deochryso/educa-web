@@ -55,6 +55,12 @@ export class ScheduleEntityListComponent {
     return 'Completo';
   }
 
+  /** Explica el badge "N/M": el numerador son los horarios con profesor, no los activos ni los completos. */
+  getBadgeLabel(entity: ScheduleEntityItem): string {
+    const total = entity.totalSchedules;
+    return `${entity.withProfesor} de ${total} ${total === 1 ? 'horario' : 'horarios'} con profesor asignado`;
+  }
+
   onSelect(entity: ScheduleEntityItem): void {
     this.entitySelect.emit(entity.id);
   }
