@@ -126,7 +126,7 @@ export class SchedulesStore {
 	readonly horariosActivos = computed(() => this._horarios().filter((h) => h.estado).length);
 	readonly horariosInactivos = computed(() => this._horarios().filter((h) => !h.estado).length);
 	readonly horariosSinProfesor = computed(() =>
-		this._horarios().filter((h) => h.profesorId === null).length,
+		this._horarios().filter((h) => h.estado && h.profesorId === null).length,
 	);
 	// #endregion
 

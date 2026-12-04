@@ -229,9 +229,6 @@ export class SchedulesCrudFacade {
     // desactivar uno lo resta, reactivarlo lo vuelve a sumar.
     const sinProfesor = this.store.horarios().find((h) => h.id === id)?.profesorId === null;
     const sinProfesorDelta = sinProfesor ? (estadoActual ? -1 : 1) : 0;
-    // El BE solo devuelve horarios activos (HorEstado = true), así que tras recargar el total
-    // no incluye archivados. Se ajusta igual en optimistic para no mostrar un número que cambia al recargar.
-    const totalDelta = estadoActual ? -1 : 1;
 
     this.wal.execute({
       operation: 'TOGGLE',
@@ -257,7 +254,6 @@ export class SchedulesCrudFacade {
           this.store.incrementarEstadistica('horariosActivos', activosDelta);
           this.store.incrementarEstadistica('horariosInactivos', inactivosDelta);
           if (sinProfesorDelta) this.store.incrementarEstadistica('horariosSinProfesor', sinProfesorDelta);
-          this.store.incrementarEstadistica('totalHorarios', totalDelta);
         },
         rollback: () => {
           const { activosDelta, inactivosDelta } = getEstadoRollbackDeltas(estadoActual);
@@ -265,7 +261,6 @@ export class SchedulesCrudFacade {
           this.store.incrementarEstadistica('horariosActivos', activosDelta);
           this.store.incrementarEstadistica('horariosInactivos', inactivosDelta);
           if (sinProfesorDelta) this.store.incrementarEstadistica('horariosSinProfesor', -sinProfesorDelta);
-          this.store.incrementarEstadistica('totalHorarios', -totalDelta);
         },
       },
     });

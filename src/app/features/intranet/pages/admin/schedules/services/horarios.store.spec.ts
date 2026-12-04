@@ -155,8 +155,9 @@ describe('SchedulesStore', () => {
 			store.setHorarios(mockHorarios);
 		});
 
-		it('should return all without filters', () => {
-			expect(filterStore.horariosFiltrados()).toHaveLength(4);
+		it('sin filtro de estado muestra solo los activos (los archivados no se pintan)', () => {
+			expect(filterStore.horariosFiltrados()).toHaveLength(3);
+			expect(filterStore.horariosFiltrados().every((h) => h.estado)).toBe(true);
 		});
 
 		it('should filter by estadoActivo true', () => {

@@ -330,7 +330,7 @@ export class SchedulesDataFacade {
         });
     } else {
       this.api
-        .getAll()
+        .getAll({ incluirInactivos: true })
         .pipe(
           withRetry({ tag: 'SchedulesDataFacade:refreshHorariosOnly' }),
           takeUntilDestroyed(this.destroyRef),
@@ -358,14 +358,17 @@ export class SchedulesDataFacade {
       validationStatus: HorarioValidationStatus;
     }[],
   ): void {
+    // La lista incluye archivados (incluirInactivos): «Total» los cuenta, pero los KPIs de
+    // completitud y conflicto miden solo la operación activa.
+    const activos = horarios.filter((h) => h.estado);
     const stats = {
       totalHorarios: horarios.length,
-      horariosActivos: horarios.filter((h) => h.estado).length,
-      horariosInactivos: horarios.filter((h) => !h.estado).length,
-      horariosConProfesor: horarios.filter((h) => h.profesorId !== null).length,
-      horariosSinProfesor: horarios.filter((h) => h.profesorId === null).length,
-      horariosSinEstudiantes: horarios.filter((h) => h.cantidadEstudiantes === 0).length,
-      horariosConConflicto: horarios.filter(
+      horariosActivos: activos.length,
+      horariosInactivos: horarios.length - activos.length,
+      horariosConProfesor: activos.filter((h) => h.profesorId !== null).length,
+      horariosSinProfesor: activos.filter((h) => h.profesorId === null).length,
+      horariosSinEstudiantes: activos.filter((h) => h.cantidadEstudiantes === 0).length,
+      horariosConConflicto: activos.filter(
         (h) => h.validationStatus === 'conflict' || h.validationStatus === 'conflict_incomplete',
       ).length,
     };
@@ -377,7 +380,7 @@ export class SchedulesDataFacade {
 
   private loadAllForAdmin(): void {
     forkJoin({
-      horarios: this.api.getAll(),
+      horarios: this.api.getAll({ incluirInactivos: true }),
       salones: this.salonesApi.listar(),
       cursos: this.cursosApi.listar(),
       profesores: this.profesoresApi.listar(),

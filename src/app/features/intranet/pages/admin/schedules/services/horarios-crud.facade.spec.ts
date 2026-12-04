@@ -338,7 +338,7 @@ describe('SchedulesCrudFacade', () => {
 			expect(store.estadisticas()).toEqual(before);
 		});
 
-		it('archivar (INV-D03) deja el horario en la lista como inactivo y resta 1 al total (el BE no devuelve archivados)', () => {
+		it('archivar (INV-D03) deja el horario en la lista como inactivo y no cambia el total (el BE lista archivados)', () => {
 			const before = store.estadisticas();
 			assertDefined(before);
 			facade.toggleEstado(1, true);
@@ -348,17 +348,17 @@ describe('SchedulesCrudFacade', () => {
 			expect(item.estado).toBe(false);
 			const after = store.estadisticas();
 			assertDefined(after);
-			expect(after.totalHorarios).toBe(before.totalHorarios - 1);
+			expect(after.totalHorarios).toBe(before.totalHorarios);
 		});
 
-		it('restaurar suma 1 al total', () => {
+		it('restaurar no cambia el total', () => {
 			// id=3 estaba inactivo → queda activo
 			const before = store.estadisticas();
 			assertDefined(before);
 			facade.toggleEstado(3, false);
 			const after = store.estadisticas();
 			assertDefined(after);
-			expect(after.totalHorarios).toBe(before.totalHorarios + 1);
+			expect(after.totalHorarios).toBe(before.totalHorarios);
 		});
 
 		it('apply decrementa horariosSinProfesor al archivar uno sin profesor (cuenta solo activos)', () => {

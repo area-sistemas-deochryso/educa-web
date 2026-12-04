@@ -93,6 +93,14 @@ describe('SchedulesApiService', () => {
 			expect(req.request.method).toBe('GET');
 			req.flush(mockHorarios);
 		});
+
+		it('con incluirInactivos pide también los archivados', () => {
+			service.getAll({ incluirInactivos: true }).subscribe();
+
+			const req = httpMock.expectOne((r) => r.url === '/api/horario');
+			expect(req.request.params.get('incluirInactivos')).toBe('true');
+			req.flush(mockHorarios);
+		});
 	});
 
 	describe('getById', () => {

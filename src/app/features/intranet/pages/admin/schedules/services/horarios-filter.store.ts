@@ -49,8 +49,12 @@ export class SchedulesFilterStore {
 		const estadoActivo = this._filtroEstadoActivo();
 		const completitud = this._filtroCompletitud();
 
+		// Sin filtro de estado se ven solo los activos: la grilla y la vista global reflejan la
+		// operación real. Los archivados aparecen únicamente con el filtro «Inactivos» (para restaurarlos).
+		const estadoVisible = estadoActivo ?? true;
+
 		return horarios.filter((h) => {
-			if (estadoActivo !== null && h.estado !== estadoActivo) return false;
+			if (h.estado !== estadoVisible) return false;
 			if (completitud === 'sinProfesor' && h.profesorId !== null) return false;
 			if (completitud === 'sinEstudiantes' && h.cantidadEstudiantes !== 0) return false;
 			return true;
