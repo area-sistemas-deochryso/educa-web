@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
 
 import { environment } from '@config/environment';
-import { type ImportarHorarioItem, type ImportarHorariosResult } from '../helpers/horario-import.config';
+import { type ImportarHorariosRequest, type ImportarHorariosResult } from '../helpers/horario-import.config';
 import {
   type DiaSemana,
   type EstudianteHorarioDto,
@@ -129,8 +129,8 @@ export class SchedulesApiService {
   // #endregion
   // #region Import
 
-  importarHorarios(items: ImportarHorarioItem[]): Observable<ImportarHorariosResult> {
-    return this.http.post<ImportarHorariosResult>(`${this.apiUrl}/importar`, { horarios: items });
+  importarHorarios(request: ImportarHorariosRequest): Observable<ImportarHorariosResult> {
+    return this.http.post<ImportarHorariosResult>(`${this.apiUrl}/importar`, request);
   }
 
   // #endregion

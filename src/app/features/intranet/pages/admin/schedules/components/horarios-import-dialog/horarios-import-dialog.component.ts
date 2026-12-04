@@ -1,12 +1,15 @@
 // #region Imports
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 
 
 import { ExcelService } from '@core/services';
 import { logger } from '@core/helpers';
+import { describirCruce } from '../../helpers/horario-asignacion-salon.utils';
 import {
 	type HorarioImportRow,
 	type ImportarHorarioItem,
+	type ImportarHorariosRequest,
 	type ImportarHorariosResult,
 	markIntraBatchConflicts,
 } from '../../helpers/horario-import.config';
@@ -14,7 +17,7 @@ import { buildImportRows } from '../../helpers/horario-import.rows';
 import { buildHorarioTemplate } from '../../helpers/horario-import.template';
 import type { CursoOption } from '../../models/curso.interface';
 import type { SalonOption } from '../../models/salon.interface';
-import { EduButton, EduDialog, EduSpinner, EduTable, EduTag, EduTemplate } from '@edu-ui';
+import { EduButton, EduCheckbox, EduDialog, EduSpinner, EduTable, EduTag, EduTemplate } from '@edu-ui';
 
 // #endregion
 
@@ -24,7 +27,7 @@ type DialogStep = 'upload' | 'preview' | 'result';
 @Component({
 	selector: 'app-schedules-import-dialog',
 	standalone: true,
-	imports: [EduButton, EduDialog, EduSpinner, EduTable, EduTag, EduTemplate],
+	imports: [FormsModule, EduButton, EduCheckbox, EduDialog, EduSpinner, EduTable, EduTag, EduTemplate],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './horarios-import-dialog.component.html',
 	styleUrl: './horarios-import-dialog.component.scss',
@@ -40,7 +43,7 @@ export class SchedulesImportDialogComponent {
 	readonly result = input<ImportarHorariosResult | null>(null);
 
 	readonly visibleChange = output<boolean>();
-	readonly importar = output<ImportarHorarioItem[]>();
+	readonly importar = output<ImportarHorariosRequest>();
 	// #endregion
 
 	// #region Estado local
@@ -48,6 +51,8 @@ export class SchedulesImportDialogComponent {
 	readonly filas = signal<HorarioImportRow[]>([]);
 	readonly parseError = signal<string | null>(null);
 	readonly fileName = signal<string | null>(null);
+	/** Brief 1010: desmarcada por defecto, igual que en el alta de un horario. */
+	readonly asignarEstudiantesSalon = signal(false);
 	// #endregion
 
 	// #region Computed
@@ -65,6 +70,8 @@ export class SchedulesImportDialogComponent {
 			return { ...error, detalle: `${f.diaLabel} ${f.horaInicio}-${f.horaFin} · ${f.salonLabel} · ${f.cursoLabel}` };
 		});
 	});
+	/** Asignaciones que no se hicieron porque el estudiante ya tiene clase a esa hora (INV-U05). */
+	readonly crucesAsignacion = computed(() => (this.result()?.asignacion?.conCruce ?? []).map(describirCruce));
 	// #endregion
 
 	// #region Handlers - step navigation
@@ -125,7 +132,7 @@ export class SchedulesImportDialogComponent {
 			cursoId: f.cursoId,
 		}));
 		this.step.set('result');
-		this.importar.emit(payload);
+		this.importar.emit({ horarios: payload, asignarEstudiantesSalon: this.asignarEstudiantesSalon() });
 	}
 
 	onNuevoArchivo(): void {
@@ -133,6 +140,7 @@ export class SchedulesImportDialogComponent {
 		this.filas.set([]);
 		this.fileName.set(null);
 		this.parseError.set(null);
+		this.asignarEstudiantesSalon.set(false);
 	}
 
 	onClose(): void {
@@ -142,12 +150,7 @@ export class SchedulesImportDialogComponent {
 	onDialogHide(): void {
 		this.visibleChange.emit(false);
 		// Reset al cerrar para que el proximo open empiece limpio
-		setTimeout(() => {
-			this.step.set('upload');
-			this.filas.set([]);
-			this.fileName.set(null);
-			this.parseError.set(null);
-		}, 300);
+		setTimeout(() => this.onNuevoArchivo(), 300);
 	}
 	// #endregion
 

@@ -323,14 +323,14 @@ describe('SchedulesApiService', () => {
 			{ fila: 2, diaSemana: 1, horaInicio: '08:00', horaFin: '09:00', salonId: 10, cursoId: 100 },
 		];
 
-		it('should POST importar horarios', () => {
-			service.importarHorarios(items).subscribe((result) => {
+		it('should POST importar horarios with the assign-students flag', () => {
+			service.importarHorarios({ horarios: items, asignarEstudiantesSalon: true }).subscribe((result) => {
 				expect(result).toEqual(mockImportResult);
 			});
 
 			const req = httpMock.expectOne('/api/horario/importar');
 			expect(req.request.method).toBe('POST');
-			expect(req.request.body).toEqual({ horarios: items });
+			expect(req.request.body).toEqual({ horarios: items, asignarEstudiantesSalon: true });
 			req.flush(mockImportResult);
 		});
 	});
