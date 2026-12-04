@@ -1,0 +1,94 @@
+.promover {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	/* Base explícita: sin ella, listas y párrafos sin clase heredaban la tipografía más grande del diálogo. */
+	font-size: 0.9rem;
+	color: var(--text-color);
+
+	/* `styles.scss` fija `p` y `ul li` a `--p-font-size` (20px, peso light, color propio): sin esto pisaba la base de arriba. */
+	p,
+	li {
+		font-size: inherit;
+		font-weight: inherit;
+		color: inherit;
+	}
+}
+
+.promover__intro,
+.promover__resultado {
+	margin: 0;
+	font-size: 0.95rem;
+}
+
+.promover__resultado i {
+	color: var(--green-700, #15803d);
+}
+
+.promover__nota,
+.promover__estado {
+	margin: 0;
+	font-size: 0.9rem;
+	color: var(--text-color-secondary, #64748b);
+}
+
+.promover__bloque {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	padding-bottom: 0.75rem;
+	border-bottom: 1px solid var(--surface-border, #e2e8f0);
+
+	/* Sin color propio el título heredaba el negro global y en modo oscuro quedaba ilegible. */
+	h4 {
+		margin: 0;
+		font-size: 0.95rem;
+		color: var(--text-color);
+	}
+
+	p,
+	ul {
+		margin: 0;
+	}
+
+	ul {
+		padding-left: 1.25rem;
+	}
+}
+
+.promover__doc {
+	margin-left: 0.5rem;
+	font-size: 0.85rem;
+	color: var(--text-color-secondary, #64748b);
+}
+
+.promover__falta {
+	padding: 0.75rem;
+	border-radius: 6px;
+	border-left: 4px solid var(--red-600, #dc2626);
+	background: var(--surface-ground, #f8fafc);
+
+	p,
+	ul {
+		margin: 0;
+	}
+
+	ul {
+		padding-left: 1.25rem;
+		margin: 0.25rem 0;
+	}
+}
+
+.promover__campo {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	font-size: 0.9rem;
+}
+
+.promover__pie {
+	display: flex;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}

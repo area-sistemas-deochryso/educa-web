@@ -1,5 +1,5 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormField } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,6 +12,8 @@ import { textoDeAdvertencia } from './ficha-form.diff';
 import { FichaFormFacade } from './ficha-form.facade';
 import { FichaPersonaComponent } from './ficha-persona.component';
 import { FichaPostulanteComponent } from './ficha-postulante.component';
+import { FichaPromoverDialogComponent, type PromoverCerrado } from './ficha-promover-dialog.component';
+import { enlaceEstudiante } from './ficha-promover.logic';
 import { FichaResumenComponent, type SeccionFicha } from './ficha-resumen.component';
 import { SITUACION_ETIQUETA, SITUACION_SEVERIDAD } from './fichas-lista.logic';
 // #endregion
@@ -43,6 +45,7 @@ const ROLES_RESPONSABLE = [
 		ErrorStateComponent,
 		FichaPersonaComponent,
 		FichaPostulanteComponent,
+		FichaPromoverDialogComponent,
 		FichaResumenComponent,
 		FormField,
 		RouterLink,
@@ -64,6 +67,14 @@ export class FichaFormComponent implements HasPendingChanges {
 	protected readonly etiquetaSituacion = SITUACION_ETIQUETA;
 	protected readonly severidadSituacion = SITUACION_SEVERIDAD;
 	protected readonly textoAdvertencia = textoDeAdvertencia;
+	protected readonly enlaceEstudiante = enlaceEstudiante;
+
+	/** Ficha con el diálogo de promover abierto; `null` = cerrado. */
+	protected readonly promoverId = signal<number | null>(null);
+	/** Se promueve lo guardado: con cambios pendientes, primero se guarda (el BE usa la ficha persistida). */
+	protected readonly puedeAbrirPromover = computed(
+		() => this.facade.id() !== null && this.facade.detalle()?.situacion === 'EN_PROCESO' && !this.facade.haySinGuardar(),
+	);
 
 	/** El año siguiente, el actual y los dos anteriores; si la ficha trae otro, se agrega para no perderlo. */
 	protected readonly anios = computed(() => {
@@ -126,6 +137,18 @@ export class FichaFormComponent implements HasPendingChanges {
 		const destino = this.host.nativeElement.querySelector<HTMLElement>(`#sec-${seccion}`);
 		destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		destino?.focus({ preventScroll: true });
+	}
+
+	protected abrirPromover(): void {
+		const id = this.facade.id();
+		if (id !== null && this.puedeAbrirPromover()) this.promoverId.set(id);
+	}
+
+	/** Tras promover, la ficha queda en solo lectura con su enlace al estudiante: se vuelve a leer. */
+	protected onPromoverCerrado(e: PromoverCerrado): void {
+		const id = this.promoverId();
+		this.promoverId.set(null);
+		if (e.promovida && id !== null) void this.facade.cargar(id);
 	}
 
 	protected abrirExistente(fichaId: number): void {

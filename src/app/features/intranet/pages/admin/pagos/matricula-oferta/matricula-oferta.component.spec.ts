@@ -60,7 +60,7 @@ describe('MatriculaOfertaComponent', () => {
 	it('al montarse inicia el facade con el alumno y el año recibidos', () => {
 		const { facade } = montar();
 
-		expect(facade.iniciar).toHaveBeenCalledWith(15, 2027);
+		expect(facade.iniciar).toHaveBeenCalledWith(15, 2027, false);
 	});
 
 	it('muestra el nombre del alumno y el año en el encabezado', () => {

@@ -12,6 +12,8 @@ import type {
 	GuardarFichaPayload,
 	GuardarFichaResultado,
 	PersonaPorDocumento,
+	PromocionFichaResultado,
+	SedeFicha,
 } from '@data/models';
 // #endregion
 
@@ -69,5 +71,18 @@ export class FichasApiService {
 
 	reabrir(id: number): Observable<FichaDetalle> {
 		return this.http.post<FichaDetalle>(`${this.apiUrl}/${id}/reabrir`, null, SIN_TOAST);
+	}
+
+	/** Sedes activas para elegir al promover; mismo permiso de pagos (no pide el de Usuarios). */
+	sedes(): Observable<SedeFicha[]> {
+		return this.http.get<SedeFicha[]>(`${this.apiUrl}/sedes`, SIN_TOAST);
+	}
+
+	/**
+	 * Promueve la ficha a estudiante (`INV-PG22`). Idempotente: repetir devuelve el mismo estudiante y no matricula de
+	 * nuevo. Con `salonId` el estudiante queda cursando en ese salón y su sede es la del salón. No genera cargos.
+	 */
+	promover(id: number, sedeId: number, salonId: number | null = null): Observable<PromocionFichaResultado> {
+		return this.http.post<PromocionFichaResultado>(`${this.apiUrl}/${id}/promover`, { sedeId, salonId }, SIN_TOAST);
 	}
 }

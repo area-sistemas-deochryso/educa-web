@@ -1,0 +1,199 @@
+<edu-dialog
+	[visible]="visible()"
+	(visibleChange)="onVisibleChange($event)"
+	[modal]="true"
+	[draggable]="false"
+	[resizable]="false"
+	[closable]="!facade.promoviendo()"
+	[header]="encabezado()"
+	[style]="{ width: '560px', maxWidth: '95vw' }"
+	appendTo="body"
+>
+	<div class="promover" data-testid="ficha-promover">
+		@if (facade.resultado(); as res) {
+			<!-- #region Paso 2: resultado + oferta de matrícula (P123 F8) -->
+			<p class="promover__resultado" role="status" data-testid="promover-resultado">
+				<i class="pi pi-check-circle" aria-hidden="true"></i> {{ textoResultado(res) }}.
+				<a [routerLink]="enlaceEstudiante(res.estudianteId)" (click)="cerrar()" data-testid="promover-ver-estudiante">
+					Ver estudiante
+				</a>
+			</p>
+			@if (tieneSalon(res)) {
+				@if (!ofreceInscripcion(res)) {
+					<p class="promover__nota">Como no es un alumno nuevo, se ofrece solo la matrícula (sin inscripción).</p>
+				}
+				<app-matricula-oferta
+					[estudianteId]="res.estudianteId"
+					[anio]="res.anio"
+					[nombre]="res.nombreCompleto"
+					[esNuevo]="res.esNuevo"
+					confirmacion="Estudiante"
+					(terminado)="cerrar()"
+				/>
+			} @else {
+				<p class="promover__nota" data-testid="promover-sin-salon">
+					Quedó sin salón {{ res.anio }}: la matrícula y la inscripción se generan cuando se le asigne uno (en Académico ›
+					Salones, que también ofrece generarlas).
+				</p>
+				<div class="promover__pie">
+					<edu-button label="Cerrar" (click)="cerrar()" />
+				</div>
+			}
+			<!-- #endregion -->
+		} @else if (facade.cargando()) {
+			<p class="promover__estado" aria-live="polite">Cargando la ficha…</p>
+		} @else if (facade.errorCarga()) {
+			<edu-message severity="danger" text="No se pudo cargar la ficha o las sedes. Revisa tu conexión y reintenta." />
+			<div class="promover__pie">
+				<edu-button label="Cerrar" severity="secondary" [text]="true" (click)="cerrar()" />
+				<edu-button label="Reintentar" icon="pi pi-refresh" (click)="facade.reintentarCarga()" />
+			</div>
+		} @else if (facade.efecto(); as efecto) {
+			<!-- #region Paso 1: efecto antes de escribir -->
+			<p class="promover__intro">Esto es lo que pasa al confirmar. Nada se genera hasta que lo confirmes.</p>
+
+			<section class="promover__bloque" aria-labelledby="promover-estudiante">
+				<h4 id="promover-estudiante">Se crea el estudiante</h4>
+				<p>
+					<strong>{{ efecto.estudiante.nombre }}</strong>
+					@if (efecto.estudiante.documento; as doc) {
+						<span class="promover__doc">{{ doc }}</span>
+					}
+				</p>
+				<p class="promover__nota">
+					Año {{ efecto.estudiante.anio }}{{ efecto.estudiante.grado ? ' · ' + efecto.estudiante.grado : ' · sin grado' }} ·
+					marcado como alumno nuevo. Si el DNI es de un estudiante inactivo, se reincorpora ese mismo en vez de crear otro.
+				</p>
+			</section>
+
+			<section class="promover__bloque" aria-labelledby="promover-familia">
+				<h4 id="promover-familia">Familiares que se vinculan</h4>
+				@if (efecto.familiares.length > 0) {
+					<ul>
+						@for (f of efecto.familiares; track f) {
+							<li>{{ f }}</li>
+						}
+					</ul>
+				} @else {
+					<p class="promover__nota">La ficha no trae padre, madre ni responsable.</p>
+				}
+				@if (efecto.apoderado; as apo) {
+					<p class="promover__nota">
+						Apoderado del estudiante: <strong>{{ apo.nombre }}</strong>{{ apo.correo ? ' (' + apo.correo + ')' : ', sin correo' }}.
+					</p>
+				}
+			</section>
+
+			<section class="promover__bloque" aria-labelledby="promover-cargos">
+				<h4 id="promover-cargos">Cargos que se ofrecen</h4>
+				@if (facade.salonId() !== null) {
+					<p class="promover__nota">
+						Queda cursando en el salón elegido. Al terminar se ofrece generar la matrícula y la inscripción
+						{{ efecto.estudiante.anio }}, con su vista previa. Siempre los confirmas tú; puedes omitirlo y hacerlo después.
+					</p>
+				} @else {
+					<p class="promover__nota">
+						Sin salón no se genera ningún cargo: la matrícula y la inscripción {{ efecto.estudiante.anio }} se generan cuando
+						se le asigne un salón.
+					</p>
+				}
+			</section>
+
+			@if (facade.faltaExigido().length > 0) {
+				<div class="promover__falta" role="alert" data-testid="promover-falta-exigido">
+					<p><strong>No se puede promover todavía.</strong> Falta en la ficha:</p>
+					<ul>
+						@for (f of facade.faltaExigido(); track f.clave) {
+							<li>{{ f.etiqueta }}</li>
+						}
+					</ul>
+					<p class="promover__nota">Ábrela, complétala y guarda; después vuelve a promover.</p>
+				</div>
+			} @else if (facade.faltaRecomendado().length > 0) {
+				<edu-message severity="warn">
+					Se puede promover, pero falta: {{ facade.textoRecomendado() }}. El estudiante
+					quedará con esos datos vacíos.
+				</edu-message>
+			}
+
+			<div class="promover__campo">
+				<span id="promover-salon">Salón {{ efecto.estudiante.anio }} (opcional)</span>
+				<edu-select
+					[options]="facade.salones()"
+					[ngModel]="facade.salonId()"
+					(ngModelChange)="facade.salonId.set($event ?? null)"
+					optionLabel="nombre"
+					optionValue="id"
+					placeholder="Sin salón por ahora"
+					[showClear]="true"
+					appendTo="body"
+					[disabled]="facade.promoviendo() || facade.salones().length === 0"
+					[pt]="{ root: { 'aria-labelledby': 'promover-salon' } }"
+				/>
+				@if (facade.errorSalones()) {
+					<small class="promover__nota">No se pudieron cargar los salones: puedes promover sin salón y asignarlo después.</small>
+				} @else if (facade.salones().length === 0) {
+					<small class="promover__nota">No hay salones {{ efecto.estudiante.anio }} todavía: promueve sin salón y asígnalo después.</small>
+				}
+			</div>
+
+			@if (facade.salonId() === null) {
+				<div class="promover__campo">
+					<span id="promover-sede">Sede del estudiante <span aria-hidden="true">*</span></span>
+					<edu-select
+						[options]="facade.sedes()"
+						[ngModel]="facade.sedeId()"
+						(ngModelChange)="facade.sedeId.set($event)"
+						optionLabel="nombre"
+						optionValue="id"
+						placeholder="Elige la sede"
+						appendTo="body"
+						[disabled]="facade.promoviendo() || facade.sedes().length <= 1"
+						[pt]="{ root: { 'aria-labelledby': 'promover-sede' } }"
+					/>
+				</div>
+			} @else {
+				<p class="promover__nota">La sede del estudiante será la del salón.</p>
+			}
+
+			@if (facade.error(); as err) {
+				@switch (err.tipo) {
+					@case ('incompleta') {
+						<div class="promover__falta" role="alert" data-testid="promover-error-incompleta">
+							<p><strong>El servidor no la promovió.</strong> Falta:</p>
+							<ul>
+								@for (f of err.faltantes; track f.campo) {
+									<li>{{ f.motivo }}</li>
+								}
+							</ul>
+						</div>
+					}
+					@case ('estudiante') {
+						<edu-message severity="danger" data-testid="promover-error-estudiante">
+							{{ err.mensaje }}
+							@if (err.estudianteId; as id) {
+								<a [routerLink]="enlaceEstudiante(id)" (click)="cerrar()">Ver ese estudiante</a>
+							}
+						</edu-message>
+					}
+					@default {
+						<edu-message severity="danger" [text]="err.mensaje" data-testid="promover-error" />
+					}
+				}
+			}
+
+			<div class="promover__pie">
+				<edu-button label="Cancelar" severity="secondary" [text]="true" [disabled]="facade.promoviendo()" (click)="cerrar()" />
+				<edu-button
+					label="Promover a estudiante"
+					icon="pi pi-user-plus"
+					[loading]="facade.promoviendo()"
+					[disabled]="!facade.puedePromover()"
+					(click)="facade.promover()"
+					data-testid="promover-confirmar"
+				/>
+			</div>
+			<!-- #endregion -->
+		}
+	</div>
+</edu-dialog>
