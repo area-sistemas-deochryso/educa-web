@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { getEstadoToggleDeltas, getEstadoRollbackDeltas, facadeErrorHandler } from '@core/helpers';
 import { ErrorHandlerService, WalFacadeHelper } from '@core/services';
 import { environment } from '@config';
-import { getDiaLabel, type ImportarHorarioItem } from '../helpers/horario-import.config';
+import { getDiaLabel, type ImportarHorariosRequest } from '../helpers/horario-import.config';
 import {
   type HorarioAsignarEstudiantesDto,
   type HorarioAsignarEstudiantesSalonDto,
@@ -270,10 +270,10 @@ export class SchedulesCrudFacade {
   // #endregion
   // #region Comando de importación
 
-  importarHorarios(items: ImportarHorarioItem[]): void {
+  importarHorarios(request: ImportarHorariosRequest): void {
     this.store.setImportLoading(true);
 
-    firstValueFrom(this.api.importarHorarios(items))
+    firstValueFrom(this.api.importarHorarios(request))
       .then((result) => {
         this.store.setImportResult(result);
         this.store.setImportLoading(false);

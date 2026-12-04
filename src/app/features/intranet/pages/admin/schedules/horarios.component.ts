@@ -14,7 +14,7 @@ import {
 import { SchedulesFormDialogComponent } from './components/horarios-form-dialog/horarios-form-dialog.component';
 import { SchedulesImportDialogComponent } from './components/horarios-import-dialog/horarios-import-dialog.component';
 import { PageHeaderComponent, PeriodToggleComponent, KpiStatsComponent, type KpiStatItem } from '@intranet-shared/components';
-import { type ImportarHorarioItem } from './helpers/horario-import.config';
+import { type ImportarHorariosRequest } from './helpers/horario-import.config';
 import {
 	type EmptySlotClickEvent,
 	type EstudianteHorarioDto,
@@ -429,8 +429,8 @@ export class SchedulesComponent implements OnInit {
 		}
 	}
 
-	onImportarHorarios(items: ImportarHorarioItem[]): void {
-		this.crudFacade.importarHorarios(items);
+	onImportarHorarios(request: ImportarHorariosRequest): void {
+		this.crudFacade.importarHorarios(request);
 	}
 
 	// #endregion
