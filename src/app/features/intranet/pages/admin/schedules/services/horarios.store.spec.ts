@@ -15,16 +15,88 @@ import { ThemeService } from '@core/services/theme';
 
 // #region Test fixtures
 const mockHorarios = [
-	{ id: 1, diaSemana: 1, horaInicio: '08:00', horaFin: '09:30', salonId: 10, cursoId: 20, profesorId: 30, estado: true, salonDescripcion: '1A', cursoNombre: 'Mat', profesorNombreCompleto: 'Prof A' },
-	{ id: 2, diaSemana: 1, horaInicio: '10:00', horaFin: '11:30', salonId: 10, cursoId: 21, profesorId: null, estado: true, salonDescripcion: '1A', cursoNombre: 'Com', profesorNombreCompleto: null },
-	{ id: 3, diaSemana: 2, horaInicio: '08:00', horaFin: '09:30', salonId: 11, cursoId: 20, profesorId: 30, estado: false, salonDescripcion: '2A', cursoNombre: 'Mat', profesorNombreCompleto: 'Prof A' },
-	{ id: 4, diaSemana: 3, horaInicio: '14:00', horaFin: '15:30', salonId: 12, cursoId: 22, profesorId: 31, estado: true, salonDescripcion: '3A', cursoNombre: 'Cie', profesorNombreCompleto: 'Prof B' },
+	{
+		id: 1,
+		diaSemana: 1,
+		horaInicio: '08:00',
+		horaFin: '09:30',
+		salonId: 10,
+		cursoId: 20,
+		profesorId: 30,
+		estado: true,
+		salonDescripcion: '1A',
+		cursoNombre: 'Mat',
+		profesorNombreCompleto: 'Prof A',
+	},
+	{
+		id: 2,
+		diaSemana: 1,
+		horaInicio: '10:00',
+		horaFin: '11:30',
+		salonId: 10,
+		cursoId: 21,
+		profesorId: null,
+		estado: true,
+		salonDescripcion: '1A',
+		cursoNombre: 'Com',
+		profesorNombreCompleto: null,
+	},
+	{
+		id: 3,
+		diaSemana: 2,
+		horaInicio: '08:00',
+		horaFin: '09:30',
+		salonId: 11,
+		cursoId: 20,
+		profesorId: 30,
+		estado: false,
+		salonDescripcion: '2A',
+		cursoNombre: 'Mat',
+		profesorNombreCompleto: 'Prof A',
+	},
+	{
+		id: 4,
+		diaSemana: 3,
+		horaInicio: '14:00',
+		horaFin: '15:30',
+		salonId: 12,
+		cursoId: 22,
+		profesorId: 31,
+		estado: true,
+		salonDescripcion: '3A',
+		cursoNombre: 'Cie',
+		profesorNombreCompleto: 'Prof B',
+	},
 ] as never[];
 
 const mockSalones = [
-	{ salonId: 10, nombreSalon: '1A', grado: '1ro', seccion: 'A', sede: 'Central', totalEstudiantes: 30, estado: true },
-	{ salonId: 11, nombreSalon: '2A', grado: '2do', seccion: 'A', sede: 'Central', totalEstudiantes: 28, estado: true },
-	{ salonId: 12, nombreSalon: '3A', grado: '3ro', seccion: 'A', sede: 'Central', totalEstudiantes: 0, estado: false },
+	{
+		salonId: 10,
+		nombreSalon: '1A',
+		grado: '1ro',
+		seccion: 'A',
+		sede: 'Central',
+		totalEstudiantes: 30,
+		estado: true,
+	},
+	{
+		salonId: 11,
+		nombreSalon: '2A',
+		grado: '2do',
+		seccion: 'A',
+		sede: 'Central',
+		totalEstudiantes: 28,
+		estado: true,
+	},
+	{
+		salonId: 12,
+		nombreSalon: '3A',
+		grado: '3ro',
+		seccion: 'A',
+		sede: 'Central',
+		totalEstudiantes: 0,
+		estado: false,
+	},
 ] as never[];
 
 const mockProfesores = [
@@ -117,7 +189,13 @@ describe('SchedulesStore', () => {
 		it('should toggle horario estado', () => {
 			store.setHorarios(mockHorarios);
 			store.toggleHorarioEstado(3);
-			expect((store.horarios().find((h: never) => (h as { id: number }).id === 3) as { estado: boolean }).estado).toBe(true);
+			expect(
+				(
+					store.horarios().find((h) => (h as { id: number }).id === 3) as {
+						estado: boolean;
+					}
+				).estado,
+			).toBe(true);
 		});
 
 		it('should remove horario', () => {
@@ -240,8 +318,12 @@ describe('SchedulesStore', () => {
 
 		it('should compute hora errors', () => {
 			formStore.setFormData({ horaInicio: '10:00', horaFin: '09:00' });
-			expect(formStore.horaInicioError()).toBe('La hora de fin debe ser posterior a la hora de inicio');
-			expect(formStore.horaFinError()).toBe('La hora de fin debe ser posterior a la hora de inicio');
+			expect(formStore.horaInicioError()).toBe(
+				'La hora de fin debe ser posterior a la hora de inicio',
+			);
+			expect(formStore.horaFinError()).toBe(
+				'La hora de fin debe ser posterior a la hora de inicio',
+			);
 		});
 	});
 	// #endregion
@@ -384,7 +466,10 @@ describe('SchedulesStore', () => {
 			store.setHorarioDetalle(mockDetalle);
 			store.removeEstudianteFromDetalle(1);
 
-			const det = store.horarioDetalle() as { estudiantes: unknown[]; cantidadEstudiantes: number };
+			const det = store.horarioDetalle() as {
+				estudiantes: unknown[];
+				cantidadEstudiantes: number;
+			};
 			expect(det.estudiantes).toHaveLength(1);
 			expect(det.cantidadEstudiantes).toBe(1);
 		});

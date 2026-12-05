@@ -12,7 +12,9 @@ import { formatDateISO } from '@intranet-shared/helpers';
 // #region Fixtures
 const HOY = formatDateISO(new Date());
 
-const buildResumen = (overrides: Partial<MiAsistenciaCursoResumenDto> = {}): MiAsistenciaCursoResumenDto => ({
+const buildResumen = (
+	overrides: Partial<MiAsistenciaCursoResumenDto> = {},
+): MiAsistenciaCursoResumenDto => ({
 	cursoId: 5,
 	horarioId: 10,
 	cursoNombre: 'Biología',
@@ -57,14 +59,27 @@ describe('EstudianteAttendanceWidgetComponent', () => {
 	});
 
 	it('should match today when fecha comes without time', async () => {
-		await bootstrap(buildResumen({ detalle: [{ asistenciaCursoId: 1, fecha: HOY, estado: 'T', justificacion: null }] }));
+		await bootstrap(
+			buildResumen({
+				detalle: [{ asistenciaCursoId: 1, fecha: HOY, estado: 'T', justificacion: null }],
+			}),
+		);
 
 		expect(component.estadoHoy()).toBe('T');
 	});
 
 	it('should show empty state when there is no record for today', async () => {
 		await bootstrap(
-			buildResumen({ detalle: [{ asistenciaCursoId: 1, fecha: '2020-01-01T00:00:00', estado: 'A', justificacion: null }] }),
+			buildResumen({
+				detalle: [
+					{
+						asistenciaCursoId: 1,
+						fecha: '2020-01-01T00:00:00',
+						estado: 'F',
+						justificacion: null,
+					},
+				],
+			}),
 		);
 
 		expect(component.hasDataHoy()).toBe(false);

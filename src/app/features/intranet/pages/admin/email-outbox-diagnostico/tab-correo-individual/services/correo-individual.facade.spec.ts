@@ -44,6 +44,7 @@ function makePersona(overrides: Partial<PersonaConCorreoDto> = {}): PersonaConCo
 		campo: 'EST_CorreoApoderado',
 		correo: 'apo@example.com',
 		correoMasked: 'a***@example.com',
+		esHuerfano: false,
 		...overrides,
 	};
 }
@@ -53,9 +54,7 @@ function createMockApi() {
 		obtenerDiagnostico: vi.fn().mockReturnValue(of(makeDto())),
 		buscarPersonas: vi
 			.fn()
-			.mockReturnValue(
-				of<BuscarPersonasResponseDto>({ query: '', total: 0, personas: [] }),
-			),
+			.mockReturnValue(of<BuscarPersonasResponseDto>({ query: '', total: 0, personas: [] })),
 	};
 }
 

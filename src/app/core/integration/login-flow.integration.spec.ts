@@ -52,7 +52,6 @@ describe('Login Flow Integration', () => {
 
 		authService = TestBed.inject(AuthService);
 		httpMock = TestBed.inject(HttpTestingController);
-
 	});
 
 	afterEach(() => {
@@ -79,7 +78,7 @@ describe('Login Flow Integration', () => {
 		expect(authService.isAuthenticated).toBe(true);
 		expect(authService.currentUser?.nombreCompleto).toBe('Juan Pérez');
 		expect(authService.currentUser?.rol).toBe('Profesor');
-		expect(mockStorage.setUser).toHaveBeenCalled();
+		expect(mockStorage['setUser']).toHaveBeenCalled();
 		expect(authService.loginAttempts).toBe(0);
 	});
 
@@ -120,7 +119,10 @@ describe('Login Flow Integration', () => {
 		});
 
 		const req = httpMock.expectOne((r) => r.url.includes('/api/Auth/login'));
-		req.flush({ mensaje: 'Server error' }, { status: 500, statusText: 'Internal Server Error' });
+		req.flush(
+			{ mensaje: 'Server error' },
+			{ status: 500, statusText: 'Internal Server Error' },
+		);
 
 		expect(response?.success).toBe(false);
 		expect(authService.loginAttempts).toBe(1);
@@ -145,8 +147,8 @@ describe('Login Flow Integration', () => {
 
 		expect(authService.isAuthenticated).toBe(false);
 		expect(authService.currentUser).toBeNull();
-		expect(mockStorage.clearAuth).toHaveBeenCalled();
-		expect(mockStorage.clearPermisos).toHaveBeenCalled();
+		expect(mockStorage['clearAuth']).toHaveBeenCalled();
+		expect(mockStorage['clearPermisos']).toHaveBeenCalled();
 	});
 
 	it('should reset attempts after successful login', () => {

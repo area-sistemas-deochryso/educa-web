@@ -2,9 +2,14 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { of, throwError } from 'rxjs';
+import { type Observable, of, throwError } from 'rxjs';
 
-import { BaseCrudFacade, type BaseCrudFacadeConfig, type EstadisticaKeys, type PaginatedResult } from './base-crud.facade';
+import {
+	BaseCrudFacade,
+	type BaseCrudFacadeConfig,
+	type EstadisticaKeys,
+	type PaginatedResult,
+} from './base-crud.facade';
 import { BaseCrudStore } from '@core/store';
 import { ErrorHandlerService, ActivityTrackerService } from '@core/services/error';
 import { SwService } from '@core/services/sw';
@@ -14,7 +19,10 @@ vi.mock('@core/helpers', async (importOriginal) => {
 	const actual = await importOriginal<Record<string, unknown>>();
 	return {
 		...actual,
-		withRetry: () => <T>(source: import('rxjs').Observable<T>) => source,
+		withRetry:
+			() =>
+			<T>(source: import('rxjs').Observable<T>) =>
+				source,
 	};
 });
 // #endregion
@@ -53,7 +61,11 @@ class TestStore extends BaseCrudStore<TestItem, TestForm, TestStats> {
 // #region Test facade
 @Injectable()
 class TestCrudFacade extends BaseCrudFacade<TestItem, TestForm, TestStats> {
-	override readonly store = inject(TestStore) as unknown as BaseCrudStore<TestItem, TestForm, TestStats>;
+	override readonly store = inject(TestStore) as unknown as BaseCrudStore<
+		TestItem,
+		TestForm,
+		TestStats
+	>;
 	override readonly config: BaseCrudFacadeConfig = {
 		tag: 'TestFacade',
 		resourceType: 'test-items',
@@ -61,8 +73,8 @@ class TestCrudFacade extends BaseCrudFacade<TestItem, TestForm, TestStats> {
 		loadErrorMessage: 'Error al cargar items',
 	};
 
-	fetchItems$ = vi.fn<[], ReturnType<typeof of<PaginatedResult<TestItem>>>>();
-	fetchEstadisticas$ = vi.fn<[], ReturnType<typeof of<TestStats>>>();
+	fetchItems$ = vi.fn<() => Observable<PaginatedResult<TestItem>>>();
+	fetchEstadisticas$ = vi.fn<() => Observable<TestStats>>();
 
 	constructor() {
 		super();
@@ -70,22 +82,32 @@ class TestCrudFacade extends BaseCrudFacade<TestItem, TestForm, TestStats> {
 		this.initCrossTabRefetch();
 	}
 
-	protected override fetchItems() { return this.fetchItems$(); }
-	protected override fetchEstadisticas() { return this.fetchEstadisticas$(); }
+	protected override fetchItems() {
+		return this.fetchItems$();
+	}
+	protected override fetchEstadisticas() {
+		return this.fetchEstadisticas$();
+	}
 
 	// Expose protected methods
-	doWalCreate(payload: unknown, http$: () => ReturnType<typeof of>, suffix?: string): void {
+	doWalCreate(payload: unknown, http$: () => Observable<unknown>, suffix?: string): void {
 		this.walCreate(payload, http$, suffix);
 	}
 
-	doWalUpdate(id: number, payload: unknown, updates: Partial<TestItem>, http$: () => ReturnType<typeof of>, suffix?: string): void {
+	doWalUpdate(
+		id: number,
+		payload: unknown,
+		updates: Partial<TestItem>,
+		http$: () => Observable<unknown>,
+		suffix?: string,
+	): void {
 		this.walUpdate(id, payload, updates, http$, suffix);
 	}
 
 	doWalToggle(
 		item: TestItem,
 		payload: unknown,
-		http$: () => ReturnType<typeof of>,
+		http$: () => Observable<unknown>,
 		statsKeys: EstadisticaKeys,
 		toggleFn: (id: number) => void,
 	): void {
@@ -94,7 +116,7 @@ class TestCrudFacade extends BaseCrudFacade<TestItem, TestForm, TestStats> {
 
 	doWalDelete(
 		item: TestItem,
-		http$: () => ReturnType<typeof of>,
+		http$: () => Observable<unknown>,
 		statsKeys: EstadisticaKeys,
 		suffix?: string,
 		mode?: 'soft' | 'hard',
@@ -132,7 +154,11 @@ const SAMPLE_ITEM_2: TestItem = { id: 2, nombre: 'Item 2', estado: false };
 // #region NoCrossTab facade (for crossTabRefetch === false test)
 @Injectable()
 class NoCrossTabFacade extends BaseCrudFacade<TestItem, TestForm, TestStats> {
-	override readonly store = inject(TestStore) as unknown as BaseCrudStore<TestItem, TestForm, TestStats>;
+	override readonly store = inject(TestStore) as unknown as BaseCrudStore<
+		TestItem,
+		TestForm,
+		TestStats
+	>;
 	override readonly config: BaseCrudFacadeConfig = {
 		tag: 'NoCrossTabFacade',
 		resourceType: 'test-items',
@@ -147,8 +173,12 @@ class NoCrossTabFacade extends BaseCrudFacade<TestItem, TestForm, TestStats> {
 		this.initCrossTabRefetch();
 	}
 
-	protected override fetchItems() { return of(makePaginatedResult()); }
-	protected override fetchEstadisticas() { return of(makeStats()); }
+	protected override fetchItems() {
+		return of(makePaginatedResult());
+	}
+	protected override fetchEstadisticas() {
+		return of(makeStats());
+	}
 }
 // #endregion
 
@@ -404,7 +434,11 @@ describe('BaseCrudFacade', () => {
 
 		it('walToggle delegates to crudOps.walToggle with stats delta', () => {
 			const walToggleSpy = vi.spyOn(facade['crudOps'], 'walToggle');
-			const statsKeys: EstadisticaKeys = { total: 'total', activos: 'activos', inactivos: 'inactivos' };
+			const statsKeys: EstadisticaKeys = {
+				total: 'total',
+				activos: 'activos',
+				inactivos: 'inactivos',
+			};
 			const toggleFn = vi.fn();
 
 			facade.doWalToggle(SAMPLE_ITEM, {}, () => of({}), statsKeys, toggleFn);
@@ -420,7 +454,11 @@ describe('BaseCrudFacade', () => {
 
 		it('walDelete soft delegates to crudOps.walDeleteSoft', () => {
 			const walDeleteSoftSpy = vi.spyOn(facade['crudOps'], 'walDeleteSoft');
-			const statsKeys: EstadisticaKeys = { total: 'total', activos: 'activos', inactivos: 'inactivos' };
+			const statsKeys: EstadisticaKeys = {
+				total: 'total',
+				activos: 'activos',
+				inactivos: 'inactivos',
+			};
 
 			facade.doWalDelete(SAMPLE_ITEM, () => of({}), statsKeys);
 
@@ -433,7 +471,11 @@ describe('BaseCrudFacade', () => {
 
 		it('walDelete hard delegates to crudOps.walDeleteHard', () => {
 			const walDeleteHardSpy = vi.spyOn(facade['crudOps'], 'walDeleteHard');
-			const statsKeys: EstadisticaKeys = { total: 'total', activos: 'activos', inactivos: 'inactivos' };
+			const statsKeys: EstadisticaKeys = {
+				total: 'total',
+				activos: 'activos',
+				inactivos: 'inactivos',
+			};
 
 			facade.doWalDelete(SAMPLE_ITEM, () => of({}), statsKeys, undefined, 'hard');
 
@@ -527,8 +569,18 @@ describe('BaseCrudFacade', () => {
 				},
 			);
 
-			const statsKeys: EstadisticaKeys = { total: 'total', activos: 'activos', inactivos: 'inactivos' };
-			facade.doWalToggle({ id: 1, nombre: 'A', estado: true }, {}, () => of({}), statsKeys, vi.fn());
+			const statsKeys: EstadisticaKeys = {
+				total: 'total',
+				activos: 'activos',
+				inactivos: 'inactivos',
+			};
+			facade.doWalToggle(
+				{ id: 1, nombre: 'A', estado: true },
+				{},
+				() => of({}),
+				statsKeys,
+				vi.fn(),
+			);
 
 			expect(incrementSpy).toHaveBeenCalledWith('activos', -1);
 			expect(incrementSpy).toHaveBeenCalledWith('inactivos', 1);
@@ -542,8 +594,18 @@ describe('BaseCrudFacade', () => {
 				},
 			);
 
-			const statsKeys: EstadisticaKeys = { total: 'total', activos: 'activos', inactivos: 'inactivos' };
-			facade.doWalToggle({ id: 2, nombre: 'B', estado: false }, {}, () => of({}), statsKeys, vi.fn());
+			const statsKeys: EstadisticaKeys = {
+				total: 'total',
+				activos: 'activos',
+				inactivos: 'inactivos',
+			};
+			facade.doWalToggle(
+				{ id: 2, nombre: 'B', estado: false },
+				{},
+				() => of({}),
+				statsKeys,
+				vi.fn(),
+			);
 
 			expect(incrementSpy).toHaveBeenCalledWith('activos', 1);
 			expect(incrementSpy).toHaveBeenCalledWith('inactivos', -1);
@@ -557,7 +619,11 @@ describe('BaseCrudFacade', () => {
 				},
 			);
 
-			const statsKeys: EstadisticaKeys = { total: 'total', activos: 'activos', inactivos: 'inactivos' };
+			const statsKeys: EstadisticaKeys = {
+				total: 'total',
+				activos: 'activos',
+				inactivos: 'inactivos',
+			};
 			const numericItem = { id: 3, nombre: 'C', estado: 1 as unknown as boolean };
 			facade.doWalToggle(numericItem, {}, () => of({}), statsKeys, vi.fn());
 
@@ -573,7 +639,11 @@ describe('BaseCrudFacade', () => {
 				},
 			);
 
-			const statsKeys: EstadisticaKeys = { total: 'total', activos: 'activos', inactivos: 'inactivos' };
+			const statsKeys: EstadisticaKeys = {
+				total: 'total',
+				activos: 'activos',
+				inactivos: 'inactivos',
+			};
 			const numericItem = { id: 4, nombre: 'D', estado: 0 as unknown as boolean };
 			facade.doWalToggle(numericItem, {}, () => of({}), statsKeys, vi.fn());
 

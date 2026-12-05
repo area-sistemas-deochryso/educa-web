@@ -36,7 +36,10 @@ describe('NotificationsService', () => {
 		showBrowserNotification: ReturnType<typeof vi.fn>;
 		showUrgentAsBrowserNotifications: ReturnType<typeof vi.fn>;
 	};
-	let smartMock: { initialized: ReturnType<typeof signal<boolean>>; smartNotifications: ReturnType<typeof signal<never[]>> };
+	let smartMock: {
+		initialized: ReturnType<typeof signal<boolean>>;
+		smartNotifications: ReturnType<typeof signal<never[]>>;
+	};
 
 	const activa = (overrides: Partial<NotificacionActiva> = {}): NotificacionActiva => ({
 		id: 1,
@@ -62,7 +65,6 @@ describe('NotificationsService', () => {
 			getLastNotificationCheck: vi.fn().mockReturnValue(null),
 			setLastNotificationCheck: vi.fn(),
 			getUser: vi.fn().mockReturnValue(null),
-			getToken: vi.fn().mockReturnValue(null),
 		};
 		apiMock = { getActivas: vi.fn().mockReturnValue(of([])) };
 		soundMock = {
@@ -264,7 +266,10 @@ describe('NotificationsService', () => {
 				await Promise.resolve();
 				await Promise.resolve();
 
-				expect(swStub.addEventListener).toHaveBeenCalledWith('message', expect.any(Function));
+				expect(swStub.addEventListener).toHaveBeenCalledWith(
+					'message',
+					expect.any(Function),
+				);
 				const handler = handlers.get('message');
 				expect(handler).toBeDefined();
 
@@ -275,14 +280,21 @@ describe('NotificationsService', () => {
 
 				apiMock.getActivas.mockReturnValue(of([activa({ id: 7, prioridad: 'high' })]));
 				swService.checkNotifications();
-				handler?.({ data: { type: 'NOTIFICATION_CLICKED', payload: { id: 'api-7' } } } as MessageEvent);
+				handler?.({
+					data: { type: 'NOTIFICATION_CLICKED', payload: { id: 'api-7' } },
+				} as MessageEvent);
 				expect(swService.isRead('api-7')).toBe(true);
 
 				swService.cleanup();
-				expect(swStub.removeEventListener).toHaveBeenCalledWith('message', expect.any(Function));
+				expect(swStub.removeEventListener).toHaveBeenCalledWith(
+					'message',
+					expect.any(Function),
+				);
 			} finally {
 				environment.features.notifications = prevFlag;
-				delete (globalThis.navigator as unknown as Record<string, unknown>)['serviceWorker'];
+				delete (globalThis.navigator as unknown as Record<string, unknown>)[
+					'serviceWorker'
+				];
 			}
 		});
 	});

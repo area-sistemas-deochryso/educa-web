@@ -9,10 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '@config/environment';
 import { AttendanceSignalRService } from './attendance-signalr.service';
 import { CrossChexSyncStatusService } from './crosschex-sync-status.service';
-import {
-	CrossChexSyncStatusDto,
-	SyncEstado,
-} from './crosschex-sync-status.models';
+import { CrossChexSyncStatusDto, SyncEstado } from './crosschex-sync-status.models';
 // #endregion
 
 // #region Fixtures
@@ -54,6 +51,11 @@ function buildDto(over: Partial<CrossChexSyncStatusDto> = {}): CrossChexSyncStat
 		estado: 'RUNNING',
 		pagina: 1,
 		totalPaginas: 5,
+		diaActual: null,
+		totalDias: null,
+		fechaInicio: null,
+		fechaFin: null,
+		delayEntrePasosSegundos: null,
 		fase: 'DESCARGANDO',
 		mensaje: null,
 		iniciadoEn: '2026-04-24T10:00:00',

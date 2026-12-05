@@ -14,7 +14,6 @@ describe('RateLimitFiltersComponent', () => {
 		soloRechazados: false,
 		desde: null,
 		hasta: null,
-		take: 200,
 	};
 
 	beforeEach(() => {

@@ -12,15 +12,20 @@ import { AttendanceProfesorComponent } from './attendance-profesor/attendance-pr
 
 // #endregion
 // #region Implementation
+/** Lets the test reassign members that the real service exposes as read-only. */
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
 describe('AttendanceComponent', () => {
 	let component: AttendanceComponent;
 	let fixture: ComponentFixture<AttendanceComponent>;
-	let userProfileMock: Partial<UserProfileService>;
-	let viewAsContextMock: Partial<ViewAsContextService>;
+	let userProfileMock: Mutable<Partial<UserProfileService>>;
+	let viewAsContextMock: Mutable<Partial<ViewAsContextService>>;
 
 	beforeEach(async () => {
 		userProfileMock = {
-			userRole: signal<'Estudiante' | 'Apoderado' | 'Profesor' | 'Director' | ''>('Apoderado'),
+			userRole: signal<'Estudiante' | 'Apoderado' | 'Profesor' | 'Director' | ''>(
+				'Apoderado',
+			),
 			userName: signal('Test User'),
 			rol: (() => undefined) as UserProfileService['rol'],
 		};
@@ -91,7 +96,8 @@ describe('AttendanceComponent', () => {
 		const newComponent = newFixture.componentInstance;
 
 		const mockEstudiante = { reload: vi.fn() };
-		newComponent.estudianteComponent = mockEstudiante as unknown as AttendanceEstudianteComponent;
+		newComponent.estudianteComponent =
+			mockEstudiante as unknown as AttendanceEstudianteComponent;
 
 		newComponent.onReload();
 

@@ -15,15 +15,34 @@ import { NotificacionLista, NotificacionesEstadisticas } from '@data/models';
 // #region Mocks
 const mockItems: NotificacionLista[] = [
 	{
-		id: 1, titulo: 'Matrícula', mensaje: 'Abierta', tipo: 'evento',
-		prioridad: 'high', icono: 'pi-bell', fechaInicio: '2026-01-01',
-		fechaFin: '2026-02-28', actionUrl: null, actionText: null,
-		dismissible: true, estado: true, anio: 2026,
-		fechaCreacion: '2026-01-01', fechaModificacion: null, rowVersion: 'v1',
+		id: 1,
+		titulo: 'Matrícula',
+		mensaje: 'Abierta',
+		tipo: 'evento',
+		prioridad: 'high',
+		icono: 'pi-bell',
+		fechaInicio: '2026-01-01',
+		fechaFin: '2026-02-28',
+		actionUrl: null,
+		actionText: null,
+		dismissible: true,
+		estado: true,
+		anio: 2026,
+		fechaCreacion: '2026-01-01',
+		fechaModificacion: null,
+		rowVersion: 'v1',
+		destinatarioRol: null,
+		destinatarioGrado: null,
+		destinatarioSeccion: null,
 	},
 ];
 
-const mockStats: NotificacionesEstadisticas = { total: 1, activas: 1, inactivas: 0, vigentesHoy: 1 };
+const mockStats: NotificacionesEstadisticas = {
+	total: 1,
+	activas: 1,
+	inactivas: 0,
+	vigentesHoy: 1,
+};
 
 function createMockApi() {
 	return {

@@ -10,7 +10,10 @@ import { SchedulesAssignmentService } from './horarios-assignment.service';
 import { SchedulesStore } from './horarios.store';
 import { SchedulesApiService } from './horarios-api.service';
 import { ErrorHandlerService, WalFacadeHelper } from '@core/services';
-import type { HorarioAsignarProfesorDto, HorarioAsignarEstudiantesDto } from '../models/horario.interface';
+import type {
+	HorarioAsignarProfesorDto,
+	HorarioAsignarEstudiantesDto,
+} from '../models/horario.interface';
 // #endregion
 
 // #region Mocks
@@ -31,9 +34,9 @@ function createMockApi() {
 		asignarProfesor: vi.fn().mockReturnValue(of(true)),
 		asignarEstudiantes: vi.fn().mockReturnValue(of(true)),
 		asignarTodosEstudiantes: vi.fn().mockReturnValue(of(true)),
-		asignarEstudiantesATodosLosHorarios: vi.fn().mockReturnValue(
-			of({ horariosSalon: 3, asignados: 3, yaEstaban: 0, conCruce: [] }),
-		),
+		asignarEstudiantesATodosLosHorarios: vi
+			.fn()
+			.mockReturnValue(of({ horariosSalon: 3, asignados: 3, yaEstaban: 0, conCruce: [] })),
 		desasignarProfesor: vi.fn().mockReturnValue(of(true)),
 		desasignarEstudiante: vi.fn().mockReturnValue(of(true)),
 	};
@@ -47,7 +50,7 @@ interface WalConfig {
 	method: string;
 	payload: unknown;
 	http$: () => import('rxjs').Observable<unknown>;
-	onCommit?: () => void;
+	onCommit?: (result?: unknown) => void;
 	onError?: (err: unknown) => void;
 	optimistic?: { apply: () => void; rollback: () => void };
 }
@@ -82,7 +85,7 @@ function createMockStore() {
 		formStore: {
 			detailDrawerVisible: vi.fn().mockReturnValue(false),
 		},
-	} as never;
+	};
 }
 
 function createMockErrorHandler() {
@@ -361,14 +364,31 @@ describe('SchedulesAssignmentService', () => {
 					asignados: 1,
 					yaEstaban: 0,
 					conCruce: [
-						{ estudianteId: 7, estudianteNombre: 'Ana', horarioId: 2, cursoNombre: 'Física', diaSemana: 1, horaInicio: '08:00', horaFin: '09:00' },
+						{
+							estudianteId: 7,
+							estudianteNombre: 'Ana',
+							horarioId: 2,
+							cursoNombre: 'Física',
+							diaSemana: 1,
+							horaInicio: '08:00',
+							horaFin: '09:00',
+						},
 					],
 				}),
 			);
 
-			service.asignarEstudiantesATodosLosHorarios(37, data, { refreshHorarios: vi.fn(), loadDetalle: vi.fn() }, null);
+			service.asignarEstudiantesATodosLosHorarios(
+				37,
+				data,
+				{ refreshHorarios: vi.fn(), loadDetalle: vi.fn() },
+				null,
+			);
 
-			expect(errorHandler.showWarning).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('Física'), 10000);
+			expect(errorHandler.showWarning).toHaveBeenCalledWith(
+				expect.any(String),
+				expect.stringContaining('Física'),
+				10000,
+			);
 			expect(errorHandler.showSuccess).not.toHaveBeenCalled();
 		});
 	});

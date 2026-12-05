@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // #region Imports
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative, resolve } from 'path';
@@ -55,7 +56,9 @@ describe('edu-tabs templates', () => {
 			if (!html.includes('<edu-tabs')) continue;
 			const offenders = findUnprojectableChildren(html);
 			if (offenders.length > 0) {
-				violations.push(`${relative(SRC_ROOT, file)}: <${[...new Set(offenders)].join('>, <')}>`);
+				violations.push(
+					`${relative(SRC_ROOT, file)}: <${[...new Set(offenders)].join('>, <')}>`,
+				);
 			}
 		}
 		expect(violations).toEqual([]);
@@ -67,10 +70,12 @@ describe('edu-tabs templates', () => {
 	});
 
 	it('accepts a direct child projected with ngProjectAs="edu-tab", but still flags a bare one', () => {
-		const projected = '<edu-tabs><span ngProjectAs="edu-tab" class="rotulo">Grupo</span><edu-tab value="0">A</edu-tab></edu-tabs>';
+		const projected =
+			'<edu-tabs><span ngProjectAs="edu-tab" class="rotulo">Grupo</span><edu-tab value="0">A</edu-tab></edu-tabs>';
 		expect(findUnprojectableChildren(projected)).toEqual([]);
 
-		const bare = '<edu-tabs><span class="rotulo">Grupo</span><edu-tab value="0">A</edu-tab></edu-tabs>';
+		const bare =
+			'<edu-tabs><span class="rotulo">Grupo</span><edu-tab value="0">A</edu-tab></edu-tabs>';
 		expect(findUnprojectableChildren(bare)).toEqual(['span']);
 	});
 

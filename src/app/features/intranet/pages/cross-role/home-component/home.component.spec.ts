@@ -35,7 +35,6 @@ describe('HomeComponent (Intranet)', () => {
 			getUser: vi.fn().mockReturnValue(null),
 			hasUserInfo: vi.fn().mockReturnValue(false),
 			getPermisos: vi.fn().mockReturnValue([]),
-			getDismissedNotifications: vi.fn().mockReturnValue([]),
 			removeDismissedNotifications: vi.fn(),
 			getQuickAccessLayout: vi.fn().mockReturnValue({ slots: [] }),
 			setQuickAccessLayout: vi.fn(),
@@ -149,17 +148,14 @@ describe('HomeComponent (Intranet)', () => {
 			{ label: 'Asistente Administrativo', flag: 'isAsistenteAdministrativo' as const },
 		];
 
-		it.each(adminRoles)(
-			'should show attendance widget for $label',
-			async ({ flag }) => {
-				userProfileMock[flag].set(true);
-				fixture = TestBed.createComponent(HomeComponent);
-				component = fixture.componentInstance;
-				await fixture.whenStable();
+		it.each(adminRoles)('should show attendance widget for $label', async ({ flag }) => {
+			userProfileMock[flag].set(true);
+			fixture = TestBed.createComponent(HomeComponent);
+			component = fixture.componentInstance;
+			await fixture.whenStable();
 
-				expect(component.showAttendanceWidget()).toBe(true);
-			},
-		);
+			expect(component.showAttendanceWidget()).toBe(true);
+		});
 
 		it('should NOT show attendance widget for Estudiante / Apoderado / Profesor (all flags false)', () => {
 			expect(component.showAttendanceWidget()).toBe(false);
@@ -174,7 +170,9 @@ describe('HomeComponent (Intranet)', () => {
 
 		it('should show the payments access for an Estudiante with the page capability', async () => {
 			userProfileMock.isEstudiante.set(true);
-			userPermisosMock.hasCapability.mockImplementation((c: string) => c === 'PAGOS_ESTUDIANTE_PAGE_API_VIEW');
+			userPermisosMock.hasCapability.mockImplementation(
+				(c: string) => c === 'PAGOS_ESTUDIANTE_PAGE_API_VIEW',
+			);
 			await recrear();
 
 			expect(component.showPagosWidget()).toBe(true);

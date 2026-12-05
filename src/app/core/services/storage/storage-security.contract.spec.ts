@@ -78,19 +78,27 @@ describe('StorageService — Security Contracts', () => {
 	// #region INV: No token methods on StorageService
 	describe('INV: StorageService must NOT expose token access methods', () => {
 		it('should NOT have getToken method', () => {
-			expect(typeof (service as unknown as Record<string, unknown>).getToken).toBe('undefined');
+			expect(typeof (service as unknown as Record<string, unknown>)['getToken']).toBe(
+				'undefined',
+			);
 		});
 
 		it('should NOT have setToken method', () => {
-			expect(typeof (service as unknown as Record<string, unknown>).setToken).toBe('undefined');
+			expect(typeof (service as unknown as Record<string, unknown>)['setToken']).toBe(
+				'undefined',
+			);
 		});
 
 		it('should NOT have hasToken method', () => {
-			expect(typeof (service as unknown as Record<string, unknown>).hasToken).toBe('undefined');
+			expect(typeof (service as unknown as Record<string, unknown>)['hasToken']).toBe(
+				'undefined',
+			);
 		});
 
 		it('should NOT have removeToken method', () => {
-			expect(typeof (service as unknown as Record<string, unknown>).removeToken).toBe('undefined');
+			expect(typeof (service as unknown as Record<string, unknown>)['removeToken']).toBe(
+				'undefined',
+			);
 		});
 	});
 	// #endregion
@@ -118,7 +126,12 @@ describe('StorageService — Security Contracts', () => {
 	// #region INV: setUser stores only AuthUser shape
 	describe('INV: setUser stores only AuthUser (no sensitive data)', () => {
 		it('should delegate user storage to SessionStorageService', () => {
-			const user = { rol: 'Estudiante' as const, nombreCompleto: 'Test', entityId: 1, sedeId: 1 };
+			const user = {
+				rol: 'Estudiante' as const,
+				nombreCompleto: 'Test',
+				entityId: 1,
+				sedeId: 1,
+			};
 
 			service.setUser(user, false);
 

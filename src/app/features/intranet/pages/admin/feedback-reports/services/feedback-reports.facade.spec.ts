@@ -17,7 +17,7 @@ import { FeedbackReportsStore } from './feedback-reports.store';
 function makeItem(overrides: Partial<ReporteUsuarioListaDto> = {}): ReporteUsuarioListaDto {
 	return {
 		id: 1,
-		tipo: 'BUG',
+		tipo: 'WEB_LENTA',
 		descripcionResumen: 'Algo falló',
 		tienePropuesta: false,
 		url: '/intranet/admin',
@@ -33,7 +33,7 @@ function makeItem(overrides: Partial<ReporteUsuarioListaDto> = {}): ReporteUsuar
 function makeDetalle(overrides: Partial<ReporteUsuarioDetalleDto> = {}): ReporteUsuarioDetalleDto {
 	return {
 		id: 1,
-		tipo: 'BUG',
+		tipo: 'WEB_LENTA',
 		descripcion: 'Detalle completo',
 		propuesta: null,
 		url: '/intranet/admin',
@@ -57,11 +57,14 @@ function makeStats(): ReporteUsuarioEstadisticasDto {
 	return { total: 10, nuevos: 5, enProgreso: 2, resueltos: 2, descartados: 1 };
 }
 
-function makePage(items: ReporteUsuarioListaDto[], overrides: Partial<{
-	page: number;
-	pageSize: number;
-	total: number;
-}> = {}) {
+function makePage(
+	items: ReporteUsuarioListaDto[],
+	overrides: Partial<{
+		page: number;
+		pageSize: number;
+		total: number;
+	}> = {},
+) {
 	return {
 		data: items,
 		page: overrides.page ?? 1,

@@ -112,7 +112,7 @@ describe('StorageService', () => {
 		});
 
 		it('should delegate setPermisos to session service', () => {
-			const permisos = { usuarioId: 1, rol: 'Director' as const, vistasPermitidas: [], tienePermisosPersonalizados: false };
+			const permisos = { capabilities: [], timestamp: 0 };
 			service.setPermisos(permisos);
 			expect(sessionMock.setPermisos).toHaveBeenCalledWith(permisos);
 		});

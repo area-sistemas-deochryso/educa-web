@@ -26,6 +26,7 @@ const faq = (overrides: Partial<FaqAdminDto> = {}): FaqAdminDto => ({
 	pregunta: '¿Cómo cambio mi contraseña?',
 	respuesta: 'Ve a...',
 	categoria: 'Cuenta',
+	palabrasClave: null,
 	capabilityId: null,
 	capabilityCodigo: null,
 	estado: true,
@@ -64,7 +65,9 @@ describe('FaqAdminFacade', () => {
 
 	function captureConfig(): CapturedConfig {
 		expect(walHelper.execute).toHaveBeenCalled();
-		return walHelper.execute.mock.calls[walHelper.execute.mock.calls.length - 1][0] as CapturedConfig;
+		return walHelper.execute.mock.calls[
+			walHelper.execute.mock.calls.length - 1
+		][0] as CapturedConfig;
 	}
 
 	// #region Load — activas e inactivas
@@ -93,6 +96,7 @@ describe('FaqAdminFacade', () => {
 			pregunta: 'Nueva pregunta',
 			respuesta: 'Nueva respuesta',
 			categoria: null,
+			palabrasClave: null,
 			capabilityId: null,
 			wizard: null,
 		};
@@ -114,6 +118,7 @@ describe('FaqAdminFacade', () => {
 			pregunta: '¿Cómo registro asistencia?',
 			respuesta: 'Ve a...',
 			categoria: 'Asistencia',
+			palabrasClave: null,
 			capabilityId: null,
 			wizard: {
 				titulo: 'Registrar asistencia',
@@ -140,6 +145,7 @@ describe('FaqAdminFacade', () => {
 			pregunta: 'Genérica',
 			respuesta: 'Respuesta',
 			categoria: null,
+			palabrasClave: null,
 			capabilityId: null,
 			wizard: null,
 		};
@@ -160,6 +166,7 @@ describe('FaqAdminFacade', () => {
 			pregunta: 'Otra',
 			respuesta: 'x',
 			categoria: null,
+			palabrasClave: null,
 			capabilityId: null,
 			wizard: null,
 		};
@@ -177,7 +184,12 @@ describe('FaqAdminFacade', () => {
 
 	it('crear() con error 403 muestra el mensaje de permiso específico', () => {
 		const request: CrearFaqRequest = {
-			pregunta: 'x', respuesta: 'y', categoria: null, capabilityId: null, wizard: null,
+			pregunta: 'x',
+			respuesta: 'y',
+			categoria: null,
+			palabrasClave: null,
+			capabilityId: null,
+			wizard: null,
 		};
 
 		facade.crear(request, vi.fn());
@@ -197,7 +209,10 @@ describe('FaqAdminFacade', () => {
 		httpMock.expectOne(FAQ_ADMIN_API).flush([
 			faq({
 				id: 1,
-				wizard: { titulo: null, pasos: [{ orden: 1, texto: 'Viejo paso único', imagenUrl: null }] },
+				wizard: {
+					titulo: null,
+					pasos: [{ orden: 1, texto: 'Viejo paso único', imagenUrl: null }],
+				},
 			}),
 		]);
 
@@ -205,6 +220,7 @@ describe('FaqAdminFacade', () => {
 			pregunta: '¿Cómo cambio mi contraseña?',
 			respuesta: 'Ve a...',
 			categoria: 'Cuenta',
+			palabrasClave: null,
 			capabilityId: null,
 			wizard: {
 				titulo: 'Nuevo wizard',
@@ -232,6 +248,7 @@ describe('FaqAdminFacade', () => {
 			pregunta: 'x',
 			respuesta: 'y',
 			categoria: null,
+			palabrasClave: null,
 			capabilityId: null,
 			wizard: null,
 			rowVersion: 'STALE',
@@ -248,7 +265,13 @@ describe('FaqAdminFacade', () => {
 
 	it('actualizar() con error genérico (no 409) muestra error y NO recarga el listado', () => {
 		const request: ActualizarFaqRequest = {
-			pregunta: 'x', respuesta: 'y', categoria: null, capabilityId: null, wizard: null, rowVersion: 'AAAA',
+			pregunta: 'x',
+			respuesta: 'y',
+			categoria: null,
+			palabrasClave: null,
+			capabilityId: null,
+			wizard: null,
+			rowVersion: 'AAAA',
 		};
 
 		facade.actualizar(1, request, vi.fn());

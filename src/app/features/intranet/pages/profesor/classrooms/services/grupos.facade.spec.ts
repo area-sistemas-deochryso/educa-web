@@ -8,6 +8,7 @@ import { GruposFacade } from './grupos.facade';
 import { GruposStore } from './grupos.store';
 import { ProfesorApiService } from '../../services/profesor-api.service';
 import { ErrorHandlerService, WalFacadeHelper } from '@core/services';
+import type { Observable } from 'rxjs';
 
 // #endregion
 
@@ -31,9 +32,22 @@ function createMockApi() {
 	};
 }
 
+/** Superset of the config shapes the tests read from the mocked WalFacadeHelper. */
+interface MockWalConfig {
+	operation?: string;
+	resourceType?: string;
+	method?: string;
+	payload?: unknown;
+	consistencyLevel?: string;
+	http$?: () => Observable<unknown>;
+	onCommit?: (result?: unknown) => void;
+	onError?: (err?: unknown) => void;
+	optimistic?: { apply: () => void; rollback: () => void };
+}
+
 function createMockWal() {
 	return {
-		execute: vi.fn((config: { onCommit?: (data?: never) => void; optimistic?: { apply: () => void } }) => {
+		execute: vi.fn((config: MockWalConfig) => {
 			config.optimistic?.apply();
 		}),
 	};
@@ -56,7 +70,10 @@ describe('GruposFacade', () => {
 				GruposFacade,
 				GruposStore,
 				{ provide: ProfesorApiService, useValue: api },
-				{ provide: ErrorHandlerService, useValue: { showError: vi.fn(), showSuccess: vi.fn() } },
+				{
+					provide: ErrorHandlerService,
+					useValue: { showError: vi.fn(), showSuccess: vi.fn() },
+				},
 				{ provide: WalFacadeHelper, useValue: wal },
 			],
 		});
@@ -128,7 +145,7 @@ describe('GruposFacade', () => {
 
 		it('should rollback actualizarGrupo to previous nombre on error', () => {
 			api.actualizarGrupo.mockReturnValue(of({ mensaje: 'ok' }));
-			wal.execute.mockImplementationOnce((config: { onError?: (err: unknown) => void; optimistic?: { apply: () => void; rollback: () => void } }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				config.optimistic?.rollback();
 				config.onError?.(new Error('fail'));
@@ -144,13 +161,17 @@ describe('GruposFacade', () => {
 			facade.eliminarGrupo(1);
 
 			expect(wal.execute).toHaveBeenCalledWith(
-				expect.objectContaining({ operation: 'DELETE', resourceType: 'grupoContenido', resourceId: 1 }),
+				expect.objectContaining({
+					operation: 'DELETE',
+					resourceType: 'grupoContenido',
+					resourceId: 1,
+				}),
 			);
 			expect(store.grupos()).toHaveLength(0);
 		});
 
 		it('should rollback eliminarGrupo restoring the snapshot on error', () => {
-			wal.execute.mockImplementationOnce((config: { onError?: (err: unknown) => void; optimistic?: { apply: () => void; rollback: () => void } }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				config.optimistic?.rollback();
 				config.onError?.(new Error('fail'));
@@ -167,12 +188,17 @@ describe('GruposFacade', () => {
 			facade.asignarEstudiantes(1, dto);
 
 			expect(wal.execute).toHaveBeenCalledWith(
-				expect.objectContaining({ operation: 'UPDATE', resourceType: 'grupoContenido', resourceId: 1, payload: dto }),
+				expect.objectContaining({
+					operation: 'UPDATE',
+					resourceType: 'grupoContenido',
+					resourceId: 1,
+					payload: dto,
+				}),
 			);
 		});
 
 		it('should refetch grupos on asignarEstudiantes commit', () => {
-			wal.execute.mockImplementationOnce((config: { onCommit?: () => void; optimistic?: { apply: () => void } }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				config.onCommit?.();
 			});
@@ -186,7 +212,12 @@ describe('GruposFacade', () => {
 			facade.removerEstudiante(1, 100);
 
 			expect(wal.execute).toHaveBeenCalledWith(
-				expect.objectContaining({ operation: 'UPDATE', resourceType: 'grupoContenido', method: 'DELETE', resourceId: 1 }),
+				expect.objectContaining({
+					operation: 'UPDATE',
+					resourceType: 'grupoContenido',
+					method: 'DELETE',
+					resourceId: 1,
+				}),
 			);
 		});
 
@@ -205,7 +236,7 @@ describe('GruposFacade', () => {
 		});
 
 		it('should rollback configurarMaxEstudiantes to previous max on error', () => {
-			wal.execute.mockImplementationOnce((config: { onError?: (err: unknown) => void; optimistic?: { apply: () => void; rollback: () => void } }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				config.optimistic?.rollback();
 				config.onError?.(new Error('fail'));

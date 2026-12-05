@@ -19,11 +19,18 @@ function isoDaysFromNow(days: number): string {
 	return new Date(2026, 8, 29 + days, 18, 0, 0).toISOString();
 }
 
-function tarea(partial: Partial<TareaPendienteDto> & Pick<TareaPendienteDto, 'tareaId' | 'titulo'>): TareaPendienteDto {
+function tarea(
+	partial: Partial<TareaPendienteDto> & Pick<TareaPendienteDto, 'tareaId' | 'titulo'>,
+): TareaPendienteDto {
 	return { cursoNombre: 'Curso', horarioId: 1, esNueva: false, ...partial };
 }
 
-function setup(opts: { profesor: boolean; tareas?: TareaPendienteDto[]; loaded?: boolean; profesor$?: unknown }) {
+function setup(opts: {
+	profesor: boolean;
+	tareas?: TareaPendienteDto[];
+	loaded?: boolean;
+	profesor$?: unknown;
+}) {
 	const refresh = vi.fn();
 	TestBed.configureTestingModule({
 		imports: [PlazosWidgetComponent],
@@ -33,20 +40,35 @@ function setup(opts: { profesor: boolean; tareas?: TareaPendienteDto[]; loaded?:
 			{ provide: UserProfileService, useValue: { isProfesor: () => opts.profesor } },
 			{
 				provide: TareasPendientesService,
-				useValue: { tareas: signal(opts.tareas ?? []), loaded: signal(opts.loaded ?? true), refresh },
+				useValue: {
+					tareas: signal(opts.tareas ?? []),
+					loaded: signal(opts.loaded ?? true),
+					refresh,
+				},
 			},
-			{ provide: ProfesorCursosApiService, useValue: { getCalificacionesPendientes: () => opts.profesor$ ?? of([]) } },
+			{
+				provide: ProfesorCursosApiService,
+				useValue: { getCalificacionesPendientes: () => opts.profesor$ ?? of([]) },
+			},
 		],
 	});
 	const fixture = TestBed.createComponent(PlazosWidgetComponent);
 	fixture.detectChanges();
-	return { fixture, component: fixture.componentInstance, el: fixture.nativeElement as HTMLElement, refresh };
+	return {
+		fixture,
+		component: fixture.componentInstance,
+		el: fixture.nativeElement as HTMLElement,
+		refresh,
+	};
 }
 
 const item = (d: number | null, sinNota: number | null = null) => ({
 	key: 'k',
 	titulo: 't',
 	cursoId: null,
+	salonId: null,
+	horarioId: null,
+	calificacionId: null,
 	cursoNombre: 'c',
 	fecha: null,
 	diasRestantes: d,
@@ -66,10 +88,14 @@ describe('PlazosWidgetComponent', () => {
 	});
 
 	it('estudiante: pide el refresh y muestra el orden del BE, máx. 5, con contador de restantes', () => {
-		const tareas = [1, 2, 3, 4, 5, 6].map((id) => tarea({ tareaId: id, titulo: `T-${id}`, fechaLimite: isoDaysFromNow(id) }));
+		const tareas = [1, 2, 3, 4, 5, 6].map((id) =>
+			tarea({ tareaId: id, titulo: `T-${id}`, fechaLimite: isoDaysFromNow(id) }),
+		);
 		const { el, component, refresh } = setup({ profesor: false, tareas });
 
-		const titulos = Array.from(el.querySelectorAll('.plazo-titulo')).map((n) => n.textContent?.replace('Nueva', '').trim());
+		const titulos = Array.from(el.querySelectorAll('.plazo-titulo')).map((n) =>
+			n.textContent?.replace('Nueva', '').trim(),
+		);
 		expect(refresh).toHaveBeenCalledOnce();
 		expect(titulos).toEqual(['T-1', 'T-2', 'T-3', 'T-4', 'T-5']);
 		expect(component.hiddenCount()).toBe(1);
@@ -78,7 +104,10 @@ describe('PlazosWidgetComponent', () => {
 	});
 
 	it('estudiante: una tarea sin fecha límite se lista como "Sin fecha límite"', () => {
-		const { el } = setup({ profesor: false, tareas: [tarea({ tareaId: 1, titulo: 'Sin fecha', fechaLimite: null })] });
+		const { el } = setup({
+			profesor: false,
+			tareas: [tarea({ tareaId: 1, titulo: 'Sin fecha', fechaLimite: null })],
+		});
 		expect(el.querySelector('.plazo-badge')?.textContent?.trim()).toBe('Sin fecha límite');
 	});
 
@@ -135,7 +164,15 @@ describe('PlazosWidgetComponent', () => {
 	});
 
 	it('profesor: cada ítem navega a Calificaciones de su curso/salón; sin salonId o cursoId no hay link', () => {
-		const base = { titulo: 'E', cursoNombre: 'C', horarioId: 5, numeroSemana: 1, fechaEvaluacion: isoDaysFromNow(1), totalEstudiantes: 10, sinNota: 2 };
+		const base = {
+			titulo: 'E',
+			cursoNombre: 'C',
+			horarioId: 5,
+			numeroSemana: 1,
+			fechaEvaluacion: isoDaysFromNow(1),
+			totalEstudiantes: 10,
+			sinNota: 2,
+		};
 		const pendientes = [
 			{ ...base, calificacionId: 1, cursoId: 10, salonId: 100 },
 			{ ...base, calificacionId: 2, cursoId: 20, salonId: 200 },
@@ -144,7 +181,9 @@ describe('PlazosWidgetComponent', () => {
 		];
 		const { el } = setup({ profesor: true, profesor$: of(pendientes) });
 
-		const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a.plazo-link')).map((a) => a.getAttribute('href'));
+		const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('a.plazo-link')).map((a) =>
+			a.getAttribute('href'),
+		);
 		expect(links).toEqual([
 			'/intranet/profesor/cursos/10/100/calificaciones?horarioId=5&evaluacionId=1',
 			'/intranet/profesor/cursos/20/200/calificaciones?horarioId=5&evaluacionId=2',
@@ -153,7 +192,10 @@ describe('PlazosWidgetComponent', () => {
 	});
 
 	it('estudiante: las tareas no llevan link de calificaciones', () => {
-		const { el } = setup({ profesor: false, tareas: [tarea({ tareaId: 1, titulo: 'T', cursoId: 10 })] });
+		const { el } = setup({
+			profesor: false,
+			tareas: [tarea({ tareaId: 1, titulo: 'T', cursoId: 10 })],
+		});
 		expect(el.querySelector('a.plazo-link')).toBeNull();
 	});
 
@@ -171,12 +213,17 @@ describe('PlazosWidgetComponent', () => {
 		const { el } = setup({ profesor: true, profesor$: of([]) });
 
 		expect(el.querySelector('.plazos-empty')?.textContent).toContain('Estás al día');
-		expect(el.querySelector('a.widget-link')?.getAttribute('href')).toBe('/intranet/profesor/cursos');
+		expect(el.querySelector('a.widget-link')?.getAttribute('href')).toBe(
+			'/intranet/profesor/cursos',
+		);
 		expect(el.querySelector('.plazos-list')).toBeNull();
 	});
 
 	it('profesor: si el endpoint falla, degrada a vacío sin romper Inicio', () => {
-		const { el, component } = setup({ profesor: true, profesor$: throwError(() => ({ status: 500 })) });
+		const { el, component } = setup({
+			profesor: true,
+			profesor$: throwError(() => ({ status: 500 })),
+		});
 		expect(component.loading()).toBe(false);
 		expect(el.querySelector('.plazos-list')).toBeNull();
 	});

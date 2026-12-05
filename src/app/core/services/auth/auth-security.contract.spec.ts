@@ -68,7 +68,8 @@ describe('AuthService — Security Contracts', () => {
 		it('should store AuthUser WITHOUT token property after login', () => {
 			service.login('12345678', 'password', 'Estudiante').subscribe();
 
-			const storedUser = (mocks.storage.setUser as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as AuthUser;
+			const storedUser = (mocks.storage.setUser as ReturnType<typeof vi.fn>).mock
+				.calls[0]?.[0] as AuthUser;
 			expect(storedUser).toBeDefined();
 			expect('token' in storedUser).toBe(false);
 			expect(storedUser.rol).toBe('Estudiante');
@@ -79,14 +80,17 @@ describe('AuthService — Security Contracts', () => {
 
 		it('should store AuthUser WITHOUT token even when API returns a token', () => {
 			// Simulate legacy backend that still sends token in response
-			mocks.api.login = vi.fn().mockReturnValue(of({
-				...mockLoginSuccess,
-				token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.fake',
-			}));
+			mocks.api.login = vi.fn().mockReturnValue(
+				of({
+					...mockLoginSuccess,
+					token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.fake',
+				}),
+			);
 
 			service.login('12345678', 'password', 'Estudiante').subscribe();
 
-			const storedUser = (mocks.storage.setUser as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as AuthUser;
+			const storedUser = (mocks.storage.setUser as ReturnType<typeof vi.fn>).mock
+				.calls[0]?.[0] as AuthUser;
 			expect('token' in storedUser).toBe(false);
 		});
 
@@ -110,22 +114,30 @@ describe('AuthService — Security Contracts', () => {
 			expect('getToken' in mocks.storage).toBe(false);
 			// Also verify on a real instance shape
 			const realStorage = TestBed.inject(StorageService);
-			expect(typeof (realStorage as unknown as Record<string, unknown>).getToken).toBe('undefined');
+			expect(typeof (realStorage as unknown as Record<string, unknown>)['getToken']).toBe(
+				'undefined',
+			);
 		});
 
 		it('should NOT expose setToken method', () => {
 			const realStorage = TestBed.inject(StorageService);
-			expect(typeof (realStorage as unknown as Record<string, unknown>).setToken).toBe('undefined');
+			expect(typeof (realStorage as unknown as Record<string, unknown>)['setToken']).toBe(
+				'undefined',
+			);
 		});
 
 		it('should NOT expose hasToken method', () => {
 			const realStorage = TestBed.inject(StorageService);
-			expect(typeof (realStorage as unknown as Record<string, unknown>).hasToken).toBe('undefined');
+			expect(typeof (realStorage as unknown as Record<string, unknown>)['hasToken']).toBe(
+				'undefined',
+			);
 		});
 
 		it('should NOT expose removeToken method', () => {
 			const realStorage = TestBed.inject(StorageService);
-			expect(typeof (realStorage as unknown as Record<string, unknown>).removeToken).toBe('undefined');
+			expect(typeof (realStorage as unknown as Record<string, unknown>)['removeToken']).toBe(
+				'undefined',
+			);
 		});
 	});
 	// #endregion
@@ -153,8 +165,12 @@ describe('AuthService — Security Contracts', () => {
 
 		it('should clear permisos BEFORE clearing auth (order matters)', () => {
 			const callOrder: string[] = [];
-			(mocks.storage.clearPermisos as ReturnType<typeof vi.fn>).mockImplementation(() => callOrder.push('permisos'));
-			(mocks.storage.clearAuth as ReturnType<typeof vi.fn>).mockImplementation(() => callOrder.push('auth'));
+			(mocks.storage.clearPermisos as ReturnType<typeof vi.fn>).mockImplementation(() =>
+				callOrder.push('permisos'),
+			);
+			(mocks.storage.clearAuth as ReturnType<typeof vi.fn>).mockImplementation(() =>
+				callOrder.push('auth'),
+			);
 
 			service.logout();
 

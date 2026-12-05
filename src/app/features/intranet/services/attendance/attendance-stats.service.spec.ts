@@ -129,4 +129,11 @@ describe('AttendanceStatsService', () => {
 		expect(service.periodoInicio()).toBe(3);
 		expect(service.periodoFin()).toBe(8);
 	});
+
+	it('considera válido un periodo de un solo mes', () => {
+		const service = new AttendanceStatsService();
+		service.setPeriodoInicio(3);
+		service.setPeriodoFin(3);
+		expect(service.isPeriodoValid()).toBe(true);
+	});
 });

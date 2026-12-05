@@ -264,4 +264,15 @@ describe('TeacherGradesComponent', () => {
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(calFacade.loadCalificaciones).not.toHaveBeenCalled();
 	});
+
+	it('conserva el mismo curso cuando se dicta en salones distintos', () => {
+		const base = { cursoId: 1, cursoNombre: 'Matemáticas' };
+		mockProfesorFacade.vm.mockReturnValue({
+			horarios: [
+				{ ...base, id: 1, salonId: 1, salonDescripcion: 'A' },
+				{ ...base, id: 2, salonId: 2, salonDescripcion: 'B' },
+			],
+		});
+		expect(component.cursoOptions().map((o) => o.value)).toEqual([1, 2]);
+	});
 });

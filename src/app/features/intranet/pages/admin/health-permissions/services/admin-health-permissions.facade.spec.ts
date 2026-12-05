@@ -39,7 +39,9 @@ function makePermiso(overrides: Partial<HealthExitPermissionDto> = {}): HealthEx
 	};
 }
 
-function makeJustificacion(overrides: Partial<HealthJustificationDto> = {}): HealthJustificationDto {
+function makeJustificacion(
+	overrides: Partial<HealthJustificationDto> = {},
+): HealthJustificationDto {
 	return {
 		id: 1,
 		estudianteId: 10,
@@ -56,7 +58,13 @@ function makeJustificacion(overrides: Partial<HealthJustificationDto> = {}): Hea
 }
 
 function makeEstudiante(overrides: Partial<StudentForHealthDto> = {}): StudentForHealthDto {
-	return { id: 10, dni: '12345678', nombreCompleto: 'María López', tieneEntradaHoy: true, ...overrides };
+	return {
+		id: 10,
+		dni: '12345678',
+		nombreCompleto: 'María López',
+		tieneEntradaHoy: true,
+		...overrides,
+	};
 }
 
 describe('AdminHealthPermissionsFacade', () => {
@@ -132,7 +140,9 @@ describe('AdminHealthPermissionsFacade', () => {
 		it('actualiza selección, limpia datos previos y carga resumen', () => {
 			store.setPermisosSalida([makePermiso()]);
 			const sintomas: SymptomDto[] = [{ codigo: 'FIEBRE', nombre: 'Fiebre' }];
-			api.getResumen.mockReturnValue(of({ permisosSalida: [makePermiso({ id: 5 })], justificaciones: [] }));
+			api.getResumen.mockReturnValue(
+				of({ permisosSalida: [makePermiso({ id: 5 })], justificaciones: [] }),
+			);
 			api.getEstudiantes.mockReturnValue(of([makeEstudiante()]));
 			api.getSintomas.mockReturnValue(of(sintomas));
 
@@ -200,9 +210,10 @@ describe('AdminHealthPermissionsFacade', () => {
 		it('ejecuta WAL con payload correcto', () => {
 			const dto: CreateHealthExitRequest = {
 				estudianteId: 10,
+				salonId: 1,
 				sintomas: ['FIEBRE'],
-				sintomaDetalle: null,
-				observacion: null,
+				sintomaDetalle: undefined,
+				observacion: undefined,
 			};
 			facade.crearPermisoSalida(dto);
 
@@ -217,9 +228,10 @@ describe('AdminHealthPermissionsFacade', () => {
 			store.openExitDialog();
 			facade.crearPermisoSalida({
 				estudianteId: 10,
+				salonId: 1,
 				sintomas: ['FIEBRE'],
-				sintomaDetalle: null,
-				observacion: null,
+				sintomaDetalle: undefined,
+				observacion: undefined,
 			});
 
 			const cfg = walHelper.execute.mock.calls[0][0] as CapturedConfig;
@@ -230,9 +242,10 @@ describe('AdminHealthPermissionsFacade', () => {
 		it('onCommit agrega permiso al store', () => {
 			facade.crearPermisoSalida({
 				estudianteId: 10,
+				salonId: 1,
 				sintomas: ['FIEBRE'],
-				sintomaDetalle: null,
-				observacion: null,
+				sintomaDetalle: undefined,
+				observacion: undefined,
 			});
 
 			const cfg = walHelper.execute.mock.calls[0][0] as CapturedConfig;

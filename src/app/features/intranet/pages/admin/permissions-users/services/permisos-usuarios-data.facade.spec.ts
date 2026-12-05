@@ -6,7 +6,14 @@ import { of } from 'rxjs';
 
 import { PermissionsUsersDataFacade } from './permisos-usuarios-data.facade';
 import { PermissionsUsersStore } from './permisos-usuarios.store';
-import { ErrorHandlerService, PermissionsService, SwService, WalCrossTabRefetchService, WalFacadeHelper } from '@core/services';
+import {
+	ErrorHandlerService,
+	PermissionsService,
+	SwService,
+	WalCrossTabRefetchService,
+	WalFacadeHelper,
+} from '@core/services';
+import type { Observable } from 'rxjs';
 
 // #endregion
 
@@ -18,16 +25,29 @@ function createMockApi() {
 		getCapabilityCatalog: vi.fn().mockReturnValue(of([])),
 		getRolCapabilityMatrix: vi.fn().mockReturnValue(of([])),
 		searchUsers: vi.fn().mockReturnValue(of({ usuarios: [] })),
-		getUsuarioCapabilityOverview: vi.fn().mockReturnValue(
-			of({ inheritedCapabilityIds: [1, 2], grantIds: [3], denyIds: [1] }),
-		),
+		getUsuarioCapabilityOverview: vi
+			.fn()
+			.mockReturnValue(of({ inheritedCapabilityIds: [1, 2], grantIds: [3], denyIds: [1] })),
 		setUsuarioCapabilities: vi.fn().mockReturnValue(of({ mensaje: 'ok' })),
 	};
 }
 
+/** Superset of the config shapes the tests read from the mocked WalFacadeHelper. */
+interface MockWalConfig {
+	operation?: string;
+	resourceType?: string;
+	method?: string;
+	payload?: unknown;
+	consistencyLevel?: string;
+	http$?: () => Observable<unknown>;
+	onCommit?: (result?: unknown) => void;
+	onError?: (err?: unknown) => void;
+	optimistic?: { apply: () => void; rollback: () => void };
+}
+
 function createMockWal() {
 	return {
-		execute: vi.fn((config: { onCommit?: () => void; optimistic?: { apply: () => void } }) => {
+		execute: vi.fn((config: MockWalConfig) => {
 			config.optimistic?.apply();
 		}),
 	};
@@ -40,7 +60,10 @@ describe('PermissionsUsersDataFacade', () => {
 	let store: PermissionsUsersStore;
 	let api: ReturnType<typeof createMockApi>;
 	let wal: ReturnType<typeof createMockWal>;
-	let errorHandler: { showError: ReturnType<typeof vi.fn>; showSuccess: ReturnType<typeof vi.fn> };
+	let errorHandler: {
+		showError: ReturnType<typeof vi.fn>;
+		showSuccess: ReturnType<typeof vi.fn>;
+	};
 
 	beforeEach(() => {
 		api = createMockApi();
@@ -54,7 +77,10 @@ describe('PermissionsUsersDataFacade', () => {
 				{ provide: PermissionsService, useValue: api },
 				{ provide: WalFacadeHelper, useValue: wal },
 				{ provide: ErrorHandlerService, useValue: errorHandler },
-				{ provide: SwService, useValue: { invalidateCacheByPattern: vi.fn().mockResolvedValue(undefined) } },
+				{
+					provide: SwService,
+					useValue: { invalidateCacheByPattern: vi.fn().mockResolvedValue(undefined) },
+				},
 				{ provide: WalCrossTabRefetchService, useValue: { subscribe: vi.fn() } },
 			],
 		});
@@ -68,7 +94,11 @@ describe('PermissionsUsersDataFacade', () => {
 		beforeEach(() => {
 			store.setSelectedUsuario(mockUsuario);
 			store.setSelectedRolId(5);
-			store.setOverview({ inheritedCapabilityIds: [1, 2], grantIds: [3], denyIds: [1] } as never);
+			store.setOverview({
+				inheritedCapabilityIds: [1, 2],
+				grantIds: [3],
+				denyIds: [1],
+			} as never);
 		});
 
 		it('should call WAL execute with exactly the granted and denied capability ids', () => {
@@ -86,7 +116,7 @@ describe('PermissionsUsersDataFacade', () => {
 		});
 
 		it('should show success, close the dialog and reload the overview on commit', () => {
-			wal.execute.mockImplementationOnce((config: { onCommit?: () => void; optimistic?: { apply: () => void } }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				config.onCommit?.();
 			});
@@ -100,7 +130,7 @@ describe('PermissionsUsersDataFacade', () => {
 		});
 
 		it('should invoke the onSettled callback on commit', () => {
-			wal.execute.mockImplementationOnce((config: { onCommit?: () => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.onCommit?.();
 			});
 			const onSettled = vi.fn();
@@ -111,7 +141,7 @@ describe('PermissionsUsersDataFacade', () => {
 		});
 
 		it('should reopen the dialog and invoke onSettled on WAL error, without saving', () => {
-			wal.execute.mockImplementationOnce((config: { onError?: (err: unknown) => void; optimistic?: { apply: () => void; rollback: () => void } }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				config.optimistic?.rollback();
 				config.onError?.(new Error('fail'));
