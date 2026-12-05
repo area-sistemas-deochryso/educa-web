@@ -4,7 +4,11 @@
 import type { CalificacionDto, NotaResumenDto, PeriodoCalificacionDto } from '@data/models';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { calcularPromedioPonderado, esNotaEditable, recalcularPromedios } from './calificacion.utils';
+import {
+	calcularPromedioPonderado,
+	esNotaEditable,
+	recalcularPromedios,
+} from './calificacion.utils';
 
 describe('calcularPromedioPonderado — INV-C04', () => {
 	it('retorna null para lista vacía', () => {
@@ -80,9 +84,45 @@ describe('esNotaEditable — INV-T04 parcial (ventana de edición 2 meses)', () 
 
 describe('recalcularPromedios', () => {
 	const evaluaciones: CalificacionDto[] = [
-		{ id: 1, cursoContenidoId: 1, tareaId: null, semanaId: 1, numeroSemana: 1, titulo: 'Ex1', peso: 0.5, fechaEvaluacion: '2026-01-10' },
-		{ id: 2, cursoContenidoId: 1, tareaId: null, semanaId: 2, numeroSemana: 2, titulo: 'Ex2', peso: 0.5, fechaEvaluacion: '2026-01-20' },
-		{ id: 3, cursoContenidoId: 1, tareaId: null, semanaId: 5, numeroSemana: 5, titulo: 'Ex3', peso: 1.0, fechaEvaluacion: '2026-02-15' },
+		{
+			id: 1,
+			cursoContenidoId: 1,
+			tareaId: null,
+			semanaId: 1,
+			numeroSemana: 1,
+			titulo: 'Ex1',
+			peso: 0.5,
+			fechaEvaluacion: '2026-01-10',
+			tipo: 'Examen',
+			esGrupal: false,
+			estado: true,
+		},
+		{
+			id: 2,
+			cursoContenidoId: 1,
+			tareaId: null,
+			semanaId: 2,
+			numeroSemana: 2,
+			titulo: 'Ex2',
+			peso: 0.5,
+			fechaEvaluacion: '2026-01-20',
+			tipo: 'Examen',
+			esGrupal: false,
+			estado: true,
+		},
+		{
+			id: 3,
+			cursoContenidoId: 1,
+			tareaId: null,
+			semanaId: 5,
+			numeroSemana: 5,
+			titulo: 'Ex3',
+			peso: 1.0,
+			fechaEvaluacion: '2026-02-15',
+			tipo: 'Examen',
+			esGrupal: false,
+			estado: true,
+		},
 	];
 
 	const periodos: PeriodoCalificacionDto[] = [

@@ -11,11 +11,14 @@ import { testProviders } from '@test';
 
 // #endregion
 
+/** Lets the test reassign members that the real service exposes as read-only. */
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
 // #region Tests
 describe('LoginIntranetComponent', () => {
 	let component: LoginIntranetComponent;
 	let fixture: ComponentFixture<LoginIntranetComponent>;
-	let authServiceMock: Partial<AuthService>;
+	let authServiceMock: Mutable<Partial<AuthService>>;
 	let routerMock: Partial<Router>;
 
 	beforeEach(async () => {

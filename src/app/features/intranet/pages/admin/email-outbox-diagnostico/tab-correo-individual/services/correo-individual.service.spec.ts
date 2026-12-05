@@ -5,10 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { environment } from '@config/environment';
 
-import {
-	BuscarPersonasResponseDto,
-	EmailDiagnosticoDto,
-} from '../models/correo-individual.models';
+import { BuscarPersonasResponseDto, EmailDiagnosticoDto } from '../models/correo-individual.models';
 
 import { CorreoIndividualService } from './correo-individual.service';
 
@@ -68,7 +65,10 @@ describe('CorreoIndividualService', () => {
 			(r) => r.url === `${apiBase}/diagnostico` && r.params.get('correo') === 'no-arroba',
 		);
 		req.flush(
-			{ errorCode: 'CORREO_INVALIDO', message: 'El parámetro correo no tiene un formato válido' },
+			{
+				errorCode: 'CORREO_INVALIDO',
+				message: 'El parámetro correo no tiene un formato válido',
+			},
 			{ status: 400, statusText: 'Bad Request' },
 		);
 
@@ -88,6 +88,7 @@ describe('CorreoIndividualService', () => {
 					campo: 'EST_CorreoApoderado',
 					correo: 'apo@example.com',
 					correoMasked: 'a***@example.com',
+					esHuerfano: false,
 				},
 				{
 					tipoPersona: 'P',
@@ -97,6 +98,7 @@ describe('CorreoIndividualService', () => {
 					campo: 'PRO_Correo',
 					correo: 'luis@example.com',
 					correoMasked: 'l***@example.com',
+					esHuerfano: false,
 				},
 			],
 		};
@@ -104,7 +106,8 @@ describe('CorreoIndividualService', () => {
 
 		const req = httpMock.expectOne(
 			(r) =>
-				r.url === `${apiBase}/diagnostico/buscar-personas` && r.params.get('q') === 'garcia',
+				r.url === `${apiBase}/diagnostico/buscar-personas` &&
+				r.params.get('q') === 'garcia',
 		);
 		expect(req.request.method).toBe('GET');
 		req.flush(expected);

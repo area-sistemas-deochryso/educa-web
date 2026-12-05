@@ -179,7 +179,7 @@ describe('WalFacadeHelper', () => {
 		});
 
 		it('should show offline message and skip processing when offline', async () => {
-			(swMock as Record<string, unknown>).isOnline = false;
+			(swMock as Record<string, unknown>)['isOnline'] = false;
 			const config = createConfig();
 
 			await helper.execute(config);
@@ -264,7 +264,7 @@ describe('WalFacadeHelper', () => {
 		});
 
 		it('should show offline warning for server-confirmed when offline', async () => {
-			(swMock as Record<string, unknown>).isOnline = false;
+			(swMock as Record<string, unknown>)['isOnline'] = false;
 			const config = createConfig({ consistencyLevel: 'server-confirmed' });
 
 			await helper.execute(config);

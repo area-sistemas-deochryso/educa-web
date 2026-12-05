@@ -86,7 +86,11 @@ describe('AttendancePdfService', () => {
 
 			service.verPdfAsistenciaDia(fecha);
 
-			expect(mockAttendanceService.descargarPdfAsistenciaDia).toHaveBeenCalledWith('1ro', 'A', fecha);
+			expect(mockAttendanceService.descargarPdfAsistenciaDia).toHaveBeenCalledWith(
+				'1ro',
+				'A',
+				fecha,
+			);
 			expect(mocks.viewBlobInNewTab).toHaveBeenCalledWith(blob);
 		});
 
@@ -109,7 +113,7 @@ describe('AttendancePdfService', () => {
 
 			expect(mocks.downloadBlob).toHaveBeenCalledWith(
 				blob,
-				'Asistencia_1ro_A_2026-03-15.pdf'
+				'Asistencia_1ro_A_2026-03-15.pdf',
 			);
 		});
 
@@ -127,7 +131,12 @@ describe('AttendancePdfService', () => {
 
 			service.verPdfAsistenciaMes('1ro', 'A', 3, 2026);
 
-			expect(mockAttendanceService.descargarPdfAsistenciaMes).toHaveBeenCalledWith('1ro', 'A', 3, 2026);
+			expect(mockAttendanceService.descargarPdfAsistenciaMes).toHaveBeenCalledWith(
+				'1ro',
+				'A',
+				3,
+				2026,
+			);
 			expect(mocks.viewBlobInNewTab).toHaveBeenCalledWith(blob);
 		});
 	});
@@ -139,22 +148,26 @@ describe('AttendancePdfService', () => {
 
 			service.descargarPdfAsistenciaMes('1ro', 'A', 3, 2026);
 
-			expect(mocks.downloadBlob).toHaveBeenCalledWith(
-				blob,
-				'Asistencia_1ro_A_2026-03.pdf'
-			);
+			expect(mocks.downloadBlob).toHaveBeenCalledWith(blob, 'Asistencia_1ro_A_2026-03.pdf');
 		});
 	});
 
 	describe('verPdfAsistenciaPeriodo', () => {
 		it('debe llamar al servicio y viewBlobInNewTab', () => {
 			const blob = new Blob(['pdf'], { type: 'application/pdf' });
-			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(of(blob));
+			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(
+				of(blob),
+			);
 
-			service.verPdfAsistenciaPeriodo('1ro', 'A', 3, 2026, 5, 2026);
+			service.verPdfAsistenciaPeriodo('1ro', 'A', 3, 2026, 5);
 
 			expect(mockAttendanceService.descargarPdfAsistenciaPeriodo).toHaveBeenCalledWith(
-				'1ro', 'A', 3, 2026, 5, 2026
+				'1ro',
+				'A',
+				3,
+				2026,
+				5,
+				2026,
 			);
 			expect(mocks.viewBlobInNewTab).toHaveBeenCalledWith(blob);
 		});
@@ -163,13 +176,15 @@ describe('AttendancePdfService', () => {
 	describe('descargarPdfAsistenciaPeriodo', () => {
 		it('debe descargar con nombre de archivo correcto', () => {
 			const blob = new Blob(['pdf'], { type: 'application/pdf' });
-			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(of(blob));
+			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(
+				of(blob),
+			);
 
-			service.descargarPdfAsistenciaPeriodo('1ro', 'A', 3, 2026, 5, 2026);
+			service.descargarPdfAsistenciaPeriodo('1ro', 'A', 3, 2026, 5);
 
 			expect(mocks.downloadBlob).toHaveBeenCalledWith(
 				blob,
-				'Asistencia_1ro_A_Periodo_2026-03_a_2026-05.pdf'
+				'Asistencia_1ro_A_Periodo_2026-03_a_2026-05.pdf',
 			);
 		});
 	});
@@ -185,7 +200,10 @@ describe('AttendancePdfService', () => {
 			service.verPdfSalonMes(fecha);
 
 			expect(mockAttendanceService.descargarPdfAsistenciaMes).toHaveBeenCalledWith(
-				'2do', 'B', 4, 2026
+				'2do',
+				'B',
+				4,
+				2026,
 			);
 			expect(mocks.viewBlobInNewTab).toHaveBeenCalledWith(blob);
 		});
@@ -207,10 +225,7 @@ describe('AttendancePdfService', () => {
 
 			service.descargarPdfSalonMes(fecha);
 
-			expect(mocks.downloadBlob).toHaveBeenCalledWith(
-				blob,
-				'Asistencia_2do_B_2026-04.pdf'
-			);
+			expect(mocks.downloadBlob).toHaveBeenCalledWith(blob, 'Asistencia_2do_B_2026-04.pdf');
 		});
 	});
 
@@ -219,7 +234,9 @@ describe('AttendancePdfService', () => {
 			const ctx = { grado: '3ro', seccion: 'C' } as unknown as SelectorContext;
 			const fecha = new Date(2026, 5, 15); // Junio 2026, mismo año que hoy (2026)
 			const blob = new Blob(['pdf'], { type: 'application/pdf' });
-			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(of(blob));
+			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(
+				of(blob),
+			);
 			service['getSelectorContext'] = () => ctx;
 
 			service.verPdfSalonAnio(fecha);
@@ -228,7 +245,12 @@ describe('AttendancePdfService', () => {
 			const hoy = new Date();
 			const mesFinEsperado = hoy.getFullYear() === 2026 ? hoy.getMonth() + 1 : 12;
 			expect(mockAttendanceService.descargarPdfAsistenciaPeriodo).toHaveBeenCalledWith(
-				'3ro', 'C', 1, 2026, mesFinEsperado, 2026
+				'3ro',
+				'C',
+				1,
+				2026,
+				mesFinEsperado,
+				2026,
 			);
 			expect(mocks.viewBlobInNewTab).toHaveBeenCalledWith(blob);
 		});
@@ -245,15 +267,14 @@ describe('AttendancePdfService', () => {
 			const ctx = { grado: '3ro', seccion: 'C' } as unknown as SelectorContext;
 			const fecha = new Date(2026, 5, 15);
 			const blob = new Blob(['pdf'], { type: 'application/pdf' });
-			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(of(blob));
+			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(
+				of(blob),
+			);
 			service['getSelectorContext'] = () => ctx;
 
 			service.descargarPdfSalonAnio(fecha);
 
-			expect(mocks.downloadBlob).toHaveBeenCalledWith(
-				blob,
-				'Asistencia_3ro_C_Anio_2026.pdf'
-			);
+			expect(mocks.downloadBlob).toHaveBeenCalledWith(blob, 'Asistencia_3ro_C_Anio_2026.pdf');
 		});
 	});
 
@@ -266,7 +287,12 @@ describe('AttendancePdfService', () => {
 
 			service.verMesFromContext(5, 2026);
 
-			expect(mockAttendanceService.descargarPdfAsistenciaMes).toHaveBeenCalledWith('4to', 'D', 5, 2026);
+			expect(mockAttendanceService.descargarPdfAsistenciaMes).toHaveBeenCalledWith(
+				'4to',
+				'D',
+				5,
+				2026,
+			);
 			expect(mocks.viewBlobInNewTab).toHaveBeenCalledWith(blob);
 		});
 
@@ -278,10 +304,7 @@ describe('AttendancePdfService', () => {
 
 			service.descargarMesFromContext(5, 2026);
 
-			expect(mocks.downloadBlob).toHaveBeenCalledWith(
-				blob,
-				'Asistencia_4to_D_2026-05.pdf'
-			);
+			expect(mocks.downloadBlob).toHaveBeenCalledWith(blob, 'Asistencia_4to_D_2026-05.pdf');
 		});
 	});
 
@@ -289,13 +312,20 @@ describe('AttendancePdfService', () => {
 		it('verPeriodoFromContext debe llamar al servicio con contexto', () => {
 			const ctx = { grado: '5to', seccion: 'E' } as unknown as SelectorContext;
 			const blob = new Blob(['pdf'], { type: 'application/pdf' });
-			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(of(blob));
+			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(
+				of(blob),
+			);
 			service['getSelectorContext'] = () => ctx;
 
-			service.verPeriodoFromContext(2, 2026, 4, 2026);
+			service.verPeriodoFromContext(2, 2026, 4);
 
 			expect(mockAttendanceService.descargarPdfAsistenciaPeriodo).toHaveBeenCalledWith(
-				'5to', 'E', 2, 2026, 4, 2026
+				'5to',
+				'E',
+				2,
+				2026,
+				4,
+				2026,
 			);
 			expect(mocks.viewBlobInNewTab).toHaveBeenCalledWith(blob);
 		});
@@ -303,14 +333,16 @@ describe('AttendancePdfService', () => {
 		it('descargarPeriodoFromContext debe llamar al servicio con contexto', () => {
 			const ctx = { grado: '5to', seccion: 'E' } as unknown as SelectorContext;
 			const blob = new Blob(['pdf'], { type: 'application/pdf' });
-			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(of(blob));
+			vi.mocked(mockAttendanceService.descargarPdfAsistenciaPeriodo).mockReturnValue(
+				of(blob),
+			);
 			service['getSelectorContext'] = () => ctx;
 
-			service.descargarPeriodoFromContext(2, 2026, 4, 2026);
+			service.descargarPeriodoFromContext(2, 2026, 4);
 
 			expect(mocks.downloadBlob).toHaveBeenCalledWith(
 				blob,
-				'Asistencia_5to_E_Periodo_2026-02_a_2026-04.pdf'
+				'Asistencia_5to_E_Periodo_2026-02_a_2026-04.pdf',
 			);
 		});
 	});
@@ -319,7 +351,9 @@ describe('AttendancePdfService', () => {
 		it('debe descargar Excel con nombre de archivo correcto', () => {
 			const ctx = { grado: '6to', seccion: 'F' } as unknown as SelectorContext;
 			const fecha = new Date(2026, 0, 20);
-			const blob = new Blob(['xlsx'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+			const blob = new Blob(['xlsx'], {
+				type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			});
 			vi.mocked(mockAttendanceService.descargarExcelAsistenciaDia).mockReturnValue(of(blob));
 			service['getSelectorContext'] = () => ctx;
 
@@ -327,35 +361,38 @@ describe('AttendancePdfService', () => {
 
 			expect(mocks.downloadBlob).toHaveBeenCalledWith(
 				blob,
-				'Asistencia_6to_F_2026-01-20.xlsx'
+				'Asistencia_6to_F_2026-01-20.xlsx',
 			);
 		});
 	});
 
 	describe('descargarExcelAsistenciaMes', () => {
 		it('debe descargar Excel de mes', () => {
-			const blob = new Blob(['xlsx'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+			const blob = new Blob(['xlsx'], {
+				type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			});
 			vi.mocked(mockAttendanceService.descargarExcelAsistenciaMes).mockReturnValue(of(blob));
 
 			service.descargarExcelAsistenciaMes('6to', 'F', 2, 2026);
 
-			expect(mocks.downloadBlob).toHaveBeenCalledWith(
-				blob,
-				'Asistencia_6to_F_2026-02.xlsx'
-			);
+			expect(mocks.downloadBlob).toHaveBeenCalledWith(blob, 'Asistencia_6to_F_2026-02.xlsx');
 		});
 	});
 
 	describe('descargarExcelAsistenciaPeriodo', () => {
 		it('debe descargar Excel de periodo', () => {
-			const blob = new Blob(['xlsx'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-			vi.mocked(mockAttendanceService.descargarExcelAsistenciaPeriodo).mockReturnValue(of(blob));
+			const blob = new Blob(['xlsx'], {
+				type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			});
+			vi.mocked(mockAttendanceService.descargarExcelAsistenciaPeriodo).mockReturnValue(
+				of(blob),
+			);
 
-			service.descargarExcelAsistenciaPeriodo('6to', 'F', 1, 2026, 3, 2026);
+			service.descargarExcelAsistenciaPeriodo('6to', 'F', 1, 2026, 3);
 
 			expect(mocks.downloadBlob).toHaveBeenCalledWith(
 				blob,
-				'Asistencia_6to_F_Periodo_2026-01_a_2026-03.xlsx'
+				'Asistencia_6to_F_Periodo_2026-01_a_2026-03.xlsx',
 			);
 		});
 	});
@@ -364,16 +401,15 @@ describe('AttendancePdfService', () => {
 		it('debe descargar Excel de salón mes con contexto', () => {
 			const ctx = { grado: '7mo', seccion: 'G' } as unknown as SelectorContext;
 			const fecha = new Date(2026, 6, 5);
-			const blob = new Blob(['xlsx'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+			const blob = new Blob(['xlsx'], {
+				type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			});
 			vi.mocked(mockAttendanceService.descargarExcelAsistenciaMes).mockReturnValue(of(blob));
 			service['getSelectorContext'] = () => ctx;
 
 			service.descargarExcelSalonMes(fecha);
 
-			expect(mocks.downloadBlob).toHaveBeenCalledWith(
-				blob,
-				'Asistencia_7mo_G_2026-07.xlsx'
-			);
+			expect(mocks.downloadBlob).toHaveBeenCalledWith(blob, 'Asistencia_7mo_G_2026-07.xlsx');
 		});
 	});
 
@@ -381,15 +417,19 @@ describe('AttendancePdfService', () => {
 		it('debe descargar Excel de salón año con contexto', () => {
 			const ctx = { grado: '8vo', seccion: 'H' } as unknown as SelectorContext;
 			const fecha = new Date(2026, 8, 10);
-			const blob = new Blob(['xlsx'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-			vi.mocked(mockAttendanceService.descargarExcelAsistenciaPeriodo).mockReturnValue(of(blob));
+			const blob = new Blob(['xlsx'], {
+				type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			});
+			vi.mocked(mockAttendanceService.descargarExcelAsistenciaPeriodo).mockReturnValue(
+				of(blob),
+			);
 			service['getSelectorContext'] = () => ctx;
 
 			service.descargarExcelSalonAnio(fecha);
 
 			expect(mocks.downloadBlob).toHaveBeenCalledWith(
 				blob,
-				'Asistencia_8vo_H_Anio_2026.xlsx'
+				'Asistencia_8vo_H_Anio_2026.xlsx',
 			);
 		});
 	});
@@ -397,29 +437,32 @@ describe('AttendancePdfService', () => {
 	describe('descargarExcelMesFromContext / descargarExcelPeriodoFromContext', () => {
 		it('descargarExcelMesFromContext debe llamar al servicio con contexto', () => {
 			const ctx = { grado: '9no', seccion: 'I' } as unknown as SelectorContext;
-			const blob = new Blob(['xlsx'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+			const blob = new Blob(['xlsx'], {
+				type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			});
 			vi.mocked(mockAttendanceService.descargarExcelAsistenciaMes).mockReturnValue(of(blob));
 			service['getSelectorContext'] = () => ctx;
 
 			service.descargarExcelMesFromContext(4, 2026);
 
-			expect(mocks.downloadBlob).toHaveBeenCalledWith(
-				blob,
-				'Asistencia_9no_I_2026-04.xlsx'
-			);
+			expect(mocks.downloadBlob).toHaveBeenCalledWith(blob, 'Asistencia_9no_I_2026-04.xlsx');
 		});
 
 		it('descargarExcelPeriodoFromContext debe llamar al servicio con contexto', () => {
 			const ctx = { grado: '1ro', seccion: 'A' } as unknown as SelectorContext;
-			const blob = new Blob(['xlsx'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-			vi.mocked(mockAttendanceService.descargarExcelAsistenciaPeriodo).mockReturnValue(of(blob));
+			const blob = new Blob(['xlsx'], {
+				type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			});
+			vi.mocked(mockAttendanceService.descargarExcelAsistenciaPeriodo).mockReturnValue(
+				of(blob),
+			);
 			service['getSelectorContext'] = () => ctx;
 
-			service.descargarExcelPeriodoFromContext(1, 2026, 6, 2026);
+			service.descargarExcelPeriodoFromContext(1, 2026, 6);
 
 			expect(mocks.downloadBlob).toHaveBeenCalledWith(
 				blob,
-				'Asistencia_1ro_A_Periodo_2026-01_a_2026-06.xlsx'
+				'Asistencia_1ro_A_Periodo_2026-01_a_2026-06.xlsx',
 			);
 		});
 	});
@@ -441,7 +484,7 @@ describe('AttendancePdfService', () => {
 			// Completar el observable y esperar a que se procese
 			subject.next(blob);
 			subject.complete();
-			await new Promise(resolve => setTimeout(resolve, 10));
+			await new Promise((resolve) => setTimeout(resolve, 10));
 			expect(service.downloadingPdf()).toBe(false);
 		});
 	});

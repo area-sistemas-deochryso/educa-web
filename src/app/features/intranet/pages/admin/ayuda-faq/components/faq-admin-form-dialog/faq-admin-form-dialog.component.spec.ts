@@ -91,7 +91,14 @@ describe('FaqAdminFormDialogComponent', () => {
 
 		expect(emitted).toEqual({
 			id: null,
-			request: { pregunta: 'Pregunta', respuesta: 'Respuesta', categoria: null, palabrasClave: null, capabilityId: null, wizard: null },
+			request: {
+				pregunta: 'Pregunta',
+				respuesta: 'Respuesta',
+				categoria: null,
+				palabrasClave: null,
+				capabilityId: null,
+				wizard: null,
+			},
 		});
 	});
 
@@ -99,7 +106,7 @@ describe('FaqAdminFormDialogComponent', () => {
 		fixture.componentRef.setInput('faq', FAQ_WITH_WIZARD);
 		fixture.detectChanges();
 
-		let emitted: { id: number | null; request: { rowVersion?: string } } | null = null;
+		let emitted = null as { id: number | null; request: { rowVersion?: string } } | null;
 		component.saveFaq.subscribe((e) => (emitted = e as typeof emitted));
 		component.onSave();
 
@@ -108,10 +115,13 @@ describe('FaqAdminFormDialogComponent', () => {
 	});
 
 	it('guardar sin tocar las palabras clave las conserva', () => {
-		fixture.componentRef.setInput('faq', { ...FAQ_WITH_WIZARD, palabrasClave: 'login, inicio de sesion' });
+		fixture.componentRef.setInput('faq', {
+			...FAQ_WITH_WIZARD,
+			palabrasClave: 'login, inicio de sesion',
+		});
 		fixture.detectChanges();
 
-		let emitted: { request: { palabrasClave: string | null } } | null = null;
+		let emitted = null as { request: { palabrasClave: string | null } } | null;
 		component.saveFaq.subscribe((e) => (emitted = e as unknown as typeof emitted));
 		component.onSave();
 
@@ -124,7 +134,7 @@ describe('FaqAdminFormDialogComponent', () => {
 		component.movePaso(0, 1);
 		component.removePaso(0);
 
-		let emitted: { request: { palabrasClave: string | null } } | null = null;
+		let emitted = null as { request: { palabrasClave: string | null } } | null;
 		component.saveFaq.subscribe((e) => (emitted = e as unknown as typeof emitted));
 		component.onSave();
 
@@ -136,7 +146,7 @@ describe('FaqAdminFormDialogComponent', () => {
 		component.respuesta.set('R');
 		component.palabrasClave.set('   ');
 
-		let emitted: { request: { palabrasClave: string | null } } | null = null;
+		let emitted = null as { request: { palabrasClave: string | null } } | null;
 		component.saveFaq.subscribe((e) => (emitted = e as unknown as typeof emitted));
 		component.onSave();
 
@@ -153,7 +163,9 @@ describe('FaqAdminFormDialogComponent', () => {
 
 	describe('título por paso', () => {
 		interface Emitted {
-			request: { wizard: { pasos: { orden: number; titulo: string | null; texto: string }[] } | null };
+			request: {
+				wizard: { pasos: { orden: number; titulo: string | null; texto: string }[] } | null;
+			};
 		}
 
 		function save(): Emitted {
@@ -178,7 +190,10 @@ describe('FaqAdminFormDialogComponent', () => {
 			]);
 			component.updatePasoTitulo(1, 'Elegir el salón');
 
-			expect(save().request.wizard?.pasos.map((p) => p.titulo)).toEqual(['Abrir el menú', 'Elegir el salón']);
+			expect(save().request.wizard?.pasos.map((p) => p.titulo)).toEqual([
+				'Abrir el menú',
+				'Elegir el salón',
+			]);
 		});
 
 		it('un título vacío o solo espacios se envía como null, no como cadena vacía', () => {
@@ -248,7 +263,11 @@ describe('FaqAdminFormDialogComponent', () => {
 			fixture.componentRef.setInput('faq', { ...FAQ_WITH_WIZARD, wizard: null });
 			fixture.detectChanges();
 
-			expect(document.body.querySelector('[data-info-anchor="admin-faq-form-paso-titulo-input"]')).toBeNull();
+			expect(
+				document.body.querySelector(
+					'[data-info-anchor="admin-faq-form-paso-titulo-input"]',
+				),
+			).toBeNull();
 			expect(save().request.wizard).toBeNull();
 		});
 	});

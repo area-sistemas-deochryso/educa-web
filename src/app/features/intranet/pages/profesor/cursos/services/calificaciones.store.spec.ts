@@ -9,9 +9,23 @@ import { CalificacionesStore } from './calificaciones.store';
 
 // #region Test fixtures
 const mockCalificaciones = [
-	{ id: 1, nombre: 'Examen 1', peso: 30, tipo: 'examen', numeroSemana: 1, notas: [{ estudianteId: 1, nota: 16 }] },
+	{
+		id: 1,
+		nombre: 'Examen 1',
+		peso: 30,
+		tipo: 'examen',
+		numeroSemana: 1,
+		notas: [{ estudianteId: 1, nota: 16 }],
+	},
 	{ id: 2, nombre: 'Tarea 1', peso: 20, tipo: 'tarea', numeroSemana: 1, notas: [] },
-	{ id: 3, nombre: 'Examen 2', peso: 30, tipo: 'examen', numeroSemana: 2, notas: [{ estudianteId: 1, nota: 14 }] },
+	{
+		id: 3,
+		nombre: 'Examen 2',
+		peso: 30,
+		tipo: 'examen',
+		numeroSemana: 2,
+		notas: [{ estudianteId: 1, nota: 14 }],
+	},
 	{ id: 4, nombre: 'Proyecto', peso: 20, tipo: 'proyecto', numeroSemana: 3, notas: [] },
 ] as never[];
 
@@ -73,7 +87,14 @@ describe('CalificacionesStore', () => {
 	describe('CRUD mutations', () => {
 		it('should add calificacion', () => {
 			store.setCalificaciones(mockCalificaciones);
-			store.addCalificacion({ id: 5, nombre: 'Quiz', peso: 10, tipo: 'quiz', numeroSemana: 1, notas: [] } as never);
+			store.addCalificacion({
+				id: 5,
+				nombre: 'Quiz',
+				peso: 10,
+				tipo: 'quiz',
+				numeroSemana: 1,
+				notas: [],
+			} as never);
 
 			expect(store.calificaciones()).toHaveLength(5);
 		});
@@ -83,21 +104,35 @@ describe('CalificacionesStore', () => {
 			store.removeCalificacion(2);
 
 			expect(store.calificaciones()).toHaveLength(3);
-			expect(store.calificaciones().find((c: never) => (c as { id: number }).id === 2)).toBeUndefined();
+			expect(
+				store.calificaciones().find((c) => (c as { id: number }).id === 2),
+			).toBeUndefined();
 		});
 
 		it('should update calificacion notas', () => {
 			store.setCalificaciones(mockCalificaciones);
-			const newNotas = [{ estudianteId: 1, nota: 20 }, { estudianteId: 2, nota: 15 }] as never;
+			const newNotas = [
+				{ estudianteId: 1, nota: 20 },
+				{ estudianteId: 2, nota: 15 },
+			] as never;
 			store.updateCalificacionNotas(1, newNotas);
 
-			const cal = store.calificaciones().find((c: never) => (c as { id: number }).id === 1) as { notas: unknown[] };
+			const cal = store.calificaciones().find((c) => (c as { id: number }).id === 1) as {
+				notas: unknown[];
+			};
 			expect(cal.notas).toHaveLength(2);
 		});
 
 		it('should replace calificacion in-place', () => {
 			store.setCalificaciones(mockCalificaciones);
-			const updated = { id: 1, nombre: 'Examen 1 (Editado)', peso: 35, tipo: 'examen', numeroSemana: 1, notas: [] } as never;
+			const updated = {
+				id: 1,
+				nombre: 'Examen 1 (Editado)',
+				peso: 35,
+				tipo: 'examen',
+				numeroSemana: 1,
+				notas: [],
+			} as never;
 			store.replaceCalificacion(updated);
 
 			const cal = store.calificaciones()[0] as { nombre: string; peso: number };

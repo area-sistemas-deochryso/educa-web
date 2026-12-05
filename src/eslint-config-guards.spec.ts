@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // #region Imports
 import { describe, it, expect, vi } from 'vitest';
 import { ESLint, type Linter } from 'eslint';
@@ -37,8 +38,7 @@ function severityOf(entry: unknown): number | undefined {
 
 // Archivo real por capa (existencia verificada al ejecutar los tests).
 const SAMPLE = {
-	adminComponent:
-		'src/app/features/intranet/pages/admin/campus/campus.component.ts',
+	adminComponent: 'src/app/features/intranet/pages/admin/campus/campus.component.ts',
 	adminStore:
 		'src/app/features/intranet/pages/admin/attendances/services/attendances-admin.store.ts',
 	adminFacade:
@@ -47,8 +47,7 @@ const SAMPLE = {
 		'src/app/features/intranet/pages/profesor/attendance/teacher-attendance.component.ts',
 	estudianteComponent:
 		'src/app/features/intranet/pages/estudiante/attendance/student-attendance.component.ts',
-	sharedComponent:
-		'src/app/shared/components/devtools/devtools-panel.component.ts',
+	sharedComponent: 'src/app/shared/components/devtools/devtools-panel.component.ts',
 } as const;
 // #endregion
 

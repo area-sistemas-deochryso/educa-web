@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { UiMappingService } from './ui-mapping.service';
+import type { NotificacionPrioridad, NotificacionTipo, TipoEventoCalendario } from '@data/models';
 
 // #endregion
 
@@ -117,14 +118,16 @@ describe('UiMappingService', () => {
 			expect(service.getEventoTipoSeverity('academic')).toBe('info');
 			expect(service.getEventoTipoSeverity('cultural')).toBe('contrast');
 			expect(service.getEventoTipoSeverity('sports')).toBe('success');
-			expect(service.getEventoTipoSeverity('unknown')).toBe('secondary');
+			expect(service.getEventoTipoSeverity('unknown' as string as TipoEventoCalendario)).toBe(
+				'secondary',
+			);
 		});
 
 		it('should return correct labels for evento types', () => {
 			expect(service.getEventoTipoLabel('academic')).toBe('Académico');
 			expect(service.getEventoTipoLabel('cultural')).toBe('Cultural');
 			expect(service.getEventoTipoLabel('sports')).toBe('Deportivo');
-			expect(service.getEventoTipoLabel('xyz')).toBe('xyz');
+			expect(service.getEventoTipoLabel('xyz' as string as TipoEventoCalendario)).toBe('xyz');
 		});
 	});
 	// #endregion
@@ -134,25 +137,35 @@ describe('UiMappingService', () => {
 		it('should map tipo severity', () => {
 			expect(service.getNotificacionTipoSeverity('matricula')).toBe('info');
 			expect(service.getNotificacionTipoSeverity('pago')).toBe('warn');
-			expect(service.getNotificacionTipoSeverity('unknown')).toBe('secondary');
+			expect(
+				service.getNotificacionTipoSeverity('unknown' as string as NotificacionTipo),
+			).toBe('secondary');
 		});
 
 		it('should map tipo label', () => {
 			expect(service.getNotificacionTipoLabel('matricula')).toBe('Matrícula');
 			expect(service.getNotificacionTipoLabel('pago')).toBe('Pago');
-			expect(service.getNotificacionTipoLabel('xyz')).toBe('xyz');
+			expect(service.getNotificacionTipoLabel('xyz' as string as NotificacionTipo)).toBe(
+				'xyz',
+			);
 		});
 
 		it('should map prioridad severity', () => {
 			expect(service.getNotificacionPrioridadSeverity('low')).toBe('info');
 			expect(service.getNotificacionPrioridadSeverity('high')).toBe('danger');
-			expect(service.getNotificacionPrioridadSeverity('unknown')).toBe('secondary');
+			expect(
+				service.getNotificacionPrioridadSeverity(
+					'unknown' as string as NotificacionPrioridad,
+				),
+			).toBe('secondary');
 		});
 
 		it('should map prioridad label', () => {
 			expect(service.getNotificacionPrioridadLabel('low')).toBe('Baja');
 			expect(service.getNotificacionPrioridadLabel('high')).toBe('Alta');
-			expect(service.getNotificacionPrioridadLabel('xyz')).toBe('xyz');
+			expect(
+				service.getNotificacionPrioridadLabel('xyz' as string as NotificacionPrioridad),
+			).toBe('xyz');
 		});
 	});
 	// #endregion

@@ -36,7 +36,9 @@ const periodoCerrado = {
 	orden: 1,
 	fechaInicio: '2026-03-01',
 	fechaFin: '2026-12-15',
-	estadoCierre: 'CERRADO',
+	estadoCierre: 'CERRADO' as const,
+	fechaCierre: null,
+	usuarioCierre: null,
 };
 
 describe('ClassroomsAdminComponent — Reabrir periodo (dev)', () => {
@@ -61,11 +63,7 @@ describe('ClassroomsAdminComponent — Reabrir periodo (dev)', () => {
 
 	beforeEach(() => {
 		TestBed.configureTestingModule({
-			providers: [
-				provideRouter([]),
-				provideHttpClient(),
-				provideHttpClientTesting(),
-			],
+			providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
 		});
 	});
 

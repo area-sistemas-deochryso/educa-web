@@ -27,18 +27,30 @@ function makeEntry(overrides: Partial<WalEntry> = {}): WalEntry {
 function createDbMock() {
 	const store = new Map<string, WalEntry>();
 	return {
-		put: vi.fn((e: WalEntry) => { store.set(e.id, { ...e }); return Promise.resolve(); }),
+		put: vi.fn((e: WalEntry) => {
+			store.set(e.id, { ...e });
+			return Promise.resolve();
+		}),
 		get: vi.fn((id: string) => {
 			const entry = store.get(id);
 			return Promise.resolve(entry ? { ...entry } : undefined);
 		}),
-		delete: vi.fn((id: string) => { store.delete(id); return Promise.resolve(); }),
-		getPending: vi.fn(() => Promise.resolve([...store.values()].filter((e) => e.status === 'PENDING'))),
-		getFailed: vi.fn(() => Promise.resolve([...store.values()].filter((e) => e.status === 'FAILED'))),
+		delete: vi.fn((id: string) => {
+			store.delete(id);
+			return Promise.resolve();
+		}),
+		getPending: vi.fn(() =>
+			Promise.resolve([...store.values()].filter((e) => e.status === 'PENDING')),
+		),
+		getFailed: vi.fn(() =>
+			Promise.resolve([...store.values()].filter((e) => e.status === 'FAILED')),
+		),
 		getRetryable: vi.fn(() => Promise.resolve([])),
-		getByStatus: vi.fn((s: string) => Promise.resolve([...store.values()].filter((e) => e.status === s))),
+		getByStatus: vi.fn((s: string) =>
+			Promise.resolve([...store.values()].filter((e) => e.status === s)),
+		),
 		hasActiveByResourceType: vi.fn(() => Promise.resolve(false)),
-		count: vi.fn(() => Promise.resolve(0)),
+		count: vi.fn<(status?: string) => Promise<number>>(() => Promise.resolve(0)),
 		deleteCommittedOlderThan: vi.fn(() => Promise.resolve(0)),
 		purgeByResourceType: vi.fn(() => Promise.resolve(0)),
 		_store: store,
@@ -54,11 +66,7 @@ describe('WalService', () => {
 		db = createDbMock();
 
 		TestBed.configureTestingModule({
-			providers: [
-				WalService,
-				WalStatusStore,
-				{ provide: WalDbService, useValue: db },
-			],
+			providers: [WalService, WalStatusStore, { provide: WalDbService, useValue: db }],
 		});
 
 		service = TestBed.inject(WalService);
@@ -303,9 +311,16 @@ describe('WalService', () => {
 		});
 
 		it('retryEntry resets a FAILED entry to PENDING', async () => {
-			db._store.set('r4', makeEntry({
-				id: 'r4', status: 'FAILED', retries: 5, error: 'err', failedAt: Date.now(),
-			}));
+			db._store.set(
+				'r4',
+				makeEntry({
+					id: 'r4',
+					status: 'FAILED',
+					retries: 5,
+					error: 'err',
+					failedAt: Date.now(),
+				}),
+			);
 
 			await service.retryEntry('r4');
 
@@ -348,7 +363,11 @@ describe('WalService', () => {
 		it('pasa a VERIFICACION_PENDIENTE al superar IN_FLIGHT_MAX_RETRIES, sin nextRetryAt', async () => {
 			db._store.set(
 				'f3',
-				makeEntry({ id: 'f3', retries: WAL_DEFAULTS.IN_FLIGHT_MAX_RETRIES, nextRetryAt: 999 }),
+				makeEntry({
+					id: 'f3',
+					retries: WAL_DEFAULTS.IN_FLIGHT_MAX_RETRIES,
+					nextRetryAt: 999,
+				}),
 			);
 
 			const updated = await service.scheduleInFlightRetry('f3');
@@ -376,7 +395,10 @@ describe('WalService', () => {
 		});
 
 		it('skips entries at current schema version', async () => {
-			db._store.set('current', makeEntry({ id: 'current', schemaVersion: CURRENT_WAL_SCHEMA_VERSION }));
+			db._store.set(
+				'current',
+				makeEntry({ id: 'current', schemaVersion: CURRENT_WAL_SCHEMA_VERSION }),
+			);
 
 			const count = await service.checkSchemaMigrations();
 
@@ -395,8 +417,14 @@ describe('WalService', () => {
 		});
 
 		it('discardMigrationEntries removes all REQUIRES_MIGRATION entries', async () => {
-			db._store.set('m1', makeEntry({ id: 'm1', status: 'REQUIRES_MIGRATION' as WalEntry['status'] }));
-			db._store.set('m2', makeEntry({ id: 'm2', status: 'REQUIRES_MIGRATION' as WalEntry['status'] }));
+			db._store.set(
+				'm1',
+				makeEntry({ id: 'm1', status: 'REQUIRES_MIGRATION' as WalEntry['status'] }),
+			);
+			db._store.set(
+				'm2',
+				makeEntry({ id: 'm2', status: 'REQUIRES_MIGRATION' as WalEntry['status'] }),
+			);
 
 			const count = await service.discardMigrationEntries();
 
@@ -414,7 +442,7 @@ describe('WalService', () => {
 			const deleted = await service.cleanup();
 
 			expect(deleted).toBe(3);
-			const cutoff = db.deleteCommittedOlderThan.mock.calls[0][0] as number;
+			const cutoff = (db.deleteCommittedOlderThan.mock.calls[0] as unknown[])[0] as number;
 			expect(cutoff).toBeLessThanOrEqual(Date.now() - WAL_DEFAULTS.COMMITTED_TTL_MS + 50);
 		});
 
@@ -432,7 +460,7 @@ describe('WalService', () => {
 	// #region Queries
 	describe('queries', () => {
 		it('getStats aggregates counts by status', async () => {
-			db.count.mockImplementation((status: string) => {
+			db.count.mockImplementation((status = '') => {
 				const counts: Record<string, number> = {
 					PENDING: 3,
 					IN_FLIGHT: 1,

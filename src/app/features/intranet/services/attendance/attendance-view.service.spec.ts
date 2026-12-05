@@ -9,7 +9,7 @@ import { AttendanceViewController } from './attendance-view.service';
 import { AttendanceDataService } from './attendance-data.service';
 import { AttendancePdfService } from './attendance-pdf.service';
 import { AttendanceStatsService } from './attendance-stats.service';
-import { AttendanceSignalRService } from '@core/services';
+import { AttendanceSignalRService, type SignalRAsistenciaEvent } from '@core/services';
 import { EstudianteAsistencia } from '@data/models';
 import { SwService } from '@core/services/sw';
 import { AttendanceViewConfig, SelectorContext } from './attendance-view.models';
@@ -46,12 +46,18 @@ function buildEstudiante(id: number, nombre = 'Alumno'): EstudianteAsistencia {
 }
 
 function setup(configOverrides: Partial<AttendanceViewConfig> = {}) {
-	const asistenciaRegistrada$ = new Subject<unknown>();
+	const asistenciaRegistrada$ = new Subject<SignalRAsistenciaEvent>();
 	const ctx: SelectorContext = { grado: '4to', gradoCodigo: 'PRI4', seccion: 'A' };
 
 	const config: AttendanceViewConfig = {
-		loadEstudiantes: vi.fn().mockReturnValue(of([buildEstudiante(1, 'Ana'), buildEstudiante(2, 'Beto')])),
-		loadDia: vi.fn().mockReturnValue(of({ estudiantes: [buildEstudiante(1, 'Ana')], estadisticas: { total: 1 } })),
+		loadEstudiantes: vi
+			.fn()
+			.mockReturnValue(of([buildEstudiante(1, 'Ana'), buildEstudiante(2, 'Beto')])),
+		loadDia: vi
+			.fn()
+			.mockReturnValue(
+				of({ estudiantes: [buildEstudiante(1, 'Ana')], estadisticas: { total: 1 } }),
+			),
 		getSelectorContext: vi.fn().mockReturnValue(ctx),
 		onMonthChange: vi.fn(),
 		getStoredEstudianteId: vi.fn().mockReturnValue(null),
@@ -63,7 +69,9 @@ function setup(configOverrides: Partial<AttendanceViewConfig> = {}) {
 		createEmptyTable: vi.fn().mockReturnValue(emptyTable),
 		processAsistencias: vi
 			.fn()
-			.mockImplementation((_asistencias, mes: number, anio: number) => buildProcesadoTables(mes, anio)),
+			.mockImplementation((_asistencias, mes: number, anio: number) =>
+				buildProcesadoTables(mes, anio),
+			),
 	};
 
 	const pdfMock: Partial<AttendancePdfService> = {
@@ -112,7 +120,16 @@ function setup(configOverrides: Partial<AttendanceViewConfig> = {}) {
 	const controller = TestBed.inject(AttendanceViewController);
 	controller.init(config);
 
-	return { controller, config, ctx, dataServiceMock, statsMock, signalRMock, swMock, asistenciaRegistrada$ };
+	return {
+		controller,
+		config,
+		ctx,
+		dataServiceMock,
+		statsMock,
+		signalRMock,
+		swMock,
+		asistenciaRegistrada$,
+	};
 }
 // #endregion
 

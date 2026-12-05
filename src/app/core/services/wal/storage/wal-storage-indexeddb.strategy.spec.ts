@@ -50,7 +50,7 @@ function makeEntry() {
 		operation: 'UPDATE' as const,
 		resourceType: 'horarios',
 		endpoint: '/api/x',
-		method: 'PUT',
+		method: 'PUT' as const,
 		payload: {},
 		status: 'PENDING' as const,
 		retries: 0,
@@ -61,7 +61,7 @@ function makeEntry() {
 async function initWithFakeDb(strategy: WalStorageIndexedDbStrategy) {
 	const req = makeRequest();
 	const { db, tx } = makeFakeDb();
-	(globalThis as { indexedDB?: { open: () => unknown } }).indexedDB = {
+	(globalThis as unknown as { indexedDB?: { open: () => unknown } }).indexedDB = {
 		open: vi.fn(() => req),
 	};
 	const ready = strategy.init();
@@ -98,7 +98,7 @@ describe('WalStorageIndexedDbStrategy', () => {
 
 	it('init resolves false when indexedDB.open errors', async () => {
 		const req = makeRequest();
-		(globalThis as { indexedDB?: { open: () => unknown } }).indexedDB = {
+		(globalThis as unknown as { indexedDB?: { open: () => unknown } }).indexedDB = {
 			open: vi.fn(() => req),
 		};
 
@@ -112,7 +112,7 @@ describe('WalStorageIndexedDbStrategy', () => {
 
 	it('init resolves false when indexedDB.open is blocked', async () => {
 		const req = makeRequest();
-		(globalThis as { indexedDB?: { open: () => unknown } }).indexedDB = {
+		(globalThis as unknown as { indexedDB?: { open: () => unknown } }).indexedDB = {
 			open: vi.fn(() => req),
 		};
 
@@ -123,7 +123,7 @@ describe('WalStorageIndexedDbStrategy', () => {
 	});
 
 	it('init resolves false when indexedDB.open throws synchronously', async () => {
-		(globalThis as { indexedDB?: { open: () => unknown } }).indexedDB = {
+		(globalThis as unknown as { indexedDB?: { open: () => unknown } }).indexedDB = {
 			open: vi.fn(() => {
 				throw new Error('synchronous error');
 			}),
@@ -147,7 +147,7 @@ describe('WalStorageIndexedDbStrategy', () => {
 				operation: 'UPDATE',
 				resourceType: 'horarios',
 				endpoint: '/api/x',
-				method: 'PUT',
+				method: 'PUT' as const,
 				payload: {},
 				status: 'PENDING',
 				retries: 0,

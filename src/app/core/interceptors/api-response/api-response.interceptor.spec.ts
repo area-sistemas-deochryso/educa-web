@@ -28,7 +28,7 @@ describe('apiResponseInterceptor', () => {
 	function call(body: unknown): unknown {
 		let result: unknown = 'unset';
 		http.get('/api/x').subscribe((r) => (result = r));
-		httpMock.expectOne('/api/x').flush(body);
+		httpMock.expectOne('/api/x').flush(body as object | null);
 		return result;
 	}
 
@@ -42,7 +42,9 @@ describe('apiResponseInterceptor', () => {
 	});
 
 	it('devuelve { mensaje } cuando data es null y hay message', () => {
-		expect(call({ success: true, data: null, message: 'Guardado' })).toEqual({ mensaje: 'Guardado' });
+		expect(call({ success: true, data: null, message: 'Guardado' })).toEqual({
+			mensaje: 'Guardado',
+		});
 	});
 
 	it('devuelve { mensaje } cuando data falta y hay message', () => {

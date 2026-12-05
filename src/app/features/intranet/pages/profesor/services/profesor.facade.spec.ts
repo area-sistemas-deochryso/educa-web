@@ -5,18 +5,31 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { of } from 'rxjs';
 
 import { ProfesorFacade } from './profesor.facade';
-import { ProfesorStore, ProfesorSalonConEstudiantes } from './profesor.store';
+import { ProfesorStore } from './profesor.store';
+import type { ProfesorSalonConEstudiantes } from '../models';
 import { ErrorHandlerService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { ProfesorApiService } from './profesor-api.service';
 import { UserProfileService } from '@core/services/user';
 import { ViewAsContextService } from '@core/services/view-as';
 import { SmartNotificationService } from '@core/services/notifications';
+import type { Observable } from 'rxjs';
 
 // #endregion
 
 // #region Mocks
 const mockHorarios = [
-	{ id: 1, cursoId: 10, cursoNombre: 'Mat', salonId: 100, salonDescripcion: '1A', diaSemana: 1, diaSemanaDescripcion: 'Lunes', horaInicio: '08:00', horaFin: '09:30', profesorId: 1 },
+	{
+		id: 1,
+		cursoId: 10,
+		cursoNombre: 'Mat',
+		salonId: 100,
+		salonDescripcion: '1A',
+		diaSemana: 1,
+		diaSemanaDescripcion: 'Lunes',
+		horaInicio: '08:00',
+		horaFin: '09:30',
+		profesorId: 1,
+	},
 ] as never[];
 
 const mockSalonTutoria = { data: { salonId: 100, grado: '1ro', seccion: 'A' } };
@@ -27,7 +40,9 @@ function createMockApi() {
 		getHorarios: vi.fn().mockReturnValue(of(mockHorarios)),
 		getSalonTutoria: vi.fn().mockReturnValue(of(mockSalonTutoria)),
 		getMisEstudiantes: vi.fn().mockReturnValue(of(mockEstudiantes)),
-		getEstudiantesSalon: vi.fn().mockReturnValue(of({ cantidadEstudiantes: 30, estudiantes: [] })),
+		getEstudiantesSalon: vi
+			.fn()
+			.mockReturnValue(of({ cantidadEstudiantes: 30, estudiantes: [] })),
 		getNotasSalon: vi.fn().mockReturnValue(of({ estudiantes: [] })),
 		calificarLote: vi.fn().mockReturnValue(of({ mensaje: 'ok' })),
 		eliminarNotaEstudiante: vi.fn().mockReturnValue(of({ mensaje: 'ok' })),
@@ -46,12 +61,29 @@ function createMockViewAsContext(active: { entityId: number; rol: string } | nul
 }
 
 function createMockSmartNotif() {
-	return { saveHorarioSnapshot: vi.fn(), saveCalificacionSnapshot: vi.fn(), saveActividadSnapshot: vi.fn() };
+	return {
+		saveHorarioSnapshot: vi.fn(),
+		saveCalificacionSnapshot: vi.fn(),
+		saveActividadSnapshot: vi.fn(),
+	};
+}
+
+/** Superset of the config shapes the tests read from the mocked WalFacadeHelper. */
+interface MockWalConfig {
+	operation?: string;
+	resourceType?: string;
+	method?: string;
+	payload?: unknown;
+	consistencyLevel?: string;
+	http$?: () => Observable<unknown>;
+	onCommit?: (result?: unknown) => void;
+	onError?: (err?: unknown) => void;
+	optimistic?: { apply: () => void; rollback: () => void };
 }
 
 function createMockWal() {
 	return {
-		execute: vi.fn((config: { onCommit?: (data?: never) => void; optimistic?: { apply: () => void } }) => {
+		execute: vi.fn((config: MockWalConfig) => {
 			config.optimistic?.apply();
 		}),
 	};
@@ -164,8 +196,13 @@ describe('ProfesorFacade', () => {
 	// #region Dialog commands
 	describe('dialog commands', () => {
 		const mockSalon: ProfesorSalonConEstudiantes = {
-			salonId: 100, salonDescripcion: '1A', cursos: [], esTutor: false,
-			cantidadEstudiantes: 0, estudiantes: [],
+			salonId: 100,
+			salonDescripcion: '1A',
+			seccion: 'A',
+			cursos: [],
+			esTutor: false,
+			cantidadEstudiantes: 0,
+			estudiantes: [],
 		};
 
 		it('should open salon dialog and load estudiantes', () => {
@@ -204,8 +241,13 @@ describe('ProfesorFacade', () => {
 	// #region saveNotaSalon
 	describe('saveNotaSalon', () => {
 		const mockSalon: ProfesorSalonConEstudiantes = {
-			salonId: 100, salonDescripcion: '1A', cursos: [], esTutor: false,
-			cantidadEstudiantes: 0, estudiantes: [],
+			salonId: 100,
+			salonDescripcion: '1A',
+			seccion: 'A',
+			cursos: [],
+			esTutor: false,
+			cantidadEstudiantes: 0,
+			estudiantes: [],
 		};
 
 		beforeEach(() => {
@@ -250,7 +292,7 @@ describe('ProfesorFacade', () => {
 
 		it('should rollback to the previous nota on error', () => {
 			store.updateNotaEstudiante(200, 5, 12);
-			wal.execute.mockImplementationOnce((config: { onError?: (err: unknown) => void; optimistic?: { apply: () => void; rollback: () => void } }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				config.optimistic?.rollback();
 				config.onError?.(new Error('fail'));

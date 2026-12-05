@@ -3,10 +3,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import {
-	HttpTestingController,
-	provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 
 import { SchedulesApiService } from './horarios-api.service';
@@ -15,10 +12,10 @@ import type {
 	HorarioUpdateDto,
 	HorarioAsignarProfesorDto,
 	HorarioAsignarEstudiantesDto,
-	ImportarHorarioItem,
 	HorariosEstadisticas,
 } from '../models/horario.interface';
 import type { ProfesorListDto } from '../models/profesor.interface';
+import type { ImportarHorarioItem } from '../helpers/horario-import.config';
 // #endregion
 
 // #region Fixtures
@@ -217,7 +214,9 @@ describe('SchedulesApiService', () => {
 			});
 
 			// P117: pide también a los no habilitados para ofrecer "habilitar y asignar" en modo por curso.
-			const req = httpMock.expectOne('/api/horario/10/profesores-candidatos?incluirNoHabilitados=true');
+			const req = httpMock.expectOne(
+				'/api/horario/10/profesores-candidatos?incluirNoHabilitados=true',
+			);
 			expect(req.request.method).toBe('GET');
 			req.flush([mockProfesor]);
 		});
@@ -296,9 +295,7 @@ describe('SchedulesApiService', () => {
 				expect(result).toBe(true);
 			});
 
-			const req = httpMock.expectOne(
-				'/api/horario/10/desasignar-profesor?usuarioMod=admin',
-			);
+			const req = httpMock.expectOne('/api/horario/10/desasignar-profesor?usuarioMod=admin');
 			expect(req.request.method).toBe('PUT');
 			req.flush(true);
 		});
@@ -320,13 +317,22 @@ describe('SchedulesApiService', () => {
 	// #region Import
 	describe('importarHorarios', () => {
 		const items: ImportarHorarioItem[] = [
-			{ fila: 2, diaSemana: 1, horaInicio: '08:00', horaFin: '09:00', salonId: 10, cursoId: 100 },
+			{
+				fila: 2,
+				diaSemana: 1,
+				horaInicio: '08:00',
+				horaFin: '09:00',
+				salonId: 10,
+				cursoId: 100,
+			},
 		];
 
 		it('should POST importar horarios with the assign-students flag', () => {
-			service.importarHorarios({ horarios: items, asignarEstudiantesSalon: true }).subscribe((result) => {
-				expect(result).toEqual(mockImportResult);
-			});
+			service
+				.importarHorarios({ horarios: items, asignarEstudiantesSalon: true })
+				.subscribe((result) => {
+					expect(result).toEqual(mockImportResult);
+				});
 
 			const req = httpMock.expectOne('/api/horario/importar');
 			expect(req.request.method).toBe('POST');
@@ -352,7 +358,7 @@ describe('SchedulesApiService', () => {
 	// #region Error handling
 	describe('error handling', () => {
 		it('should handle HTTP error on getAll', () => {
-			let error: HttpErrorResponse | null = null;
+			let error = null as HttpErrorResponse | null;
 
 			service.getAll().subscribe({
 				error: (err) => {

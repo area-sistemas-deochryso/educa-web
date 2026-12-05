@@ -56,7 +56,9 @@ describe('SalonMensajeriaStore', () => {
 			store.setForoConversacionId(2);
 
 			expect(store.conversacionesSinForo()).toHaveLength(2);
-			expect(store.conversacionesSinForo().every((c: never) => (c as { id: number }).id !== 2)).toBe(true);
+			expect(store.conversacionesSinForo().every((c) => (c as { id: number }).id !== 2)).toBe(
+				true,
+			);
 		});
 
 		it('should return all when no foro id', () => {
@@ -99,13 +101,17 @@ describe('SalonMensajeriaStore', () => {
 			// Message 101 was received via SignalR (esMio=false), now optimistic update arrives (esMio=true)
 			store.addMensaje({ id: 101, contenido: 'Hola!', esMio: true } as never);
 
-			const msg = store.mensajes().find((m: never) => (m as { id: number }).id === 101) as { esMio: boolean };
+			const msg = store.mensajes().find((m) => (m as { id: number }).id === 101) as {
+				esMio: boolean;
+			};
 			expect(msg.esMio).toBe(true);
 		});
 
 		it('should not change esMio if already true', () => {
 			store.addMensaje({ id: 100, contenido: 'Hola', esMio: false } as never);
-			const msg = store.mensajes().find((m: never) => (m as { id: number }).id === 100) as { esMio: boolean };
+			const msg = store.mensajes().find((m) => (m as { id: number }).id === 100) as {
+				esMio: boolean;
+			};
 			expect(msg.esMio).toBe(true); // Original was true, stays true
 		});
 
@@ -123,7 +129,7 @@ describe('SalonMensajeriaStore', () => {
 			store.setConversacionDetalle(mockDetalle);
 			store.replaceTempMensaje(100, 9999);
 
-			const ids = store.mensajes().map((m: never) => (m as { id: number }).id);
+			const ids = store.mensajes().map((m) => (m as { id: number }).id);
 			expect(ids).toContain(9999);
 			expect(ids).not.toContain(100);
 		});

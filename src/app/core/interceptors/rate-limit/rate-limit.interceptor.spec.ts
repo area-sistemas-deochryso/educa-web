@@ -93,7 +93,7 @@ describe('rateLimitInterceptor', () => {
 	// #region 429 del BE se propaga al caller
 	describe('429 del servidor', () => {
 		it('propaga el 429 del BE al caller sin activar cooldown ni banner', () => {
-			let receivedError: HttpErrorResponse | null = null;
+			let receivedError = null as HttpErrorResponse | null;
 
 			http.get('/api/test').subscribe({
 				error: (err: HttpErrorResponse) => {
@@ -101,15 +101,19 @@ describe('rateLimitInterceptor', () => {
 				},
 			});
 
-			httpMock.expectOne('/api/test').flush(
-				{ mensaje: 'Demasiadas solicitudes', retryAfterSeconds: 30 },
-				{ status: 429, statusText: 'Too Many Requests' },
-			);
+			httpMock
+				.expectOne('/api/test')
+				.flush(
+					{ mensaje: 'Demasiadas solicitudes', retryAfterSeconds: 30 },
+					{ status: 429, statusText: 'Too Many Requests' },
+				);
 
 			expect(receivedError).not.toBeNull();
 			expect(receivedError?.status).toBe(429);
 			// Error cuerpo preservado — el caller decide cómo mostrarlo
-			expect((receivedError?.error as { mensaje: string }).mensaje).toBe('Demasiadas solicitudes');
+			expect((receivedError?.error as { mensaje: string }).mensaje).toBe(
+				'Demasiadas solicitudes',
+			);
 		});
 
 		it('un 429 en un endpoint NO bloquea otros endpoints', () => {
@@ -132,7 +136,7 @@ describe('rateLimitInterceptor', () => {
 	// #region Errores no-429 pasan igual
 	describe('errores no-429', () => {
 		it('500 se propaga al caller', () => {
-			let receivedError: HttpErrorResponse | null = null;
+			let receivedError = null as HttpErrorResponse | null;
 
 			http.get('/api/test').subscribe({
 				error: (err: HttpErrorResponse) => {

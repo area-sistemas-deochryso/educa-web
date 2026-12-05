@@ -11,10 +11,39 @@ import {
 
 // #region Fixtures
 const mockCatalog: CapabilityCatalogItem[] = [
-	{ id: 1, codigo: 'USR_CREATE', nombre: 'Crear usuario', modulo: 'usuarios', orden: 1 },
-	{ id: 2, codigo: 'USR_READ', nombre: 'Ver usuario', modulo: 'usuarios', orden: 2 },
-	{ id: 3, codigo: 'CRS_CREATE', nombre: 'Crear curso', modulo: 'cursos', orden: 1 },
-	{ id: 4, codigo: 'CRS_READ', nombre: 'Ver curso', modulo: 'cursos', descripcion: 'Lectura de cursos', orden: 2 },
+	{
+		id: 1,
+		codigo: 'USR_CREATE',
+		nombre: 'Crear usuario',
+		modulo: 'usuarios',
+		orden: 1,
+		estado: true,
+	},
+	{
+		id: 2,
+		codigo: 'USR_READ',
+		nombre: 'Ver usuario',
+		modulo: 'usuarios',
+		orden: 2,
+		estado: true,
+	},
+	{
+		id: 3,
+		codigo: 'CRS_CREATE',
+		nombre: 'Crear curso',
+		modulo: 'cursos',
+		orden: 1,
+		estado: true,
+	},
+	{
+		id: 4,
+		codigo: 'CRS_READ',
+		nombre: 'Ver curso',
+		modulo: 'cursos',
+		descripcion: 'Lectura de cursos',
+		orden: 2,
+		estado: true,
+	},
 ];
 
 const mockMatrixRows: RolCapabilityMatrixRow[] = [

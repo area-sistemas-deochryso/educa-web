@@ -7,7 +7,8 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { VideoconferenciasFacade } from './videoconferencias.facade';
-import { VideoconferenciasStore, VideoconferenciaItem } from './videoconferencias.store';
+import { VideoconferenciasStore } from './videoconferencias.store';
+import type { VideoconferenciaItem } from './videoconferencias.models';
 import { UserProfileService } from '@core/services/user';
 import { ErrorHandlerService } from '@core/services';
 
@@ -15,10 +16,20 @@ import { ErrorHandlerService } from '@core/services';
 
 // #region Mocks
 const mockItem: VideoconferenciaItem = {
-	horarioId: 1, cursoId: 10, cursoNombre: 'Matemática', salonDescripcion: '1A',
-	diaSemana: 1, diaSemanaDescripcion: 'Lunes', horaInicio: '08:00', horaFin: '09:30',
-	profesorNombreCompleto: 'Prof A', cantidadEstudiantes: 30, habilitada: true,
-	aperturaFueraDeHorario: false, aperturaDesde: null, aperturaHasta: null,
+	horarioId: 1,
+	cursoId: 10,
+	cursoNombre: 'Matemática',
+	salonDescripcion: '1A',
+	diaSemana: 1,
+	diaSemanaDescripcion: 'Lunes',
+	horaInicio: '08:00',
+	horaFin: '09:30',
+	profesorNombreCompleto: 'Prof A',
+	cantidadEstudiantes: 30,
+	habilitada: true,
+	aperturaFueraDeHorario: false,
+	aperturaDesde: null,
+	aperturaHasta: null,
 };
 
 function createMockUserProfile() {
@@ -58,7 +69,9 @@ describe('VideoconferenciasFacade', () => {
 		});
 
 		it('should strip accents and special chars', () => {
-			expect(facade.getRoomName(5, 'Comunicación Oral')).toBe('educawebsala5comunicacionoral');
+			expect(facade.getRoomName(5, 'Comunicación Oral')).toBe(
+				'educawebsala5comunicacionoral',
+			);
 		});
 
 		it('should handle simple names', () => {
@@ -109,12 +122,21 @@ describe('VideoconferenciasFacade', () => {
 			const http = TestBed.inject(HttpTestingController);
 
 			facade
-				.setHabilitacion(7, true, { desde: '2026-10-27T18:00:00', hasta: '2026-10-27T20:00:00', motivo: 'Recuperación' })
+				.setHabilitacion(7, true, {
+					desde: '2026-10-27T18:00:00',
+					hasta: '2026-10-27T20:00:00',
+					motivo: 'Recuperación',
+				})
 				.subscribe();
 
 			const req = http.expectOne('/api/Videoconferencia/7/habilitacion');
 			expect(req.request.method).toBe('PUT');
-			expect(req.request.body).toEqual({ habilitada: true, desde: '2026-10-27T18:00:00', hasta: '2026-10-27T20:00:00', motivo: 'Recuperación' });
+			expect(req.request.body).toEqual({
+				habilitada: true,
+				desde: '2026-10-27T18:00:00',
+				hasta: '2026-10-27T20:00:00',
+				motivo: 'Recuperación',
+			});
 			req.flush(true);
 		});
 
@@ -124,7 +146,12 @@ describe('VideoconferenciasFacade', () => {
 			facade.setHabilitacion(7, true).subscribe();
 
 			const req = http.expectOne('/api/Videoconferencia/7/habilitacion');
-			expect(req.request.body).toEqual({ habilitada: true, desde: null, hasta: null, motivo: null });
+			expect(req.request.body).toEqual({
+				habilitada: true,
+				desde: null,
+				hasta: null,
+				motivo: null,
+			});
 			req.flush(true);
 		});
 
@@ -144,7 +171,10 @@ describe('VideoconferenciasFacade', () => {
 
 			facade.sendPresencia(7).subscribe((ok) => result.push(ok));
 
-			http.expectOne('/api/Videoconferencia/7/presencia').flush('boom', { status: 500, statusText: 'Server Error' });
+			http.expectOne('/api/Videoconferencia/7/presencia').flush('boom', {
+				status: 500,
+				statusText: 'Server Error',
+			});
 			expect(result).toEqual([false]);
 		});
 	});

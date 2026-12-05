@@ -1,6 +1,6 @@
 // * Formulario de horarios (brief 1006): días múltiples al crear (C3) y texto del botón.
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { SchedulesFormDialogComponent } from './horarios-form-dialog.component';
 import type { HorarioFormData } from '../../models/horario.interface';
@@ -21,7 +21,7 @@ const formData = (overrides: Partial<HorarioFormData> = {}): HorarioFormData => 
 describe('SchedulesFormDialogComponent — días (C3)', () => {
 	let fixture: ComponentFixture<SchedulesFormDialogComponent>;
 	let component: SchedulesFormDialogComponent;
-	let emitted: ReturnType<typeof vi.fn>;
+	let emitted: Mock<(value: Partial<HorarioFormData>) => void>;
 
 	beforeEach(() => {
 		TestBed.overrideComponent(SchedulesFormDialogComponent, { set: { template: '' } });
@@ -31,7 +31,7 @@ describe('SchedulesFormDialogComponent — días (C3)', () => {
 		fixture.componentRef.setInput('isEditing', false);
 		fixture.componentRef.setInput('salonesOptions', []);
 		fixture.componentRef.setInput('formData', formData());
-		emitted = vi.fn();
+		emitted = vi.fn<(value: Partial<HorarioFormData>) => void>();
 		component.fieldChange.subscribe(emitted);
 	});
 

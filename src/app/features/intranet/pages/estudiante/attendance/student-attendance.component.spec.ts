@@ -5,6 +5,7 @@ import { EstudianteFacade } from '../services/estudiante.facade';
 import { DestroyRef, WritableSignal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import type { Observable } from 'rxjs';
 import type { SolicitudJustificacionAsistenciaDto } from '@data/models';
 
 interface ComponentInternals {
@@ -19,7 +20,7 @@ type AttendanceItem = Parameters<StudentAttendanceComponent['getJustificacionSta
 type JustificationPayload = Parameters<StudentAttendanceComponent['onGuardarJustificacion']>[0];
 
 const mockEstudianteFacade = {
-	getMiAsistenciaActiva: vi.fn(() => of({ horarios: [] })),
+	getMiAsistenciaActiva: vi.fn((): Observable<unknown> => of({ horarios: [] })),
 	getMiAsistencia: vi.fn(),
 	getMisSolicitudes: vi.fn(),
 	crearSolicitudJustificacion: vi.fn(),
@@ -143,7 +144,12 @@ describe('StudentAttendanceComponent', () => {
 	});
 
 	it('debe abrir dialog de justificar', () => {
-		const item = { asistenciaCursoId: 1, fecha: '2026-03-15', estado: 'F', justificacion: null } as unknown as AttendanceItem;
+		const item = {
+			asistenciaCursoId: 1,
+			fecha: '2026-03-15',
+			estado: 'F',
+			justificacion: null,
+		} as unknown as AttendanceItem;
 		component.onAbrirJustificar(item);
 		expect(component.justificarDialogVisible()).toBe(true);
 		expect(component.justificarContext()?.asistenciaCursoId).toBe(1);
@@ -153,15 +159,25 @@ describe('StudentAttendanceComponent', () => {
 	it('debe cerrar dialog de justificar', () => {
 		const internals = component as unknown as ComponentInternals;
 		internals._justificarDialogVisible.set(true);
-		internals._justificarContext.set({ asistenciaCursoId: 1, fecha: '2026-03-15', motivoRechazoAnterior: null });
+		internals._justificarContext.set({
+			asistenciaCursoId: 1,
+			fecha: '2026-03-15',
+			motivoRechazoAnterior: null,
+		});
 		component.onJustificarDialogVisibleChange(false);
 		expect(component.justificarDialogVisible()).toBe(false);
 		expect(component.justificarContext()).toBeNull();
 	});
 
 	it('debe guardar justificación', () => {
-		const payload = { asistenciaCursoId: 1, formData: new FormData() } as unknown as JustificationPayload;
-		const solicitudCreada = { asistenciaCursoId: 1, estado: 'PENDIENTE' } as unknown as SolicitudJustificacionAsistenciaDto;
+		const payload = {
+			asistenciaCursoId: 1,
+			formData: new FormData(),
+		} as unknown as JustificationPayload;
+		const solicitudCreada = {
+			asistenciaCursoId: 1,
+			estado: 'PENDIENTE',
+		} as unknown as SolicitudJustificacionAsistenciaDto;
 		vi.mocked(api.crearSolicitudJustificacion).mockReturnValue(of(solicitudCreada));
 
 		component.onGuardarJustificacion(payload);
@@ -175,8 +191,13 @@ describe('StudentAttendanceComponent', () => {
 	});
 
 	it('debe manejar error al guardar justificación', () => {
-		const payload = { asistenciaCursoId: 1, formData: new FormData() } as unknown as JustificationPayload;
-		vi.mocked(api.crearSolicitudJustificacion).mockReturnValue(throwError(() => new Error('Error')));
+		const payload = {
+			asistenciaCursoId: 1,
+			formData: new FormData(),
+		} as unknown as JustificationPayload;
+		vi.mocked(api.crearSolicitudJustificacion).mockReturnValue(
+			throwError(() => new Error('Error')),
+		);
 		component.onGuardarJustificacion(payload);
 		expect(component.solicitudSaving()).toBe(false);
 	});
@@ -203,8 +224,20 @@ describe('StudentAttendanceComponent', () => {
 
 	it('debe calcular cursoOptions deduplicando por cursoId+salonId', () => {
 		(component as unknown as ComponentInternals)._horarios = vi.fn(() => [
-			{ id: 1, cursoId: 1, cursoNombre: 'Matemáticas',salonId: 1, salonDescripcion: '1ro A' },
-			{ id: 2, cursoId: 1, cursoNombre: 'Matemáticas', salonId: 1, salonDescripcion: '1ro A' },
+			{
+				id: 1,
+				cursoId: 1,
+				cursoNombre: 'Matemáticas',
+				salonId: 1,
+				salonDescripcion: '1ro A',
+			},
+			{
+				id: 2,
+				cursoId: 1,
+				cursoNombre: 'Matemáticas',
+				salonId: 1,
+				salonDescripcion: '1ro A',
+			},
 			{ id: 3, cursoId: 2, cursoNombre: 'Ciencias', salonId: 2, salonDescripcion: '2do B' },
 		]);
 		const opciones = component.cursoOptions();
@@ -215,7 +248,13 @@ describe('StudentAttendanceComponent', () => {
 
 	it('debe calcular selectedNivel basado en horario seleccionado', () => {
 		(component as unknown as ComponentInternals)._horarios = vi.fn(() => [
-			{ id: 1, cursoId: 1, cursoNombre: 'Matemáticas Primaria', salonId: 1, salonDescripcion: '1ro Primaria A' },
+			{
+				id: 1,
+				cursoId: 1,
+				cursoNombre: 'Matemáticas Primaria',
+				salonId: 1,
+				salonDescripcion: '1ro Primaria A',
+			},
 		]);
 		component.selectedHorarioId.set(1);
 		expect(component.selectedNivel()).toBe('Primaria');
@@ -224,11 +263,19 @@ describe('StudentAttendanceComponent', () => {
 	it('debe calcular hayJustificaciones cuando hay justificaciones', () => {
 		(component as unknown as ComponentInternals).asistencia = vi.fn(() => ({
 			detalle: [
-				{ asistenciaCursoId: 1, fecha: '2026-03-15', estado: 'F', justificacion: 'Enfermedad' },
+				{
+					asistenciaCursoId: 1,
+					fecha: '2026-03-15',
+					estado: 'F',
+					justificacion: 'Enfermedad',
+				},
 				{ asistenciaCursoId: 2, fecha: '2026-03-16', estado: 'P', justificacion: null },
 			],
 		}));
-		vi.spyOn(component as unknown as ComponentInternals, 'getJustificacionState').mockReturnValue({ kind: 'text', text: 'Enfermedad' });
+		vi.spyOn(
+			component as unknown as ComponentInternals,
+			'getJustificacionState',
+		).mockReturnValue({ kind: 'text', text: 'Enfermedad' });
 		expect(component.hayJustificaciones()).toBe(true);
 	});
 
@@ -239,7 +286,10 @@ describe('StudentAttendanceComponent', () => {
 				{ asistenciaCursoId: 2, fecha: '2026-03-16', estado: 'T', justificacion: null },
 			],
 		}));
-		vi.spyOn(component as unknown as ComponentInternals, 'getJustificacionState').mockReturnValue({ kind: 'dash' });
+		vi.spyOn(
+			component as unknown as ComponentInternals,
+			'getJustificacionState',
+		).mockReturnValue({ kind: 'dash' });
 		expect(component.hayJustificaciones()).toBe(false);
 	});
 
@@ -250,7 +300,19 @@ describe('StudentAttendanceComponent', () => {
 	});
 
 	it('debe recargar asistencia con onRetryAsistencia', () => {
-		vi.mocked(api.getMiAsistencia).mockReturnValue(of({ cursoId: 1, horarioId: 1, cursoNombre: 'Matemáticas', salonDescripcion: '1ro A', totalPresente: 5, totalTarde: 0, totalFalto: 0, totalClases: 5, detalle: [] }));
+		vi.mocked(api.getMiAsistencia).mockReturnValue(
+			of({
+				cursoId: 1,
+				horarioId: 1,
+				cursoNombre: 'Matemáticas',
+				salonDescripcion: '1ro A',
+				totalPresente: 5,
+				totalTarde: 0,
+				totalFalto: 0,
+				totalClases: 5,
+				detalle: [],
+			}),
+		);
 		component.selectedHorarioId.set(1);
 		component.onRetryAsistencia();
 		expect(api.getMiAsistencia).toHaveBeenCalledWith(1);
@@ -260,13 +322,25 @@ describe('StudentAttendanceComponent', () => {
 		const resolucion = {
 			resumen: null,
 			horarios: [
-				{ id: 1, cursoId: 1, cursoNombre: 'Matemáticas', salonId: 1, salonDescripcion: '1ro A' },
-				{ id: 2, cursoId: 2, cursoNombre: 'Ciencias', salonId: 2, salonDescripcion: '2do B' },
+				{
+					id: 1,
+					cursoId: 1,
+					cursoNombre: 'Matemáticas',
+					salonId: 1,
+					salonDescripcion: '1ro A',
+				},
+				{
+					id: 2,
+					cursoId: 2,
+					cursoNombre: 'Ciencias',
+					salonId: 2,
+					salonDescripcion: '2do B',
+				},
 			],
 		};
 		mockEstudianteFacade.getMiAsistenciaActiva.mockReturnValue(of(resolucion));
 		component.ngOnInit();
-		expect(component._horarios()).toHaveLength(2);
+		expect(component['_horarios']()).toHaveLength(2);
 		expect(component.asistencia()).toBeNull();
 	});
 });

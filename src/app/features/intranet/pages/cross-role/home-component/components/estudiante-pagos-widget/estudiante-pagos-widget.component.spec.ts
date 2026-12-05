@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { MisPagos } from '@data/models';
 import { MisPagosApiService } from '@features/intranet/pages/estudiante/mis-pagos/services/mis-pagos-api.service';
 import { EstudiantePagosWidgetComponent } from './estudiante-pagos-widget.component';
+import type { Observable } from 'rxjs';
 // #endregion
 
 // #region Fixtures
@@ -23,9 +24,12 @@ const cuenta = (parcial: Partial<MisPagos> = {}): MisPagos => ({
 	...parcial,
 });
 
-function render(respuesta: ReturnType<typeof of<MisPagos>> | ReturnType<typeof throwError>): HTMLElement {
+function render(respuesta: Observable<MisPagos>): HTMLElement {
 	TestBed.configureTestingModule({
-		providers: [provideRouter([]), { provide: MisPagosApiService, useValue: { estadoCuenta: () => respuesta } }],
+		providers: [
+			provideRouter([]),
+			{ provide: MisPagosApiService, useValue: { estadoCuenta: () => respuesta } },
+		],
 	});
 	const fixture = TestBed.createComponent(EstudiantePagosWidgetComponent);
 	fixture.detectChanges();

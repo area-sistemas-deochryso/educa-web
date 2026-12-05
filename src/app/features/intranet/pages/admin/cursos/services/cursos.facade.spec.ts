@@ -11,12 +11,19 @@ import { GradosService } from './grados.service';
 import { ErrorHandlerService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import type { DestroyRef } from '@angular/core';
 import { Curso, Grado, CursosEstadisticas, CursoCompletitud } from '../models';
+import type { Observable } from 'rxjs';
 
 // #endregion
 
 // #region Mocks
 const mockCursos: Curso[] = [
-	{ id: 1, nombre: 'Matemática', estado: true, grados: [{ id: 10, nombre: 'Inicial - 3 Años' }], rowVersion: 'AAAAAAAAB9E=' },
+	{
+		id: 1,
+		nombre: 'Matemática',
+		estado: true,
+		grados: [{ id: 10, nombre: 'Inicial - 3 Años' }],
+		rowVersion: 'AAAAAAAAB9E=',
+	},
 	{ id: 2, nombre: 'Comunicación', estado: false, grados: [], rowVersion: 'AAAAAAAAB9I=' },
 ];
 
@@ -28,8 +35,20 @@ const mockGrados: Grado[] = [
 const mockStats: CursosEstadisticas = { totalCursos: 2, cursosActivos: 1, cursosInactivos: 1 };
 
 const mockCompletitud: CursoCompletitud[] = [
-	{ cursoId: 1, tieneHorario: true, tieneProfesorAsignado: true, cantidadConflictos: 0, horarios: [] },
-	{ cursoId: 2, tieneHorario: false, tieneProfesorAsignado: false, cantidadConflictos: 0, horarios: [] },
+	{
+		cursoId: 1,
+		tieneHorario: true,
+		tieneProfesorAsignado: true,
+		cantidadConflictos: 0,
+		horarios: [],
+	},
+	{
+		cursoId: 2,
+		tieneHorario: false,
+		tieneProfesorAsignado: false,
+		cantidadConflictos: 0,
+		horarios: [],
+	},
 ];
 
 function createMockApi() {
@@ -43,16 +62,33 @@ function createMockApi() {
 	};
 }
 
+/** Superset of the config shapes the tests read from the mocked WalFacadeHelper. */
+interface MockWalConfig {
+	operation?: string;
+	resourceType?: string;
+	method?: string;
+	payload?: unknown;
+	consistencyLevel?: string;
+	http$?: () => Observable<unknown>;
+	onCommit?: (result?: unknown) => void;
+	onError?: (err?: unknown) => void;
+	optimistic?: { apply: () => void; rollback: () => void };
+}
+
 function createMockWal() {
 	return {
-		execute: vi.fn((config: { optimistic?: { apply: () => void } }) => {
+		execute: vi.fn((config: MockWalConfig) => {
 			config.optimistic?.apply();
 		}),
 	};
 }
 
 function createMockCrossTabRefetch() {
-	const subscribers: { resourceType: string; refetchItems: () => void; refetchStats?: () => void }[] = [];
+	const subscribers: {
+		resourceType: string;
+		refetchItems: () => void;
+		refetchStats?: () => void;
+	}[] = [];
 	return {
 		subscribe: vi.fn(
 			(opts: {
@@ -98,8 +134,14 @@ describe('CursosFacade', () => {
 				CursosFacade,
 				CursosStore,
 				{ provide: CursosService, useValue: api },
-				{ provide: GradosService, useValue: { getGrados: vi.fn().mockReturnValue(of(mockGrados)) } },
-				{ provide: ErrorHandlerService, useValue: { showError: vi.fn(), showSuccess: vi.fn() } },
+				{
+					provide: GradosService,
+					useValue: { getGrados: vi.fn().mockReturnValue(of(mockGrados)) },
+				},
+				{
+					provide: ErrorHandlerService,
+					useValue: { showError: vi.fn(), showSuccess: vi.fn() },
+				},
 				{ provide: WalFacadeHelper, useValue: wal },
 				{ provide: WalCrossTabRefetchService, useValue: crossTab },
 			],
@@ -144,8 +186,13 @@ describe('CursosFacade', () => {
 		it('should split grado IDs by nivel when editing', () => {
 			store.setGrados(mockGrados);
 			const cursoWithGrados: Curso = {
-				id: 1, nombre: 'Mat', estado: true,
-				grados: [{ id: 10, nombre: 'Inicial - 3 Años' }, { id: 20, nombre: 'Primaria - 1er Grado' }],
+				id: 1,
+				nombre: 'Mat',
+				estado: true,
+				grados: [
+					{ id: 10, nombre: 'Inicial - 3 Años' },
+					{ id: 20, nombre: 'Primaria - 1er Grado' },
+				],
 			};
 			facade.openEditDialog(cursoWithGrados);
 
@@ -266,13 +313,11 @@ describe('CursosFacade', () => {
 	// #region WAL operations — rollback on error
 	describe('WAL rollback on error', () => {
 		function useErrorWal(): void {
-			wal.execute.mockImplementation(
-				(config: { optimistic?: { apply: () => void; rollback: () => void }; onError?: (err: unknown) => void }) => {
-					config.optimistic?.apply();
-					config.optimistic?.rollback();
-					config.onError?.(new Error('network error'));
-				},
-			);
+			wal.execute.mockImplementation((config: MockWalConfig) => {
+				config.optimistic?.apply();
+				config.optimistic?.rollback();
+				config.onError?.(new Error('network error'));
+			});
 			store.setItems(mockCursos);
 			store.setEstadisticas(mockStats);
 		}

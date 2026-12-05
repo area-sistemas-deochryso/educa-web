@@ -15,12 +15,13 @@ import { AttendanceReportsApiService } from './attendance-reports-api.service';
 import { AttendanceReportsFacade } from './attendance-reports.facade';
 import { AttendanceReportsStore } from './attendance-reports.store';
 import type { ReporteFiltrado, TipoPersonaReporte } from '../models';
+import type { Observable } from 'rxjs';
 // #endregion
 
 // #region Mocks
 function createMockApi() {
 	return {
-		getReporte: vi.fn<(filters: unknown) => ReturnType<typeof of>>(),
+		getReporte: vi.fn<(filters: unknown) => Observable<ReporteFiltrado>>(),
 		descargarPdf: vi.fn(),
 		descargarExcel: vi.fn(),
 	};
@@ -92,7 +93,9 @@ describe('AttendanceReportsFacade — eje tipoPersona', () => {
 				facade.generarReporte();
 
 				expect(api.getReporte).toHaveBeenCalledOnce();
-				const filtersArg = api.getReporte.mock.calls[0][0] as { tipoPersona: TipoPersonaReporte };
+				const filtersArg = api.getReporte.mock.calls[0][0] as {
+					tipoPersona: TipoPersonaReporte;
+				};
 				expect(filtersArg.tipoPersona).toBe(tipo);
 			},
 		);

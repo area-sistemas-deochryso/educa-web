@@ -11,22 +11,52 @@ import { EventoCalendarioLista } from '@data/models';
 // #region Test fixtures
 const mockEventos: EventoCalendarioLista[] = [
 	{
-		id: 1, titulo: 'Día del Maestro', descripcion: 'Celebración docente',
-		tipo: 'academic', icono: 'pi-calendar', fechaInicio: '2026-07-06',
-		fechaFin: null, hora: '08:00', ubicacion: 'Auditorio', estado: true,
-		anio: 2026, fechaCreacion: '2026-01-01', fechaModificacion: null, rowVersion: 'v1',
+		id: 1,
+		titulo: 'Día del Maestro',
+		descripcion: 'Celebración docente',
+		tipo: 'academic',
+		icono: 'pi-calendar',
+		fechaInicio: '2026-07-06',
+		fechaFin: null,
+		hora: '08:00',
+		ubicacion: 'Auditorio',
+		estado: true,
+		anio: 2026,
+		fechaCreacion: '2026-01-01',
+		fechaModificacion: null,
+		rowVersion: 'v1',
 	},
 	{
-		id: 2, titulo: 'Feria de Ciencias', descripcion: 'Exposición de proyectos',
-		tipo: 'cultural', icono: 'pi-star', fechaInicio: '2026-09-15',
-		fechaFin: '2026-09-16', hora: '09:00', ubicacion: 'Patio', estado: true,
-		anio: 2026, fechaCreacion: '2026-01-01', fechaModificacion: null, rowVersion: 'v1',
+		id: 2,
+		titulo: 'Feria de Ciencias',
+		descripcion: 'Exposición de proyectos',
+		tipo: 'cultural',
+		icono: 'pi-star',
+		fechaInicio: '2026-09-15',
+		fechaFin: '2026-09-16',
+		hora: '09:00',
+		ubicacion: 'Patio',
+		estado: true,
+		anio: 2026,
+		fechaCreacion: '2026-01-01',
+		fechaModificacion: null,
+		rowVersion: 'v1',
 	},
 	{
-		id: 3, titulo: 'Reunión Padres', descripcion: 'Reunión general',
-		tipo: 'administrative', icono: 'pi-users', fechaInicio: '2026-03-20',
-		fechaFin: null, hora: '18:00', ubicacion: 'Salón', estado: false,
-		anio: 2026, fechaCreacion: '2026-01-01', fechaModificacion: null, rowVersion: 'v1',
+		id: 3,
+		titulo: 'Reunión Padres',
+		descripcion: 'Reunión general',
+		tipo: 'meeting',
+		icono: 'pi-users',
+		fechaInicio: '2026-03-20',
+		fechaFin: null,
+		hora: '18:00',
+		ubicacion: 'Salón',
+		estado: false,
+		anio: 2026,
+		fechaCreacion: '2026-01-01',
+		fechaModificacion: null,
+		rowVersion: 'v1',
 	},
 ];
 // #endregion
@@ -54,7 +84,10 @@ describe('EventsCalendarStore', () => {
 
 		it('should have default estadisticas', () => {
 			expect(store.estadisticas()).toEqual({
-				total: 0, activos: 0, inactivos: 0, proximosMes: 0,
+				total: 0,
+				activos: 0,
+				inactivos: 0,
+				proximosMes: 0,
 			});
 		});
 

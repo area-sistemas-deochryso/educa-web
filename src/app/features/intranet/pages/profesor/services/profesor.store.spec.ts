@@ -10,15 +10,64 @@ import { HorarioProfesorDto, SalonTutoriaDto } from '../models';
 
 // #region Test fixtures
 const mockHorarios: HorarioProfesorDto[] = [
-	{ id: 1, diaSemana: 1, diaSemanaDescripcion: 'Lunes', horaInicio: '08:00', horaFin: '09:30', cursoId: 10, cursoNombre: 'Matemática', salonId: 100, salonDescripcion: '1A - Primaria', profesorId: 1 },
-	{ id: 2, diaSemana: 1, diaSemanaDescripcion: 'Lunes', horaInicio: '10:00', horaFin: '11:30', cursoId: 20, cursoNombre: 'Comunicación', salonId: 100, salonDescripcion: '1A - Primaria', profesorId: 1 },
-	{ id: 3, diaSemana: 2, diaSemanaDescripcion: 'Martes', horaInicio: '08:00', horaFin: '09:30', cursoId: 10, cursoNombre: 'Matemática', salonId: 200, salonDescripcion: '2A - Primaria', profesorId: 1 },
-	{ id: 4, diaSemana: 3, diaSemanaDescripcion: 'Miércoles', horaInicio: '14:00', horaFin: '15:30', cursoId: 30, cursoNombre: 'Ciencias', salonId: 300, salonDescripcion: '3A - Primaria', profesorId: 1 },
+	{
+		id: 1,
+		diaSemana: 1,
+		diaSemanaDescripcion: 'Lunes',
+		horaInicio: '08:00',
+		horaFin: '09:30',
+		cursoId: 10,
+		cursoNombre: 'Matemática',
+		salonId: 100,
+		salonDescripcion: '1A - Primaria',
+		profesorId: 1,
+	},
+	{
+		id: 2,
+		diaSemana: 1,
+		diaSemanaDescripcion: 'Lunes',
+		horaInicio: '10:00',
+		horaFin: '11:30',
+		cursoId: 20,
+		cursoNombre: 'Comunicación',
+		salonId: 100,
+		salonDescripcion: '1A - Primaria',
+		profesorId: 1,
+	},
+	{
+		id: 3,
+		diaSemana: 2,
+		diaSemanaDescripcion: 'Martes',
+		horaInicio: '08:00',
+		horaFin: '09:30',
+		cursoId: 10,
+		cursoNombre: 'Matemática',
+		salonId: 200,
+		salonDescripcion: '2A - Primaria',
+		profesorId: 1,
+	},
+	{
+		id: 4,
+		diaSemana: 3,
+		diaSemanaDescripcion: 'Miércoles',
+		horaInicio: '14:00',
+		horaFin: '15:30',
+		cursoId: 30,
+		cursoNombre: 'Ciencias',
+		salonId: 300,
+		salonDescripcion: '3A - Primaria',
+		profesorId: 1,
+	},
 ] as HorarioProfesorDto[];
 
 const mockTutoria: SalonTutoriaDto = {
-	profesorSalonId: 1, profesorId: 1, salonId: 100, salonNombre: '1A',
-	grado: '1er Grado', seccion: 'A', esTutor: true,
+	profesorSalonId: 1,
+	profesorId: 1,
+	salonId: 100,
+	salonNombre: '1A',
+	grado: '1er Grado',
+	seccion: 'A',
+	esTutor: true,
 } as SalonTutoriaDto;
 // #endregion
 
@@ -150,7 +199,15 @@ describe('ProfesorStore', () => {
 
 		it('should return courses for selected salon', () => {
 			store.setHorarios(mockHorarios);
-			const salon = { salonId: 100, salonDescripcion: '1A', cursos: [], esTutor: false, cantidadEstudiantes: 0, estudiantes: [] };
+			const salon = {
+				salonId: 100,
+				salonDescripcion: '1A',
+				seccion: 'A',
+				cursos: [],
+				esTutor: false,
+				cantidadEstudiantes: 0,
+				estudiantes: [],
+			};
 			store.openSalonDialog(salon);
 
 			const cursos = store.cursosForSelectedSalon();
@@ -163,7 +220,15 @@ describe('ProfesorStore', () => {
 
 	// #region Dialog commands
 	describe('dialog commands', () => {
-		const mockSalon = { salonId: 100, salonDescripcion: '1A', cursos: [], esTutor: false, cantidadEstudiantes: 0, estudiantes: [] };
+		const mockSalon = {
+			salonId: 100,
+			salonDescripcion: '1A',
+			seccion: 'A',
+			cursos: [],
+			esTutor: false,
+			cantidadEstudiantes: 0,
+			estudiantes: [],
+		};
 
 		it('should open salon dialog', () => {
 			store.openSalonDialog(mockSalon);

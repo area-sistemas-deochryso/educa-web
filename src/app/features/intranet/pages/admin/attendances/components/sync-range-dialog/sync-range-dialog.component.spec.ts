@@ -148,7 +148,7 @@ describe('SyncRangeDialogComponent', () => {
 			component.fechaFin.set(new Date('2026-03-05'));
 			component.todosUsuarios.set(true);
 
-			let emitted: SyncRangePayload | null = null;
+			let emitted = null as SyncRangePayload | null;
 			component.confirm.subscribe((p) => (emitted = p));
 			component.onConfirm();
 
@@ -164,7 +164,7 @@ describe('SyncRangeDialogComponent', () => {
 			component.todosUsuarios.set(false);
 			component.selectedPersonIds.set([1, 2]);
 
-			let emitted: SyncRangePayload | null = null;
+			let emitted = null as SyncRangePayload | null;
 			component.confirm.subscribe((p) => (emitted = p));
 			component.onConfirm();
 

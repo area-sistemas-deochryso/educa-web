@@ -25,6 +25,7 @@ import {
 	CursoContenidoDetalleDto,
 } from '../../models';
 import { buildPeriodoCerradoMessage } from './periodo-cerrado-message';
+import type { Observable } from 'rxjs';
 // #endregion
 
 // #region Mocks
@@ -53,7 +54,11 @@ function createMockApi() {
 	return {
 		getCalificaciones: vi.fn().mockReturnValue(of([mockCalificacion])),
 		getPeriodos: vi.fn().mockReturnValue(of([mockPeriodo])),
-		getEstudiantesSalon: vi.fn().mockReturnValue(of({ estudiantes: [mockEstudianteSalon], grado: 'Primero', anio: 2026 })),
+		getEstudiantesSalon: vi
+			.fn()
+			.mockReturnValue(
+				of({ estudiantes: [mockEstudianteSalon], grado: 'Primero', anio: 2026 }),
+			),
 		crearCalificacion: vi.fn().mockReturnValue(of(mockCalificacion)),
 		calificarLote: vi.fn().mockReturnValue(of({})),
 		calificarGruposLote: vi.fn().mockReturnValue(of({})),
@@ -66,9 +71,22 @@ function createMockApi() {
 	};
 }
 
+/** Superset of the config shapes the tests read from the mocked WalFacadeHelper. */
+interface MockWalConfig {
+	operation?: string;
+	resourceType?: string;
+	method?: string;
+	payload?: unknown;
+	consistencyLevel?: string;
+	http$?: () => Observable<unknown>;
+	onCommit?: (result?: unknown) => void;
+	onError?: (err?: unknown) => void;
+	optimistic?: { apply: () => void; rollback: () => void };
+}
+
 function createMockWal() {
 	return {
-		execute: vi.fn((config: { http$: () => unknown; onCommit?: (result?: unknown) => void; onError?: (err: unknown) => void; optimistic?: { apply: () => void; rollback: () => void } }) => {
+		execute: vi.fn((config: MockWalConfig) => {
 			config.optimistic?.apply();
 			config.http$?.().subscribe({
 				next: (result) => config.onCommit?.(result),
@@ -148,7 +166,9 @@ describe('CalificacionesFacade', () => {
 		});
 
 		it('should call error handler on load failure', () => {
-			(api.getCalificaciones as ReturnType<typeof vi.fn>).mockReturnValueOnce(throwError(() => new Error('boom')));
+			(api.getCalificaciones as ReturnType<typeof vi.fn>).mockReturnValueOnce(
+				throwError(() => new Error('boom')),
+			);
 
 			facade.loadCalificaciones(1);
 
@@ -181,7 +201,7 @@ describe('CalificacionesFacade', () => {
 		it('should add calificacion on commit', () => {
 			let commitFn: ((cal: CalificacionConNotasDto) => void) | undefined;
 
-			wal.execute.mockImplementationOnce((config: { onCommit?: (cal: CalificacionConNotasDto) => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				commitFn = config.onCommit;
 			});
@@ -200,7 +220,7 @@ describe('CalificacionesFacade', () => {
 				error: { errorCode: 'EVALUACION_PERIODO_CERRADO' },
 			});
 
-			wal.execute.mockImplementationOnce((config: { onError?: (err: unknown) => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				config.onError?.(err);
 			});
@@ -218,7 +238,7 @@ describe('CalificacionesFacade', () => {
 			store.setSalonContexto({ grado: 'Primero', anio: 2026 } as never);
 			const err = new HttpErrorResponse({ status: 500, error: { errorCode: 'OTRO' } });
 
-			wal.execute.mockImplementationOnce((config: { onError?: (err: unknown) => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				config.onError?.(err);
 			});
@@ -248,7 +268,7 @@ describe('CalificacionesFacade', () => {
 		it('should refresh calificaciones and close dialog on commit', () => {
 			let commitFn: (() => void) | undefined;
 
-			wal.execute.mockImplementationOnce((config: { onCommit?: () => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				commitFn = config.onCommit;
 			});
@@ -278,7 +298,7 @@ describe('CalificacionesFacade', () => {
 		it('should refresh calificaciones on commit', () => {
 			let commitFn: (() => void) | undefined;
 
-			wal.execute.mockImplementationOnce((config: { onCommit?: () => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				commitFn = config.onCommit;
 			});
@@ -306,7 +326,7 @@ describe('CalificacionesFacade', () => {
 			store.setCalificaciones([mockCalificacion]);
 			const applySpy = vi.fn();
 
-			wal.execute.mockImplementationOnce((config: { optimistic?: { apply: () => void } }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				applySpy();
 				config.http$?.().subscribe({ next: () => config.onCommit?.() });
@@ -322,7 +342,7 @@ describe('CalificacionesFacade', () => {
 			store.setCalificaciones([mockCalificacion]);
 			let rollbackFn: (() => void) | undefined;
 
-			wal.execute.mockImplementationOnce((config: { optimistic?: { rollback: () => void } }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				rollbackFn = config.optimistic?.rollback;
 			});
@@ -353,7 +373,7 @@ describe('CalificacionesFacade', () => {
 			const updatedCal = { ...mockCalificacion, tipo: 'examen' as never };
 			let commitFn: ((cal: CalificacionConNotasDto) => void) | undefined;
 
-			wal.execute.mockImplementationOnce((config: { onCommit?: (cal: CalificacionConNotasDto) => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				commitFn = config.onCommit;
 			});
@@ -366,8 +386,14 @@ describe('CalificacionesFacade', () => {
 		});
 
 		it('reloads the list when the evaluation has a linked tarea (the PUT answers entregas: [], INV-C18)', () => {
-			const conTarea = { ...mockCalificacion, tareaId: 7, entregas: [] } as CalificacionConNotasDto;
-			wal.execute.mockImplementationOnce((config: { onCommit?: (cal: CalificacionConNotasDto) => void }) => config.onCommit?.(conTarea));
+			const conTarea = {
+				...mockCalificacion,
+				tareaId: 7,
+				entregas: [],
+			} as CalificacionConNotasDto;
+			wal.execute.mockImplementationOnce((config: MockWalConfig) =>
+				config.onCommit?.(conTarea),
+			);
 
 			facade.cambiarTipo(1, dto);
 
@@ -376,7 +402,9 @@ describe('CalificacionesFacade', () => {
 
 		it('does not reload when the evaluation has no tarea', () => {
 			const sinTarea = { ...mockCalificacion, tareaId: null } as CalificacionConNotasDto;
-			wal.execute.mockImplementationOnce((config: { onCommit?: (cal: CalificacionConNotasDto) => void }) => config.onCommit?.(sinTarea));
+			wal.execute.mockImplementationOnce((config: MockWalConfig) =>
+				config.onCommit?.(sinTarea),
+			);
 
 			facade.cambiarTipo(1, dto);
 
@@ -401,7 +429,7 @@ describe('CalificacionesFacade', () => {
 		it('should add periodo on commit', () => {
 			let commitFn: ((periodo: typeof mockPeriodo) => void) | undefined;
 
-			wal.execute.mockImplementationOnce((config: { onCommit?: (periodo: typeof mockPeriodo) => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				commitFn = config.onCommit;
 			});
@@ -427,7 +455,7 @@ describe('CalificacionesFacade', () => {
 			store.setPeriodos([mockPeriodo]);
 			let rollbackFn: (() => void) | undefined;
 
-			wal.execute.mockImplementationOnce((config: { optimistic?: { rollback: () => void } }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.optimistic?.apply();
 				rollbackFn = config.optimistic?.rollback;
 			});

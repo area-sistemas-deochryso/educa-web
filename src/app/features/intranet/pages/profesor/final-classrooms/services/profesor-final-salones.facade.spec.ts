@@ -10,6 +10,7 @@ import { TeacherFinalClassroomsApiService } from './profesor-final-salones-api.s
 import { ProfesorCursosApiService } from '../../services/profesor-cursos-api.service';
 import { ErrorHandlerService, WalFacadeHelper } from '@core/services';
 import { AprobarEstudianteDto, AprobacionMasivaDto } from '../models';
+import type { Observable } from 'rxjs';
 
 // #endregion
 
@@ -44,9 +45,22 @@ function createMockCursosApi() {
 	};
 }
 
+/** Superset of the config shapes the tests read from the mocked WalFacadeHelper. */
+interface MockWalConfig {
+	operation?: string;
+	resourceType?: string;
+	method?: string;
+	payload?: unknown;
+	consistencyLevel?: string;
+	http$?: () => Observable<unknown>;
+	onCommit?: (result?: unknown) => void;
+	onError?: (err?: unknown) => void;
+	optimistic?: { apply: () => void; rollback: () => void };
+}
+
 function createMockWal() {
 	return {
-		execute: vi.fn((config: { onCommit?: (data?: never) => void; optimistic?: { apply: () => void } }) => {
+		execute: vi.fn((config: MockWalConfig) => {
 			config.optimistic?.apply();
 		}),
 	};
@@ -60,7 +74,10 @@ describe('TeacherFinalClassroomsFacade', () => {
 	let api: ReturnType<typeof createMockApi>;
 	let cursosApi: ReturnType<typeof createMockCursosApi>;
 	let wal: ReturnType<typeof createMockWal>;
-	let errorHandler: { showError: ReturnType<typeof vi.fn>; showSuccess: ReturnType<typeof vi.fn> };
+	let errorHandler: {
+		showError: ReturnType<typeof vi.fn>;
+		showSuccess: ReturnType<typeof vi.fn>;
+	};
 
 	beforeEach(() => {
 		api = createMockApi();
@@ -114,7 +131,9 @@ describe('TeacherFinalClassroomsFacade', () => {
 
 			expect(api.getRendimientoEstudiantes).not.toHaveBeenCalled();
 			expect(store.salonRendimiento()).toBeNull();
-			expect(store.rendimientoError()).toBe('Este curso todavía no tiene contenido registrado');
+			expect(store.rendimientoError()).toBe(
+				'Este curso todavía no tiene contenido registrado',
+			);
 			expect(store.rendimientoLoading()).toBe(false);
 		});
 	});
@@ -126,7 +145,7 @@ describe('TeacherFinalClassroomsFacade', () => {
 			estudianteId: 200,
 			salonId: 1,
 			periodoId: 5,
-			estado: 'Aprobado',
+			estado: 'APROBADO',
 			esVacacional: false,
 			promedioFinal: 15,
 			observacion: null,
@@ -149,36 +168,46 @@ describe('TeacherFinalClassroomsFacade', () => {
 
 		it('should update the aprobacion and refresh salones on commit', () => {
 			store.setAprobaciones([{ estudianteId: 200, estado: 'Pendiente' } as never]);
-			wal.execute.mockImplementationOnce((config: { onCommit?: (data: boolean) => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.onCommit?.(true);
 			});
 
 			facade.aprobarEstudiante(dto);
 
 			expect(store.aprobaciones()[0]).toEqual(
-				expect.objectContaining({ estado: 'Aprobado', esVacacional: false, promedioFinal: 15 }),
+				expect.objectContaining({
+					estado: 'APROBADO',
+					esVacacional: false,
+					promedioFinal: 15,
+				}),
 			);
 			expect(api.getSalonesProfesor).toHaveBeenCalled();
 		});
 
 		it('should show an error when the backend commits but reports failure', () => {
-			wal.execute.mockImplementationOnce((config: { onCommit?: (data: boolean) => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.onCommit?.(false);
 			});
 
 			facade.aprobarEstudiante(dto);
 
-			expect(errorHandler.showError).toHaveBeenCalledWith('Error', 'No se pudo aprobar/desaprobar al estudiante');
+			expect(errorHandler.showError).toHaveBeenCalledWith(
+				'Error',
+				'No se pudo aprobar/desaprobar al estudiante',
+			);
 		});
 
 		it('should show an error on WAL failure', () => {
-			wal.execute.mockImplementationOnce((config: { onError?: () => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.onError?.();
 			});
 
 			facade.aprobarEstudiante(dto);
 
-			expect(errorHandler.showError).toHaveBeenCalledWith('Error', 'No se pudo aprobar/desaprobar al estudiante');
+			expect(errorHandler.showError).toHaveBeenCalledWith(
+				'Error',
+				'No se pudo aprobar/desaprobar al estudiante',
+			);
 		});
 	});
 	// #endregion
@@ -188,7 +217,15 @@ describe('TeacherFinalClassroomsFacade', () => {
 		const dto: AprobacionMasivaDto = {
 			salonId: 1,
 			periodoId: 5,
-			aprobaciones: [{ estudianteId: 200, estado: 'Aprobado', esVacacional: false, promedioFinal: 15, observacion: null } as never],
+			aprobaciones: [
+				{
+					estudianteId: 200,
+					estado: 'APROBADO',
+					esVacacional: false,
+					promedioFinal: 15,
+					observacion: null,
+				} as never,
+			],
 		};
 
 		it('should call WAL execute with server-confirmed consistency and the correct payload', () => {
@@ -208,7 +245,7 @@ describe('TeacherFinalClassroomsFacade', () => {
 
 		it('should show success, reload aprobaciones and refresh salones on commit', () => {
 			store.setSelectedSalonId(1);
-			wal.execute.mockImplementationOnce((config: { onCommit?: (data: { total: number; succeeded: number; failed: number }) => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.onCommit?.({ total: 5, succeeded: 5, failed: 0 });
 			});
 
@@ -226,7 +263,7 @@ describe('TeacherFinalClassroomsFacade', () => {
 
 		it('should report partial failures in the success detail', () => {
 			store.setSelectedSalonId(1);
-			wal.execute.mockImplementationOnce((config: { onCommit?: (data: { total: number; succeeded: number; failed: number }) => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.onCommit?.({ total: 5, succeeded: 3, failed: 2 });
 			});
 
@@ -240,24 +277,30 @@ describe('TeacherFinalClassroomsFacade', () => {
 		});
 
 		it('should show an error when the backend commits but reports failure', () => {
-			wal.execute.mockImplementationOnce((config: { onCommit?: (data: null) => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.onCommit?.(null);
 			});
 
 			facade.aprobarMasivo(dto);
 
-			expect(errorHandler.showError).toHaveBeenCalledWith('Error', 'No se pudo completar la aprobación masiva');
+			expect(errorHandler.showError).toHaveBeenCalledWith(
+				'Error',
+				'No se pudo completar la aprobación masiva',
+			);
 			expect(store.aprobacionesLoading()).toBe(false);
 		});
 
 		it('should show an error on WAL failure', () => {
-			wal.execute.mockImplementationOnce((config: { onError?: () => void }) => {
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
 				config.onError?.();
 			});
 
 			facade.aprobarMasivo(dto);
 
-			expect(errorHandler.showError).toHaveBeenCalledWith('Error', 'No se pudo completar la aprobación masiva');
+			expect(errorHandler.showError).toHaveBeenCalledWith(
+				'Error',
+				'No se pudo completar la aprobación masiva',
+			);
 			expect(store.aprobacionesLoading()).toBe(false);
 		});
 	});

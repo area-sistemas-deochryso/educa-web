@@ -79,7 +79,7 @@ describe('ErrorGroupsPareto', () => {
 		new ErrorGroupsPareto(
 			{ getPareto } as unknown as ErrorGroupsService,
 			store as unknown as ErrorGroupsStore,
-			wrap,
+			wrap as unknown as <T>(s: Observable<T>) => Observable<T>,
 		).loadPareto();
 		expect(wrap).toHaveBeenCalledTimes(1);
 	});

@@ -6,10 +6,7 @@ import { signal } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 
 import { CrossChexSyncStatusService } from '@core/services/signalr';
-import {
-	CrossChexSyncStatusDto,
-	SyncEstado,
-} from '@core/services/signalr';
+import { CrossChexSyncStatusDto, SyncEstado } from '@core/services/signalr';
 import { CrossChexSyncBannerComponent } from './crosschex-sync-banner.component';
 // #endregion
 
@@ -25,6 +22,7 @@ function buildDto(over: Partial<CrossChexSyncStatusDto> = {}): CrossChexSyncStat
 		totalDias: null,
 		fechaInicio: null,
 		fechaFin: null,
+		delayEntrePasosSegundos: null,
 		fase: null,
 		mensaje: null,
 		iniciadoEn: '2026-04-24T10:00:00',
@@ -83,7 +81,9 @@ describe('CrossChexSyncBannerComponent', () => {
 
 	it('QUEUED → indeterminate=true, mensaje "Encolando sincronización…"', () => {
 		// Recién encolado: con un `iniciadoEn` viejo el banner lo da por bloqueado (depende de la hora actual).
-		const { component } = setupFixture(buildDto({ estado: 'QUEUED', iniciadoEn: new Date().toISOString() }));
+		const { component } = setupFixture(
+			buildDto({ estado: 'QUEUED', iniciadoEn: new Date().toISOString() }),
+		);
 		expect(component.visible()).toBe(true);
 		expect(component.indeterminate()).toBe(true);
 		expect(component.mensaje()).toBe('Encolando sincronización…');
@@ -123,9 +123,7 @@ describe('CrossChexSyncBannerComponent', () => {
 	});
 
 	it('emite retry al clickear botón Reintentar', () => {
-		const { fixture, component } = setupFixture(
-			buildDto({ estado: 'FAILED', error: 'Error' }),
-		);
+		const { fixture, component } = setupFixture(buildDto({ estado: 'FAILED', error: 'Error' }));
 
 		let retryEmitted = false;
 		component.retry.subscribe(() => (retryEmitted = true));
@@ -201,14 +199,26 @@ describe('CrossChexSyncBannerComponent', () => {
 
 		it('range sync: pageProgress shows inner page when available', () => {
 			const { component } = setupFixture(
-				buildDto({ estado: 'RUNNING', diaActual: 2, totalDias: 7, pagina: 3, totalPaginas: 5 }),
+				buildDto({
+					estado: 'RUNNING',
+					diaActual: 2,
+					totalDias: 7,
+					pagina: 3,
+					totalPaginas: 5,
+				}),
 			);
 			expect(component.pageProgress()).toContain('Página 3/5');
 		});
 
 		it('range sync: mensaje combines day + page', () => {
 			const { component } = setupFixture(
-				buildDto({ estado: 'RUNNING', diaActual: 2, totalDias: 7, pagina: 3, totalPaginas: 5 }),
+				buildDto({
+					estado: 'RUNNING',
+					diaActual: 2,
+					totalDias: 7,
+					pagina: 3,
+					totalPaginas: 5,
+				}),
 			);
 			expect(component.mensaje()).toContain('Día 2/7');
 			expect(component.mensaje()).toContain('Página 3/5');
@@ -223,7 +233,13 @@ describe('CrossChexSyncBannerComponent', () => {
 
 		it('range sync: sub-progress element rendered when page info available', () => {
 			const { fixture } = setupFixture(
-				buildDto({ estado: 'RUNNING', diaActual: 2, totalDias: 5, pagina: 1, totalPaginas: 3 }),
+				buildDto({
+					estado: 'RUNNING',
+					diaActual: 2,
+					totalDias: 5,
+					pagina: 1,
+					totalPaginas: 3,
+				}),
 			);
 			const subProgress = fixture.nativeElement.querySelector('.sync-banner__sub-progress');
 			expect(subProgress).not.toBeNull();
