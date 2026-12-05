@@ -7,9 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CrossChexIntegrationStatusBadgeComponent } from './crosschex-integration-status-badge.component';
 import { CrossChexIntegrationStatusDto } from '../../services/crosschex-integration-status.service';
 
-const ENDPOINT = /\/api\/sistema\/integration-status$/;
+const ENDPOINT = (req: { url: string }) => /\/api\/sistema\/integration-status$/.test(req.url);
 
-function buildDto(over: Partial<CrossChexIntegrationStatusDto> = {}): CrossChexIntegrationStatusDto {
+function buildDto(
+	over: Partial<CrossChexIntegrationStatusDto> = {},
+): CrossChexIntegrationStatusDto {
 	return {
 		integracion: 'CrossChex',
 		ultimoIntentoUtc: '2026-09-11T10:00:00Z',
@@ -63,9 +65,9 @@ describe('CrossChexIntegrationStatusBadgeComponent', () => {
 		fixture = TestBed.createComponent(CrossChexIntegrationStatusBadgeComponent);
 		fixture.detectChanges();
 
-		httpMock.expectOne(ENDPOINT).flush(
-			buildDto({ estado: 'DEGRADADO', minutosSinExito: 45, fallosConsecutivos: 3 }),
-		);
+		httpMock
+			.expectOne(ENDPOINT)
+			.flush(buildDto({ estado: 'DEGRADADO', minutosSinExito: 45, fallosConsecutivos: 3 }));
 		fixture.detectChanges();
 
 		const component = fixture.componentInstance;
@@ -78,9 +80,9 @@ describe('CrossChexIntegrationStatusBadgeComponent', () => {
 		fixture = TestBed.createComponent(CrossChexIntegrationStatusBadgeComponent);
 		fixture.detectChanges();
 
-		httpMock.expectOne(ENDPOINT).flush(
-			buildDto({ estado: 'OK', ultimoExitoUtc: null, minutosSinExito: null }),
-		);
+		httpMock
+			.expectOne(ENDPOINT)
+			.flush(buildDto({ estado: 'OK', ultimoExitoUtc: null, minutosSinExito: null }));
 		fixture.detectChanges();
 
 		const component = fixture.componentInstance;

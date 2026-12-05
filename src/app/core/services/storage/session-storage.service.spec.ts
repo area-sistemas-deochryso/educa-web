@@ -18,10 +18,8 @@ const testUser: AuthUser = {
 };
 
 const testPermisos: PermisosStorageData = {
-	usuarioId: 1,
-	rol: 'Director',
-	vistasPermitidas: ['intranet/admin/usuarios'],
-	tienePermisosPersonalizados: false,
+	capabilities: [{ codigo: 'USUARIOS_VIEW' } as never],
+	timestamp: 1,
 };
 // #endregion
 
@@ -37,20 +35,36 @@ describe('SessionStorageService', () => {
 
 		vi.stubGlobal('sessionStorage', {
 			getItem: (key: string) => mockSessionStorage[key] ?? null,
-			setItem: (key: string, value: string) => { mockSessionStorage[key] = value; },
-			removeItem: (key: string) => { delete mockSessionStorage[key]; },
-			clear: () => { mockSessionStorage = {}; },
+			setItem: (key: string, value: string) => {
+				mockSessionStorage[key] = value;
+			},
+			removeItem: (key: string) => {
+				delete mockSessionStorage[key];
+			},
+			clear: () => {
+				mockSessionStorage = {};
+			},
 			key: (index: number) => Object.keys(mockSessionStorage)[index] ?? null,
-			get length() { return Object.keys(mockSessionStorage).length; },
+			get length() {
+				return Object.keys(mockSessionStorage).length;
+			},
 		});
 
 		vi.stubGlobal('localStorage', {
 			getItem: (key: string) => mockLocalStorage[key] ?? null,
-			setItem: (key: string, value: string) => { mockLocalStorage[key] = value; },
-			removeItem: (key: string) => { delete mockLocalStorage[key]; },
-			clear: () => { mockLocalStorage = {}; },
+			setItem: (key: string, value: string) => {
+				mockLocalStorage[key] = value;
+			},
+			removeItem: (key: string) => {
+				delete mockLocalStorage[key];
+			},
+			clear: () => {
+				mockLocalStorage = {};
+			},
 			key: (index: number) => Object.keys(mockLocalStorage)[index] ?? null,
-			get length() { return Object.keys(mockLocalStorage).length; },
+			get length() {
+				return Object.keys(mockLocalStorage).length;
+			},
 		});
 
 		TestBed.configureTestingModule({
@@ -132,7 +146,7 @@ describe('SessionStorageService', () => {
 			service.setPermisos(testPermisos);
 			const retrieved = service.getPermisos();
 
-			expect(retrieved?.vistasPermitidas).toEqual(['intranet/admin/usuarios']);
+			expect(retrieved?.capabilities).toEqual(testPermisos.capabilities);
 		});
 
 		it('should set and get permisos for persistent user', () => {
@@ -141,7 +155,7 @@ describe('SessionStorageService', () => {
 			service.setPermisos(testPermisos);
 			const retrieved = service.getPermisos();
 
-			expect(retrieved?.vistasPermitidas).toEqual(['intranet/admin/usuarios']);
+			expect(retrieved?.capabilities).toEqual(testPermisos.capabilities);
 		});
 
 		it('should clear permisos', () => {
@@ -174,10 +188,7 @@ describe('SessionStorageService', () => {
 		it('should handle server platform gracefully', () => {
 			TestBed.resetTestingModule();
 			TestBed.configureTestingModule({
-				providers: [
-					SessionStorageService,
-					{ provide: PLATFORM_ID, useValue: 'server' },
-				],
+				providers: [SessionStorageService, { provide: PLATFORM_ID, useValue: 'server' }],
 			});
 
 			const serverService = TestBed.inject(SessionStorageService);

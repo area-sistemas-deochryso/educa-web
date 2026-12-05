@@ -38,6 +38,7 @@ const combinedTable = {
 
 const mockResumen = {
 	estudianteId: 1,
+	feriados: ['2026-01-01'],
 	detalle: [
 		{
 			fecha: new Date(2026, 0, 27),
@@ -65,7 +66,9 @@ describe('AttendanceEstudianteComponent', () => {
 
 		attendanceDataServiceMock = {
 			createEmptyTable: vi.fn().mockReturnValue(emptyTable),
-			processAsistencias: vi.fn().mockReturnValue({ ingresos: emptyTable, salidas: emptyTable }),
+			processAsistencias: vi
+				.fn()
+				.mockReturnValue({ ingresos: emptyTable, salidas: emptyTable }),
 			combineTables: vi.fn().mockReturnValue(combinedTable),
 		};
 
@@ -79,7 +82,13 @@ describe('AttendanceEstudianteComponent', () => {
 				{ provide: AttendanceDataService, useValue: attendanceDataServiceMock },
 				{ provide: AuthStore, useValue: { user: () => ({ nombreCompleto: 'Test User' }) } },
 				{ provide: ViewAsContextService, useValue: { activeContext: viewAsActiveContext } },
-				{ provide: AttendanceSignalRService, useValue: { connect: vi.fn().mockResolvedValue(undefined), asistenciaRegistrada$: new Subject() } },
+				{
+					provide: AttendanceSignalRService,
+					useValue: {
+						connect: vi.fn().mockResolvedValue(undefined),
+						asistenciaRegistrada$: new Subject(),
+					},
+				},
 			],
 		});
 
@@ -105,9 +114,9 @@ describe('AttendanceEstudianteComponent', () => {
 	});
 
 	it('should set hasData to false when detalle is empty', () => {
-		asistenciaServiceMock.getMisAsistencias = vi.fn().mockReturnValue(
-			of({ estudianteId: 1, detalle: [] }),
-		);
+		asistenciaServiceMock.getMisAsistencias = vi
+			.fn()
+			.mockReturnValue(of({ estudianteId: 1, detalle: [] }));
 
 		component.ngOnInit();
 		expect(component.hasData()).toBe(false);
@@ -138,7 +147,11 @@ describe('AttendanceEstudianteComponent', () => {
 	});
 
 	it('INV-VIEWAS01: under "ver como" the table titles use the impersonated student name', () => {
-		viewAsActiveContext.set({ entityId: 21, rol: 'Estudiante', nombreCompleto: 'PURIS ENCISO AKEMY' });
+		viewAsActiveContext.set({
+			entityId: 21,
+			rol: 'Estudiante',
+			nombreCompleto: 'PURIS ENCISO AKEMY',
+		});
 
 		component.ngOnInit();
 

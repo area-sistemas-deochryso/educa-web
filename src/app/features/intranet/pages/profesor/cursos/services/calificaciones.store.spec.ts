@@ -11,22 +11,22 @@ import { CalificacionesStore } from './calificaciones.store';
 const mockCalificaciones = [
 	{
 		id: 1,
-		nombre: 'Examen 1',
+		titulo: 'Examen 1',
 		peso: 30,
 		tipo: 'examen',
 		numeroSemana: 1,
 		notas: [{ estudianteId: 1, nota: 16 }],
 	},
-	{ id: 2, nombre: 'Tarea 1', peso: 20, tipo: 'tarea', numeroSemana: 1, notas: [] },
+	{ id: 2, titulo: 'Tarea 1', peso: 20, tipo: 'tarea', numeroSemana: 1, notas: [] },
 	{
 		id: 3,
-		nombre: 'Examen 2',
+		titulo: 'Examen 2',
 		peso: 30,
 		tipo: 'examen',
 		numeroSemana: 2,
 		notas: [{ estudianteId: 1, nota: 14 }],
 	},
-	{ id: 4, nombre: 'Proyecto', peso: 20, tipo: 'proyecto', numeroSemana: 3, notas: [] },
+	{ id: 4, titulo: 'Proyecto', peso: 20, tipo: 'proyecto', numeroSemana: 3, notas: [] },
 ] as never[];
 
 const mockPeriodos = [
@@ -127,7 +127,7 @@ describe('CalificacionesStore', () => {
 			store.setCalificaciones(mockCalificaciones);
 			const updated = {
 				id: 1,
-				nombre: 'Examen 1 (Editado)',
+				titulo: 'Examen 1 (Editado)',
 				peso: 35,
 				tipo: 'examen',
 				numeroSemana: 1,
@@ -135,8 +135,8 @@ describe('CalificacionesStore', () => {
 			} as never;
 			store.replaceCalificacion(updated);
 
-			const cal = store.calificaciones()[0] as { nombre: string; peso: number };
-			expect(cal.nombre).toBe('Examen 1 (Editado)');
+			const cal = store.calificaciones()[0] as { titulo: string; peso: number };
+			expect(cal.titulo).toBe('Examen 1 (Editado)');
 			expect(cal.peso).toBe(35);
 		});
 	});
