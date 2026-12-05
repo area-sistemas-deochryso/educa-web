@@ -1,102 +1,134 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+
+import { WalCrossTabRefetchService, WalFacadeHelper } from '@core/services';
+import { HealthPermissionsApiService } from './health-permissions-api.service';
 import { HealthPermissionsFacade } from './health-permissions.facade';
 import { HealthPermissionsStore } from './health-permissions.store';
-import { HealthPermissionsApiService } from './health-permissions-api.service';
-import { WalFacadeHelper } from '@core/services';
-import { WalCrossTabRefetchService } from '@core/services';
 
-const mockStore = {
-	vm: { permisosSalida: [], justificaciones: [], estudiantes: [], sintomas: [], fechasValidacion: [], loading: false, saving: false, exitDialogVisible: false, justificationDialogVisible: false },
-	setPermisosSalida: vi.fn(),
-	setJustificaciones: vi.fn(),
-	setEstudiantes: vi.fn(),
-	setSintomas: vi.fn(),
-	setFechasValidacion: vi.fn(),
-	clearFechasValidacion: vi.fn(),
-	setLoading: vi.fn(),
-	setSaving: vi.fn(),
-	openExitDialog: vi.fn(),
-	closeExitDialog: vi.fn(),
-	openJustificationDialog: vi.fn(),
-	closeJustificationDialog: vi.fn(),
-	addPermisoSalida: vi.fn(),
-	addJustificacion: vi.fn(),
-	removePermisoSalida: vi.fn(),
-	removeJustificacion: vi.fn(),
-	getPermisoSalidaById: vi.fn(),
-	getJustificacionById: vi.fn(),
-};
-
-const mockApi = {
-	getResumen: vi.fn(),
-	getEstudiantes: vi.fn(),
-	getSintomas: vi.fn(),
-	validarFechas: vi.fn(),
-	crearPermisoSalida: vi.fn(),
-	anularPermisoSalida: vi.fn(),
-	crearJustificacion: vi.fn(),
-	anularJustificacion: vi.fn(),
-	getSalones: vi.fn(),
-};
-
-const mockWal = {
-	execute: vi.fn(),
-};
-
-const mockCrossTabRefetch = {
-	subscribe: vi.fn(),
-};
+const permiso = { id: 1 } as never;
+const justificacion = { id: 2 } as never;
 
 describe('HealthPermissionsFacade', () => {
 	let facade: HealthPermissionsFacade;
+	let store: HealthPermissionsStore;
+	const api = {
+		getResumen: vi.fn(),
+		getEstudiantes: vi.fn(),
+		getSintomas: vi.fn(),
+		validarFechas: vi.fn(),
+	};
+	const wal = { execute: vi.fn() };
+	/** Configuración que el facade entregó al WAL en la última operación */
+	const walOp = () => wal.execute.mock.lastCall?.[0];
 
 	beforeEach(() => {
-		vi.clearAllMocks();
-
+		vi.resetAllMocks();
+		api.getResumen.mockReturnValue(
+			of({ permisosSalida: [permiso], justificaciones: [justificacion] }),
+		);
+		api.getEstudiantes.mockReturnValue(of([{ estudianteId: 10 }]));
+		api.getSintomas.mockReturnValue(of([{ id: 3 }]));
 		TestBed.configureTestingModule({
 			providers: [
-				HealthPermissionsFacade,
-				{ provide: HealthPermissionsStore, useValue: mockStore },
-				{ provide: HealthPermissionsApiService, useValue: mockApi },
-				{ provide: WalFacadeHelper, useValue: mockWal },
-				{ provide: WalCrossTabRefetchService, useValue: mockCrossTabRefetch },
+				{ provide: HealthPermissionsApiService, useValue: api },
+				{ provide: WalFacadeHelper, useValue: wal },
+				{ provide: WalCrossTabRefetchService, useValue: { subscribe: vi.fn() } },
 			],
 		});
-
 		facade = TestBed.inject(HealthPermissionsFacade);
+		store = TestBed.inject(HealthPermissionsStore);
 	});
 
-	it('debe crear el facade con dependencias', () => {
-		expect(facade).toBeTruthy();
-		expect(facade.vm).toBeDefined();
-		expect(typeof facade.loadResumen).toBe('function');
-		expect(typeof facade.crearPermisoSalida).toBe('function');
-		expect(typeof facade.anularPermisoSalida).toBe('function');
-		expect(typeof facade.crearJustificacion).toBe('function');
-		expect(typeof facade.anularJustificacion).toBe('function');
-		expect(typeof facade.validarFechas).toBe('function');
-		expect(typeof facade.openExitDialog).toBe('function');
-		expect(typeof facade.closeExitDialog).toBe('function');
-		expect(typeof facade.openJustificationDialog).toBe('function');
-		expect(typeof facade.closeJustificationDialog).toBe('function');
+	afterEach(() => vi.useRealTimers());
+
+	it('loadResumen llena el store y no vuelve a pedir los síntomas', () => {
+		facade.loadResumen(7);
+		facade.loadResumen(7);
+
+		expect(facade.vm().permisosSalida).toEqual([permiso]);
+		expect(facade.vm().justificaciones).toEqual([justificacion]);
+		expect(facade.vm().estudiantes).toHaveLength(1);
+		expect(facade.vm().sintomas).toHaveLength(1);
+		expect(facade.vm().loading).toBe(false);
+		expect(api.getSintomas).toHaveBeenCalledTimes(1);
 	});
 
-	it('debe tener vm expuesto desde el store', () => {
-		expect(facade.vm).toBe(mockStore.vm);
+	it('loadResumen apaga loading si la carga falla', () => {
+		api.getResumen.mockReturnValue(throwError(() => new Error('500')));
+
+		facade.loadResumen(7);
+
+		expect(facade.vm().loading).toBe(false);
 	});
 
-	it('debe tener métodos de UI que delegan al store', () => {
-		facade.openExitDialog();
-		expect(mockStore.openExitDialog).toHaveBeenCalled();
+	it('crearPermisoSalida cierra el diálogo y agrega el permiso al confirmar', () => {
+		store.openExitDialog();
 
-		facade.closeExitDialog();
-		expect(mockStore.closeExitDialog).toHaveBeenCalled();
+		facade.crearPermisoSalida({} as never);
+		walOp().optimistic.apply();
+		walOp().onCommit(permiso);
 
-		facade.openJustificationDialog();
-		expect(mockStore.openJustificationDialog).toHaveBeenCalled();
+		expect(facade.vm().exitDialogVisible).toBe(false);
+		expect(facade.vm().permisosSalida).toEqual([permiso]);
+	});
 
-		facade.closeJustificationDialog();
-		expect(mockStore.closeJustificationDialog).toHaveBeenCalled();
+	it('crearJustificacion cierra el diálogo y agrega la justificación al confirmar', () => {
+		store.openJustificationDialog();
+
+		facade.crearJustificacion(new FormData());
+		walOp().optimistic.apply();
+		walOp().onCommit(justificacion);
+
+		expect(facade.vm().justificationDialogVisible).toBe(false);
+		expect(facade.vm().justificaciones).toEqual([justificacion]);
+	});
+
+	it('anularPermisoSalida quita el permiso y el rollback lo restaura', () => {
+		store.setPermisosSalida([permiso]);
+
+		facade.anularPermisoSalida(1);
+		walOp().optimistic.apply();
+		expect(facade.vm().permisosSalida).toEqual([]);
+
+		walOp().optimistic.rollback();
+		expect(facade.vm().permisosSalida).toEqual([permiso]);
+	});
+
+	it('anularJustificacion quita la justificación y el rollback la restaura', () => {
+		store.setJustificaciones([justificacion]);
+
+		facade.anularJustificacion(2);
+		walOp().optimistic.apply();
+		expect(facade.vm().justificaciones).toEqual([]);
+
+		walOp().optimistic.rollback();
+		expect(facade.vm().justificaciones).toEqual([justificacion]);
+	});
+
+	it('validarFechas espera 500 ms y guarda el resultado', () => {
+		vi.useFakeTimers();
+		const resultado = [{ fecha: '2026-03-15' }];
+		api.validarFechas.mockReturnValue(of(resultado));
+
+		facade.validarFechas(10, [new Date('2026-03-15T12:00:00Z')]);
+		vi.advanceTimersByTime(499);
+		expect(api.validarFechas).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(1);
+
+		expect(api.validarFechas).toHaveBeenCalledWith({
+			estudianteId: 10,
+			fechas: ['2026-03-15'],
+		});
+		expect(facade.vm().fechasValidacion).toEqual(resultado);
+	});
+
+	it('validarFechas sin fechas limpia el resultado anterior', () => {
+		store.setFechasValidacion([{} as never]);
+
+		facade.validarFechas(10, []);
+
+		expect(facade.vm().fechasValidacion).toEqual([]);
 	});
 });

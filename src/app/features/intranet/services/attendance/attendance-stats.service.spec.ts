@@ -78,7 +78,9 @@ describe('AttendanceStatsService', () => {
 		service.setSelectedYear(new Date().getFullYear());
 		service.setPeriodoInicio(6);
 		const opciones = service.mesOptionsFin();
-		expect(opciones.every((o) => o.value >= 6 && o.value <= service.maxPeriodoMonth())).toBe(true);
+		expect(opciones.every((o) => o.value >= 6 && o.value <= service.maxPeriodoMonth())).toBe(
+			true,
+		);
 	});
 
 	it('debe calcular isPeriodoValid como true cuando inicio <= fin', () => {

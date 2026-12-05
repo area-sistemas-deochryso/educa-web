@@ -1,17 +1,17 @@
-import { describe, it, expect, vi, beforeEach, inject } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TeacherGradesComponent } from './profesor-calificaciones.component';
 import { ProfesorFacade } from '../services/profesor.facade';
 import { CalificacionesFacade } from '../cursos/services/calificaciones.facade';
 import { EduConfirmationService } from '@edu-ui';
-import { of, throwError, Subject } from 'rxjs';
+import { throwError, Subject } from 'rxjs';
 import { DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 describe('TeacherGradesComponent', () => {
 	let component: TeacherGradesComponent;
-	let profesorFacade: any;
-	let calFacade: any;
-	let confirmationService: any;
+	let profesorFacade: typeof mockProfesorFacade;
+	let calFacade: typeof mockCalificacionesFacade;
+	let confirmationService: typeof mockConfirmationService;
 
 	const mockProfesorFacade = {
 		vm: vi.fn(),
@@ -65,9 +65,9 @@ describe('TeacherGradesComponent', () => {
 			return new TeacherGradesComponent();
 		});
 
-		profesorFacade = TestBed.inject(ProfesorFacade);
-		calFacade = TestBed.inject(CalificacionesFacade);
-		confirmationService = TestBed.inject(EduConfirmationService);
+		profesorFacade = mockProfesorFacade;
+		calFacade = mockCalificacionesFacade;
+		confirmationService = mockConfirmationService;
 	});
 
 	it('debe crear el componente', () => {
@@ -76,8 +76,8 @@ describe('TeacherGradesComponent', () => {
 
 	it('debe inicializar con estado vacío', () => {
 		expect(component.selectedHorarioId()).toBeNull();
-		expect(component._contenido()).toBeNull();
-		expect(component._contenidoLoading()).toBe(false);
+		expect(component['_contenido']()).toBeNull();
+		expect(component['_contenidoLoading']()).toBe(false);
 	});
 
 	it('debe cargar datos al iniciar si no hay horarios', () => {
@@ -87,7 +87,15 @@ describe('TeacherGradesComponent', () => {
 
 	it('no debe cargar datos si ya hay horarios', () => {
 		vi.mocked(profesorFacade.vm).mockReturnValue({
-			horarios: [{ id: 1, cursoId: 1, cursoNombre: 'Matemáticas', salonId: 1, salonDescripcion: 'Salón A' }],
+			horarios: [
+				{
+					id: 1,
+					cursoId: 1,
+					cursoNombre: 'Matemáticas',
+					salonId: 1,
+					salonDescripcion: 'Salón A',
+				},
+			],
 		});
 		component.ngOnInit();
 		expect(profesorFacade.loadData).not.toHaveBeenCalled();
@@ -101,8 +109,20 @@ describe('TeacherGradesComponent', () => {
 	it('debe calcular cursoOptions deduplicando por cursoId+salonId', () => {
 		vi.mocked(profesorFacade.vm).mockReturnValue({
 			horarios: [
-				{ id: 1, cursoId: 1, cursoNombre: 'Matemáticas', salonId: 1, salonDescripcion: 'A' },
-				{ id: 2, cursoId: 1, cursoNombre: 'Matemáticas', salonId: 1, salonDescripcion: 'A' },
+				{
+					id: 1,
+					cursoId: 1,
+					cursoNombre: 'Matemáticas',
+					salonId: 1,
+					salonDescripcion: 'A',
+				},
+				{
+					id: 2,
+					cursoId: 1,
+					cursoNombre: 'Matemáticas',
+					salonId: 1,
+					salonDescripcion: 'A',
+				},
 				{ id: 3, cursoId: 2, cursoNombre: 'Ciencias', salonId: 2, salonDescripcion: 'B' },
 			],
 		});
@@ -125,9 +145,9 @@ describe('TeacherGradesComponent', () => {
 	});
 
 	it('debe manejar cambio de curso válido', async () => {
-		const contenido = { id: 10, titulo: 'Evaluación 1' } as any;
-		const horario = { id: 1, salonId: 5 } as any;
-		const contenidoSubject = new Subject<any>();
+		const contenido = { id: 10, titulo: 'Evaluación 1' } as never;
+		const horario = { id: 1, salonId: 5 } as never;
+		const contenidoSubject = new Subject<never>();
 		vi.mocked(profesorFacade.vm).mockReturnValue({ horarios: [horario] });
 		vi.mocked(profesorFacade.getContenido).mockReturnValue(contenidoSubject.asObservable());
 
@@ -139,8 +159,8 @@ describe('TeacherGradesComponent', () => {
 
 		contenidoSubject.next(contenido);
 		contenidoSubject.complete();
-		expect(component._contenidoLoading()).toBe(false);
-		expect(component._contenido()).toEqual(contenido);
+		expect(component['_contenidoLoading']()).toBe(false);
+		expect(component['_contenido']()).toEqual(contenido);
 	});
 
 	it('no debe hacer nada si horarioId es null', () => {
@@ -150,31 +170,41 @@ describe('TeacherGradesComponent', () => {
 	});
 
 	it('debe crear calificación', () => {
-		const dto = { cursoContenidoId: 1, semanaId: 1, titulo: 'Examen', peso: 0.4, tipo: 'Examen', fechaEvaluacion: '2026-03-15', esGrupal: false } as any;
+		const dto = {
+			cursoContenidoId: 1,
+			semanaId: 1,
+			titulo: 'Examen',
+			peso: 0.4,
+			tipo: 'Examen',
+			fechaEvaluacion: '2026-03-15',
+			esGrupal: false,
+		} as never;
 		component.onCrearCalificacion(dto);
 		expect(calFacade.crearCalificacion).toHaveBeenCalledWith(dto);
 	});
 
 	it('debe calificar lote cuando hay calificación y contenido', () => {
-		const dto = { notas: [{ estudianteId: 1, nota: 15 }] } as any;
+		const dto = { notas: [{ estudianteId: 1, nota: 15 }] } as never;
 		vi.mocked(calFacade.vm).mockReturnValue({ selectedCalificacion: { id: 5 } });
-		(component as any)._contenido.set({ id: 10 } as any);
+		component['_contenido'].set({ id: 10 } as never);
 		component.onCalificarLote(dto);
 		expect(calFacade.calificarLote).toHaveBeenCalledWith(5, dto, 10);
 	});
 
 	it('no debe calificar lote si no hay calificación seleccionada', () => {
-		const dto = { notas: [] } as any;
+		const dto = { notas: [] } as never;
 		vi.mocked(calFacade.vm).mockReturnValue({ selectedCalificacion: null });
 		component.onCalificarLote(dto);
 		expect(calFacade.calificarLote).not.toHaveBeenCalled();
 	});
 
 	it('debe eliminar calificación con confirmación', () => {
-		const cal = { id: 3, titulo: 'Examen Parcial' } as any;
-		vi.mocked(confirmationService.confirm).mockImplementation((opts: any) => {
-			opts.accept();
-		});
+		const cal = { id: 3, titulo: 'Examen Parcial' } as never;
+		vi.mocked(confirmationService.confirm).mockImplementation(
+			(opts: { accept: () => void }) => {
+				opts.accept();
+			},
+		);
 		component.onEliminar(cal);
 		expect(confirmationService.confirm).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -186,14 +216,18 @@ describe('TeacherGradesComponent', () => {
 	});
 
 	it('debe cambiar tipo con impacto', () => {
-		const cal = { id: 3, esGrupal: false, titulo: 'Examen' } as any;
-		const impacto = { esGrupalDestino: true, notasConservadas: 5 } as any;
-		vi.mocked(calFacade.cargarImpactoCambioTipo).mockImplementation((id: number, esGrupal: boolean, cb: (impacto: any) => void) => {
-			cb(impacto);
-		});
-		vi.mocked(confirmationService.confirm).mockImplementation((opts: any) => {
-			opts.accept();
-		});
+		const cal = { id: 3, esGrupal: false, titulo: 'Examen' } as never;
+		const impacto = { esGrupalDestino: true, notasConservadas: 5 } as never;
+		vi.mocked(calFacade.cargarImpactoCambioTipo).mockImplementation(
+			(id: number, esGrupal: boolean, cb: (impacto: never) => void) => {
+				cb(impacto);
+			},
+		);
+		vi.mocked(confirmationService.confirm).mockImplementation(
+			(opts: { accept: () => void }) => {
+				opts.accept();
+			},
+		);
 		component.onCambiarTipo(cal);
 		expect(calFacade.cambiarTipo).toHaveBeenCalledWith(3, { esGrupal: true });
 	});
@@ -219,13 +253,15 @@ describe('TeacherGradesComponent', () => {
 	});
 
 	it('debe manejar error al cargar contenido', async () => {
-		const horario = { id: 1, salonId: 5 } as any;
+		const horario = { id: 1, salonId: 5 } as never;
 		vi.mocked(profesorFacade.vm).mockReturnValue({ horarios: [horario] });
-		vi.mocked(profesorFacade.getContenido).mockReturnValue(throwError(() => new Error('Error de red')));
+		vi.mocked(profesorFacade.getContenido).mockReturnValue(
+			throwError(() => new Error('Error de red')),
+		);
 
 		component.onCursoChange(1);
 
-		await new Promise(resolve => setTimeout(resolve, 0));
+		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(calFacade.loadCalificaciones).not.toHaveBeenCalled();
 	});
 });
