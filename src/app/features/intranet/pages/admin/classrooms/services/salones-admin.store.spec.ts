@@ -9,20 +9,92 @@ import { ClassroomsAdminStore } from './salones-admin.store';
 
 // #region Test fixtures
 const mockSalones = [
-	{ id: 1, nombre: 'Aula 3A', gradoNombre: 'Inicial 3 Años', gradoOrden: 1, totalEstudiantes: 25, aprobados: 20, desaprobados: 3, pendientes: 2, tutor: 'Prof. Ana' },
-	{ id: 2, nombre: 'Aula 4A', gradoNombre: 'Inicial 4 Años', gradoOrden: 2, totalEstudiantes: 28, aprobados: 22, desaprobados: 4, pendientes: 2, tutor: 'Prof. Luis' },
-	{ id: 3, nombre: 'Aula 1A', gradoNombre: '1er Grado', gradoOrden: 4, totalEstudiantes: 30, aprobados: 25, desaprobados: 3, pendientes: 2, tutor: 'Prof. Carmen' },
-	{ id: 4, nombre: 'Aula 1S', gradoNombre: '1er Año', gradoOrden: 10, totalEstudiantes: 35, aprobados: 28, desaprobados: 5, pendientes: 2, tutor: 'Prof. Rosa' },
+	{
+		id: 1,
+		nombre: 'Aula 3A',
+		gradoNombre: 'Inicial 3 Años',
+		gradoOrden: 1,
+		totalEstudiantes: 25,
+		aprobados: 20,
+		desaprobados: 3,
+		pendientes: 2,
+		tutor: 'Prof. Ana',
+	},
+	{
+		id: 2,
+		nombre: 'Aula 4A',
+		gradoNombre: 'Inicial 4 Años',
+		gradoOrden: 2,
+		totalEstudiantes: 28,
+		aprobados: 22,
+		desaprobados: 4,
+		pendientes: 2,
+		tutor: 'Prof. Luis',
+	},
+	{
+		id: 3,
+		nombre: 'Aula 1A',
+		gradoNombre: '1er Grado',
+		gradoOrden: 4,
+		totalEstudiantes: 30,
+		aprobados: 25,
+		desaprobados: 3,
+		pendientes: 2,
+		tutor: 'Prof. Carmen',
+	},
+	{
+		id: 4,
+		nombre: 'Aula 1S',
+		gradoNombre: '1er Año',
+		gradoOrden: 10,
+		totalEstudiantes: 35,
+		aprobados: 28,
+		desaprobados: 5,
+		pendientes: 2,
+		tutor: 'Prof. Rosa',
+	},
 ];
 
 const mockPeriodos = [
-	{ id: 1, nombre: 'Primer Semestre', nivel: 'Inicial' as const, anio: 2026, orden: 1, fechaInicio: '2026-03-01', fechaFin: '2026-07-15', estadoCierre: 'ABIERTO' },
-	{ id: 2, nombre: 'Primer Semestre', nivel: 'Primaria' as const, anio: 2026, orden: 1, fechaInicio: '2026-03-01', fechaFin: '2026-07-15', estadoCierre: 'CERRADO' },
+	{
+		id: 1,
+		nombre: 'Primer Semestre',
+		nivel: 'Inicial' as const,
+		anio: 2026,
+		orden: 1,
+		fechaInicio: '2026-03-01',
+		fechaFin: '2026-07-15',
+		estadoCierre: 'ABIERTO',
+	},
+	{
+		id: 2,
+		nombre: 'Primer Semestre',
+		nivel: 'Primaria' as const,
+		anio: 2026,
+		orden: 1,
+		fechaInicio: '2026-03-01',
+		fechaFin: '2026-07-15',
+		estadoCierre: 'CERRADO',
+	},
 ];
 
 const mockConfiguraciones = [
-	{ id: 1, nivel: 'Inicial' as const, tipoCalificacion: 'LITERAL', notaMinAprobatoria: null, anio: 2026, literales: [] },
-	{ id: 2, nivel: 'Primaria' as const, tipoCalificacion: 'VIGESIMAL', notaMinAprobatoria: 11, anio: 2026, literales: [] },
+	{
+		id: 1,
+		nivel: 'Inicial' as const,
+		tipoCalificacion: 'LITERAL',
+		notaMinAprobatoria: null,
+		anio: 2026,
+		literales: [],
+	},
+	{
+		id: 2,
+		nivel: 'Primaria' as const,
+		tipoCalificacion: 'VIGESIMAL',
+		notaMinAprobatoria: 11,
+		anio: 2026,
+		literales: [],
+	},
 ];
 // #endregion
 
@@ -143,7 +215,7 @@ describe('ClassroomsAdminStore', () => {
 		it('should return salon by id', () => {
 			store.setSalones(mockSalones as never[]);
 			store.setSelectedSalonId(3);
-			expect(store.selectedSalon()?.nombre).toBe('Aula 1A');
+			expect(store.selectedSalon()?.id).toBe(3);
 		});
 
 		it('should return null when no id selected', () => {
@@ -206,7 +278,10 @@ describe('ClassroomsAdminStore', () => {
 
 			store.updateAprobacion(1, { estado: 'A' as never });
 
-			const updated = store.aprobaciones() as unknown as { estudianteId: number; estado: string }[];
+			const updated = store.aprobaciones() as unknown as {
+				estudianteId: number;
+				estado: string;
+			}[];
 			expect(updated.find((a) => a.estudianteId === 1)?.estado).toBe('A');
 			expect(updated.find((a) => a.estudianteId === 2)?.estado).toBe('P');
 		});

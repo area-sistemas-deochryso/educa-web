@@ -17,20 +17,16 @@ const mockPisoCompleto = {
 	id: 1,
 	nombre: 'Piso 1',
 	nodos: [
-		{ id: 10, tipo: 'classroom', nombre: 'Aula 1A', x: 100, y: 200 },
-		{ id: 11, tipo: 'hallway', nombre: 'Pasillo 1', x: 150, y: 200 },
-		{ id: 12, tipo: 'staircase', nombre: 'Escalera', x: 200, y: 200 },
+		{ id: 10, tipo: 'classroom', etiqueta: 'Aula 1A', x: 100, y: 200 },
+		{ id: 11, tipo: 'hallway', etiqueta: 'Pasillo 1', x: 150, y: 200 },
+		{ id: 12, tipo: 'staircase', etiqueta: 'Escalera', x: 200, y: 200 },
 	],
 	aristas: [
 		{ id: 20, nodoOrigenId: 10, nodoDestinoId: 11, peso: 5 },
 		{ id: 21, nodoOrigenId: 11, nodoDestinoId: 12, peso: 3 },
 	],
-	bloqueos: [
-		{ id: 30, aristaId: 20, motivo: 'Mantenimiento', activo: true },
-	],
-	conexionesVerticales: [
-		{ id: 40, nodoOrigenId: 12, nodoDestinoId: 50, pisoDestinoId: 2 },
-	],
+	bloqueos: [{ id: 30, aristaId: 20, motivo: 'Mantenimiento', activo: true }],
+	conexionesVerticales: [{ id: 40, nodoOrigenId: 12, nodoDestinoId: 50, pisoDestinoId: 2 }],
 } as never;
 // #endregion
 
@@ -118,7 +114,7 @@ describe('CampusAdminStore', () => {
 
 		it('should find selected node', () => {
 			store.setSelectedNodeId(10);
-			expect((store.selectedNode() as { nombre: string })?.nombre).toBe('Aula 1A');
+			expect((store.selectedNode() as { etiqueta: string })?.etiqueta).toBe('Aula 1A');
 		});
 
 		it('should compute nodosConConexionVertical', () => {
@@ -179,13 +175,13 @@ describe('CampusAdminStore', () => {
 		});
 
 		it('should add nodo', () => {
-			store.addNodo({ id: 13, tipo: 'bathroom', nombre: 'Baño', x: 300, y: 200 } as never);
+			store.addNodo({ id: 13, tipo: 'bathroom', etiqueta: 'Baño', x: 300, y: 200 } as never);
 			expect(store.nodos()).toHaveLength(4);
 		});
 
 		it('should update nodo', () => {
-			store.updateNodo(10, { nombre: 'Aula 1B' } as never);
-			expect((store.nodos()[0] as { nombre: string }).nombre).toBe('Aula 1B');
+			store.updateNodo(10, { etiqueta: 'Aula 1B' } as never);
+			expect((store.nodos()[0] as { etiqueta: string }).etiqueta).toBe('Aula 1B');
 		});
 
 		it('should remove nodo and cascade-delete connected aristas and conexiones', () => {
