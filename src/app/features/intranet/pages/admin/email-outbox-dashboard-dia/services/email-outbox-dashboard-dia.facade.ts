@@ -1,9 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, of } from 'rxjs';
 
-import { facadeErrorHandler, logger, type FacadeErrorHandler } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services/error';
 
 import { DashboardDiaErrorCode, EmailOutboxDashboardDiaService } from '@features/intranet/pages/admin/email-outbox-shared';
@@ -14,10 +13,11 @@ export class EmailOutboxDashboardDiaFacade {
 	// #region Dependencias
 	private api = inject(EmailOutboxDashboardDiaService);
 	private store = inject(EmailOutboxDashboardDiaStore);
-	private destroyRef = inject(DestroyRef);
-	private errHandler: FacadeErrorHandler = facadeErrorHandler({
+	private loader = createLoader({
 		tag: 'DashboardDiaFacade',
-		errorHandler: inject(ErrorHandlerService),
+		destroyRef: inject(DestroyRef),
+		errHandler: facadeErrorHandler({ tag: 'DashboardDiaFacade', errorHandler: inject(ErrorHandlerService) }),
+		setLoading: (loading) => this.store.setLoading(loading),
 	});
 	// #endregion
 
@@ -27,7 +27,6 @@ export class EmailOutboxDashboardDiaFacade {
 
 	// #region Comandos
 	loadData(): void {
-		this.store.setLoading(true);
 		this.store.setError(null);
 
 		const fecha = this.store.fechaConsulta() ?? undefined;
@@ -36,7 +35,7 @@ export class EmailOutboxDashboardDiaFacade {
 		// propio para el dashboard). Es consistente con el p-datepicker maxDate.
 		const fechaParaFallos = fecha ?? this.hoyLimaIso();
 
-		forkJoin({
+		const source$ = forkJoin({
 			dto: this.api.obtenerDashboardDia(fecha),
 			fallosDia: this.api.listarFallosDia(fechaParaFallos).pipe(catchError((err) => {
 				logger.warn('[DashboardDia] listarFallosDia failed — degraded', err?.status);
@@ -46,27 +45,18 @@ export class EmailOutboxDashboardDiaFacade {
 				logger.warn('[DashboardDia] obtenerFallosPorSender failed — degraded', err?.status);
 				return of([]);
 			})),
-		})
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: ({ dto, fallosDia, fallosPorSender }) => {
-					this.store.setDto(dto);
-					this.store.setFallosDia(fallosDia);
-					this.store.setFallosPorSender(fallosPorSender);
-					this.store.setLoading(false);
-				},
-				error: (err: unknown) => {
-					const errorCode = this.extractErrorCode(err);
-					if (errorCode) {
-						this.store.setError(errorCode);
-					} else {
-						this.store.setError('UNKNOWN');
-					}
-					this.errHandler.handle(err, 'cargar dashboard del día', () => {
-						this.store.setLoading(false);
-					});
-				},
-			});
+		});
+
+		// Cambiar de fecha con una carga en vuelo la cancela: la respuesta vieja no pisa la nueva.
+		this.loader.run(source$, {
+			action: 'cargar dashboard del día',
+			onData: ({ dto, fallosDia, fallosPorSender }) => {
+				this.store.setDto(dto);
+				this.store.setFallosDia(fallosDia);
+				this.store.setFallosPorSender(fallosPorSender);
+			},
+			onError: (err) => this.store.setError(this.extractErrorCode(err) ?? 'UNKNOWN'),
+		});
 	}
 
 	private hoyLimaIso(): string {

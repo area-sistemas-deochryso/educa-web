@@ -124,6 +124,33 @@ export class UsersFacade {
 
 **Reglas**: Componente no sabe de RxJS. Facade no expone Observables. Triggers privados. Un efecto = una intención.
 
+### Cargas con loading: `createLoader` (`@core/helpers`)
+
+Para "encender loading → llamar → datos/error → apagar" usar `createLoader` en vez de `subscribe({ next, error })` a mano (brief 1012; migración por lotes desde 1014).
+
+```typescript
+private readonly loader = createLoader({
+  tag: 'XFacade',
+  destroyRef: inject(DestroyRef),
+  errHandler: facadeErrorHandler({ tag: 'XFacade', errorHandler: inject(ErrorHandlerService) }),
+  setLoading: (loading) => this.store.setLoading(loading),
+});
+
+load(): void {
+  this.loader.run(this.api.get().pipe(withRetry({ tag: 'XFacade:load' })), {
+    action: 'cargar X',
+    onData: (data) => this.store.setData(data),
+    onError: () => this.store.setError('No se pudo cargar X'),
+    notify: false, // sin toast; default true → toast vía facadeErrorHandler
+  });
+}
+```
+
+- **Gana la última**: `run` cancela la carga en vuelo; la respuesta vieja no escribe ni apaga el loading.
+- **Un loader por carga independiente**: dos cargas que no deben cancelarse entre sí usan loaders distintos.
+- Retry y degradación (`withRetry`, `catchError`) van en el pipe del `source$`.
+- Loading, cancelación y destrucción se testean en `loader.spec.ts`; el spec del facade solo prueba `onData`/`onError`.
+
 ## Checklist
 
 ```

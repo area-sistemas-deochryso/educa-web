@@ -1,7 +1,7 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, of } from 'rxjs';
-import { logger, withRetry } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger, withRetry } from '@core/helpers';
+import { ErrorHandlerService } from '@core/services/error';
 import { EstudianteApiService } from '../../services/estudiante-api.service';
 import { EstudianteRendimientoApiService } from './estudiante-rendimiento-api.service';
 import { EstudianteRendimientoStore } from './estudiante-rendimiento.store';
@@ -11,7 +11,12 @@ export class EstudianteRendimientoFacade {
 	private readonly api = inject(EstudianteRendimientoApiService);
 	private readonly notasApi = inject(EstudianteApiService);
 	private readonly store = inject(EstudianteRendimientoStore);
-	private readonly destroyRef = inject(DestroyRef);
+	private readonly loader = createLoader({
+		tag: 'EstudianteRendimientoFacade',
+		destroyRef: inject(DestroyRef),
+		errHandler: facadeErrorHandler({ tag: 'EstudianteRendimientoFacade', errorHandler: inject(ErrorHandlerService) }),
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 
 	// #region Estado expuesto
 	readonly vm = this.store.vm;
@@ -19,11 +24,10 @@ export class EstudianteRendimientoFacade {
 
 	// #region Comandos
 	loadRendimiento(): void {
-		this.store.setLoading(true);
 		this.store.setError(null);
 
 		// La escala (INV-U06) solo llega en `mis-notas`: si falla, el eje cae a lo numérico sin romper la página.
-		forkJoin({
+		const source$ = forkJoin({
 			rendimiento: this.api.getMiRendimiento().pipe(withRetry({ tag: 'EstudianteRendimientoFacade:loadRendimiento' })),
 			notas: this.notasApi.getMisNotas().pipe(
 				withRetry({ tag: 'EstudianteRendimientoFacade:loadEscalas' }),
@@ -32,20 +36,17 @@ export class EstudianteRendimientoFacade {
 					return of([]);
 				}),
 			),
-		})
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: ({ rendimiento: dto, notas }) => {
-					this.store.setEscalas(Object.fromEntries(notas.map((n) => [n.cursoContenidoId, n.escalaCalificacion ?? null])));
-					this.store.setCursos(dto.cursos);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('EstudianteRendimientoFacade: Error al cargar rendimiento', err);
-					this.store.setError('No se pudo cargar tu rendimiento académico');
-					this.store.setLoading(false);
-				},
-			});
+		});
+
+		this.loader.run(source$, {
+			action: 'cargar rendimiento',
+			onData: ({ rendimiento: dto, notas }) => {
+				this.store.setEscalas(Object.fromEntries(notas.map((n) => [n.cursoContenidoId, n.escalaCalificacion ?? null])));
+				this.store.setCursos(dto.cursos);
+			},
+			onError: () => this.store.setError('No se pudo cargar tu rendimiento académico'),
+			notify: false,
+		});
 	}
 	// #endregion
 }
