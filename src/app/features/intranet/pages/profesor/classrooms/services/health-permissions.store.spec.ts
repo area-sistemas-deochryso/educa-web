@@ -331,4 +331,11 @@ describe('HealthPermissionsStore', () => {
 		expect(vm.estudiantesConEntrada).toHaveLength(1);
 		expect(vm.loading).toBe(true);
 	});
+
+	it('cerrar el diálogo de justificación limpia las fechas validadas', () => {
+		const store = new HealthPermissionsStore();
+		store.setFechasValidacion([{} as never]);
+		store.closeJustificationDialog();
+		expect(store.fechasValidacion()).toEqual([]);
+	});
 });
