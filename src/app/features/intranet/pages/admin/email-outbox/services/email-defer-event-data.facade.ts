@@ -1,7 +1,8 @@
 import { DestroyRef, Injectable, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { logger, toLocalIso } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger, toLocalIso } from '@core/helpers';
+import { ErrorHandlerService } from '@core/services/error';
 import { DeferEventTipo, EmailDeferEventFiltros } from '@data/models';
 import { UiMappingService } from '@intranet-shared/services';
 
@@ -15,6 +16,22 @@ export class EmailDeferEventDataFacade {
 	private readonly store = inject(EmailDeferEventStore);
 	private readonly uiMapping = inject(UiMappingService);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly errHandler = facadeErrorHandler({
+		tag: 'EmailDeferEventDataFacade',
+		errorHandler: inject(ErrorHandlerService),
+	});
+	private readonly listLoader = createLoader({
+		tag: 'EmailDeferEventDataFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
+	private readonly trendLoader = createLoader({
+		tag: 'EmailDeferEventDataFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setTrendLoading(loading),
+	});
 	// #endregion
 
 	// #region ViewModel
@@ -51,22 +68,15 @@ export class EmailDeferEventDataFacade {
 
 	loadData(): void {
 		if (this.store.loading()) return;
-		this.store.setLoading(true);
 
-		this.api
-			.getPaginado(this.getFiltros(), this.store.page(), this.store.pageSize())
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (result) => {
-					this.store.setItems(result.data);
-					this.store.setPagination(result.page, result.pageSize, result.total);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('[EmailDeferEventDataFacade] Error al cargar listado', err);
-					this.store.setLoading(false);
-				},
-			});
+		this.listLoader.run(this.api.getPaginado(this.getFiltros(), this.store.page(), this.store.pageSize()), {
+			action: 'cargar listado',
+			onData: (result) => {
+				this.store.setItems(result.data);
+				this.store.setPagination(result.page, result.pageSize, result.total);
+			},
+			notify: false,
+		});
 	}
 
 	loadPage(page: number): void {
@@ -140,19 +150,12 @@ export class EmailDeferEventDataFacade {
 	// #region Trend (30d sparkline)
 	loadTrend(): void {
 		if (this.store.trendLoading()) return;
-		this.store.setTrendLoading(true);
-		this.api
-			.getTrend()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setTrend(data);
-					this.store.setTrendLoading(false);
-				},
-				error: () => {
-					this.store.setTrendLoading(false);
-				},
-			});
+
+		this.trendLoader.run(this.api.getTrend(), {
+			action: 'cargar tendencia',
+			onData: (data) => this.store.setTrend(data),
+			notify: false,
+		});
 	}
 	// #endregion
 }

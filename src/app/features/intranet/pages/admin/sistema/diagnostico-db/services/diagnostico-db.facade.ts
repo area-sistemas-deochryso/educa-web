@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { logger } from '@core/helpers';
+import { createLoader, facadeErrorHandler, type Loader } from '@core/helpers';
+import { ErrorHandlerService } from '@core/services/error';
 
 import { DiagnosticoDbService } from './diagnostico-db.service';
 import { DiagnosticoDbStore } from './diagnostico-db.store';
@@ -15,6 +15,17 @@ export class DiagnosticoDbFacade {
 	private readonly api = inject(DiagnosticoDbService);
 	private readonly store = inject(DiagnosticoDbStore);
 	private readonly destroyRef = inject(DestroyRef);
+
+	private readonly errHandler = facadeErrorHandler({ tag: 'DiagnosticoDbFacade', errorHandler: inject(ErrorHandlerService) });
+	private readonly resourceStatsLoader = this.loaderFor((loading) => this.store.setResourceStatsLoading(loading));
+	private readonly topQueriesLoader = this.loaderFor((loading) => this.store.setTopQueriesLoading(loading));
+	private readonly activeBlockingLoader = this.loaderFor((loading) => this.store.setActiveBlockingLoading(loading));
+	private readonly storageLoader = this.loaderFor((loading) => this.store.setStorageLoading(loading));
+	private readonly tableSizesLoader = this.loaderFor((loading) => this.store.setTableSizesLoading(loading));
+	private readonly missingIndexesLoader = this.loaderFor((loading) => this.store.setMissingIndexesLoading(loading));
+	private readonly indexFragmentationLoader = this.loaderFor((loading) => this.store.setIndexFragmentationLoading(loading));
+	private readonly unusedIndexesLoader = this.loaderFor((loading) => this.store.setUnusedIndexesLoading(loading));
+	private readonly identityValuesLoader = this.loaderFor((loading) => this.store.setIdentityValuesLoading(loading));
 
 	private pollHandle: ReturnType<typeof setInterval> | null = null;
 	// #endregion
@@ -50,165 +61,91 @@ export class DiagnosticoDbFacade {
 	}
 
 	loadResourceStats(): void {
-		this.store.setResourceStatsLoading(true);
-		this.api
-			.getResourceStats(RESOURCE_STATS_LAST_MINUTES)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setResourceStats(data);
-					this.store.setResourceStatsLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('DiagnosticoDbFacade', 'error', 'resource-stats load failed', err);
-					this.store.setResourceStatsError('No se pudo cargar el uso de recursos');
-					this.store.setResourceStatsLoading(false);
-				},
-			});
+		this.resourceStatsLoader.run(this.api.getResourceStats(RESOURCE_STATS_LAST_MINUTES), {
+			action: 'cargar el uso de recursos',
+			onData: (data) => this.store.setResourceStats(data),
+			onError: () => this.store.setResourceStatsError('No se pudo cargar el uso de recursos'),
+			notify: false,
+		});
 	}
 
 	loadTopQueries(top = 10): void {
-		this.store.setTopQueriesLoading(true);
-		this.api
-			.getTopQueries(top)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setTopQueries(data);
-					this.store.setTopQueriesLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('DiagnosticoDbFacade', 'error', 'top-queries load failed', err);
-					this.store.setTopQueriesError('No se pudo cargar el top de consultas');
-					this.store.setTopQueriesLoading(false);
-				},
-			});
+		this.topQueriesLoader.run(this.api.getTopQueries(top), {
+			action: 'cargar el top de consultas',
+			onData: (data) => this.store.setTopQueries(data),
+			onError: () => this.store.setTopQueriesError('No se pudo cargar el top de consultas'),
+			notify: false,
+		});
 	}
 
 	loadActiveBlocking(): void {
-		this.store.setActiveBlockingLoading(true);
-		this.api
-			.getActiveBlocking()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setActiveBlocking(data);
-					this.store.setActiveBlockingLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('DiagnosticoDbFacade', 'error', 'active-blocking load failed', err);
-					this.store.setActiveBlockingError('No se pudo cargar los bloqueos activos');
-					this.store.setActiveBlockingLoading(false);
-				},
-			});
+		this.activeBlockingLoader.run(this.api.getActiveBlocking(), {
+			action: 'cargar los bloqueos activos',
+			onData: (data) => this.store.setActiveBlocking(data),
+			onError: () => this.store.setActiveBlockingError('No se pudo cargar los bloqueos activos'),
+			notify: false,
+		});
 	}
 
 	loadStorage(): void {
-		this.store.setStorageLoading(true);
-		this.api
-			.getStorage()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setStorage(data);
-					this.store.setStorageLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('DiagnosticoDbFacade', 'error', 'storage load failed', err);
-					this.store.setStorageError('No se pudo cargar el estado del almacenamiento');
-					this.store.setStorageLoading(false);
-				},
-			});
+		this.storageLoader.run(this.api.getStorage(), {
+			action: 'cargar el estado del almacenamiento',
+			onData: (data) => this.store.setStorage(data),
+			onError: () => this.store.setStorageError('No se pudo cargar el estado del almacenamiento'),
+			notify: false,
+		});
 	}
 
 	loadTableSizes(): void {
-		this.store.setTableSizesLoading(true);
-		this.api
-			.getTableSizes()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setTableSizes(data);
-					this.store.setTableSizesLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('DiagnosticoDbFacade', 'error', 'table-sizes load failed', err);
-					this.store.setTableSizesError('No se pudo cargar el tamaño de las tablas');
-					this.store.setTableSizesLoading(false);
-				},
-			});
+		this.tableSizesLoader.run(this.api.getTableSizes(), {
+			action: 'cargar el tamaño de las tablas',
+			onData: (data) => this.store.setTableSizes(data),
+			onError: () => this.store.setTableSizesError('No se pudo cargar el tamaño de las tablas'),
+			notify: false,
+		});
 	}
 
 	loadMissingIndexes(): void {
-		this.store.setMissingIndexesLoading(true);
-		this.api
-			.getMissingIndexes()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setMissingIndexes(data);
-					this.store.setMissingIndexesLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('DiagnosticoDbFacade', 'error', 'missing-indexes load failed', err);
-					this.store.setMissingIndexesError('No se pudo cargar los índices sugeridos');
-					this.store.setMissingIndexesLoading(false);
-				},
-			});
+		this.missingIndexesLoader.run(this.api.getMissingIndexes(), {
+			action: 'cargar los índices sugeridos',
+			onData: (data) => this.store.setMissingIndexes(data),
+			onError: () => this.store.setMissingIndexesError('No se pudo cargar los índices sugeridos'),
+			notify: false,
+		});
 	}
 
 	loadIndexFragmentation(): void {
-		this.store.setIndexFragmentationLoading(true);
-		this.api
-			.getIndexFragmentation()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setIndexFragmentation(data);
-					this.store.setIndexFragmentationLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('DiagnosticoDbFacade', 'error', 'index-fragmentation load failed', err);
-					this.store.setIndexFragmentationError('No se pudo cargar la fragmentación de índices');
-					this.store.setIndexFragmentationLoading(false);
-				},
-			});
+		this.indexFragmentationLoader.run(this.api.getIndexFragmentation(), {
+			action: 'cargar la fragmentación de índices',
+			onData: (data) => this.store.setIndexFragmentation(data),
+			onError: () => this.store.setIndexFragmentationError('No se pudo cargar la fragmentación de índices'),
+			notify: false,
+		});
 	}
 
 	loadUnusedIndexes(): void {
-		this.store.setUnusedIndexesLoading(true);
-		this.api
-			.getUnusedIndexes()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setUnusedIndexes(data);
-					this.store.setUnusedIndexesLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('DiagnosticoDbFacade', 'error', 'unused-indexes load failed', err);
-					this.store.setUnusedIndexesError('No se pudo cargar los índices sin uso');
-					this.store.setUnusedIndexesLoading(false);
-				},
-			});
+		this.unusedIndexesLoader.run(this.api.getUnusedIndexes(), {
+			action: 'cargar los índices sin uso',
+			onData: (data) => this.store.setUnusedIndexes(data),
+			onError: () => this.store.setUnusedIndexesError('No se pudo cargar los índices sin uso'),
+			notify: false,
+		});
 	}
 
 	loadIdentityValues(): void {
-		this.store.setIdentityValuesLoading(true);
-		this.api
-			.getIdentityValues()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setIdentityValues(data);
-					this.store.setIdentityValuesLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('DiagnosticoDbFacade', 'error', 'identity-values load failed', err);
-					this.store.setIdentityValuesError('No se pudo cargar los valores de identidad');
-					this.store.setIdentityValuesLoading(false);
-				},
-			});
+		this.identityValuesLoader.run(this.api.getIdentityValues(), {
+			action: 'cargar los valores de identidad',
+			onData: (data) => this.store.setIdentityValues(data),
+			onError: () => this.store.setIdentityValuesError('No se pudo cargar los valores de identidad'),
+			notify: false,
+		});
+	}
+	// #endregion
+
+	// #region Loaders
+	/** Un loader por widget: cada carga es independiente y no cancela a las demás. */
+	private loaderFor(setLoading: (loading: boolean) => void): Loader {
+		return createLoader({ tag: 'DiagnosticoDbFacade', destroyRef: this.destroyRef, errHandler: this.errHandler, setLoading });
 	}
 	// #endregion
 

@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { logger, resolveErrorMessage, withRetry } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger, resolveErrorMessage, withRetry } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services';
 import { UserProfileService } from '@core/services/user';
 import { environment } from '@config/environment';
@@ -46,6 +46,12 @@ export class VideoconferenciasFacade {
 	private readonly errorHandler = inject(ErrorHandlerService);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly baseUrl = environment.apiUrl;
+	private readonly loader = createLoader({
+		tag: 'VideoconferenciasFacade',
+		destroyRef: this.destroyRef,
+		errHandler: facadeErrorHandler({ tag: 'VideoconferenciasFacade', errorHandler: this.errorHandler }),
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 	// #endregion
 
 	// #region Estado expuesto
@@ -59,28 +65,19 @@ export class VideoconferenciasFacade {
 	// #region Comandos de carga
 	loadCursos(): void {
 		if (this.store.loading()) return;
-		this.store.setLoading(true);
 		this.store.setError(null);
 
-		this.getHorariosByRole()
-			.pipe(
-				withRetry({ tag: 'VideoconferenciasFacade:loadCursos' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (horarios) => {
-					const items = this.mapToItems(horarios);
-					this.store.setItems(items);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('VideoconferenciasFacade: Error al cargar cursos', err);
-					const message = resolveErrorMessage(err, 'No se pudieron cargar los cursos');
-					this.errorHandler.showError('Error', message);
-					this.store.setError(message);
-					this.store.setLoading(false);
-				},
-			});
+		// El mismo texto va al toast y al estado de error: se arma acá, no en `facadeErrorHandler`.
+		this.loader.run(this.getHorariosByRole().pipe(withRetry({ tag: 'VideoconferenciasFacade:loadCursos' })), {
+			action: 'cargar cursos',
+			onData: (horarios) => this.store.setItems(this.mapToItems(horarios)),
+			onError: (err) => {
+				const message = resolveErrorMessage(err, 'No se pudieron cargar los cursos');
+				this.errorHandler.showError('Error', message);
+				this.store.setError(message);
+			},
+			notify: false,
+		});
 	}
 
 	/**

@@ -1,6 +1,6 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { logger, withRetry } from '@core/helpers';
+import { createLoader, facadeErrorHandler, withRetry } from '@core/helpers';
+import { ErrorHandlerService } from '@core/services/error';
 import { SmartNotificationService, CalificacionSnapshot, ActividadSnapshot } from '@core/services/notifications';
 import { VistaPromedio } from '../../models';
 import { EstudianteApiService } from '../../services/estudiante-api.service';
@@ -11,7 +11,12 @@ export class EstudianteNotasFacade {
 	private readonly api = inject(EstudianteApiService);
 	private readonly store = inject(EstudianteNotasStore);
 	private readonly smartNotif = inject(SmartNotificationService);
-	private readonly destroyRef = inject(DestroyRef);
+	private readonly loader = createLoader({
+		tag: 'EstudianteNotasFacade',
+		destroyRef: inject(DestroyRef),
+		errHandler: facadeErrorHandler({ tag: 'EstudianteNotasFacade', errorHandler: inject(ErrorHandlerService) }),
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 
 	// #region Estado expuesto
 	readonly vm = this.store.vm;
@@ -19,27 +24,17 @@ export class EstudianteNotasFacade {
 
 	// #region Comandos
 	loadNotas(): void {
-		this.store.setLoading(true);
 		this.store.setError(null);
 
-		this.api
-			.getMisNotas()
-			.pipe(
-				withRetry({ tag: 'EstudianteNotasFacade:loadNotas' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (cursos) => {
-					this.store.setCursos(cursos);
-					this.store.setLoading(false);
-					this.saveSmartSnapshots(cursos);
-				},
-				error: (err) => {
-					logger.error('EstudianteNotasFacade: Error al cargar notas', err);
-					this.store.setError('No se pudieron cargar las notas');
-					this.store.setLoading(false);
-				},
-			});
+		this.loader.run(this.api.getMisNotas().pipe(withRetry({ tag: 'EstudianteNotasFacade:loadNotas' })), {
+			action: 'cargar notas',
+			onData: (cursos) => {
+				this.store.setCursos(cursos);
+				this.saveSmartSnapshots(cursos);
+			},
+			onError: () => this.store.setError('No se pudieron cargar las notas'),
+			notify: false,
+		});
 	}
 
 	selectCurso(index: number): void {

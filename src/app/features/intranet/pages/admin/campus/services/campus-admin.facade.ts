@@ -2,7 +2,7 @@ import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, map, of, Subject, switchMap } from 'rxjs';
 
-import { facadeErrorHandler, type FacadeErrorHandler, withRetry } from '@core/helpers';
+import { createLoader, facadeErrorHandler, type FacadeErrorHandler, withRetry } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services';
 
 import {
@@ -28,6 +28,18 @@ export class CampusAdminFacade {
 	private errHandler: FacadeErrorHandler = facadeErrorHandler({
 		tag: 'CampusAdminFacade',
 		errorHandler: this.errorHandler,
+	});
+	private pisosLoader = createLoader({
+		tag: 'CampusAdminFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
+	private destPisoLoader = createLoader({
+		tag: 'CampusAdminFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setDestPisoLoading(loading),
 	});
 	private executeCrud = createCrudExecutor(this.destroyRef, (v) => this.store.setSaving(v), this.errHandler);
 
@@ -60,31 +72,19 @@ export class CampusAdminFacade {
 
 	loadPisos(): void {
 		if (this.store.loading()) return;
-		this.store.setLoading(true);
 		this.store.setError(null);
 
-		this.api
-			.listarPisos()
-			.pipe(
-				withRetry({ tag: 'CampusAdmin:loadPisos' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (pisos) => {
-					this.store.setPisos(pisos);
-					this.store.setLoading(false);
+		this.pisosLoader.run(this.api.listarPisos().pipe(withRetry({ tag: 'CampusAdmin:loadPisos' })), {
+			action: 'cargar pisos',
+			onData: (pisos) => {
+				this.store.setPisos(pisos);
 
-					if (pisos.length > 0 && !this.store.selectedPisoId()) {
-						this.selectPiso(pisos[0].id);
-					}
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar pisos', () => {
-						this.store.setError('No se pudieron cargar los pisos.');
-						this.store.setLoading(false);
-					});
-				},
-			});
+				if (pisos.length > 0 && !this.store.selectedPisoId()) {
+					this.selectPiso(pisos[0].id);
+				}
+			},
+			onError: () => this.store.setError('No se pudieron cargar los pisos.'),
+		});
 	}
 
 	selectPiso(pisoId: number): void {
@@ -124,22 +124,10 @@ export class CampusAdminFacade {
 	}
 
 	loadDestPisoNodos(pisoId: number): void {
-		this.store.setDestPisoLoading(true);
-
-		this.api
-			.getPisoCompleto(pisoId)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (piso) => {
-					this.store.setDestPisoNodos(piso.nodos);
-					this.store.setDestPisoLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar nodos del piso destino', () => {
-						this.store.setDestPisoLoading(false);
-					});
-				},
-			});
+		this.destPisoLoader.run(this.api.getPisoCompleto(pisoId), {
+			action: 'cargar nodos del piso destino',
+			onData: (piso) => this.store.setDestPisoNodos(piso.nodos),
+		});
 	}
 
 	// #endregion

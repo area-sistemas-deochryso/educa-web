@@ -2,7 +2,7 @@ import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, timer } from 'rxjs';
 
-import { logger, facadeErrorHandler, type FacadeErrorHandler } from '@core/helpers';
+import { createLoader, logger, facadeErrorHandler, type FacadeErrorHandler, type Loader } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services';
 
 import { EmailHubService, EmailOutboxApiService, SerieTemporalGranularidad } from '@features/intranet/pages/admin/email-outbox-shared';
@@ -27,6 +27,12 @@ export class EmailMonitoreoFacade {
 		tag: 'EmailMonitoreoFacade',
 		errorHandler: inject(ErrorHandlerService),
 	});
+	private deferFailLoader = this.loaderFor((loading) => this.store.setDeferFailLoading(loading));
+	private senderLoader = this.loaderFor((loading) => this.store.setSenderLoading(loading));
+	private topLoader = this.loaderFor((loading) => this.store.setTopLoading(loading));
+	private serieLoader = this.loaderFor((loading) => this.store.setSerieLoading(loading));
+	private dominiosLoader = this.loaderFor((loading) => this.store.setDominiosLoading(loading));
+	private candidatosLoader = this.loaderFor((loading) => this.store.setCandidatosLoading(loading));
 	// #endregion
 
 	private deferFailPollSub: Subscription | null = null;
@@ -54,115 +60,56 @@ export class EmailMonitoreoFacade {
 
 	// #region Comandos: por-tile
 	loadDeferFailStatus(): void {
-		this.store.setDeferFailLoading(true);
-		this.outboxApi
-			.deferFailStatus()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (status) => {
-					this.store.setDeferFailStatus(status);
-					this.store.setDeferFailLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar estado defer/fail', () => {
-						this.store.setDeferFailLoading(false);
-					});
-				},
-			});
+		this.deferFailLoader.run(this.outboxApi.deferFailStatus(), {
+			action: 'cargar estado defer/fail',
+			onData: (status) => this.store.setDeferFailStatus(status),
+		});
 	}
 
 	loadSenderStats(): void {
-		this.store.setSenderLoading(true);
 		const { ventanaDias } = this.store.filters();
-		this.api
-			.getSenderStats(ventanaDias)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (items) => {
-					this.store.setSenderStats(items);
-					this.store.setSenderLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar estadísticas de remitentes', () => {
-						this.store.setSenderLoading(false);
-					});
-				},
-			});
+		this.senderLoader.run(this.api.getSenderStats(ventanaDias), {
+			action: 'cargar estadísticas de remitentes',
+			onData: (items) => this.store.setSenderStats(items),
+		});
 	}
 
 	loadTopDestinatarios(): void {
-		this.store.setTopLoading(true);
 		const { ventanaDias, topLimit } = this.store.filters();
-		this.api
-			.getTopDestinatarios(ventanaDias, topLimit)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (items) => {
-					this.store.setTopDestinatarios(items);
-					this.store.setTopLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar top destinatarios', () => {
-						this.store.setTopLoading(false);
-					});
-				},
-			});
+		this.topLoader.run(this.api.getTopDestinatarios(ventanaDias, topLimit), {
+			action: 'cargar top destinatarios',
+			onData: (items) => this.store.setTopDestinatarios(items),
+		});
 	}
 
 	loadSerieTemporal(): void {
-		this.store.setSerieLoading(true);
 		const { granularidad } = this.store.filters();
-		this.api
-			.getSerieTemporal(granularidad)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (items) => {
-					this.store.setSerieTemporal(items);
-					this.store.setSerieLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar serie temporal', () => {
-						this.store.setSerieLoading(false);
-					});
-				},
-			});
+		this.serieLoader.run(this.api.getSerieTemporal(granularidad), {
+			action: 'cargar serie temporal',
+			onData: (items) => this.store.setSerieTemporal(items),
+		});
 	}
 
 	loadDominios(): void {
-		this.store.setDominiosLoading(true);
 		const { ventanaDias } = this.store.filters();
-		this.api
-			.getDominiosReceptores(ventanaDias)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (items) => {
-					this.store.setDominios(items);
-					this.store.setDominiosLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar dominios receptores', () => {
-						this.store.setDominiosLoading(false);
-					});
-				},
-			});
+		this.dominiosLoader.run(this.api.getDominiosReceptores(ventanaDias), {
+			action: 'cargar dominios receptores',
+			onData: (items) => this.store.setDominios(items),
+		});
 	}
 
 	loadCandidatos(): void {
-		this.store.setCandidatosLoading(true);
-		this.api
-			.getCandidatosBlacklist()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (items) => {
-					this.store.setCandidatos(items);
-					this.store.setCandidatosLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar candidatos a blacklist', () => {
-						this.store.setCandidatosLoading(false);
-					});
-				},
-			});
+		this.candidatosLoader.run(this.api.getCandidatosBlacklist(), {
+			action: 'cargar candidatos a blacklist',
+			onData: (items) => this.store.setCandidatos(items),
+		});
+	}
+	// #endregion
+
+	// #region Loaders
+	/** Un loader por tile: cada carga es independiente y no cancela a las demás. */
+	private loaderFor(setLoading: (loading: boolean) => void): Loader {
+		return createLoader({ tag: 'EmailMonitoreoFacade', destroyRef: this.destroyRef, errHandler: this.errHandler, setLoading });
 	}
 	// #endregion
 

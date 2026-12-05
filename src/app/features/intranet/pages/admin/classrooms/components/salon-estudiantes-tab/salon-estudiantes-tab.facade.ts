@@ -1,7 +1,7 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { logger, resolveErrorMessage } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger, resolveErrorMessage } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services';
 import { UI_SUMMARIES, UI_SALONES_SUCCESS_MESSAGES, UI_SALONES_ERROR_DETAILS, UI_SALONES_CONFIRM_HEADERS } from '@shared/constants';
 
@@ -20,29 +20,33 @@ export class ClassroomStudentsFacade {
 	private readonly store = inject(ClassroomStudentsStore);
 	private readonly errorHandler = inject(ErrorHandlerService);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly errHandler = facadeErrorHandler({ tag: 'ClassroomStudentsFacade', errorHandler: this.errorHandler });
+	private readonly estudiantesLoader = createLoader({
+		tag: 'ClassroomStudentsFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
+	private readonly searchLoader = createLoader({
+		tag: 'ClassroomStudentsFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setSearchLoading(loading),
+	});
 	// #endregion
 
 	readonly vm = this.store.vm;
 
 	// #region Carga
 	cargarEstudiantes(salonId: number): void {
-		this.store.setLoading(true);
 		this.store.setError(null);
 
-		this.api
-			.listarPorSalon(salonId)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (estudiantes) => {
-					this.store.setEstudiantes(estudiantes);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al cargar estudiantes del salón:', err);
-					this.store.setError(resolveErrorMessage(err, UI_SALONES_ERROR_DETAILS.loadEstudiantesSalon));
-					this.store.setLoading(false);
-				},
-			});
+		this.estudiantesLoader.run(this.api.listarPorSalon(salonId), {
+			action: 'cargar estudiantes del salón',
+			onData: (estudiantes) => this.store.setEstudiantes(estudiantes),
+			onError: (err) => this.store.setError(resolveErrorMessage(err, UI_SALONES_ERROR_DETAILS.loadEstudiantesSalon)),
+			notify: false,
+		});
 	}
 
 	buscarSinSalon(query: string): void {
@@ -51,21 +55,14 @@ export class ClassroomStudentsFacade {
 			return;
 		}
 
-		this.store.setSearchLoading(true);
-		this.api
-			.buscarSinSalon(query)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (disponibles) => {
-					this.store.setDisponibles(disponibles);
-					this.store.setSearchLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al buscar estudiantes sin salón:', err);
-					this.errorHandler.showError(UI_SUMMARIES.error, resolveErrorMessage(err, UI_SALONES_ERROR_DETAILS.buscarEstudiantesSinSalon));
-					this.store.setSearchLoading(false);
-				},
-			});
+		// Una búsqueda nueva cancela la anterior: el resultado viejo no pisa al nuevo.
+		this.searchLoader.run(this.api.buscarSinSalon(query), {
+			action: 'buscar estudiantes sin salón',
+			onData: (disponibles) => this.store.setDisponibles(disponibles),
+			onError: (err) =>
+				this.errorHandler.showError(UI_SUMMARIES.error, resolveErrorMessage(err, UI_SALONES_ERROR_DETAILS.buscarEstudiantesSinSalon)),
+			notify: false,
+		});
 	}
 	// #endregion
 

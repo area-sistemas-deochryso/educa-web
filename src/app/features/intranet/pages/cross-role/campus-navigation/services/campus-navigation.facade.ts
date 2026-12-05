@@ -1,8 +1,7 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 
-import { facadeErrorHandler, type FacadeErrorHandler, withRetry } from '@core/helpers';
+import { createLoader, facadeErrorHandler, withRetry } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services';
 
 import {
@@ -20,10 +19,11 @@ export class CampusNavigationFacade {
 	private api = inject(CampusNavigationApiService);
 	private store = inject(CampusNavigationStore);
 	private pathfinding = inject(PathfindingHelper);
-	private destroyRef = inject(DestroyRef);
-	private errHandler: FacadeErrorHandler = facadeErrorHandler({
+	private loader = createLoader({
 		tag: 'CampusNavigationFacade',
-		errorHandler: inject(ErrorHandlerService),
+		destroyRef: inject(DestroyRef),
+		errHandler: facadeErrorHandler({ tag: 'CampusNavigationFacade', errorHandler: inject(ErrorHandlerService) }),
+		setLoading: (loading) => this.store.setLoading(loading),
 	});
 
 	// #region Exponer estado del store
@@ -38,53 +38,49 @@ export class CampusNavigationFacade {
 	 * @param overrideDestinationSalonId Si se pasa, navega a este salón en vez de la clase actual/próxima
 	 */
 	loadData(overrideDestinationSalonId?: number): void {
-		this.store.setLoading(true);
 		this.store.clearError();
 
-		forkJoin({
+		const source$ = forkJoin({
 			campus: this.api.getCampusCompleto().pipe(
 				withRetry({ tag: 'CampusNavigationFacade:loadCampus' }),
 			),
 			schedule: this.api.getMiHorarioHoy().pipe(
 				withRetry({ tag: 'CampusNavigationFacade:loadSchedule' }),
 			),
-		})
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: ({ campus, schedule }) => {
-					const { nodes, edges } = this.adaptCampusData(campus);
-					this.store.setNodes(nodes);
-					this.store.setEdges(edges);
-					this.store.setBlockedPaths([]);
-					this.store.setCampusReady(true);
+		});
 
-					if (nodes.length > 0) {
-						const floors = [...new Set(nodes.map((n) => n.floor))].sort((a, b) => a - b);
-						this.store.setSelectedFloor(floors[0]);
+		this.loader.run(source$, {
+			action: 'cargar datos del campus',
+			onData: ({ campus, schedule }) => {
+				const { nodes, edges } = this.adaptCampusData(campus);
+				this.store.setNodes(nodes);
+				this.store.setEdges(edges);
+				this.store.setBlockedPaths([]);
+				this.store.setCampusReady(true);
+
+				if (nodes.length > 0) {
+					const floors = [...new Set(nodes.map((n) => n.floor))].sort((a, b) => a - b);
+					this.store.setSelectedFloor(floors[0]);
+				}
+
+				this.store.setScheduleItems(schedule);
+				this.store.setScheduleReady(true);
+
+				if (overrideDestinationSalonId) {
+					this.navigateToSalon(overrideDestinationSalonId);
+				} else {
+					const current = this.store.currentOrNextClass();
+					if (current) {
+						this.navigateToSalon(current.salonId);
 					}
-
-					this.store.setScheduleItems(schedule);
-					this.store.setScheduleReady(true);
-					this.store.setLoading(false);
-
-					if (overrideDestinationSalonId) {
-						this.navigateToSalon(overrideDestinationSalonId);
-					} else {
-						const current = this.store.currentOrNextClass();
-						if (current) {
-							this.navigateToSalon(current.salonId);
-						}
-					}
-				},
-				error: (err: unknown) => {
-					this.errHandler.handle(err, 'cargar datos del campus', () => {
-						this.store.setError('No se pudo cargar los datos del campus');
-						this.store.setLoading(false);
-						this.store.setCampusReady(true);
-						this.store.setScheduleReady(true);
-					});
-				},
-			});
+				}
+			},
+			onError: () => {
+				this.store.setError('No se pudo cargar los datos del campus');
+				this.store.setCampusReady(true);
+				this.store.setScheduleReady(true);
+			},
+		});
 	}
 
 	selectFloor(floor: number): void {
