@@ -31,6 +31,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Type-check specs
+        run: npm run typecheck:spec
+
       - name: Test (with coverage)
         run: npm run test:coverage
 
