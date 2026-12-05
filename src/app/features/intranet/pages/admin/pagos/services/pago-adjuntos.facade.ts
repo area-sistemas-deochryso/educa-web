@@ -1,8 +1,9 @@
 // #region Imports
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 
-import { downloadBlob, logger } from '@core/helpers';
+import { createLoader, downloadBlob, facadeErrorHandler, logger } from '@core/helpers';
 import { ConnectivityService } from '@core/services/connectivity';
+import { ErrorHandlerService } from '@core/services/error';
 import type { PagoAdjunto } from '@data/models';
 import { PagoAdjuntoArchivo, PagoAdjuntosApiService } from './pago-adjuntos-api.service';
 // #endregion
@@ -73,6 +74,13 @@ export class PagoAdjuntosFacade {
 	readonly procesandoId = signal<number | null>(null);
 	readonly error = signal<string | null>(null);
 
+	private readonly loader = createLoader({
+		tag: 'PagoAdjuntosFacade',
+		destroyRef: inject(DestroyRef),
+		errHandler: facadeErrorHandler({ tag: 'PagoAdjuntosFacade', errorHandler: inject(ErrorHandlerService) }),
+		setLoading: (loading) => this.cargando.set(loading),
+	});
+
 	readonly sinConexion = computed(() => !this.conectividad.isOnline());
 	readonly textoSinConexion = TEXTO_SIN_CONEXION;
 	readonly activos = computed(() => this.adjuntos().filter((a) => a.activo));
@@ -84,19 +92,12 @@ export class PagoAdjuntosFacade {
 		this.pagoId = pagoId;
 		this.adjuntos.set([]);
 		this.error.set(null);
-		this.cargando.set(true);
-		this.api.listar(pagoId).subscribe({
-			next: (lista) => {
-				if (this.pagoId !== pagoId) return;
-				this.adjuntos.set(lista);
-				this.cargando.set(false);
-			},
-			error: (err: unknown) => {
-				logger.error('[PagoAdjuntosFacade] Error al leer los vouchers', err);
-				if (this.pagoId !== pagoId) return;
-				this.error.set(mensajeAdjuntoError(err, 'leer los vouchers'));
-				this.cargando.set(false);
-			},
+		// Cambiar de pago cancela la lectura anterior: la lista vieja no pisa la nueva.
+		this.loader.run(this.api.listar(pagoId), {
+			action: 'leer los vouchers',
+			onData: (lista) => this.adjuntos.set(lista),
+			onError: (err) => this.error.set(mensajeAdjuntoError(err, 'leer los vouchers')),
+			notify: false,
 		});
 	}
 

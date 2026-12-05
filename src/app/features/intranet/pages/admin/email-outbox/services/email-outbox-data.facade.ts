@@ -1,8 +1,7 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 
-import { facadeErrorHandler, type FacadeErrorHandler } from '@core/helpers';
+import { createLoader, facadeErrorHandler, type FacadeErrorHandler, type Loader } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services/error';
 import { StorageService } from '@core/services/storage';
 
@@ -23,6 +22,12 @@ export class EmailOutboxDataFacade {
 		tag: 'EmailOutboxDataFacade',
 		errorHandler: inject(ErrorHandlerService),
 	});
+	// `loadData` y `loadPage` comparten el flag de loading pero no el loader: cambiar de página
+	// no debe cancelar la carga completa (count, stats, tendencias).
+	private dataLoader = this.loaderFor((loading) => this.store.setLoading(loading));
+	private pageLoader = this.loaderFor((loading) => this.store.setLoading(loading));
+	private throttleLoader = this.loaderFor((loading) => this.store.setThrottleLoading(loading));
+	private deferFailLoader = this.loaderFor((loading) => this.store.setDeferFailLoading(loading));
 
 	// Handle del polling activo. null cuando no hay polling corriendo.
 	private pollHandle: ReturnType<typeof setInterval> | null = null;
@@ -51,37 +56,33 @@ export class EmailOutboxDataFacade {
 	 * (`loadPage`) porque los filtros no cambiaron — solo el offset.
 	 */
 	loadData(): void {
-		this.store.setLoading(true);
 		this.store.setError(null);
 
 		const filtros = this.currentFiltros();
 		const page = this.store.page();
 		const pageSize = this.store.pageSize();
 
-		forkJoin({
+		const source$ = forkJoin({
 			items: this.api.listar({ ...filtros, page, pageSize }),
 			count: this.api.count(filtros),
 			stats: this.api.estadisticas(filtros.desde, filtros.hasta),
 			tendencias: this.api.tendencias(filtros.desde, filtros.hasta),
-		})
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: ({ items, count, stats, tendencias }) => {
-					this.store.setItems(items);
-					this.store.setTotalCount(count);
-					this.store.setEstadisticas(stats);
-					this.store.setTendencias(tendencias);
-					this.store.setDataReady(true);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar bandeja de correos', () => {
-						this.store.setError('No se pudo cargar la bandeja de correos.');
-						this.store.setDataReady(true);
-						this.store.setLoading(false);
-					});
-				},
-			});
+		});
+
+		this.dataLoader.run(source$, {
+			action: 'cargar bandeja de correos',
+			onData: ({ items, count, stats, tendencias }) => {
+				this.store.setItems(items);
+				this.store.setTotalCount(count);
+				this.store.setEstadisticas(stats);
+				this.store.setTendencias(tendencias);
+				this.store.setDataReady(true);
+			},
+			onError: () => {
+				this.store.setError('No se pudo cargar la bandeja de correos.');
+				this.store.setDataReady(true);
+			},
+		});
 	}
 
 	/**
@@ -104,22 +105,11 @@ export class EmailOutboxDataFacade {
 		}
 
 		this.store.setPaginationState(page, pageSize);
-		this.store.setLoading(true);
 
-		this.api
-			.listar({ ...this.currentFiltros(), page, pageSize })
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (items) => {
-					this.store.setItems(items);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar página de correos', () => {
-						this.store.setLoading(false);
-					});
-				},
-			});
+		this.pageLoader.run(this.api.listar({ ...this.currentFiltros(), page, pageSize }), {
+			action: 'cargar página de correos',
+			onData: (items) => this.store.setItems(items),
+		});
 	}
 
 	refresh(): void {
@@ -238,21 +228,10 @@ export class EmailOutboxDataFacade {
 	}
 
 	loadThrottleStatus(): void {
-		this.store.setThrottleLoading(true);
-		this.api
-			.throttleStatus()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (status) => {
-					this.store.setThrottleStatus(status);
-					this.store.setThrottleLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar estado del throttle', () => {
-						this.store.setThrottleLoading(false);
-					});
-				},
-			});
+		this.throttleLoader.run(this.api.throttleStatus(), {
+			action: 'cargar estado del throttle',
+			onData: (status) => this.store.setThrottleStatus(status),
+		});
 	}
 
 	setThrottleAutoRefresh(enabled: boolean): void {
@@ -301,21 +280,10 @@ export class EmailOutboxDataFacade {
 	}
 
 	loadDeferFailStatus(): void {
-		this.store.setDeferFailLoading(true);
-		this.api
-			.deferFailStatus()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (status) => {
-					this.store.setDeferFailStatus(status);
-					this.store.setDeferFailLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar estado defer/fail', () => {
-						this.store.setDeferFailLoading(false);
-					});
-				},
-			});
+		this.deferFailLoader.run(this.api.deferFailStatus(), {
+			action: 'cargar estado defer/fail',
+			onData: (status) => this.store.setDeferFailStatus(status),
+		});
 	}
 
 	setDeferFailAutoRefresh(enabled: boolean): void {
@@ -359,5 +327,11 @@ export class EmailOutboxDataFacade {
 		this.storage.setOverviewWidgetCollapsed(collapsed);
 	}
 
+	// #endregion
+
+	// #region Loaders
+	private loaderFor(setLoading: (loading: boolean) => void): Loader {
+		return createLoader({ tag: 'EmailOutboxDataFacade', destroyRef: this.destroyRef, errHandler: this.errHandler, setLoading });
+	}
 	// #endregion
 }

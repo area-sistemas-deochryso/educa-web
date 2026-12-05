@@ -1,8 +1,7 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
-import { logger, resolveErrorMessage } from '@core/helpers';
+import { createLoader, facadeErrorHandler, resolveErrorMessage } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services/error';
 
 import { AuditoriaCorreoAsistenciaDto, TipoOrigenAuditoria } from '../models';
@@ -14,9 +13,14 @@ export class AuditoriaCorreosFacade {
 	// #region Dependencias
 	private readonly api = inject(AuditoriaCorreosService);
 	private readonly store = inject(AuditoriaCorreosStore);
-	private readonly destroyRef = inject(DestroyRef);
 	private readonly errorHandler = inject(ErrorHandlerService);
 	private readonly router = inject(Router);
+	private readonly loader = createLoader({
+		tag: 'AuditoriaCorreosFacade',
+		destroyRef: inject(DestroyRef),
+		errHandler: facadeErrorHandler({ tag: 'AuditoriaCorreosFacade', errorHandler: this.errorHandler }),
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 	// #endregion
 
 	// #region Estado expuesto
@@ -26,28 +30,24 @@ export class AuditoriaCorreosFacade {
 	// #region Carga de datos
 	loadAuditoria(onSuccess?: () => void): void {
 		if (this.store.loading()) return;
-		this.store.setLoading(true);
 
-		this.api
-			.listar()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (items) => {
-					this.store.setItems(items);
-					this.store.setTableReady(true);
-					this.store.setLoading(false);
-					onSuccess?.();
-				},
-				error: (err) => {
-					logger.error('[AuditoriaCorreosFacade] Error al cargar auditoría:', err);
-					this.store.setLoading(false);
-					this.store.setTableReady(true);
-					this.errorHandler.showError(
-						resolveErrorMessage(err, 'No se pudo cargar la validación de datos'),
-						'Intenta refrescar. Si el problema persiste, revisa la consola.',
-					);
-				},
-			});
+		// Toast propio (título + sugerencia), distinto del de `facadeErrorHandler`: se conserva tal cual.
+		this.loader.run(this.api.listar(), {
+			action: 'cargar auditoría',
+			onData: (items) => {
+				this.store.setItems(items);
+				this.store.setTableReady(true);
+				onSuccess?.();
+			},
+			onError: (err) => {
+				this.store.setTableReady(true);
+				this.errorHandler.showError(
+					resolveErrorMessage(err, 'No se pudo cargar la validación de datos'),
+					'Intenta refrescar. Si el problema persiste, revisa la consola.',
+				);
+			},
+			notify: false,
+		});
 	}
 
 	refresh(onSuccess?: () => void): void {

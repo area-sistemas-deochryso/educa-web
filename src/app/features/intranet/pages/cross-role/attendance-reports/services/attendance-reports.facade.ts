@@ -1,7 +1,7 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UserProfileService } from '@core/services';
-import { downloadBlob, logger, sanitizeFileNameSegment } from '@core/helpers';
+import { ErrorHandlerService } from '@core/services/error';
+import { createLoader, downloadBlob, facadeErrorHandler, type Loader, sanitizeFileNameSegment } from '@core/helpers';
 import {
 	DirectorAttendanceApiService,
 	TeacherAttendanceApiService,
@@ -29,6 +29,12 @@ export class AttendanceReportsFacade {
 	private readonly profesorApi = inject(TeacherAttendanceApiService);
 	private readonly userProfile = inject(UserProfileService);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly errHandler = facadeErrorHandler({ tag: 'AttendanceReports', errorHandler: inject(ErrorHandlerService) });
+	private readonly salonesLoader = this.loaderFor((loading) => this.store.setLoadingSalones(loading));
+	private readonly bimestresLoader = this.loaderFor((loading) => this.store.setLoadingBimestres(loading));
+	private readonly reporteLoader = this.loaderFor((loading) => this.store.setLoading(loading));
+	private readonly pdfLoader = this.loaderFor((loading) => this.store.setExportingPdf(loading));
+	private readonly excelLoader = this.loaderFor((loading) => this.store.setExportingExcel(loading));
 	// #endregion
 
 	// #region Estado expuesto
@@ -38,38 +44,32 @@ export class AttendanceReportsFacade {
 	// #region Carga de salones
 	loadSalones(): void {
 		if (this.store.loadingSalones()) return;
-		this.store.setLoadingSalones(true);
 
 		const rol = this.userProfile.userRole();
 
 		if (isAdminRole(rol)) {
-			this.directorApi
-				.getSalonesDirector()
-				.pipe(takeUntilDestroyed(this.destroyRef))
-				.subscribe({
-					next: (salones) => {
-						this.store.setSalonesDisponibles(salones.filter((s) => esGradoAsistenciaDiaria(s.graOrden)));
-						this.store.setLoadingSalones(false);
-					},
-					error: () => this.store.setLoadingSalones(false),
-				});
+			this.salonesLoader.run(this.directorApi.getSalonesDirector(), {
+				action: 'cargar salones',
+				onData: (salones) =>
+					this.store.setSalonesDisponibles(salones.filter((s) => esGradoAsistenciaDiaria(s.graOrden))),
+				notify: false,
+			});
 		} else {
-			forkJoin([
+			const source$ = forkJoin([
 				this.profesorApi.getSalonesProfesor(),
 				this.profesorApi.getSalonesProfesorPorHorario(),
-			])
-				.pipe(takeUntilDestroyed(this.destroyRef))
-				.subscribe({
-					next: ([tutoria, horario]) => {
-						const unique = new Map<string, (typeof tutoria)[0]>();
-						[...tutoria, ...horario].forEach((s) => {
-							unique.set(`${s.grado}-${s.seccion}`, s);
-						});
-						this.store.setSalonesDisponibles([...unique.values()].filter((s) => esGradoAsistenciaDiaria(s.graOrden)));
-						this.store.setLoadingSalones(false);
-					},
-					error: () => this.store.setLoadingSalones(false),
-				});
+			]);
+			this.salonesLoader.run(source$, {
+				action: 'cargar salones',
+				onData: ([tutoria, horario]) => {
+					const unique = new Map<string, (typeof tutoria)[0]>();
+					[...tutoria, ...horario].forEach((s) => {
+						unique.set(`${s.grado}-${s.seccion}`, s);
+					});
+					this.store.setSalonesDisponibles([...unique.values()].filter((s) => esGradoAsistenciaDiaria(s.graOrden)));
+				},
+				notify: false,
+			});
 		}
 	}
 	// #endregion
@@ -78,22 +78,15 @@ export class AttendanceReportsFacade {
 	/** Carga los bimestres del año en curso y preselecciona el vigente si el usuario aún no eligió uno. */
 	loadBimestres(): void {
 		if (this.store.loadingBimestres()) return;
-		this.store.setLoadingBimestres(true);
 
-		this.api
-			.getBimestres(new Date().getFullYear())
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (bimestres) => {
-					this.store.setBimestres(bimestres);
-					this.seleccionarBimestreSiFalta(bimestres);
-					this.store.setLoadingBimestres(false);
-				},
-				error: (err) => {
-					logger.error('[AttendanceReports] Error al cargar bimestres', err);
-					this.store.setLoadingBimestres(false);
-				},
-			});
+		this.bimestresLoader.run(this.api.getBimestres(new Date().getFullYear()), {
+			action: 'cargar bimestres',
+			onData: (bimestres) => {
+				this.store.setBimestres(bimestres);
+				this.seleccionarBimestreSiFalta(bimestres);
+			},
+			notify: false,
+		});
 	}
 
 	/** Guarda el rango de un bimestre y refresca la lista; el reporte ya generado no se regenera solo. */
@@ -133,23 +126,14 @@ export class AttendanceReportsFacade {
 			return;
 		}
 
-		this.store.setLoading(true);
 		this.store.setError(null);
 
-		this.api
-			.getReporte(filters)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (resultado) => {
-					this.store.setResultado(resultado);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('[AttendanceReports] Error al generar reporte', err);
-					this.store.setError('Error al generar el reporte.');
-					this.store.setLoading(false);
-				},
-			});
+		this.reporteLoader.run(this.api.getReporte(filters), {
+			action: 'generar reporte',
+			onData: (resultado) => this.store.setResultado(resultado),
+			onError: () => this.store.setError('Error al generar el reporte.'),
+			notify: false,
+		});
 	}
 	// #endregion
 
@@ -161,21 +145,11 @@ export class AttendanceReportsFacade {
 		const resultado = this.store.resultado();
 		if (!resultado) return;
 
-		this.store.setExportingPdf(true);
-
-		this.api
-			.descargarPdf(filters)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (blob) => {
-					downloadBlob(blob, `${this.buildReportFileName(resultado)}.pdf`);
-					this.store.setExportingPdf(false);
-				},
-				error: (err) => {
-					logger.error('[AttendanceReports] Error al exportar PDF', err);
-					this.store.setExportingPdf(false);
-				},
-			});
+		this.pdfLoader.run(this.api.descargarPdf(filters), {
+			action: 'exportar PDF',
+			onData: (blob) => downloadBlob(blob, `${this.buildReportFileName(resultado)}.pdf`),
+			notify: false,
+		});
 	}
 	// #endregion
 
@@ -187,21 +161,18 @@ export class AttendanceReportsFacade {
 		const resultado = this.store.resultado();
 		if (!resultado) return;
 
-		this.store.setExportingExcel(true);
+		this.excelLoader.run(this.api.descargarExcel(filters), {
+			action: 'exportar Excel',
+			onData: (blob) => downloadBlob(blob, `${this.buildReportFileName(resultado)}.xlsx`),
+			notify: false,
+		});
+	}
+	// #endregion
 
-		this.api
-			.descargarExcel(filters)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (blob) => {
-					downloadBlob(blob, `${this.buildReportFileName(resultado)}.xlsx`);
-					this.store.setExportingExcel(false);
-				},
-				error: (err) => {
-					logger.error('[AttendanceReports] Error al exportar Excel', err);
-					this.store.setExportingExcel(false);
-				},
-			});
+	// #region Loaders
+	/** Un loader por carga: salones, bimestres, reporte y cada export son independientes. */
+	private loaderFor(setLoading: (loading: boolean) => void): Loader {
+		return createLoader({ tag: 'AttendanceReports', destroyRef: this.destroyRef, errHandler: this.errHandler, setLoading });
 	}
 	// #endregion
 

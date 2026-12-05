@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 
 import { ErrorHandlerService } from '@core/services/error';
-import { logger } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger } from '@core/helpers';
 
 import {
 	CorreoIndividualErrorCode,
@@ -27,6 +27,12 @@ export class CorreoIndividualFacade {
 	private store = inject(CorreoIndividualStore);
 	private destroyRef = inject(DestroyRef);
 	private errorHandler = inject(ErrorHandlerService);
+	private loader = createLoader({
+		tag: 'CorreoIndividualFacade',
+		destroyRef: this.destroyRef,
+		errHandler: facadeErrorHandler({ tag: 'CorreoIndividualFacade', errorHandler: this.errorHandler }),
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 	// #endregion
 
 	// #region Estado expuesto
@@ -119,23 +125,16 @@ export class CorreoIndividualFacade {
 			return;
 		}
 
-		this.store.setLoading(true);
 		this.store.setError(null);
 		logger.tagged(LOG_TAG, 'info', 'buscar', {});
 
-		this.api
-			.obtenerDiagnostico(correo)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (dto) => {
-					this.store.setDto(dto);
-					this.store.setLoading(false);
-				},
-				error: (err: unknown) => {
-					this.handleError(err);
-					this.store.setLoading(false);
-				},
-			});
+		// `handleError` arma su propio toast según el errorCode del BE.
+		this.loader.run(this.api.obtenerDiagnostico(correo), {
+			action: 'obtener diagnóstico',
+			onData: (dto) => this.store.setDto(dto),
+			onError: (err) => this.handleError(err),
+			notify: false,
+		});
 	}
 
 	limpiar(): void {

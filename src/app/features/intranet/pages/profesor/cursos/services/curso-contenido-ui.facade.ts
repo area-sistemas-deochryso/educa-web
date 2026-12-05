@@ -1,6 +1,5 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { logger, resolveErrorMessage, withRetry } from '@core/helpers';
+import { createLoader, facadeErrorHandler, resolveErrorMessage, withRetry } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services';
 import { UI_SUMMARIES, UI_ATTACHMENT_MESSAGES } from '@shared/constants';
 import { ProfesorApiService } from '../../services/profesor-api.service';
@@ -23,6 +22,19 @@ export class CursoContenidoUiFacade {
 	private readonly errorHandler = inject(ErrorHandlerService);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly evaluacionFacade = inject(CursoContenidoEvaluacionFacade);
+	private readonly errHandler = facadeErrorHandler({ tag: 'CursoContenidoUiFacade', errorHandler: this.errorHandler });
+	private readonly studentFilesLoader = createLoader({
+		tag: 'CursoContenidoUiFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setStudentFilesLoading(loading),
+	});
+	private readonly taskSubmissionsLoader = createLoader({
+		tag: 'CursoContenidoUiFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setTaskSubmissionsLoading(loading),
+	});
 	// #endregion
 
 	// #region Estado expuesto
@@ -83,28 +95,21 @@ export class CursoContenidoUiFacade {
 	openStudentFilesDialog(contenidoId: number): void {
 		if (this.store.studentFilesLoading()) return;
 		this.store.openStudentFilesDialog();
-		this.store.setStudentFilesLoading(true);
 
-		this.api
-			.getArchivosEstudiantes(contenidoId)
-			.pipe(
-				withRetry({ tag: 'CursoContenidoUiFacade:loadStudentFiles' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (data) => {
-					this.store.setStudentFilesData(data);
-					this.store.setStudentFilesLoading(false);
-				},
-				error: (err) => {
-					logger.error('CursoContenidoUiFacade: Error al cargar archivos de estudiantes', err);
+		// Toast con mensaje propio de adjuntos (no el de `facadeErrorHandler`): se conserva tal cual.
+		this.studentFilesLoader.run(
+			this.api.getArchivosEstudiantes(contenidoId).pipe(withRetry({ tag: 'CursoContenidoUiFacade:loadStudentFiles' })),
+			{
+				action: 'cargar archivos de estudiantes',
+				onData: (data) => this.store.setStudentFilesData(data),
+				onError: (err) =>
 					this.errorHandler.showError(
 						UI_SUMMARIES.error,
 						resolveErrorMessage(err, UI_ATTACHMENT_MESSAGES.loadStudentFilesFailed),
-					);
-					this.store.setStudentFilesLoading(false);
-				},
-			});
+					),
+				notify: false,
+			},
+		);
 	}
 
 	/** Close student files sub-modal. */
@@ -123,28 +128,20 @@ export class CursoContenidoUiFacade {
 	openTaskSubmissionsDialog(tarea: CursoContenidoTareaDto): void {
 		if (this.store.taskSubmissionsLoading()) return;
 		this.store.openTaskSubmissionsDialog(tarea);
-		this.store.setTaskSubmissionsLoading(true);
 
-		this.api
-			.getArchivosTareaEstudiantes(tarea.id)
-			.pipe(
-				withRetry({ tag: 'CursoContenidoUiFacade:loadTaskSubmissions' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (data) => {
-					this.store.setTaskSubmissionsData(data);
-					this.store.setTaskSubmissionsLoading(false);
-				},
-				error: (err) => {
-					logger.error('CursoContenidoUiFacade: Error al cargar entregas de tarea', err);
+		this.taskSubmissionsLoader.run(
+			this.api.getArchivosTareaEstudiantes(tarea.id).pipe(withRetry({ tag: 'CursoContenidoUiFacade:loadTaskSubmissions' })),
+			{
+				action: 'cargar entregas de tarea',
+				onData: (data) => this.store.setTaskSubmissionsData(data),
+				onError: (err) =>
 					this.errorHandler.showError(
 						UI_SUMMARIES.error,
 						resolveErrorMessage(err, UI_ATTACHMENT_MESSAGES.loadSubmissionsFailed),
-					);
-					this.store.setTaskSubmissionsLoading(false);
-				},
-			});
+					),
+				notify: false,
+			},
+		);
 	}
 
 	/** Close student task submissions dialog. */

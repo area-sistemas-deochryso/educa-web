@@ -3,7 +3,7 @@ import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { ErrorHandlerService } from '@core/services/error';
-import { logger, resolveErrorMessage } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger, resolveErrorMessage } from '@core/helpers';
 import { EmailOutboxLista } from '@data/models';
 
 import { EmailOutboxApiService } from '@features/intranet/pages/admin/email-outbox-shared';
@@ -16,6 +16,25 @@ export class EmailOutboxUiFacade {
 	private store = inject(EmailOutboxStore);
 	private errorHandler = inject(ErrorHandlerService);
 	private destroyRef = inject(DestroyRef);
+	private errHandler = facadeErrorHandler({ tag: 'EmailOutboxUiFacade', errorHandler: this.errorHandler });
+	private previewLoader = createLoader({
+		tag: 'EmailOutboxUiFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setPreviewLoading(loading),
+	});
+	private manualAttemptsLoader = createLoader({
+		tag: 'EmailOutboxUiFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setManualAttemptsLoading(loading),
+	});
+	private exportLoader = createLoader({
+		tag: 'EmailOutboxUiFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setExportLoading(loading),
+	});
 	// #endregion
 
 	// #region Drawer detalle
@@ -43,32 +62,20 @@ export class EmailOutboxUiFacade {
 	}
 
 	private loadPreview(id: number): void {
-		this.store.setPreviewLoading(true);
-		this.api
-			.obtenerHtml(id)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (html) => {
-					this.store.setPreviewHtml(html);
-					this.store.setPreviewLoading(false);
-				},
-				error: () => this.store.setPreviewLoading(false),
-			});
+		this.previewLoader.run(this.api.obtenerHtml(id), {
+			action: 'cargar vista previa',
+			onData: (html) => this.store.setPreviewHtml(html),
+			notify: false,
+		});
 	}
 	// #endregion
 
 	private loadManualAttempts(id: number): void {
-		this.store.setManualAttemptsLoading(true);
-		this.api
-			.getManualAttempts(id)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (attempts) => {
-					this.store.setManualAttempts(attempts);
-					this.store.setManualAttemptsLoading(false);
-				},
-				error: () => this.store.setManualAttemptsLoading(false),
-			});
+		this.manualAttemptsLoader.run(this.api.getManualAttempts(id), {
+			action: 'cargar intentos manuales',
+			onData: (attempts) => this.store.setManualAttempts(attempts),
+			notify: false,
+		});
 	}
 	// #endregion
 
@@ -170,28 +177,22 @@ export class EmailOutboxUiFacade {
 
 	// #region Export caso
 	openExportDrawer(item: EmailOutboxLista): void {
-		this.store.setExportLoading(true);
 		this.store.setExportDrawerVisible(true);
 		this.store.setExportData(null);
 
-		this.api
-			.exportarCaso(item.id)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setExportData(data);
-					this.store.setExportLoading(false);
-				},
-				error: (err) => {
-					logger.error('[EmailOutboxUiFacade] Error en exportarCaso', err);
-					this.store.setExportLoading(false);
-					this.errorHandler.showError(
-						'Error al exportar',
-						resolveErrorMessage(err, 'No se pudo obtener los datos del caso.'),
-					);
-					this.store.setExportDrawerVisible(false);
-				},
-			});
+		// Toast con título propio («Error al exportar»): se conserva tal cual.
+		this.exportLoader.run(this.api.exportarCaso(item.id), {
+			action: 'exportar caso',
+			onData: (data) => this.store.setExportData(data),
+			onError: (err) => {
+				this.errorHandler.showError(
+					'Error al exportar',
+					resolveErrorMessage(err, 'No se pudo obtener los datos del caso.'),
+				);
+				this.store.setExportDrawerVisible(false);
+			},
+			notify: false,
+		});
 	}
 
 	closeExportDrawer(): void {

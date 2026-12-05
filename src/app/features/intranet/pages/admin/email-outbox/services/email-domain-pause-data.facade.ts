@@ -1,8 +1,8 @@
 import { DestroyRef, Injectable, computed, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { logger } from '@core/helpers';
+import { createLoader, facadeErrorHandler } from '@core/helpers';
 import { WalCrossTabRefetchService } from '@core/services';
+import { ErrorHandlerService } from '@core/services/error';
 import { DomainPauseMotivo, EmailDomainPauseFiltroEstado } from '@data/models';
 
 import { EmailDomainPauseService } from './email-domain-pause.service';
@@ -14,6 +14,12 @@ export class EmailDomainPauseDataFacade {
 	private readonly store = inject(EmailDomainPauseStore);
 	private readonly crossTabRefetch = inject(WalCrossTabRefetchService);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly loader = createLoader({
+		tag: 'EmailDomainPauseDataFacade',
+		destroyRef: this.destroyRef,
+		errHandler: facadeErrorHandler({ tag: 'EmailDomainPauseDataFacade', errorHandler: inject(ErrorHandlerService) }),
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 
 	constructor() {
 		this.crossTabRefetch.subscribe({
@@ -54,30 +60,23 @@ export class EmailDomainPauseDataFacade {
 
 	loadData(): void {
 		if (this.store.loading()) return;
-		this.store.setLoading(true);
 
-		this.api
-			.getActivas(false)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (items) => {
-					this.store.setItems(items);
-					const total = items.length;
-					const activas = items.filter((i) => i.estado).length;
-					this.store.setEstadisticas({
-						total,
-						activas,
-						liberadas: Math.max(0, total - activas),
-					});
-					this.store.setTableReady(true);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('[EmailDomainPauseDataFacade] Error al cargar listado', err);
-					this.store.setLoading(false);
-					this.store.setTableReady(true);
-				},
-			});
+		this.loader.run(this.api.getActivas(false), {
+			action: 'cargar listado',
+			onData: (items) => {
+				this.store.setItems(items);
+				const total = items.length;
+				const activas = items.filter((i) => i.estado).length;
+				this.store.setEstadisticas({
+					total,
+					activas,
+					liberadas: Math.max(0, total - activas),
+				});
+				this.store.setTableReady(true);
+			},
+			onError: () => this.store.setTableReady(true),
+			notify: false,
+		});
 	}
 
 	refresh(): void {

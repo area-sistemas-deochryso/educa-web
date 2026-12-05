@@ -2,8 +2,9 @@ import { DestroyRef, Injectable, computed, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
-import { logger } from '@core/helpers';
+import { createLoader, facadeErrorHandler } from '@core/helpers';
 import { WalCrossTabRefetchService } from '@core/services';
+import { ErrorHandlerService } from '@core/services/error';
 import {
 	BlacklistFiltros,
 	EmailBlacklistFiltroEstado,
@@ -20,6 +21,19 @@ export class BlacklistDataFacade {
 	private readonly store = inject(BlacklistStore);
 	private readonly crossTabRefetch = inject(WalCrossTabRefetchService);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly errHandler = facadeErrorHandler({ tag: 'BlacklistDataFacade', errorHandler: inject(ErrorHandlerService) });
+	private readonly listLoader = createLoader({
+		tag: 'BlacklistDataFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
+	private readonly trendLoader = createLoader({
+		tag: 'BlacklistDataFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setTrendLoading(loading),
+	});
 	// #endregion
 
 	// #region ViewModel
@@ -75,25 +89,18 @@ export class BlacklistDataFacade {
 
 	loadData(): void {
 		if (this.store.loading()) return;
-		this.store.setLoading(true);
 
-		this.api
-			.getPaginado(this.getFiltros(), this.store.page(), this.store.pageSize())
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (result) => {
-					this.store.setItems(result.data);
-					this.store.setPaginationData(result.page, result.pageSize, result.total);
-					this.store.setEstadisticas(this.deriveStats(result.total, result.data));
-					this.store.setTableReady(true);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('[BlacklistDataFacade] Error al cargar listado', err);
-					this.store.setLoading(false);
-					this.store.setTableReady(true);
-				},
-			});
+		this.listLoader.run(this.api.getPaginado(this.getFiltros(), this.store.page(), this.store.pageSize()), {
+			action: 'cargar listado',
+			onData: (result) => {
+				this.store.setItems(result.data);
+				this.store.setPaginationData(result.page, result.pageSize, result.total);
+				this.store.setEstadisticas(this.deriveStats(result.total, result.data));
+				this.store.setTableReady(true);
+			},
+			onError: () => this.store.setTableReady(true),
+			notify: false,
+		});
 	}
 
 	loadPage(page: number, pageSize: number): void {
@@ -159,19 +166,12 @@ export class BlacklistDataFacade {
 	// #region Trend (30d sparkline)
 	loadTrend(): void {
 		if (this.store.trendLoading()) return;
-		this.store.setTrendLoading(true);
-		this.api
-			.getTrend()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setTrend(data);
-					this.store.setTrendLoading(false);
-				},
-				error: () => {
-					this.store.setTrendLoading(false);
-				},
-			});
+
+		this.trendLoader.run(this.api.getTrend(), {
+			action: 'cargar tendencia',
+			onData: (data) => this.store.setTrend(data),
+			notify: false,
+		});
 	}
 	// #endregion
 
