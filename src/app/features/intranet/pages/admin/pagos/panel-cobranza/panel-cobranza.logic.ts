@@ -52,3 +52,18 @@ export function ordenarCortes(cortes: readonly PagoCorte[]): PagoCorte[] {
 export function totalExclusivo(conteos: PagosConteos): number {
 	return conteos.alDia + conteos.pagoParcial + conteos.conDeuda;
 }
+
+/** Qué cuenta cada cifra. Una sola fuente: la nota junto a la barra de situación y la ayuda «Cómo se calcula». */
+export const FRASES_CIFRAS = {
+	total: 'Matriculados con al menos un cargo del año. No incluye a los «sin cargos».',
+	parcial: 'Incluye adelanto parcial de una cuota que aún no vence.',
+	sinConfirmar: 'Un cargo «sin dato» nunca cuenta como deuda.',
+	sinCargos:
+		'Matriculados a quienes aún no se les generó ningún cargo del año: no se les cobró nada, por eso no cuentan como «al día» ni en el porcentaje.',
+} as const;
+
+/** Ancho relativo (0-100) de cada tramo respecto al mayor saldo; sin saldo no se dibuja nada. */
+export function anchoRelativo(valor: number, maximo: number): number {
+	if (maximo <= 0 || valor <= 0) return 0;
+	return Math.min(100, (valor / maximo) * 100);
+}

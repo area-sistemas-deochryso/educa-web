@@ -53,13 +53,16 @@
 	@switch (state().status) {
 		@case ('loading') {
 			<div class="skeletons" role="status" aria-busy="true" aria-label="Cargando el panel de cobranza">
-				<div class="skeletons__kpis">
-					@for (i of [1, 2, 3, 4, 5]; track i) {
-						<edu-skeleton height="7rem" />
+				<div class="principal">
+					<edu-skeleton height="14rem" />
+					<edu-skeleton height="14rem" />
+				</div>
+				<div class="skeletons__fila">
+					@for (i of [1, 2, 3]; track i) {
+						<edu-skeleton height="8rem" />
 					}
 				</div>
-				<edu-skeleton height="6rem" />
-				<edu-skeleton height="12rem" />
+				<edu-skeleton height="3rem" />
 			</div>
 		}
 		@case ('error') {
@@ -76,13 +79,14 @@
 					Faltan los parámetros de cobranza del año: no se calcula deuda.
 				</div>
 			}
-			<app-cobranza-conteos [conteos]="p.conteos" />
-			<app-cobranza-kpis [panel]="p" />
-			<app-cobranza-desglose [porNivel]="p.porNivel" [aging]="p.aging" [oportuna]="p.oportuna" />
+			<div class="principal">
+				<app-cobranza-situacion [conteos]="p.conteos" />
+				<app-cobranza-antiguedad [aging]="p.aging" [dinero]="p.dinero" />
+			</div>
+			<app-cobranza-desglose [porNivel]="p.porNivel" [oportuna]="p.oportuna" [asistencia]="p.asistencia" />
+			<app-cobranza-calculo [panel]="p" />
 		}
 	}
-
-	<app-cobranza-calculo />
 
 	<app-quienes-deben #lista [fecha]="fechaFoto()" />
 </div>

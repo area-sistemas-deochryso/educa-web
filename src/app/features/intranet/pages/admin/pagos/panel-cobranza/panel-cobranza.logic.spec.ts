@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { formatPorcentaje } from '../utils/pagos-format.util';
-import { esFechaFutura, totalExclusivo, validarFechaCorte } from './panel-cobranza.logic';
+import { anchoRelativo, esFechaFutura, totalExclusivo, validarFechaCorte } from './panel-cobranza.logic';
 
 describe('panel-cobranza.logic', () => {
 	it('formatea un porcentaje null como guion, sin NaN (INV-PG10)', () => {
@@ -26,5 +26,12 @@ describe('panel-cobranza.logic', () => {
 		expect(validarFechaCorte('2026-12-01', 2026, '2026-11-02')).toMatch(/futura/);
 		expect(validarFechaCorte('2025-12-01', 2026, '2026-11-02')).toMatch(/2026/);
 		expect(validarFechaCorte('2026-05-15', 2026, '2026-11-02')).toBeNull();
+	});
+
+	it('anchoRelativo: proporcional al mayor, acotado y sin NaN cuando no hay saldo', () => {
+		expect(anchoRelativo(50, 200)).toBe(25);
+		expect(anchoRelativo(200, 200)).toBe(100);
+		expect(anchoRelativo(0, 200)).toBe(0);
+		expect(anchoRelativo(10, 0)).toBe(0);
 	});
 });

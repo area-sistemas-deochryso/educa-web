@@ -1,0 +1,119 @@
+@use '../styles/pagos' as pagos;
+
+.card {
+	@include pagos.card;
+	height: 100%;
+	box-sizing: border-box;
+
+	h3 {
+		@include pagos.card-title;
+	}
+}
+
+.total {
+	margin: 0 0 0.75rem;
+	font-size: 0.9375rem;
+
+	strong {
+		font-size: 2rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	small {
+		display: block;
+		@include pagos.hint;
+		margin-top: 0.125rem;
+	}
+}
+
+.barra {
+	display: flex;
+	gap: 2px;
+	height: 1.25rem;
+	border-radius: 999px;
+	overflow: hidden;
+	background: var(--surface-200);
+
+	&__seg {
+		min-width: 4px;
+
+		&--ok {
+			background: var(--green-500);
+		}
+
+		&--parcial {
+			background: var(--yellow-500);
+		}
+
+		&--deuda {
+			background: var(--red-500);
+		}
+	}
+}
+
+.leyenda {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem 1.25rem;
+	margin: 0.75rem 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.875rem;
+
+	li {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		font-size: inherit;
+	}
+
+	strong {
+		font-variant-numeric: tabular-nums;
+	}
+
+	&__punto {
+		width: 0.75rem;
+		height: 0.75rem;
+		border-radius: 3px;
+	}
+}
+
+.notas {
+	margin: 1rem 0 0;
+	padding: 0.75rem 0 0;
+	border-top: 1px dashed var(--surface-300);
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	font-size: 0.875rem;
+
+	li {
+		font-size: inherit;
+	}
+
+	a {
+		margin-left: 0.5rem;
+		font-weight: 600;
+	}
+
+	&__frase {
+		display: block;
+		@include pagos.hint;
+	}
+}
+
+// Móvil (A3-P05): las frases largas pasan a la ayuda «Cómo se calcula»; aquí quedan la cifra y su enlace.
+@media (max-width: 640px) {
+	.total small,
+	.notas__frase {
+		display: none;
+	}
+
+	.notas a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+	}
+}
