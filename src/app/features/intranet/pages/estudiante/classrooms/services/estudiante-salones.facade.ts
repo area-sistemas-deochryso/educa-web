@@ -1,10 +1,9 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { environment } from '@config';
 import { StudentClassroomsStore } from './estudiante-salones.store';
 import { EstudianteApiService } from '../../services/estudiante-api.service';
-import { logger } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger } from '@core/helpers';
 import { ErrorHandlerService, WalFacadeHelper } from '@core/services';
 import { JustificarInasistenciaContext } from '../../models';
 
@@ -16,6 +15,31 @@ export class StudentClassroomsFacade {
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly errorHandler = inject(ErrorHandlerService);
 	private readonly wal = inject(WalFacadeHelper);
+	private readonly errHandler = facadeErrorHandler({ tag: 'StudentClassroomsFacade', errorHandler: this.errorHandler });
+	private readonly dataLoader = createLoader({
+		tag: 'StudentClassroomsFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
+	private readonly notasLoader = createLoader({
+		tag: 'StudentClassroomsFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setNotasLoading(loading),
+	});
+	private readonly asistenciaLoader = createLoader({
+		tag: 'StudentClassroomsFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setAsistenciaLoading(loading),
+	});
+	private readonly gruposLoader = createLoader({
+		tag: 'StudentClassroomsFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setGruposLoading(loading),
+	});
 	private readonly justificacionUrl = `${environment.apiUrl}/api/justificacion-asistencia`;
 	// #endregion
 
@@ -25,46 +49,33 @@ export class StudentClassroomsFacade {
 
 	// #region Carga de datos
 	loadData(): void {
-		this.store.setLoading(true);
 		this.store.setError(null);
 
-		forkJoin({
-			horarios: this.api.getMisHorarios(),
-			notas: this.api.getMisNotas(),
-			solicitudes: this.api.getMisSolicitudes(),
-		})
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: ({ horarios, notas, solicitudes }) => {
+		this.dataLoader.run(
+			forkJoin({
+				horarios: this.api.getMisHorarios(),
+				notas: this.api.getMisNotas(),
+				solicitudes: this.api.getMisSolicitudes(),
+			}),
+			{
+				action: 'cargar datos de salones',
+				onData: ({ horarios, notas, solicitudes }) => {
 					this.store.setHorarios(horarios);
 					this.store.setNotasData(notas);
 					this.store.setSolicitudes(solicitudes);
-					this.store.setLoading(false);
 				},
-				error: (err) => {
-					logger.error('Error al cargar datos de salones', err);
-					this.store.setError('No se pudieron cargar los salones');
-					this.store.setLoading(false);
-				},
-			});
+				onError: () => this.store.setError('No se pudieron cargar los salones'),
+				notify: false,
+			},
+		);
 	}
 	/** Refresh notas data (bypasses any cache). */
 	refreshNotas(): void {
-		this.store.setNotasLoading(true);
-
-		this.api
-			.getMisNotas()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (notas) => {
-					this.store.setNotasData(notas);
-					this.store.setNotasLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al refrescar notas', err);
-					this.store.setNotasLoading(false);
-				},
-			});
+		this.notasLoader.run(this.api.getMisNotas(), {
+			action: 'refrescar notas',
+			onData: (notas) => this.store.setNotasData(notas),
+			notify: false,
+		});
 	}
 	// #endregion
 
@@ -88,23 +99,14 @@ export class StudentClassroomsFacade {
 	loadAsistencia(horarioId: number): void {
 		if (this.store.asistenciaLoading()) return;
 		this.store.setAsistenciaCursoId(horarioId);
-		this.store.setAsistenciaLoading(true);
 		this.store.setAsistenciaError(null);
 
-		this.api
-			.getMiAsistencia(horarioId)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setAsistenciaData(data);
-					this.store.setAsistenciaLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al cargar asistencia', err);
-					this.store.setAsistenciaLoading(false);
-					this.store.setAsistenciaError('No se pudo cargar tu asistencia.');
-				},
-			});
+		this.asistenciaLoader.run(this.api.getMiAsistencia(horarioId), {
+			action: 'cargar asistencia',
+			onData: (data) => this.store.setAsistenciaData(data),
+			onError: () => this.store.setAsistenciaError('No se pudo cargar tu asistencia.'),
+			notify: false,
+		});
 	}
 	// #endregion
 
@@ -148,21 +150,12 @@ export class StudentClassroomsFacade {
 	loadGrupos(horarioId: number): void {
 		if (this.store.gruposLoading()) return;
 		this.store.setGruposCursoId(horarioId);
-		this.store.setGruposLoading(true);
 
-		this.api
-			.getGruposHorario(horarioId)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this.store.setGruposData(data);
-					this.store.setGruposLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al cargar grupos', err);
-					this.store.setGruposLoading(false);
-				},
-			});
+		this.gruposLoader.run(this.api.getGruposHorario(horarioId), {
+			action: 'cargar grupos',
+			onData: (data) => this.store.setGruposData(data),
+			notify: false,
+		});
 	}
 	// #endregion
 }

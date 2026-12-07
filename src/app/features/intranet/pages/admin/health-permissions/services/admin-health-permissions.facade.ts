@@ -3,8 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, Subject, EMPTY } from 'rxjs';
 import { switchMap, debounceTime, distinctUntilChanged, catchError, tap } from 'rxjs/operators';
 
-import { logger } from '@core/helpers';
-import { WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
+import { createLoader, facadeErrorHandler, logger } from '@core/helpers';
+import { ErrorHandlerService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { environment } from '@config';
 // eslint-disable-next-line layer-enforcement/imports-error -- Razón: API service de health-permissions es cross-role (admin supervisa lo mismo que profesor gestiona); migración física a @intranet-shared diferida (ver maestro F3.5.C).
 import { HealthPermissionsApiService } from '@features/intranet/pages/profesor/classrooms/services/health-permissions-api.service';
@@ -21,6 +21,19 @@ export class AdminHealthPermissionsFacade {
 	private wal = inject(WalFacadeHelper);
 	private crossTabRefetch = inject(WalCrossTabRefetchService);
 	private readonly apiUrl = `${environment.apiUrl}/api/permisos-salud`;
+	private errHandler = facadeErrorHandler({ tag: 'AdminHealthPermissionsFacade', errorHandler: inject(ErrorHandlerService) });
+	private salonesLoader = createLoader({
+		tag: 'AdminHealthPermissionsFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setSalonesLoading(loading),
+	});
+	private resumenLoader = createLoader({
+		tag: 'AdminHealthPermissionsFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 	// #endregion
 
 	// #region Estado expuesto
@@ -68,17 +81,11 @@ export class AdminHealthPermissionsFacade {
 	// #region Carga de datos
 	loadSalones(): void {
 		if (this.store.salonesLoading()) return;
-		this.store.setSalonesLoading(true);
 
-		this.api.getSalones().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-			next: (salones) => {
-				this.store.setSalones(salones);
-				this.store.setSalonesLoading(false);
-			},
-			error: (err) => {
-				logger.error('Error cargando salones', err);
-				this.store.setSalonesLoading(false);
-			},
+		this.salonesLoader.run(this.api.getSalones(), {
+			action: 'cargar salones',
+			onData: (salones) => this.store.setSalones(salones),
+			notify: false,
 		});
 	}
 
@@ -91,7 +98,6 @@ export class AdminHealthPermissionsFacade {
 
 	loadResumen(salonId: number): void {
 		if (this.store.loading()) return;
-		this.store.setLoading(true);
 		this.store.setLoadError(false);
 
 		const requests$ = this.store.sintomas().length > 0
@@ -105,19 +111,16 @@ export class AdminHealthPermissionsFacade {
 					sintomas: this.api.getSintomas(),
 				});
 
-		requests$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-			next: (result) => {
+		this.resumenLoader.run(requests$, {
+			action: 'cargar resumen',
+			onData: (result) => {
 				this.store.setPermisosSalida(result.resumen.permisosSalida);
 				this.store.setJustificaciones(result.resumen.justificaciones);
 				this.store.setEstudiantes(result.estudiantes);
 				if ('sintomas' in result) this.store.setSintomas((result as { sintomas: SymptomDto[] }).sintomas);
-				this.store.setLoading(false);
 			},
-			error: (err) => {
-				logger.error('Error cargando resumen', err);
-				this.store.setLoading(false);
-				this.store.setLoadError(true);
-			},
+			onError: () => this.store.setLoadError(true),
+			notify: false,
 		});
 	}
 	// #endregion

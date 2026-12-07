@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { environment } from '@config/environment';
-import { downloadBlob, logger, resolveErrorMessage, toLocalIso } from '@core/helpers';
+import { createLoader, downloadBlob, facadeErrorHandler, logger, resolveErrorMessage, toLocalIso } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services/error';
 import {
 	ActualizarEstadoReporteRequest,
@@ -33,6 +33,19 @@ export class FeedbackReportsFacade {
 	private readonly crossTabRefetch = inject(WalCrossTabRefetchService);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly apiUrl = `${environment.apiUrl}/api/sistema/reportes-usuario`;
+	private readonly errHandler = facadeErrorHandler({ tag: 'FeedbackReportsFacade', errorHandler: this.errorHandler });
+	private readonly itemsLoader = createLoader({
+		tag: 'FeedbackReportsFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
+	private readonly detalleLoader = createLoader({
+		tag: 'FeedbackReportsFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setDetalleLoading(loading),
+	});
 
 	readonly vm = this.store.vm;
 
@@ -81,10 +94,9 @@ export class FeedbackReportsFacade {
 
 	loadItems(): void {
 		if (this.store.loading()) return;
-		this.store.setLoading(true);
 		const s = this.store;
-		this.service
-			.listar({
+		this.itemsLoader.run(
+			this.service.listar({
 				tipo: s.filterTipo(),
 				estado: s.filterEstado(),
 				desde: this.toIso(s.filterDesde()),
@@ -93,21 +105,18 @@ export class FeedbackReportsFacade {
 				correlationId: s.filterCorrelationId(),
 				page: s.page(),
 				pageSize: s.pageSize(),
-			})
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (result) => {
+			}),
+			{
+				action: 'cargar listado',
+				onData: (result) => {
 					this.store.setItems(result.data);
 					this.store.setPaginationData(result.page, result.pageSize, result.total);
-					this.store.setLoading(false);
 					this.store.setTableReady(true);
 				},
-				error: (err) => {
-					logger.error('[FeedbackReportsFacade] Error cargando listado', err);
-					this.store.setLoading(false);
-					this.store.setTableReady(true);
-				},
-			});
+				onError: () => this.store.setTableReady(true),
+				notify: false,
+			},
+		);
 	}
 
 	/** Handler del `p-table` lazy — convierte `first`/`rows` de PrimeNG a `page`/`pageSize`. */
@@ -199,20 +208,11 @@ export class FeedbackReportsFacade {
 	// #region Drawer
 	openDetalle(item: ReporteUsuarioListaDto): void {
 		this.store.openDrawer(item);
-		this.store.setDetalleLoading(true);
-		this.service
-			.obtenerDetalle(item.id)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (detalle) => {
-					this.store.setDetalle(detalle);
-					this.store.setDetalleLoading(false);
-				},
-				error: (err) => {
-					logger.error('[FeedbackReportsFacade] Error cargando detalle', err);
-					this.store.setDetalleLoading(false);
-				},
-			});
+		this.detalleLoader.run(this.service.obtenerDetalle(item.id), {
+			action: 'cargar detalle',
+			onData: (detalle) => this.store.setDetalle(detalle),
+			notify: false,
+		});
 	}
 
 	closeDetalle(): void {

@@ -1,7 +1,7 @@
 import { DestroyRef } from '@angular/core';
 import type { Observable, Subscription } from 'rxjs';
 
-import type { FacadeErrorHandler } from './error-policy';
+import type { FacadeErrorHandler, FacadeToast } from './error-policy';
 import { logger } from './logs/logger';
 
 // #region Types
@@ -23,8 +23,13 @@ export interface LoadOptions<T> {
 	onData: (data: T) => void;
 	/** Efecto en el store al fallar (ej: `setError`). Corre antes de apagar el loading. */
 	onError?: (err: unknown) => void;
-	/** Muestra toast vía `facadeErrorHandler`. Default: true. */
+	/** Muestra toast vía `facadeErrorHandler`. Default: true. `false` lo suprime, también con `toast`. */
 	notify?: boolean;
+	/**
+	 * Toast con título y detalle propios (el detalle es el fallback ante un `errorCode` del BE).
+	 * Sin esta opción el toast sale de `action` ("No se pudo {action}").
+	 */
+	toast?: FacadeToast;
 }
 
 export interface Loader {
@@ -72,7 +77,12 @@ export function createLoader(config: LoaderConfig): Loader {
 						config.setLoading(false);
 						return;
 					}
-					config.errHandler.handle(err, options.action, () => config.setLoading(false));
+					const stopLoading = (): void => config.setLoading(false);
+					if (options.toast) {
+						config.errHandler.notify(err, options.toast, stopLoading);
+						return;
+					}
+					config.errHandler.handle(err, options.action, stopLoading);
 				},
 			});
 		},

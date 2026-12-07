@@ -1,7 +1,5 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import type { Subscription } from 'rxjs';
-import { logger, resolveErrorMessage, withRetry, facadeErrorHandler } from '@core/helpers';
+import { createLoader, resolveErrorMessage, withRetry, facadeErrorHandler } from '@core/helpers';
 import { ErrorHandlerService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { UI_SUMMARIES, UI_ADMIN_ERROR_DETAILS } from '@shared/constants';
 import { environment } from '@config';
@@ -25,11 +23,22 @@ export class CursoContenidoDataFacade {
 	private readonly wal = inject(WalFacadeHelper);
 	private readonly crossTabRefetch = inject(WalCrossTabRefetchService);
 	private readonly destroyRef = inject(DestroyRef);
-	private hubLoadSub: Subscription | null = null;
 	private readonly contenidoUrl = `${environment.apiUrl}/api/CursoContenido`;
 	private readonly errHandler = facadeErrorHandler({
 		tag: 'CursoContenidoDataFacade',
 		errorHandler: this.errorHandler,
+	});
+	private readonly hubLoader = createLoader({
+		tag: 'CursoContenidoDataFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
+	private readonly refreshLoader = createLoader({
+		tag: 'CursoContenidoDataFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
 	});
 	// #endregion
 
@@ -65,40 +74,27 @@ export class CursoContenidoDataFacade {
 	 * @param options.salonId SalonId del horario (lo lee CalificacionesFacade desde el store).
 	 */
 	loadContenidoForHub(horarioId: number, options?: { salonId?: number }): void {
-		this.hubLoadSub?.unsubscribe();
 		this.store.setSelectedHorarioId(horarioId);
 		if (options?.salonId != null) {
 			this.store.setSalonId(options.salonId);
 		}
 		this.store.setContenido(null);
-		this.store.setLoading(true);
 		this.store.clearError();
 
-		this.hubLoadSub = this.api
-			.getContenido(horarioId)
-			.pipe(
-				withRetry({ tag: 'CursoContenidoDataFacade:loadContenidoForHub' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (contenido) => {
-					this.store.setContenido(contenido);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('CursoContenidoDataFacade: Error al cargar contenido del hub', err);
-					const message = resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadContenido);
-					this.errorHandler.showError(UI_SUMMARIES.error, message);
-					this.store.setError(message);
-					this.store.setLoading(false);
-				},
-			});
+		this.hubLoader.run(
+			this.api.getContenido(horarioId).pipe(withRetry({ tag: 'CursoContenidoDataFacade:loadContenidoForHub' })),
+			{
+				action: 'cargar contenido del hub',
+				onData: (contenido) => this.store.setContenido(contenido),
+				onError: (err) => this.store.setError(resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadContenido)),
+				toast: { summary: UI_SUMMARIES.error, detail: UI_ADMIN_ERROR_DETAILS.loadContenido },
+			},
+		);
 	}
 
 	/** Cancel the in-flight hub load and clear the shared store (leaving the hub). */
 	resetForHub(): void {
-		this.hubLoadSub?.unsubscribe();
-		this.hubLoadSub = null;
+		this.hubLoader.cancel();
 		this.store.reset();
 	}
 
@@ -106,25 +102,16 @@ export class CursoContenidoDataFacade {
 	refreshContenido(): void {
 		const horarioId = this.store.selectedHorarioId();
 		if (!horarioId) return;
-		this.store.setLoading(true);
 		this.store.clearError();
 
-		this.api
-			.getContenido(horarioId)
-			.pipe(
-				withRetry({ tag: 'CursoContenidoDataFacade:refreshContenido' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (contenido) => {
-					this.store.setContenido(contenido);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('CursoContenidoDataFacade: Error al refrescar contenido', err);
-					this.store.setLoading(false);
-				},
-			});
+		this.refreshLoader.run(
+			this.api.getContenido(horarioId).pipe(withRetry({ tag: 'CursoContenidoDataFacade:refreshContenido' })),
+			{
+				action: 'refrescar contenido',
+				onData: (contenido) => this.store.setContenido(contenido),
+				notify: false,
+			},
+		);
 	}
 
 	// #endregion
