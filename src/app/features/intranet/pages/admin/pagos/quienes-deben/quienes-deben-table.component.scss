@@ -15,7 +15,7 @@
 .deben-table {
 	@include pagos.tabla;
 
-	// Más compacta que la tabla común (A3-P02): 8 columnas deben caber en ~1100 px sin desplazarse de lado.
+	// Más compacta que la tabla común (A3-P02): 7 columnas con encabezado completo caben en ~1100 px sin desplazarse de lado.
 	th,
 	td {
 		padding: 0.5rem;
@@ -84,24 +84,12 @@
 	flex: none;
 }
 
-// Una acción principal visible y dos enlaces debajo; los tres siempre a la vista (A3-P02). «Cobrar matrícula» se
-// mantiene hasta que el servidor diga cuándo se puede cobrar (BE-04, brief 996).
-.acciones {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 0.25rem;
-	border-bottom: 0;
-
-	a {
-		font-size: 0.8125rem;
-		white-space: nowrap;
-	}
-}
-
 // `--primary-color` es un cian claro: como fondo con texto blanco no llega a 4,5:1 (R7). Azul oscuro en claro y el
 // cian original en modo oscuro, como los botones de las tarjetas.
 .acciones__principal {
+	display: inline-block;
+	white-space: nowrap;
+	font-size: 0.8125rem;
 	padding: 0.375rem 0.75rem;
 	border-radius: var(--border-radius, 6px);
 	background: var(--blue-700, #1d4ed8);
@@ -120,13 +108,37 @@
 	color: #0f172a;
 }
 
-.ultimo-pago {
+// Franja del detalle: último pago a la izquierda, acciones secundarias a la derecha; baja a dos líneas si no cabe.
+.detalle-fila {
 	display: flex;
-	flex-direction: column;
-	white-space: nowrap;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1.5rem;
+	padding: 0.25rem 0.75rem 0.5rem;
+}
 
-	small,
+.ultimo-pago {
+	margin: 0;
+	font-size: 0.875rem;
+
 	.muted {
 		color: var(--text-color-secondary);
+	}
+}
+
+.ultimo-pago__rotulo {
+	font-weight: 600;
+	margin-right: 0.25rem;
+}
+
+.acciones-secundarias {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+
+	a {
+		font-size: 0.8125rem;
+		white-space: nowrap;
 	}
 }

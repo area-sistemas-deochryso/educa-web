@@ -1,5 +1,5 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, linkedSignal, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { getPersonInitials } from '@core/helpers';
@@ -18,17 +18,15 @@ const CORTE_TARJETAS = '(max-width: 640px)';
 
 interface SortableColumn {
 	key: QuienesDebenOrden;
-	/** Nombre completo: es el que anuncia el lector de pantalla. */
 	label: string;
-	/** Rótulo visible más corto, para que la tabla quepa sin desplazarse de lado (A3-P02). */
-	corto?: string;
 	numeric?: boolean;
 }
 
 /**
- * Tabla presentacional con orden y paginación del servidor, y detalle de cuotas expandible.
- * A 1179 px cabe sin desplazamiento horizontal: la flecha de detalle va dentro de la celda del alumno, los rótulos
- * numéricos son cortos y «Acciones» queda a la vista (columna fija si el ancho no alcanza). Bajo 640 px son tarjetas.
+ * Tabla presentacional con orden y paginación del servidor. La fila cerrada lleva solo lo esencial y la acción
+ * principal («Registrar pago»); al abrirla (flecha en la celda del alumno) aparecen el último pago, las acciones
+ * secundarias y las cuotas (F12-bis F1). «Acciones» queda a la vista (columna fija si el ancho no alcanza).
+ * Bajo 640 px son tarjetas, que no cambian.
  */
 @Component({
 	selector: 'app-quienes-deben-table',
@@ -50,19 +48,27 @@ export class QuienesDebenTableComponent {
 	readonly pageChange = output<{ page: number; pageSize: number }>();
 
 	protected readonly esMovil = injectIsMobile(CORTE_TARJETAS);
-	protected readonly expanded = signal<ReadonlySet<number>>(new Set());
+	/** Ids abiertos. Se podan al cambiar de página o de filtro (no quedan abiertas filas que ya no se ven); ordenar las conserva. */
+	protected readonly expanded = linkedSignal<QuienDebeFila[], ReadonlySet<number>>({
+		source: this.filas,
+		computation: (filas, previous) => {
+			if (!previous || previous.value.size === 0) return new Set<number>();
+			const visibles = new Set(filas.map((f) => f.estudianteId));
+			return new Set([...previous.value].filter((id) => visibles.has(id)));
+		},
+	});
 
 	protected readonly columns: SortableColumn[] = [
 		{ key: 'estudiante', label: 'Alumno' },
 		{ key: 'salon', label: 'Salón' },
 		{ key: 'categoria', label: 'Categoría' },
-		{ key: 'cuotas', label: 'Cuotas vencidas', corto: 'Cuotas', numeric: true },
-		{ key: 'atraso', label: 'Atraso máx. (días)', corto: 'Atraso (d)', numeric: true },
-		{ key: 'deuda', label: 'Deuda vencida', corto: 'Deuda', numeric: true },
+		{ key: 'cuotas', label: 'Cuotas vencidas', numeric: true },
+		{ key: 'atraso', label: 'Días de atraso', numeric: true },
+		{ key: 'deuda', label: 'Deuda vencida', numeric: true },
 	];
 
-	/** Las seis columnas ordenables más «Último pago» y «Acciones». */
-	protected readonly totalColumnas = this.columns.length + 2;
+	/** Las seis columnas ordenables más «Acciones». */
+	protected readonly totalColumnas = this.columns.length + 1;
 
 	protected readonly soles = formatSoles;
 	protected readonly fecha = formatFechaConDia;
