@@ -75,10 +75,25 @@
 	gap: 1rem;
 }
 
-.skeletons__kpis {
+// Situación y antigüedad lado a lado en escritorio; apiladas en tablet y móvil (A3-P05).
+.principal {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	grid-template-columns: minmax(0, 1fr);
 	gap: 1rem;
+
+	@media (min-width: 900px) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.skeletons__fila {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 1rem;
+
+	@media (min-width: 900px) {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
 }
 
 // Salto del móvil (A3-P05): «Ir a ¿Quiénes deben?». Azul oscuro como texto: el cian de `--primary-color` no llega a 4,5:1.

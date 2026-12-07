@@ -24,9 +24,9 @@ import { PanelCobranzaFacade } from './panel-cobranza.facade';
 import { FotoFechaSelectorComponent } from '../foto-fecha/foto-fecha-selector.component';
 import { QuienesDebenComponent } from '../quienes-deben/quienes-deben.component';
 import { CobranzaCalculoComponent } from './cobranza-calculo.component';
-import { CobranzaConteosComponent } from './cobranza-conteos.component';
+import { CobranzaAntiguedadComponent } from './cobranza-antiguedad.component';
 import { CobranzaDesgloseComponent } from './cobranza-desglose.component';
-import { CobranzaKpisComponent } from './cobranza-kpis.component';
+import { CobranzaSituacionComponent } from './cobranza-situacion.component';
 import {
 	HOY,
 	nombreMes,
@@ -57,8 +57,8 @@ const CORTE_MOVIL = '(max-width: 640px)';
 		EduButton,
 		FotoFechaSelectorComponent,
 		EduSkeleton,
-		CobranzaKpisComponent,
-		CobranzaConteosComponent,
+		CobranzaSituacionComponent,
+		CobranzaAntiguedadComponent,
 		CobranzaDesgloseComponent,
 		CobranzaCalculoComponent,
 		QuienesDebenComponent,

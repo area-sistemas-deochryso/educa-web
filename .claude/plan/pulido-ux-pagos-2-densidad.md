@@ -51,6 +51,7 @@ Que la tabla de «¿Quiénes deben?» muestre solo lo esencial por fila (alumno,
 
 ### F2 — Panel de cobranza: barra de situación y antigüedad
 `depends_on: []`
+> ✅ **2026-12-07 (brief 1025, `awaiting-prod/`)**. Desvíos: «Pagaron (al día)» y el índice de morosidad viven solo en la ayuda «Cómo se calcula» (con su cifra); la asistencia pasó a una fila secundaria junto a «Al día por nivel» y «Recaudación oportuna»; verificación en vivo pendiente.
 
 Que el panel abra con la barra de situación, la antigüedad de la deuda como gráfico y la cifra de saldo vencido, sin repetir datos, con lo «sin dato» y lo «sin cargos» como notas aparte que enlazan a su lista, y con el cálculo explicado en una ayuda a un clic. Que cada cifra al corte coincida con la de la matriz de meses pagados.
 

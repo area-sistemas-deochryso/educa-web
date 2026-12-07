@@ -2,13 +2,36 @@
 
 .calc {
 	@include pagos.card;
-	@include pagos.banner(var(--blue-500));
-	flex-direction: column;
-	gap: 0;
+	padding: 0.25rem 1.125rem;
 
-	h3 {
-		@include pagos.card-title;
-		margin-bottom: 0.5rem;
+	&__toggle {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		width: 100%;
+		min-height: 2.75rem;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-weight: 600;
+		font-size: 1.0625rem;
+		text-align: left;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--primary-color);
+			outline-offset: 2px;
+		}
+	}
+
+	&__cuerpo {
+		padding-bottom: 0.75rem;
+
+		&[hidden] {
+			display: none;
+		}
 	}
 
 	ul {
@@ -21,23 +44,5 @@
 	// Un estilo global fija `li` en 20px: se hereda el tamaño de la lista.
 	li {
 		font-size: inherit;
-	}
-}
-
-// Móvil (A3-P05): «Cómo se calcula» plegado; la fila de resumen es un objetivo táctil de 44 px.
-.calc--plegable {
-	display: block;
-
-	summary {
-		display: flex;
-		align-items: center;
-		min-height: 2.75rem;
-		cursor: pointer;
-		font-weight: 600;
-		font-size: 1.0625rem;
-	}
-
-	ul {
-		margin-top: 0.5rem;
 	}
 }

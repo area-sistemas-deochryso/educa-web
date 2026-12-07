@@ -1,0 +1,77 @@
+@use '../styles/pagos' as pagos;
+
+.card {
+	@include pagos.card;
+	height: 100%;
+	box-sizing: border-box;
+
+	h3 {
+		@include pagos.card-title;
+	}
+}
+
+.saldo {
+	margin: 0;
+	font-size: 2rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--red-700, #b91c1c);
+
+	&__texto {
+		@include pagos.hint;
+		margin-bottom: 0.75rem;
+	}
+}
+
+.tramos {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+}
+
+.tramo {
+	font-size: 0.875rem;
+
+	&__head {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin-bottom: 0.25rem;
+	}
+
+	&__saldo {
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	&__pista {
+		@include pagos.barra-pista;
+	}
+
+	&__relleno {
+		@include pagos.barra-relleno(var(--red-500));
+	}
+
+	&__detalle {
+		@include pagos.hint;
+	}
+}
+
+.vacio {
+	@include pagos.hint;
+}
+
+.cobranza {
+	margin: 1rem 0 0;
+	padding-top: 0.75rem;
+	border-top: 1px dashed var(--surface-300);
+	font-size: 0.875rem;
+
+	&__texto {
+		@include pagos.hint;
+		display: block;
+	}
+}

@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-import type { PagosAgingTramo, PagosOportuna, PagosPorNivel } from '@data/models';
-import { formatPorcentaje, formatSoles } from '../utils/pagos-format.util';
+import type { PagosAsistencia, PagosOportuna, PagosPorNivel } from '@data/models';
+import { formatFechaConDia, formatPorcentaje } from '../utils/pagos-format.util';
 
-/** Barras «al día» por nivel, aging de deuda y recaudación oportuna. */
+/**
+ * Fila secundaria del panel: «al día» por nivel, recaudación oportuna y asistencia. La antigüedad de la deuda vive en
+ * `CobranzaAntiguedadComponent`. La asistencia no es de cobranza y se conserva por decisión del usuario (2026-12-07).
+ */
 @Component({
 	selector: 'app-cobranza-desglose',
 	standalone: true,
@@ -37,33 +40,6 @@ import { formatPorcentaje, formatSoles } from '../utils/pagos-format.util';
 				}
 			</section>
 
-			<section class="card card--flush" aria-labelledby="h-aging">
-				<h3 id="h-aging" class="flush-title">Antigüedad de la deuda</h3>
-				<table class="table">
-					<caption>
-						Saldo vencido por tramo de días de atraso
-					</caption>
-					<thead>
-						<tr>
-							<th scope="col">Tramo</th>
-							<th scope="col" class="num">Saldo</th>
-							<th scope="col" class="num">Cuotas</th>
-							<th scope="col" class="num">Alumnos</th>
-						</tr>
-					</thead>
-					<tbody>
-						@for (t of aging(); track t.etiqueta) {
-							<tr>
-								<th scope="row" class="row-head">{{ t.etiqueta }}</th>
-								<td class="num">{{ soles(t.saldo) }}</td>
-								<td class="num">{{ t.cuotas }}</td>
-								<td class="num">{{ t.alumnos }}</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			</section>
-
 			<section class="card" aria-labelledby="h-oportuna">
 				<h3 id="h-oportuna">Recaudación oportuna</h3>
 				<p class="big">{{ pct(oportuna().porcentaje) }}</p>
@@ -72,17 +48,27 @@ import { formatPorcentaje, formatSoles } from '../utils/pagos-format.util';
 					primer día fuera de fecha.
 				</p>
 			</section>
+
+			<section class="card" aria-labelledby="h-asistencia" data-testid="asistencia">
+				<h3 id="h-asistencia">Asistieron</h3>
+				<p class="big">{{ pct(asistencia().porcentaje) }}</p>
+				<p class="muted">
+					{{ asistencia().asistieron }} de {{ asistencia().universo }} alumnos desde 2.º de Primaria. Del
+					{{ fecha(asistencia().desde) }} al {{ fecha(asistencia().hasta) }}. Al inicio del mes puede salir 0 %: aún hay
+					pocas marcaciones.
+				</p>
+			</section>
 		</div>
 	`,
 	styleUrl: './cobranza-desglose.component.scss',
 })
 export class CobranzaDesgloseComponent {
 	readonly porNivel = input.required<PagosPorNivel[]>();
-	readonly aging = input.required<PagosAgingTramo[]>();
 	readonly oportuna = input.required<PagosOportuna>();
+	readonly asistencia = input.required<PagosAsistencia>();
 
 	protected readonly pct = formatPorcentaje;
-	protected readonly soles = formatSoles;
+	protected readonly fecha = formatFechaConDia;
 
 	/** Ancho de barra acotado a 0-100; null no dibuja nada. */
 	protected ancho(valor: number | null): number {
