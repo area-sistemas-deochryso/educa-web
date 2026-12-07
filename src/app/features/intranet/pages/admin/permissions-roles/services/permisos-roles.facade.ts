@@ -2,7 +2,7 @@ import { Injectable, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 
-import { logger, withRetry, facadeErrorHandler, resolveErrorMessage } from '@core/helpers';
+import { createLoader, logger, withRetry, facadeErrorHandler, resolveErrorMessage } from '@core/helpers';
 import {
 	ErrorHandlerService,
 	PermissionsService,
@@ -32,6 +32,12 @@ export class PermissionsRolesFacade {
 		tag: 'PermisosRolesFacade',
 		errorHandler: this.errorHandler,
 	});
+	private readonly loadLoader = createLoader({
+		tag: 'PermisosRolesFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 	// #endregion
 
 	constructor() {
@@ -46,31 +52,23 @@ export class PermissionsRolesFacade {
 
 	// #region Load
 	loadAll(): void {
-		this.store.setLoading(true);
 		this.store.clearError();
 
-		forkJoin({
-			catalog: this.api.getCapabilityCatalog(),
-			matrix: this.api.getRolCapabilityMatrix(),
-		})
-			.pipe(
-				withRetry({ tag: 'PermisosRolesFacade:loadAll' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: ({ catalog, matrix }) => {
+		this.loadLoader.run(
+			forkJoin({
+				catalog: this.api.getCapabilityCatalog(),
+				matrix: this.api.getRolCapabilityMatrix(),
+			}).pipe(withRetry({ tag: 'PermisosRolesFacade:loadAll' })),
+			{
+				action: 'cargar capabilities por rol',
+				onData: ({ catalog, matrix }) => {
 					this.store.setCatalog(catalog);
 					this.store.setMatrixRows(matrix);
-					this.store.setLoading(false);
 				},
-				error: (err) => {
-					logger.error('Error loading role capabilities:', err);
-					const message = resolveErrorMessage(err, 'No se pudieron cargar las capabilities por rol');
-					this.errorHandler.showError(UI_SUMMARIES.error, message);
-					this.store.setError(message);
-					this.store.setLoading(false);
-				},
-			});
+				onError: (err) => this.store.setError(resolveErrorMessage(err, 'No se pudieron cargar las capabilities por rol')),
+				toast: { summary: UI_SUMMARIES.error, detail: 'No se pudieron cargar las capabilities por rol' },
+			},
+		);
 	}
 
 	// #endregion

@@ -1,9 +1,9 @@
-/* eslint-disable max-lines -- Razón: data facade de horarios cohesivo (carga + filtros + paginación + cross-tab refetch). 302 líneas — 2 sobre el límite por wiring del helper cross-tab. */
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 
-import { logger, withRetry, resolveErrorMessage } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger, withRetry, resolveErrorMessage } from '@core/helpers';
+import type { Loader } from '@core/helpers';
 import { ErrorHandlerService, SwService, WalCrossTabRefetchService } from '@core/services';
 import {
   UI_ADMIN_ERROR_DETAILS,
@@ -38,6 +38,18 @@ export class SchedulesDataFacade {
   private errorHandler = inject(ErrorHandlerService);
   private crossTabRefetch = inject(WalCrossTabRefetchService);
   private destroyRef = inject(DestroyRef);
+  private errHandler = facadeErrorHandler({ tag: 'SchedulesDataFacade', errorHandler: this.errorHandler });
+  /** loadAll enciende y apaga juntos el loading de la lista y el de las opciones de filtros. */
+  private allLoader = this.loaderFor((loading) => {
+    this.store.setLoading(loading);
+    this.store.setOptionsLoading(loading);
+  });
+  private bySalonLoader = this.loaderFor((loading) => this.store.setLoading(loading));
+  private byProfesorLoader = this.loaderFor((loading) => this.store.setLoading(loading));
+  private detalleLoader = this.loaderFor((loading) => this.store.setDetailLoading(loading));
+  private refreshLoader = this.loaderFor((loading) => this.store.setLoading(loading));
+  /** Refetch post-CRUD: no toca el loading para no interrumpir la UX. */
+  private silentRefreshLoader = this.loaderFor(() => undefined);
 
   // #region Exponer estado del store
   readonly vm = this.store.vm;
@@ -58,8 +70,6 @@ export class SchedulesDataFacade {
    */
   loadAll(): void {
     if (this.store.loading()) return;
-    this.store.setLoading(true);
-    this.store.setOptionsLoading(true);
     this.store.clearError();
 
     const profesorId = this.store.currentProfesorId();
@@ -76,32 +86,20 @@ export class SchedulesDataFacade {
    */
   loadBySalon(salonId: number): void {
     if (this.store.loading()) return;
-    this.store.setLoading(true);
     this.store.filterStore.setFiltroSalon(salonId);
 
-    this.api
-      .getBySalon(salonId)
-      .pipe(
-        withRetry({ tag: 'SchedulesDataFacade:loadBySalon' }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (horarios) => {
+    this.bySalonLoader.run(
+      this.api.getBySalon(salonId).pipe(withRetry({ tag: 'SchedulesDataFacade:loadBySalon' })),
+      {
+        action: 'cargar horarios por salón',
+        onData: (horarios) => {
           this.store.setHorarios(horarios);
           this.calculateEstadisticas(horarios);
-          this.store.setLoading(false);
         },
-        error: (err) => {
-          logger.error('Error al cargar horarios por salón:', err);
-          const message = resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadHorariosSalon);
-          this.errorHandler.showError(
-            UI_SUMMARIES.error,
-            message
-          );
-          this.store.setError(message);
-          this.store.setLoading(false);
-        },
-      });
+        onError: (err) => this.store.setError(resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadHorariosSalon)),
+        toast: { summary: UI_SUMMARIES.error, detail: UI_ADMIN_ERROR_DETAILS.loadHorariosSalon },
+      },
+    );
   }
 
   /**
@@ -109,32 +107,20 @@ export class SchedulesDataFacade {
    */
   loadByProfesor(profesorId: number): void {
     if (this.store.loading()) return;
-    this.store.setLoading(true);
     this.store.filterStore.setFiltroProfesor(profesorId);
 
-    this.api
-      .getByProfesor(profesorId)
-      .pipe(
-        withRetry({ tag: 'SchedulesDataFacade:loadByProfesor' }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (horarios) => {
+    this.byProfesorLoader.run(
+      this.api.getByProfesor(profesorId).pipe(withRetry({ tag: 'SchedulesDataFacade:loadByProfesor' })),
+      {
+        action: 'cargar horarios por profesor',
+        onData: (horarios) => {
           this.store.setHorarios(horarios);
           this.calculateEstadisticas(horarios);
-          this.store.setLoading(false);
         },
-        error: (err) => {
-          logger.error('Error al cargar horarios por profesor:', err);
-          const message = resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadHorariosProfesor);
-          this.errorHandler.showError(
-            UI_SUMMARIES.error,
-            message
-          );
-          this.store.setError(message);
-          this.store.setLoading(false);
-        },
-      });
+        onError: (err) => this.store.setError(resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadHorariosProfesor)),
+        toast: { summary: UI_SUMMARIES.error, detail: UI_ADMIN_ERROR_DETAILS.loadHorariosProfesor },
+      },
+    );
   }
 
   /**
@@ -146,17 +132,13 @@ export class SchedulesDataFacade {
    */
   loadDetalle(id: number, force = false): void {
     if (!force && this.store.detailLoading()) return;
-    this.store.setDetailLoading(true);
     this.store.formStore.openDetailDrawer();
 
-    this.api
-      .getById(id)
-      .pipe(
-        withRetry({ tag: 'SchedulesDataFacade:loadDetalle' }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (detalle) => {
+    this.detalleLoader.run(
+      this.api.getById(id).pipe(withRetry({ tag: 'SchedulesDataFacade:loadDetalle' })),
+      {
+        action: 'cargar detalle de horario',
+        onData: (detalle) => {
           if (detalle) {
             this.store.setHorarioDetalle(detalle);
             const modo = this.store.optionsStore.resolveModoForSalon(detalle.salonId);
@@ -171,18 +153,11 @@ export class SchedulesDataFacade {
             );
             this.store.closeDetailDrawer();
           }
-          this.store.setDetailLoading(false);
         },
-        error: (err) => {
-          logger.error('Error al cargar detalle de horario:', err);
-          this.errorHandler.showError(
-            UI_SUMMARIES.error,
-            resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.horarioDetailLoad)
-          );
-          this.store.setDetailLoading(false);
-          this.store.closeDetailDrawer();
-        },
-      });
+        onError: () => this.store.closeDetailDrawer(),
+        toast: { summary: UI_SUMMARIES.error, detail: UI_ADMIN_ERROR_DETAILS.horarioDetailLoad },
+      },
+    );
   }
 
   /**
@@ -307,44 +282,22 @@ export class SchedulesDataFacade {
    * @param silent - Si true, no muestra loading (para refetch post-CRUD sin interrumpir UX)
    */
   refreshHorariosOnly(silent = false): void {
-    if (!silent) {
-      this.store.setLoading(true);
-    }
     const profesorId = this.store.currentProfesorId();
+    const source$ = profesorId !== null ? this.api.getByProfesor(profesorId) : this.api.getAll({ incluirInactivos: true });
 
-    if (profesorId !== null) {
-      this.api
-        .getByProfesor(profesorId)
-        .pipe(
-          withRetry({ tag: 'SchedulesDataFacade:refreshHorariosOnly' }),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe({
-          next: (horarios) => {
-            this.store.setHorarios(horarios);
-            this.store.filterStore.setPaginationData(1, horarios.length, horarios.length);
-            this.calculateEstadisticas(horarios);
-            if (!silent) { this.store.setLoading(false); }
-          },
-          error: (err) => this.handleRefreshError(err, silent),
-        });
-    } else {
-      this.api
-        .getAll({ incluirInactivos: true })
-        .pipe(
-          withRetry({ tag: 'SchedulesDataFacade:refreshHorariosOnly' }),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe({
-          next: (horarios) => {
-            this.store.setHorarios(horarios);
-            this.store.filterStore.setPaginationData(1, horarios.length, horarios.length);
-            this.calculateEstadisticas(horarios);
-            if (!silent) { this.store.setLoading(false); }
-          },
-          error: (err) => this.handleRefreshError(err, silent),
-        });
-    }
+    (silent ? this.silentRefreshLoader : this.refreshLoader).run(
+      source$.pipe(withRetry({ tag: 'SchedulesDataFacade:refreshHorariosOnly' })),
+      {
+        action: 'refrescar horarios',
+        onData: (horarios) => {
+          this.store.setHorarios(horarios);
+          this.store.filterStore.setPaginationData(1, horarios.length, horarios.length);
+          this.calculateEstadisticas(horarios);
+        },
+        onError: () => this.errorHandler.showError(UI_SUMMARIES.error, UI_ADMIN_ERROR_DETAILS.refreshData),
+        notify: false,
+      },
+    );
   }
 
   /**
@@ -379,83 +332,57 @@ export class SchedulesDataFacade {
   // #region Helpers privados
 
   private loadAllForAdmin(): void {
-    forkJoin({
-      horarios: this.api.getAll({ incluirInactivos: true }),
-      salones: this.salonesApi.listar(),
-      cursos: this.cursosApi.listar(),
-      profesores: this.profesoresApi.listar(),
-    })
-      .pipe(
-        withRetry({ tag: 'SchedulesDataFacade:loadAll' }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: ({ horarios, salones, cursos, profesores }) => {
+    this.allLoader.run(
+      forkJoin({
+        horarios: this.api.getAll({ incluirInactivos: true }),
+        salones: this.salonesApi.listar(),
+        cursos: this.cursosApi.listar(),
+        profesores: this.profesoresApi.listar(),
+      }).pipe(withRetry({ tag: 'SchedulesDataFacade:loadAll' })),
+      {
+        action: 'cargar datos de horarios',
+        onData: ({ horarios, salones, cursos, profesores }) => {
           this.store.setHorarios(horarios);
           this.store.filterStore.setPaginationData(1, horarios.length, horarios.length);
           this.store.setSalonesDisponibles(salones);
           this.store.setCursosDisponibles(cursos);
           this.store.setProfesoresDisponibles(profesores);
           this.calculateEstadisticas(horarios);
-          this.store.setLoading(false);
-          this.store.setOptionsLoading(false);
           this.store.setStatsReady(true);
           this.store.setTableReady(true);
         },
-        error: (err) => {
-          logger.error('Error al cargar datos:', err);
-          const message = resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadHorariosData);
-          this.errorHandler.showError(
-            UI_SUMMARIES.error,
-            message
-          );
-          this.store.setError(message);
-          this.store.setLoading(false);
-          this.store.setOptionsLoading(false);
-        },
-      });
+        onError: (err) => this.store.setError(resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadHorariosData)),
+        toast: { summary: UI_SUMMARIES.error, detail: UI_ADMIN_ERROR_DETAILS.loadHorariosData },
+      },
+    );
   }
 
   private loadAllForProfesor(profesorId: number): void {
-    forkJoin({
-      horarios: this.api.getByProfesor(profesorId),
-      salones: this.salonesApi.listar(),
-      cursos: this.cursosApi.listar(),
-    })
-      .pipe(
-        withRetry({ tag: 'SchedulesDataFacade:loadAllProfesor' }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: ({ horarios, salones, cursos }) => {
+    this.allLoader.run(
+      forkJoin({
+        horarios: this.api.getByProfesor(profesorId),
+        salones: this.salonesApi.listar(),
+        cursos: this.cursosApi.listar(),
+      }).pipe(withRetry({ tag: 'SchedulesDataFacade:loadAllProfesor' })),
+      {
+        action: 'cargar horarios del profesor',
+        onData: ({ horarios, salones, cursos }) => {
           this.store.setHorarios(horarios);
           this.store.filterStore.setPaginationData(1, horarios.length, horarios.length);
           this.store.setSalonesDisponibles(salones);
           this.store.setCursosDisponibles(cursos);
           this.calculateEstadisticas(horarios);
-          this.store.setLoading(false);
-          this.store.setOptionsLoading(false);
           this.store.setStatsReady(true);
           this.store.setTableReady(true);
         },
-        error: (err) => {
-          logger.error('Error al cargar horarios del profesor:', err);
-          const message = resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadHorariosData);
-          this.errorHandler.showError(
-            UI_SUMMARIES.error,
-            message
-          );
-          this.store.setError(message);
-          this.store.setLoading(false);
-          this.store.setOptionsLoading(false);
-        },
-      });
+        onError: (err) => this.store.setError(resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadHorariosData)),
+        toast: { summary: UI_SUMMARIES.error, detail: UI_ADMIN_ERROR_DETAILS.loadHorariosData },
+      },
+    );
   }
 
-  private handleRefreshError(err: unknown, silent = false): void {
-    logger.error('Error al refrescar horarios:', err);
-    this.errorHandler.showError(UI_SUMMARIES.error, UI_ADMIN_ERROR_DETAILS.refreshData);
-    if (!silent) { this.store.setLoading(false); }
+  private loaderFor(setLoading: (loading: boolean) => void): Loader {
+    return createLoader({ tag: 'SchedulesDataFacade', destroyRef: this.destroyRef, errHandler: this.errHandler, setLoading });
   }
 
   // #endregion

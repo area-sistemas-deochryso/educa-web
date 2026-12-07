@@ -2,7 +2,7 @@ import { Injectable, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 
-import { logger, withRetry, facadeErrorHandler, resolveErrorMessage } from '@core/helpers';
+import { createLoader, logger, withRetry, facadeErrorHandler, resolveErrorMessage } from '@core/helpers';
 import {
 	PermissionsService,
 	ErrorHandlerService,
@@ -30,6 +30,18 @@ export class PermissionsUsersDataFacade {
 		tag: 'PermisosUsuariosFacade',
 		errorHandler: this.errorHandler,
 	});
+	private readonly catalogLoader = createLoader({
+		tag: 'PermisosUsuariosFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
+	private readonly overviewLoader = createLoader({
+		tag: 'PermisosUsuariosFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 
 	constructor() {
 		this.crossTabRefetch.subscribe({
@@ -43,31 +55,23 @@ export class PermissionsUsersDataFacade {
 
 	// #region Load
 	loadCatalogAndMatrix(): void {
-		this.store.setLoading(true);
 		this.store.clearError();
 
-		forkJoin({
-			catalog: this.api.getCapabilityCatalog(),
-			matrix: this.api.getRolCapabilityMatrix(),
-		})
-			.pipe(
-				withRetry({ tag: 'PermisosUsuariosFacade:loadAll' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: ({ catalog, matrix }) => {
+		this.catalogLoader.run(
+			forkJoin({
+				catalog: this.api.getCapabilityCatalog(),
+				matrix: this.api.getRolCapabilityMatrix(),
+			}).pipe(withRetry({ tag: 'PermisosUsuariosFacade:loadAll' })),
+			{
+				action: 'cargar datos de capabilities',
+				onData: ({ catalog, matrix }) => {
 					this.store.setCatalog(catalog);
 					this.store.setMatrixRows(matrix);
-					this.store.setLoading(false);
 				},
-				error: (err) => {
-					logger.error('Error loading capabilities data:', err);
-					const message = resolveErrorMessage(err, 'No se pudieron cargar los datos de capabilities');
-					this.errorHandler.showError(UI_SUMMARIES.error, message);
-					this.store.setError(message);
-					this.store.setLoading(false);
-				},
-			});
+				onError: (err) => this.store.setError(resolveErrorMessage(err, 'No se pudieron cargar los datos de capabilities')),
+				toast: { summary: UI_SUMMARIES.error, detail: 'No se pudieron cargar los datos de capabilities' },
+			},
+		);
 	}
 
 	refresh(): void {
@@ -111,20 +115,12 @@ export class PermissionsUsersDataFacade {
 		const rolId = this.store.selectedRolId();
 		if (!usuario || !rolId) return;
 
-		this.store.setLoading(true);
-		this.api.getUsuarioCapabilityOverview(usuario.id, rolId)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (overview) => {
-					this.store.setOverview(overview);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error loading user overview:', err);
-					this.store.setOverview(null);
-					this.store.setLoading(false);
-				},
-			});
+		this.overviewLoader.run(this.api.getUsuarioCapabilityOverview(usuario.id, rolId), {
+			action: 'cargar overview del usuario',
+			onData: (overview) => this.store.setOverview(overview),
+			onError: () => this.store.setOverview(null),
+			notify: false,
+		});
 	}
 	// #endregion
 

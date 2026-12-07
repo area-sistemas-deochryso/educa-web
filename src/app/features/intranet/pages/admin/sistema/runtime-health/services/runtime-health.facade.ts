@@ -2,7 +2,8 @@ import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { environment } from '@config/environment';
-import { logger } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger } from '@core/helpers';
+import type { Loader } from '@core/helpers';
 import { StorageService } from '@core/services';
 import { ErrorHandlerService } from '@core/services/error';
 import { WalFacadeHelper } from '@core/services/wal';
@@ -28,6 +29,12 @@ export class RuntimeHealthFacade {
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly errorHandler = inject(ErrorHandlerService);
 	private readonly walHelper = inject(WalFacadeHelper);
+	private readonly errHandler = facadeErrorHandler({ tag: 'RuntimeHealthFacade', errorHandler: this.errorHandler });
+	private readonly snapshotLoader = this.loaderFor((loading) => this.store.setLoading(loading));
+	private readonly historyLoader = this.loaderFor((loading) => this.store.setHistoryLoading(loading));
+	private readonly alertsLoader = this.loaderFor((loading) => this.store.setAlertsLoading(loading));
+	private readonly thresholdsLoader = this.loaderFor((loading) => this.store.setThresholdsLoading(loading));
+	private readonly slowRequestsLoader = this.loaderFor((loading) => this.store.setSlowRequestsLoading(loading));
 
 	private readonly alertsEndpoint = `${environment.apiUrl}/api/sistema/runtime-health/alerts`;
 
@@ -59,21 +66,12 @@ export class RuntimeHealthFacade {
 	}
 
 	load(): void {
-		this.store.setLoading(true);
-		this.api
-			.getSnapshot()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (snapshot) => {
-					this.store.setSnapshot(snapshot);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('RuntimeHealthFacade', 'error', 'load failed', err);
-					this.store.setError('No se pudo cargar el estado del runtime');
-					this.store.setLoading(false);
-				},
-			});
+		this.snapshotLoader.run(this.api.getSnapshot(), {
+			action: 'cargar el estado del runtime',
+			onData: (snapshot) => this.store.setSnapshot(snapshot),
+			onError: () => this.store.setError('No se pudo cargar el estado del runtime'),
+			notify: false,
+		});
 	}
 
 	setAutoRefresh(enabled: boolean): void {
@@ -95,21 +93,12 @@ export class RuntimeHealthFacade {
 		const { from, to } = resolveTimeRange(range);
 		const resolution = resolveResolution(range);
 
-		this.store.setHistoryLoading(true);
-		this.api
-			.getHistory(from, to, resolution)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (response) => {
-					this.store.setHistoryData(response.data);
-					this.store.setHistoryLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('RuntimeHealthFacade', 'error', 'history load failed', err);
-					this.store.setHistoryError('No se pudo cargar el historial');
-					this.store.setHistoryLoading(false);
-				},
-			});
+		this.historyLoader.run(this.api.getHistory(from, to, resolution), {
+			action: 'cargar el historial',
+			onData: (response) => this.store.setHistoryData(response.data),
+			onError: () => this.store.setHistoryError('No se pudo cargar el historial'),
+			notify: false,
+		});
 	}
 
 	setTimeRange(range: HistoryTimeRange): void {
@@ -120,37 +109,19 @@ export class RuntimeHealthFacade {
 
 	// #region Comandos públicos — alerts & thresholds (F3)
 	loadAlerts(): void {
-		this.store.setAlertsLoading(true);
-		this.api
-			.getAlerts()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (alerts) => {
-					this.store.setAlerts(alerts);
-					this.store.setAlertsLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('RuntimeHealthFacade', 'error', 'alerts load failed', err);
-					this.store.setAlertsLoading(false);
-				},
-			});
+		this.alertsLoader.run(this.api.getAlerts(), {
+			action: 'cargar alertas',
+			onData: (alerts) => this.store.setAlerts(alerts),
+			notify: false,
+		});
 	}
 
 	loadThresholds(): void {
-		this.store.setThresholdsLoading(true);
-		this.api
-			.getThresholds()
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (thresholds) => {
-						this.store.setThresholds(Array.isArray(thresholds) ? thresholds : []);
-					this.store.setThresholdsLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('RuntimeHealthFacade', 'error', 'thresholds load failed', err);
-					this.store.setThresholdsLoading(false);
-				},
-			});
+		this.thresholdsLoader.run(this.api.getThresholds(), {
+			action: 'cargar umbrales',
+			onData: (thresholds) => this.store.setThresholds(Array.isArray(thresholds) ? thresholds : []),
+			notify: false,
+		});
 	}
 
 	saveThresholds(thresholds: ThresholdConfig[]): void {
@@ -220,20 +191,11 @@ export class RuntimeHealthFacade {
 	}
 
 	loadSlowRequests(top = 10): void {
-		this.store.setSlowRequestsLoading(true);
-		this.api
-			.getSlowRequests(top)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (entries) => {
-					this.store.setSlowRequests(entries);
-					this.store.setSlowRequestsLoading(false);
-				},
-				error: (err) => {
-					logger.tagged('RuntimeHealthFacade', 'error', 'slow-requests load failed', err);
-					this.store.setSlowRequestsLoading(false);
-				},
-			});
+		this.slowRequestsLoader.run(this.api.getSlowRequests(top), {
+			action: 'cargar requests lentos',
+			onData: (entries) => this.store.setSlowRequests(entries),
+			notify: false,
+		});
 	}
 	// #endregion
 
@@ -248,6 +210,12 @@ export class RuntimeHealthFacade {
 			clearInterval(this.pollHandle);
 			this.pollHandle = null;
 		}
+	}
+	// #endregion
+
+	// #region Helpers privados
+	private loaderFor(setLoading: (loading: boolean) => void): Loader {
+		return createLoader({ tag: 'RuntimeHealthFacade', destroyRef: this.destroyRef, errHandler: this.errHandler, setLoading });
 	}
 	// #endregion
 }

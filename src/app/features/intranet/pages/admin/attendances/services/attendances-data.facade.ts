@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, of, catchError } from 'rxjs';
 
-import { logger, facadeErrorHandler, type FacadeErrorHandler } from '@core/helpers';
+import { createLoader, logger, facadeErrorHandler, type FacadeErrorHandler } from '@core/helpers';
 import { ErrorHandlerService, WalCrossTabRefetchService } from '@core/services';
 import {
 	CrossChexSyncAceptadoDto,
@@ -29,6 +29,18 @@ export class AttendancesDataFacade {
 	private errHandler: FacadeErrorHandler = facadeErrorHandler({
 		tag: 'AttendancesDataFacade',
 		errorHandler: inject(ErrorHandlerService),
+	});
+	private itemsLoader = createLoader({
+		tag: 'AttendancesDataFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
+	private personasLoader = createLoader({
+		tag: 'AttendancesDataFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setPersonasLoading(loading),
 	});
 	// #endregion
 
@@ -124,7 +136,6 @@ export class AttendancesDataFacade {
 
 	loadItems(): void {
 		if (this.store.loading()) return;
-		this.store.setLoading(true);
 		this.store.setError(null);
 
 		const fecha = this.store.fecha();
@@ -132,23 +143,17 @@ export class AttendancesDataFacade {
 		const tipoPersona = toApiTipoPersona(this.store.tipoPersonaFilter());
 		const search = this.store.searchTerm()?.trim() || undefined;
 
-		this.api
-			.listarDelDia(fecha, sedeId, search, tipoPersona)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (items) => {
-					this.store.setItems(items ?? []);
-					this.store.setTableReady(true);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar asistencias del día', () => {
-						this.store.setError('No se pudieron cargar las asistencias.');
-						this.store.setTableReady(true);
-						this.store.setLoading(false);
-					});
-				},
-			});
+		this.itemsLoader.run(this.api.listarDelDia(fecha, sedeId, search, tipoPersona), {
+			action: 'cargar asistencias del día',
+			onData: (items) => {
+				this.store.setItems(items ?? []);
+				this.store.setTableReady(true);
+			},
+			onError: () => {
+				this.store.setError('No se pudieron cargar las asistencias.');
+				this.store.setTableReady(true);
+			},
+		});
 	}
 
 	refreshItemsOnly(): void {
@@ -172,22 +177,11 @@ export class AttendancesDataFacade {
 
 	loadPersonas(tipoPersona: TipoPersonaAsistencia | null, search?: string): void {
 		const sedeId = this.store.sedeId() ?? undefined;
-		this.store.setPersonasLoading(true);
 
-		this.api
-			.listarPersonas(sedeId, search, tipoPersona)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (personas) => {
-					this.store.setPersonas(personas ?? []);
-					this.store.setPersonasLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar personas', () => {
-						this.store.setPersonasLoading(false);
-					});
-				},
-			});
+		this.personasLoader.run(this.api.listarPersonas(sedeId, search, tipoPersona), {
+			action: 'cargar personas',
+			onData: (personas) => this.store.setPersonas(personas ?? []),
+		});
 	}
 
 	/**

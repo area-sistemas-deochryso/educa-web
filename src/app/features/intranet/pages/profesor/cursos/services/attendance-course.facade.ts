@@ -1,7 +1,5 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import type { Subscription } from 'rxjs';
-import { withRetry, facadeErrorHandler } from '@core/helpers';
+import { createLoader, withRetry, facadeErrorHandler } from '@core/helpers';
 import { ActivityTrackerService } from '@core/services/error';
 import { ErrorHandlerService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { environment } from '@config';
@@ -35,8 +33,18 @@ export class AttendanceCourseFacade {
 
 	// #region Cargas en vuelo
 	/** Una sola carga viva por tipo: la respuesta tardía de otra franja no debe pisar a la actual. */
-	private registroSub: Subscription | null = null;
-	private resumenSub: Subscription | null = null;
+	private readonly registroLoader = createLoader({
+		tag: 'AttendanceCourseFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setRegistroLoading(loading),
+	});
+	private readonly resumenLoader = createLoader({
+		tag: 'AttendanceCourseFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setResumenLoading(loading),
+	});
 	// #endregion
 
 	// #region Estado expuesto
@@ -66,52 +74,31 @@ export class AttendanceCourseFacade {
 		const horarioId = overrideHorarioId ?? this.getHorarioId();
 		if (!horarioId) return;
 
-		this.registroSub?.unsubscribe();
-		this.store.setRegistroLoading(true);
-
-		this.registroSub = this.api
-			.getAsistenciaCursoFecha(horarioId, fecha)
-			.pipe(
-				withRetry({ tag: 'AsistenciaCursoFacade:loadRegistro' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (data) => {
-					this.store.setRegistroData({ ...data, fecha: toDateOnly(data.fecha) });
-					this.store.setRegistroLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar asistencia');
-					this.store.setRegistroLoading(false);
-				},
-			});
+		this.registroLoader.run(
+			this.api.getAsistenciaCursoFecha(horarioId, fecha).pipe(withRetry({ tag: 'AsistenciaCursoFacade:loadRegistro' })),
+			{
+				action: 'cargar asistencia',
+				onData: (data) => this.store.setRegistroData({ ...data, fecha: toDateOnly(data.fecha) }),
+			},
+		);
 	}
 
 	loadResumen(fechaInicio: string, fechaFin: string, overrideHorarioId?: number): void {
 		const horarioId = overrideHorarioId ?? this.getHorarioId();
 		if (!horarioId) return;
 
-		this.resumenSub?.unsubscribe();
-		this.store.setResumenLoading(true);
 		this.store.setResumenError(null);
 
-		this.resumenSub = this.api
-			.getAsistenciaCursoResumen(horarioId, fechaInicio, fechaFin)
-			.pipe(
-				withRetry({ tag: 'AsistenciaCursoFacade:loadResumen' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (data) => {
-					this.store.setResumen(data);
-					this.store.setResumenLoading(false);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar resumen de asistencia');
-					this.store.setResumenLoading(false);
-					this.store.setResumenError('No se pudo cargar el resumen de asistencia.');
-				},
-			});
+		this.resumenLoader.run(
+			this.api
+				.getAsistenciaCursoResumen(horarioId, fechaInicio, fechaFin)
+				.pipe(withRetry({ tag: 'AsistenciaCursoFacade:loadResumen' })),
+			{
+				action: 'cargar resumen de asistencia',
+				onData: (data) => this.store.setResumen(data),
+				onError: () => this.store.setResumenError('No se pudo cargar el resumen de asistencia.'),
+			},
+		);
 	}
 	// #endregion
 
@@ -204,10 +191,8 @@ export class AttendanceCourseFacade {
 	}
 
 	resetAsistencia(): void {
-		this.registroSub?.unsubscribe();
-		this.resumenSub?.unsubscribe();
-		this.registroSub = null;
-		this.resumenSub = null;
+		this.registroLoader.cancel();
+		this.resumenLoader.cancel();
 		this.store.reset();
 	}
 	// #endregion
