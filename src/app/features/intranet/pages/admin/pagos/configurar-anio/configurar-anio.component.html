@@ -47,7 +47,7 @@
 						[class.paso--actual]="paso.actual"
 						[attr.aria-current]="paso.actual ? 'step' : null"
 						[attr.data-testid]="'paso-' + paso.numero"
-						(click)="irA(paso.destino)"
+						(click)="acordeon.irA(paso.clave)"
 					>
 						<span class="paso__titulo">{{ paso.numero }}. {{ paso.titulo }}</span>
 						<edu-tag [value]="paso.etiqueta" [severity]="paso.severidad" />
@@ -58,10 +58,38 @@
 		</ol>
 	</nav>
 
-	<app-parametros-anio [anio]="anio()" />
-	<app-montos-anio [anio]="anio()" />
-	<app-cronograma-anio [anio]="anio()" />
-	<app-generar-cargos [anio]="anio()" [bloqueo]="textoBloqueo()" [avisos]="avisos()" />
+	<!--
+		Los cuatro pasos como acordeón. El contenido de un panel plegado sigue instanciado (solo se desmonta su DOM): los
+		facades y el formulario de parámetros no pierden lo escrito. Un paso con cambios sin guardar se mantiene abierto.
+	-->
+	@let abiertos = acordeon.abiertos();
+	@let p = pasos();
+	<edu-accordion class="pasos-acordeon" [multiple]="true" [value]="abiertos" (valueChange)="acordeon.alCambiar($event)">
+		<edu-accordion-panel value="parametros">
+			<edu-accordion-header data-paso="parametros">
+				<app-cabecera-paso [paso]="p[0]" [resumen]="abiertos.includes('parametros') ? null : resumenes().parametros" />
+			</edu-accordion-header>
+			<app-parametros-anio class="paso-cuerpo" [anio]="anio()" />
+		</edu-accordion-panel>
+		<edu-accordion-panel value="montos">
+			<edu-accordion-header data-paso="montos">
+				<app-cabecera-paso [paso]="p[1]" [resumen]="abiertos.includes('montos') ? null : resumenes().montos" />
+			</edu-accordion-header>
+			<app-montos-anio class="paso-cuerpo" [anio]="anio()" />
+		</edu-accordion-panel>
+		<edu-accordion-panel value="cronograma">
+			<edu-accordion-header data-paso="cronograma">
+				<app-cabecera-paso [paso]="p[2]" [resumen]="abiertos.includes('cronograma') ? null : resumenes().cronograma" />
+			</edu-accordion-header>
+			<app-cronograma-anio class="paso-cuerpo" [anio]="anio()" />
+		</edu-accordion-panel>
+		<edu-accordion-panel value="generar">
+			<edu-accordion-header data-paso="generar">
+				<app-cabecera-paso [paso]="p[3]" />
+			</edu-accordion-header>
+			<app-generar-cargos class="paso-cuerpo" [anio]="anio()" [bloqueo]="textoBloqueo()" [avisos]="avisos()" />
+		</edu-accordion-panel>
+	</edu-accordion>
 	@if (cambiosPendientes().length > 0) {
 		<app-barra-cambios
 			[cambios]="cambiosPendientes()"

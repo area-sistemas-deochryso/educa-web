@@ -1,5 +1,6 @@
 // #region Imports
 import { cantidadCargos } from '../utils/carga-inicial.logic';
+import { CLAVE_POR_PASO, type ClavePaso } from './acordeon-pasos.logic';
 import { CUOTAS_POR_ANIO } from './cronograma-fechas.logic';
 import type { CoberturaMontos } from './montos-anio.logic';
 import { type EstadoCarga, listaLegible } from './seccion.logic';
@@ -71,8 +72,8 @@ export type NumeroPaso = 1 | 2 | 3 | 4;
 export interface PasoAnio {
 	numero: NumeroPaso;
 	titulo: string;
-	/** `id` del título de la sección: la guía la trae a la vista y le da el foco. */
-	destino: string;
+	/** Identifica el panel del acordeón: la guía lo abre y le da el foco a su encabezado. */
+	clave: ClavePaso;
 	estado: EstadoPaso;
 	etiqueta: string;
 	severidad: SeveridadPaso;
@@ -99,7 +100,7 @@ interface EstadoConDetalle {
 interface PasoSinPresentar extends EstadoConDetalle {
 	numero: NumeroPaso;
 	titulo: string;
-	destino: string;
+	clave: ClavePaso;
 }
 
 interface Presentacion {
@@ -292,10 +293,10 @@ function pasoGenerar(e: EntradaPasos): EstadoConDetalle {
 /** Los 4 pasos con su estado, su etiqueta y cuál sigue. */
 export function armarPasos(e: EntradaPasos): PasoAnio[] {
 	const pasos: readonly PasoSinPresentar[] = [
-		{ numero: 1, titulo: 'Parámetros', destino: 'parametros-title', ...pasoParametros(e) },
-		{ numero: 2, titulo: 'Montos', destino: 'montos-title', ...pasoMontos(e) },
-		{ numero: 3, titulo: 'Cronograma', destino: 'cronograma-title', ...pasoCronograma(e) },
-		{ numero: 4, titulo: 'Generar cargos', destino: 'generar-title', ...pasoGenerar(e) },
+		{ numero: 1, titulo: 'Parámetros', clave: CLAVE_POR_PASO[1], ...pasoParametros(e) },
+		{ numero: 2, titulo: 'Montos', clave: CLAVE_POR_PASO[2], ...pasoMontos(e) },
+		{ numero: 3, titulo: 'Cronograma', clave: CLAVE_POR_PASO[3], ...pasoCronograma(e) },
+		{ numero: 4, titulo: 'Generar cargos', clave: CLAVE_POR_PASO[4], ...pasoGenerar(e) },
 	];
 	const actual = pasos.find((p) => p.numero < 4 && p.estado !== 'listo')?.numero ?? 4;
 	return pasos.map((p) => ({ ...p, ...PRESENTACION[p.estado], actual: p.numero === actual }));

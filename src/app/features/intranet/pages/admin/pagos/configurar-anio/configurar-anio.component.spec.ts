@@ -219,6 +219,21 @@ async function elegirAnio(
 	await estabilizar(fixture);
 }
 
+/** El clic de la persona en el encabezado de un paso del acordeón (abre o pliega). */
+async function tocarEncabezado(
+	fixture: ComponentFixture<ConfigurarAnioComponent>,
+	clave: string,
+): Promise<void> {
+	const el = fixture.nativeElement as HTMLElement;
+	el.querySelector<HTMLButtonElement>(`[data-paso="${clave}"] button`)?.click();
+	await estabilizar(fixture);
+}
+
+/** El formulario de parámetros solo está en pantalla con su paso abierto. */
+const formularioParametros = (fixture: ComponentFixture<ConfigurarAnioComponent>) =>
+	fixture.debugElement.query(By.directive(ParametrosAnioComponent))
+		.componentInstance as FormularioParametros;
+
 const texto = (el: HTMLElement, selector: string): string =>
 	el.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
@@ -247,7 +262,7 @@ describe('ConfigurarAnioComponent · cambiar de año', () => {
 		expect(
 			vi.mocked(api.configuracionAnio).mock.calls.filter(([a]) => a === ANIO + 1),
 		).toHaveLength(2);
-		expect(texto(el, '#montos-title')).toBe(`2. Montos del año ${ANIO + 1}`);
+		expect(texto(el, '[data-testid="guia-sin-configurar"]')).toContain(`El año ${ANIO + 1}`);
 	});
 
 	it('con un monto escrito pregunta sin «Guardar y salir»; con «Quedarme» el selector vuelve y no se lee el otro año', async () => {
@@ -303,7 +318,8 @@ describe('ConfigurarAnioComponent · cambiar de año', () => {
 
 describe('ConfigurarAnioComponent · guía de pasos', () => {
 	it('en un año vacío guía desde el paso 1 y bloquea «Generar» por los parámetros', async () => {
-		const { el } = await crear();
+		const { fixture, el } = await crear();
+		await tocarEncabezado(fixture, 'generar');
 
 		expect(el.querySelector('nav.guia')?.getAttribute('aria-label')).toBe(
 			`Pasos para configurar el año ${ANIO}`,
@@ -340,9 +356,10 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 	});
 
 	it('si los parámetros no se pudieron leer, el paso 1 dice «Error» y «Generar» explica por qué espera', async () => {
-		const { el } = await crear({
+		const { fixture, el } = await crear({
 			api: { parametrosAnio: () => throwError(() => ({ status: 500 })) },
 		});
+		await tocarEncabezado(fixture, 'generar');
 
 		expect(texto(el, '[data-testid="paso-1"]')).toContain('Error');
 		expect(texto(el, '[data-testid="motivo-bloqueo"]')).toBe(
@@ -353,8 +370,8 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 
 	it('un parámetro editado cuenta como cambio sin guardar y bloquea «Generar»', async () => {
 		const { fixture, el, componente } = await crear({ api: API_COMPLETA });
-		const formulario = fixture.debugElement.query(By.directive(ParametrosAnioComponent))
-			.componentInstance as FormularioParametros;
+		await tocarEncabezado(fixture, 'parametros');
+		const formulario = formularioParametros(fixture);
 
 		formulario.pagoMinimoTexto.set('25');
 		await estabilizar(fixture);
@@ -379,18 +396,26 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 			window.matchMedia = matchMediaOriginal;
 		});
 
-		it('un clic en un paso trae su sección a la vista y le da el foco al título', async () => {
+		/** El paso del encabezado que tiene el foco. */
+		const pasoConFoco = () => document.activeElement?.closest('[data-paso]')?.getAttribute('data-paso');
+
+		it('un clic en un paso lo abre, lo trae a la vista y le da el foco a su título', async () => {
 			const scrollIntoView = vi.fn();
 			Element.prototype.scrollIntoView = scrollIntoView;
-			const { el } = await crear();
+			const { fixture, el } = await crear();
 
 			el.querySelector<HTMLButtonElement>('[data-testid="paso-2"]')?.click();
+			await estabilizar(fixture);
 
 			expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({
 				block: 'center',
 				behavior: 'smooth',
 			});
-			expect(document.activeElement?.id).toBe('montos-title');
+			expect(pasoConFoco()).toBe('montos');
+			expect(el.querySelector('[data-paso="montos"] button')?.getAttribute('aria-expanded')).toBe(
+				'true',
+			);
+			expect(el.querySelector('#montos-title')).not.toBeNull();
 		});
 
 		it('si la persona pidió reducir el movimiento, el salto no se anima', async () => {
@@ -408,7 +433,7 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 				block: 'center',
 				behavior: 'auto',
 			});
-			expect(document.activeElement?.id).toBe('cronograma-title');
+			expect(pasoConFoco()).toBe('cronograma');
 		});
 	});
 });
@@ -497,8 +522,8 @@ describe('ConfigurarAnioComponent · barra de cambios sin guardar (C1-P01)', () 
 		const { fixture, el } = await crear({ api: API_COMPLETA });
 		expect(barra(el)).toBeNull();
 
-		const formulario = fixture.debugElement.query(By.directive(ParametrosAnioComponent))
-			.componentInstance as FormularioParametros;
+		await tocarEncabezado(fixture, 'parametros');
+		const formulario = formularioParametros(fixture);
 		formulario.pagoMinimoTexto.set('25');
 		await estabilizar(fixture);
 
@@ -536,5 +561,103 @@ describe('ConfigurarAnioComponent · «Volver a cargar todo» (C1-P06)', () => {
 		expect(parametrosAnio).toHaveBeenCalledTimes(1);
 		expect(el.querySelector('[data-testid="recargar-todo"]')).toBeNull();
 		expect(texto(el, '[data-testid="paso-4"]')).toContain('Disponible');
+	});
+});
+
+describe('ConfigurarAnioComponent · acordeón por paso (F12-bis F3)', () => {
+	const CLAVES = ['parametros', 'montos', 'cronograma', 'generar'];
+	const abierto = (el: HTMLElement, clave: string): boolean =>
+		el.querySelector(`[data-paso="${clave}"] button`)?.getAttribute('aria-expanded') === 'true';
+	const abiertos = (el: HTMLElement): string[] => CLAVES.filter((c) => abierto(el, c));
+	const resumenes = (el: HTMLElement): string[] =>
+		Array.from(el.querySelectorAll('[data-testid="resumen-paso"]')).map((r) =>
+			(r.textContent ?? '').replace(/\s+/g, ' ').trim(),
+		);
+
+	it('al entrar a un año vacío queda abierto solo el paso pendiente', async () => {
+		const { el } = await crear();
+
+		expect(abiertos(el)).toEqual(['parametros']);
+		expect(resumenes(el)).toEqual([]);
+	});
+
+	it('con todo guardado queda abierto lo que sigue y los «Listo» se pliegan con su resumen', async () => {
+		const { el } = await crear({ api: API_COMPLETA });
+
+		expect(abiertos(el)).toEqual(['generar']);
+		const textos = resumenes(el);
+		expect(textos).toHaveLength(3);
+		expect(textos[0]).toContain('Pago mínimo');
+		expect(textos[1]).toBe('3 montos guardados');
+		expect(textos[2]).toContain('10 cuotas, de ');
+	});
+
+	it('al abrir un paso plegado su resumen se oculta; al plegarlo vuelve', async () => {
+		const { fixture, el } = await crear({ api: API_COMPLETA });
+
+		await tocarEncabezado(fixture, 'montos');
+
+		expect(abiertos(el)).toEqual(['montos', 'generar']);
+		expect(resumenes(el)).toHaveLength(2);
+		expect(el.querySelector('#montos-title')).not.toBeNull();
+
+		await tocarEncabezado(fixture, 'montos');
+
+		expect(abiertos(el)).toEqual(['generar']);
+		expect(resumenes(el)).toHaveLength(3);
+	});
+
+	it('un paso con cambios sin guardar no se puede plegar y no pierde lo escrito', async () => {
+		const { fixture, el, componente } = await crear({ api: API_COMPLETA });
+		await tocarEncabezado(fixture, 'parametros');
+		const formulario = formularioParametros(fixture);
+		formulario.pagoMinimoTexto.set('25');
+		await estabilizar(fixture);
+
+		await tocarEncabezado(fixture, 'parametros');
+
+		expect(abierto(el, 'parametros')).toBe(true);
+		expect(formulario.pagoMinimoTexto()).toBe('25');
+		expect(componente.hasPendingChanges()).toBe(true);
+	});
+
+	it('un cambio que llega con su paso plegado lo abre: el paso con cambios nunca queda fuera de la vista', async () => {
+		const { fixture, el, montos } = await crear({ api: API_COMPLETA });
+		expect(abierto(el, 'montos')).toBe(false);
+
+		await escribirMonto(fixture, montos);
+
+		expect(abierto(el, 'montos')).toBe(true);
+	});
+
+	it('«Ir a la revisión» de la barra de cambios encuentra su destino aunque el paso haya empezado plegado', async () => {
+		const { fixture, el, montos } = await crear({ api: API_COMPLETA });
+		await escribirMonto(fixture, montos);
+
+		el.querySelector<HTMLButtonElement>('[data-testid="barra-ir-montos"] button')?.click();
+		await estabilizar(fixture);
+
+		expect(montos.revision()).not.toBeNull();
+		expect(document.activeElement?.id).toBe('montos-revision-title');
+	});
+
+	it('el contenido de un paso plegado sigue vivo: sus facades y su formulario conservan el estado', async () => {
+		const { fixture, el } = await crear({ api: API_COMPLETA });
+		await tocarEncabezado(fixture, 'parametros');
+		await tocarEncabezado(fixture, 'parametros');
+
+		expect(abierto(el, 'parametros')).toBe(false);
+		// El panel termina su salida (animación o, sin ella, un respaldo de 600 ms) y recién entonces quita el DOM.
+		await vi.waitFor(
+			() => {
+				fixture.detectChanges();
+				expect(el.querySelector('#parametros-title')).toBeNull();
+			},
+			{ timeout: 2000 },
+		);
+
+		await tocarEncabezado(fixture, 'parametros');
+
+		expect(formularioParametros(fixture).pagoMinimoTexto()).toBe('20.00');
 	});
 });
