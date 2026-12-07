@@ -57,6 +57,7 @@ Que el panel abra con la barra de situación, la antigüedad de la deuda como gr
 
 ### F3 — Configurar año: acordeón por paso
 `depends_on: []`
+> ✅ **2026-12-07 (brief 1026, `awaiting-prod/`)**. Desvíos: varios pasos pueden estar abiertos a la vez (con uno solo, un paso con cambios sin guardar —que no se puede plegar— chocaría con abrir otro); la guía de arriba se mantiene como navegación; el resumen del encabezado muestra lo **guardado** (no repite el estado de la guía) y se oculta al abrir el paso; un paso con cambios sin guardar nunca se pliega (el clic se corrige y, si el cambio llega con el panel cerrado, se abre solo); el foco de la guía va al encabezado del paso, no al `h3` interno. Verificación en vivo (escritorio y 375 px) pendiente.
 
 Que los cuatro pasos sean un acordeón donde lo hecho se pliega con su resumen y queda abierto lo pendiente, y que las tarjetas de guía de arriba abran y lleven al paso elegido. Que un paso con cambios sin guardar nunca quede plegado fuera de la vista.
 

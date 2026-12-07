@@ -280,6 +280,13 @@
 }
 // #endregion
 
+// Dentro del acordeón el panel ya dibuja el borde y el relleno: la sección no pone un segundo marco.
+:host(.paso-cuerpo) .seccion {
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+}
+
 // Botón principal con contraste suficiente (C1-P03): blanco sobre esmeralda-500 da ~2,5:1; con -700 pasa 4,5:1.
 .acciones edu-button {
 	--eduui-primary-color: var(--eduui-primary-700);

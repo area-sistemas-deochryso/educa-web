@@ -65,12 +65,7 @@ describe('armarPasos — guía de «Configurar año»', () => {
 	it('un año vacío: el paso 1 es el actual y «Generar» está bloqueado por los parámetros', () => {
 		const pasos = armarPasos(anioVacio());
 
-		expect(pasos.map((p) => p.destino)).toEqual([
-			'parametros-title',
-			'montos-title',
-			'cronograma-title',
-			'generar-title',
-		]);
+		expect(pasos.map((p) => p.clave)).toEqual(['parametros', 'montos', 'cronograma', 'generar']);
 		expect(actuales(pasos)).toEqual([1]);
 		expect(paso(pasos, 1)).toMatchObject({
 			estado: 'pendiente',

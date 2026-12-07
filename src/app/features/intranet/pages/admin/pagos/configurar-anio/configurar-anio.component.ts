@@ -16,6 +16,9 @@ import { FormsModule } from '@angular/forms';
 import type { HasPendingChanges } from '@core/guards';
 import {
 	type EduPassThrough,
+	EduAccordion,
+	EduAccordionHeader,
+	EduAccordionPanel,
 	EduButton,
 	EduConfirmDialog,
 	EduConfirmationService,
@@ -25,16 +28,14 @@ import {
 } from '@edu-ui';
 import { UnsavedChangesPromptService } from '@intranet-shared/services';
 import { opcionesAnio } from '../utils/carga-inicial.logic';
+import { crearAcordeonPasos } from './acordeon-pasos.state';
 import { BarraCambiosComponent, type CambioPendiente } from './barra-cambios.component';
+import { CabeceraPasoComponent } from './cabecera-paso.component';
 import {
-	type EntradaPasos,
-	type EstadoCronogramaGuardado,
-	type EstadoMontosGuardados,
 	type SeccionEditable,
 	anioSinConfigurar,
 	armarPasos,
 	avisosGeneracion,
-	bloqueoGeneracion,
 	mensajeCambiosSinGuardar,
 	seccionesSinGuardar,
 	textoAnioSinConfigurar,
@@ -47,6 +48,8 @@ import { MontosAnioComponent } from './montos-anio.component';
 import { MontosAnioFacade } from './montos-anio.facade';
 import { ParametrosAnioComponent } from './parametros-anio.component';
 import { ParametrosAnioFacade } from './parametros-anio.facade';
+import { crearEstadoPasos } from './entrada-pasos.state';
+import { resumenesPasos } from './resumen-pasos.logic';
 import { listaLegible } from './seccion.logic';
 // #endregion
 
@@ -75,6 +78,10 @@ const TITULO_SECCION: Readonly<Record<SeccionEditable, string>> = {
 		EduButton,
 		EduMessage,
 		EduConfirmDialog,
+		EduAccordion,
+		EduAccordionPanel,
+		EduAccordionHeader,
+		CabeceraPasoComponent,
 		BarraCambiosComponent,
 		ParametrosAnioComponent,
 		MontosAnioComponent,
@@ -147,46 +154,32 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 			cronograma: this.cronograma.estado() === 'error',
 		}),
 	);
-	private readonly bloqueo = computed(() =>
-		bloqueoGeneracion({
-			cargando:
-				this.parametros.estado() === 'cargando' ||
-				this.montos.estado() === 'cargando' ||
-				this.cronograma.estado() === 'cargando',
-			errorParametros: this.parametros.estado() === 'error',
-			errorLectura: this.conError().filter((s) => s !== 'parametros'),
-			hayParametros: this.parametros.parametros() !== null,
-			sinGuardar: this.sinGuardar(),
-		}),
-	);
-	private readonly montosGuardados = computed<EstadoMontosGuardados>(() => ({
-		estado: this.montos.estado(),
-		cobertura: this.montos.cobertura(),
-	}));
-	private readonly cronogramaGuardado = computed<EstadoCronogramaGuardado>(() => ({
-		estado: this.cronograma.estado(),
-		cuotasGuardadas: this.cronograma.cuotas().length,
-	}));
-	private readonly entrada = computed<EntradaPasos>(() => ({
-		parametros: {
-			estado: this.parametros.estado(),
-			guardados: this.parametros.parametros() !== null,
-		},
-		montos: this.montosGuardados(),
-		cronograma: this.cronogramaGuardado(),
-		sinGuardar: this.sinGuardar(),
-		bloqueo: this.bloqueo(),
-		cargosCreados: this.generar.resultado()?.creados ?? null,
-	}));
+	private readonly estadoPasos = crearEstadoPasos({
+		parametros: this.parametros,
+		montos: this.montos,
+		cronograma: this.cronograma,
+		generar: this.generar,
+		sinGuardar: this.sinGuardar,
+		conError: this.conError,
+	});
 	// #endregion
 
 	// #region Vista
-	protected readonly textoBloqueo = computed(() => this.bloqueo()?.texto ?? null);
+	protected readonly textoBloqueo = computed(() => this.estadoPasos.bloqueo()?.texto ?? null);
 	protected readonly avisos = computed(() =>
-		avisosGeneracion(this.montosGuardados(), this.cronogramaGuardado()),
+		avisosGeneracion(this.estadoPasos.montosGuardados(), this.estadoPasos.cronogramaGuardado()),
 	);
-	protected readonly pasos = computed(() => armarPasos(this.entrada()));
-	protected readonly sinConfigurar = computed(() => anioSinConfigurar(this.entrada()));
+	protected readonly pasos = computed(() => armarPasos(this.estadoPasos.entrada()));
+	/** Lo guardado de cada paso: el encabezado lo muestra mientras el paso está plegado. */
+	protected readonly resumenes = computed(() =>
+		resumenesPasos({
+			parametros: this.parametros.parametros(),
+			conceptos: this.montos.conceptos(),
+			cuotas: this.cronograma.cuotas(),
+		}),
+	);
+	protected readonly acordeon = crearAcordeonPasos({ pasos: this.pasos, sinGuardar: this.sinGuardar });
+	protected readonly sinConfigurar = computed(() => anioSinConfigurar(this.estadoPasos.entrada()));
 	protected readonly textoSinConfigurar = computed(() => textoAnioSinConfigurar(this.anio()));
 	protected readonly etiquetaGuia = computed(() => `Pasos para configurar el año ${this.anio()}`);
 	protected readonly textoErrorCarga = computed(() => {
@@ -245,10 +238,12 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 		this.document.getElementById('guia-pasos')?.focus();
 	}
 
+	/** Un paso con cambios nunca está plegado; `abrir` solo cubre el instante entre un clic en su encabezado y la corrección. */
 	protected irACambios(seccion: SeccionEditable): void {
+		this.acordeon.abrir(seccion);
 		if (seccion === 'montos') this.seccionMontos()?.revisar();
 		else if (seccion === 'cronograma') this.seccionCronograma()?.revisar();
-		else this.irA('parametros-title');
+		else this.acordeon.traerAVista(this.document.getElementById('parametros-title'));
 	}
 
 	protected descartarCambios(seccion: SeccionEditable): void {
@@ -274,20 +269,6 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 			}
 			this.anioSelector.set(actual);
 		});
-	}
-
-	/**
-	 * Lleva a la sección del paso y le da el foco al título. Centrado: arriba lo taparía el encabezado fijo de la
-	 * intranet. Sin animación si la persona pidió reducir el movimiento.
-	 */
-	protected irA(destino: string): void {
-		const titulo = this.document.getElementById(destino);
-		if (!titulo) return;
-		const reducirMovimiento =
-			this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ??
-			false;
-		titulo.scrollIntoView({ block: 'center', behavior: reducirMovimiento ? 'auto' : 'smooth' });
-		titulo.focus({ preventScroll: true });
 	}
 
 	private accionDe(seccion: SeccionEditable): Pick<CambioPendiente, 'etiquetaIr' | 'motivo'> {
