@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { ErrorHandlerService } from '@core/services/error';
 import { UI_ERROR_CODE_ACTIONS, UI_ERROR_CODES, UI_SUMMARIES } from '@app/shared/constants';
 import { logger } from './logs/logger';
-import { extractBackendMessage } from './error.utils';
+import { extractBackendMessage, resolveErrorMessage } from './error.utils';
 import { parseProblemDetails } from './problem-details.adapter';
 
 // #region Types
@@ -50,6 +50,19 @@ export interface FacadeErrorHandler {
 	 * @param cleanup - Side effect post-error (ej: resetear loading). Opcional.
 	 */
 	handle(err: unknown, accion: string, cleanup?: () => void): void;
+
+	/**
+	 * Notifica un error con título y detalle propios del facade: log → toast → cleanup.
+	 * El detalle es el fallback: si el BE manda un `errorCode` catalogado, gana su mensaje
+	 * (`resolveErrorMessage`). A diferencia de `handle`, no deriva el texto de la acción.
+	 */
+	notify(err: unknown, toast: FacadeToast, cleanup?: () => void): void;
+}
+
+/** Texto fijo de un toast de error de facade. */
+export interface FacadeToast {
+	summary: string;
+	detail: string;
 }
 
 // #endregion
@@ -175,6 +188,12 @@ export function facadeErrorHandler(config: FacadeErrorHandlerConfig): FacadeErro
 				}
 			}
 
+			cleanup?.();
+		},
+
+		notify(err: unknown, toast: FacadeToast, cleanup?: () => void): void {
+			logger.error(`${config.tag}: ${toast.summary}`, err);
+			config.errorHandler.showError(toast.summary, resolveErrorMessage(err, toast.detail));
 			cleanup?.();
 		},
 	};
