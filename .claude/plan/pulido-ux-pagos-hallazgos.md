@@ -833,8 +833,8 @@ Teléfono real (incluido «atrás» con el cajón abierto); modo oscuro; estados
 
 ### 11.6 Veredicto
 
-**El «Done-when» de F12-bis («no empeorar ningún criterio en ningún flujo») no se cumple por completo**: F5-01 (R1 por debajo de 1024 px) y F5-02 (R4 entre 1024 y ~1150 px). Todo lo demás se mantiene o mejora.
+**El «Done-when» de F12-bis («no empeorar ningún criterio en ningún flujo») no se cumple por completo**: F5-01 (R1 por debajo de 1024 px) y F5-02 (R4 entre 1024 y ~1150 px; resuelto después, ver abajo). Todo lo demás se mantiene o mejora.
 
 - **F5-01**: decidido por el usuario (2026-12-10): **el cajón abre directo en el grupo de la pantalla actual**; «Volver» lleva a los grupos. Quedan 2 toques dentro del mismo grupo y **4 hacia el otro** (hoy 3), costo aceptado. Se descartó la lista única de 9 (2 toques siempre) y dejar los 3 toques. Aun con el cambio R1 queda por encima de 1 toque. Brief 1029, sin implementar.
-- **F5-02** y **F5-03**: brief 1030, sin implementar.
+- **F5-02** y **F5-03** ✅ resueltos (brief 1030, 2026-12-10): cada tabla se compacta según el ancho de su contenedor (`@container`), sin quitar datos de la fila ni mover el corte de 1024 px. Deudores, con hueco ≤54rem: letra de 14 px, relleno de celda de 5 px y «Registrar pago» en dos líneas. Sin dato, con hueco ≤52rem: relleno de celda de 6 px. Medido en vivo (BBDD de prueba): `scrollWidth` = `clientWidth` en las dos a 1025 (726), 1100 (801) y 1178 px (879, sin compactar); a 375 px siguen las tarjetas.
 - Los textos que llamaban «pestaña» a una pantalla quedaron corregidos (3).
