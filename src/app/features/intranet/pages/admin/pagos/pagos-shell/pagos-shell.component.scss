@@ -1,0 +1,22 @@
+:host {
+	display: block;
+}
+
+// Desde 1024 px, menú y contenido en dos columnas; por debajo, el botón del menú va arriba del contenido.
+@media (min-width: 1024px) {
+	.layout {
+		display: grid;
+		// minmax(0, …): sin él, una tabla ancha estira la columna en vez de usar su propio scroll.
+		grid-template-columns: 13rem minmax(0, 1fr);
+		align-items: start;
+		gap: 1rem;
+	}
+
+	// El menú acompaña el scroll por debajo del encabezado de la intranet (que publica su alto).
+	.layout__nav {
+		position: sticky;
+		top: calc(var(--intranet-header-height, 0px) + 1rem);
+		max-height: calc(100vh - var(--intranet-header-height, 0px) - 2rem);
+		overflow-y: auto;
+	}
+}

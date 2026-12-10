@@ -15,10 +15,20 @@
 .deben-table {
 	@include pagos.tabla;
 
-	// Más compacta que la tabla común (A3-P02): 7 columnas con encabezado completo caben en ~1100 px sin desplazarse de lado.
+	// Más compacta que la tabla común (A3-P02): 7 columnas con encabezado completo.
 	th,
 	td {
 		padding: 0.5rem;
+	}
+
+	// Los encabezados se parten en dos líneas: el menú lateral de Pagos resta ~224 px, y así la tabla entra sin
+	// desplazarse de lado desde una ventana de ~1180 px (en una sola línea pedía ~1320).
+	th {
+		white-space: normal;
+	}
+
+	th.num .sort-btn {
+		text-align: right;
 	}
 
 	.detail-row td {
