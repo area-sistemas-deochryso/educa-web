@@ -1,6 +1,6 @@
 # F12-bis — Densidad y legibilidad del módulo de pagos (administrador)
 
-> **Estado (2026-12-10)**: F1-F5 hechas; sin verificar en producción. Quedan dos correcciones de la re-medición (F5-01 y F5-02, ver F5). Continuación del plan `pulido-ux-pagos.md`, que cerró en 0 🔴 / 0 🟠 pero dejó pantallas densas para el rol Administrador.
+> **Estado (2026-12-10)**: F1-F5 hechas; sin verificar en producción. De la re-medición queda una corrección (F5-01); F5-02 se resolvió con el brief 1030 (ver F5). Continuación del plan `pulido-ux-pagos.md`, que cerró en 0 🔴 / 0 🟠 pero dejó pantallas densas para el rol Administrador.
 > **Creado**: 2026-12-07 · **Scope**: solo FE (`educa-web`). Sin cambios de BE ni de contratos.
 > **Origen**: pedido del usuario (2026-12-07): auditar la facilidad de uso y la legibilidad visual de Pagos («que no esté demasiado concentrado donde no es necesario, no demasiadas cosas juntas»). Auditoría hecha en local como Administrador con la BBDD de prueba; opciones comparadas en un artifact con maquetas.
 > **Decisiones del usuario (2026-12-07)**: Panel = C (barra de situación + antigüedad), Navegación = C (menú lateral), Tabla = C (fila expandible), Configurar año = C (acordeón). El menú lateral es un patrón nuevo, aceptado como excepción: hoy Pagos es el único módulo de admin con este problema y, si otro módulo lo necesita, tendrá este precedente.
@@ -69,7 +69,7 @@ Que las nueve pantallas se alcancen desde un menú lateral en dos grupos, que li
 
 ### F5 — Cierre: re-medición y registro del patrón
 `depends_on: [F4]`
-> ✅ **2026-12-10 (brief 1028)**. Re-medición en `pulido-ux-pagos-hallazgos.md` §11; patrón registrado en la guía de diseño (B18). El «Done-when» de abajo **no se cumple por completo**: quedan dos hallazgos 🟠 por corregir (F5-01, cambiar de pantalla por debajo de 1024 px; F5-02, la tabla de deudores tapa «Deuda vencida» entre 1024 y ~1150 px).
+> ✅ **2026-12-10 (brief 1028)**. Re-medición en `pulido-ux-pagos-hallazgos.md` §11; patrón registrado en la guía de diseño (B18). El «Done-when» de abajo **no se cumple por completo**: quedan dos hallazgos 🟠 por corregir (F5-01, cambiar de pantalla por debajo de 1024 px; F5-02, la tabla de deudores tapa «Deuda vencida» entre 1024 y ~1150 px). **F5-02 resuelto el mismo día** (brief 1030, junto con F5-03 en «Sin dato»): las dos tablas se compactan según el ancho disponible.
 
 Que el módulo vuelva a medirse con la misma rúbrica del plan anterior, a escritorio y a 375 px, y que la guía de diseño del FE registre el menú lateral como excepción deliberada a la regla de pestañas, con el criterio de cuándo usarlo.
 

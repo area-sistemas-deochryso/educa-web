@@ -2,6 +2,7 @@
 
 .table-wrap {
 	overflow-x: auto;
+	container-type: inline-size;
 }
 
 .sr-only {
@@ -116,6 +117,37 @@
 :host-context(.dark-mode) .acciones__principal {
 	background: var(--primary-color);
 	color: #0f172a;
+}
+
+// Hueco angosto (menú lateral entre 1024 y ~1160 px de ventana): la tabla normal pide ~854 px y a 1024 hay 726. Se
+// compacta sin quitar datos, para que «Deuda vencida» no quede debajo de la columna fija. Consulta el ancho del
+// contenedor, no el de la ventana.
+@container (max-width: 54rem) {
+	.deben-table {
+		font-size: 0.875rem;
+
+		th,
+		td {
+			padding-inline: 0.3125rem;
+		}
+
+		th {
+			font-size: 0.75rem;
+			letter-spacing: 0;
+		}
+
+		th .sort-btn {
+			gap: 0.125rem;
+			padding-inline: 0;
+		}
+
+		.acciones__principal {
+			width: 5.5rem;
+			white-space: normal;
+			text-align: center;
+			line-height: 1.2;
+		}
+	}
 }
 
 // Franja del detalle: último pago a la izquierda, acciones secundarias a la derecha; baja a dos líneas si no cabe.

@@ -971,7 +971,7 @@ Patrón creado en P-F12-bis F4. Es una **excepción deliberada** a B12 y hoy tie
 
 - Vistas del mismo dato, o 6 secciones o menos: pestañas (B12).
 - Módulo que se usa sobre todo en el teléfono y con cambios frecuentes de sección: por debajo de 1024 px cambiar de pantalla cuesta **3 toques** (botón, grupo, pantalla) frente a 1 de una pestaña visible.
-- Pantallas con tablas anchas que no admiten perder **224 px** (13rem de menú más 1rem de separación). Medir cada tabla a 1024 px antes de aplicarlo: en Pagos, dos tablas pasaron a desplazarse de lado entre 1024 y ~1150 px.
+- Pantallas con tablas anchas que no admiten perder **224 px** (13rem de menú más 1rem de separación). Medir cada tabla a 1024 px antes de aplicarlo: en Pagos, dos tablas pasaron a desplazarse de lado entre 1024 y ~1150 px. Se resolvió compactándolas según el ancho de su contenedor (`container-type: inline-size` en el envoltorio con scroll y `@container (max-width: …)`), no según el de la ventana.
 
 **Cómo**:
 
