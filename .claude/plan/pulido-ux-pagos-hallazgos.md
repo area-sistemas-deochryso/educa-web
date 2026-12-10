@@ -776,3 +776,65 @@ Datos de prueba extra en TEST: DNI 99700014.
 - **A5b «Descargar lista» ✅:** archivo `Consistencia_Matriculados_Sin_Cargo_2026.xlsx` (14 KB, capturado como blob sin guardarlo en disco). Contenido: título «MATRICULADOS SIN CARGO», subtítulo «Año 2026: alumnos matriculados sin ningún cargo vigente.», columnas `#`, Alumno, Salón y 242 filas (incluye los alumnos de prueba de TEST). La descarga tarda más de 3 s; el botón muestra «Descargando…» mientras tanto.
 - **INV-PG18 inverso ✅:** con sesión de Estudiante, `GET /api/mis-pagos/estado-cuenta` (sin id en la ruta, solo ve su cuenta) responde 200 y `GET /api/pagos/estudiantes/{id}/estado-cuenta` responde **403**. La sesión guardada del segundo estudiante («Ajeno») había caducado, así que la prueba se hizo con la primera; para este invariante basta cualquier Estudiante.
 - **Pendiente:** `/verify-prod` (indicado por el usuario: no ejecutarlo todavía).
+
+## 11. Re-medición tras F12-bis (brief 1028)
+
+> **Fecha**: 2026-12-10 · **Código**: `main` @ `aaf72b44` · **Entorno**: FE `localhost:4201` (worktree 1028) + BE local con `UseTestEnv: true` (log: «using TestConnection»), sesión de administrador de prueba. La URL pública de prod no se tocó.
+> **Método**: el de §7, con ventana de 1178 px e iframes de 375 y 1025 px.
+
+### 11.1 Estructura de las 9 pantallas
+
+| Medida | Resultado |
+|---|---|
+| `h1` por pantalla | 1 en las 9 |
+| Desplazamiento horizontal de la página | 0 px a 1178, 1025 y 375 px en las 9 |
+| Controles sin nombre accesible (1178 px) | 0 en las 9 |
+| Menú a 375 px | botón, enlaces, «Volver» y «Cerrar» de 44 px |
+| Objetivos <44 px a 375 px | Sin tipos nuevos: paginador 32×32 de `edu-ui` (Panel, Sin dato, Fichas, Consistencia; 🟡 §10.3), campos y botones de 41 px (⚪), casillas e iconos de fecha de 16-20 px en Configurar año (⚪) |
+
+Las tablas con scroll propio a 1178 px: solo la matriz de Meses pagados (por diseño).
+
+### 11.2 R1 por flujo contra §10.1
+
+| Flujo | Antes | Ahora, desde 1024 px | Ahora, menos de 1024 px | Cómo se midió |
+|---|---|---|---|---|
+| Cambiar de pantalla dentro de Pagos | 1 clic | 1 clic (y el menú queda fijo al hacer scroll) | **3 toques** (botón, grupo, pantalla), también dentro del mismo grupo | en vivo |
+| A1 Registrar pago | 6 | 6 | 6; +2 toques si se llega desde otra pantalla de Pagos | componente sin cambios; no se re-ejecutó |
+| A2 Estado de cuenta | 1 | 1 | 1 | componente sin cambios |
+| A3 Fila de deudores → «Registrar pago» | 1 | 1 | 1 | en vivo (escritorio); tarjetas sin cambios |
+| A3 Fila de deudores → «Estado de cuenta» o «Cobrar matrícula» | 1 | **2** (abrir la fila) | 1 | en vivo; decidido en el diseño de F1 |
+| A3 Ver «Pagaron (al día)» e índice de morosidad | 0 | **1** («Cómo se calcula») | 1 | decidido en el diseño de F2; no se re-contó en vivo |
+| A4 Meses pagados → cobrar | 1 | 1 | 1 | componente sin cambios |
+| A5a Sin dato → estado de cuenta; confirmar en bloque | 1; 7 | 1; 7 | 1; 7 | componente sin cambios |
+| C1 Configurar año → editar un paso «Listo» | desplazar | **1 clic** (abrir el paso) | 1 toque | en vivo; decidido en el diseño de F3 |
+
+E1 y C3 viven fuera del shell de Pagos y no se re-midieron. A5b y C2 no cambiaron. Fichas es pantalla nueva (P125), sin línea base.
+
+### 11.3 Teclado, contraste y estados (R7, R3)
+
+- **Menú lateral** ✅: Tab recorre los enlaces de los dos grupos, foco visible (`#1e40af`), Enter navega y la marca sigue a la ruta. Contraste: rótulo de grupo 6.53:1, enlace 8.92:1, enlace activo 7.15:1.
+- **Cajón (375 px)** ✅: abre con Enter con el foco en el grupo actual, Tab no sale del cajón, al entrar a un grupo el foco va a «Volver», `Escape` cierra y devuelve el foco al botón. `role="dialog"` con nombre «Pantallas de Pagos».
+- **Panel con error 500** ✅: mensaje con la fecha de corte y «Reintentar»; al reintentar se recupera.
+
+### 11.4 Hallazgos nuevos
+
+| Id | Sev. | Criterio | Hallazgo | Evidencia |
+|---|---|---|---|---|
+| F5-01 | 🟠 | R1 | Por debajo de 1024 px, cambiar de pantalla pasó de 1 toque a 3. | 375 px: botón → «Operación» → «Registrar pago». `openDrawer()` siempre abre en el nivel de grupos. |
+| F5-02 | 🟠 | R4 | Entre 1024 y ~1150 px, la tabla de deudores no cabe: **«Deuda vencida» queda tapada** por la columna fija de «Registrar pago» y «Días de atraso» cortada. | 1025 px: la tabla mide 854 en un hueco de 727. A 1178 px cabe. |
+| F5-03 | 🟡 | R4 | Entre 1024 y ~1110 px, en Sin dato el enlace «Estado de cuenta» de cada fila queda cortado. | 1025 px: 811 en 727; la columna no es fija. |
+| F5-04 | ⚪ | R4 | En Configurar año el título del paso abierto sale dos veces. | «1. Parámetros» en la cabecera del acordeón y «1. Parámetros del año 2026» debajo. |
+| F5-05 | ⚪ | R7 | En el Panel los bloques son `h3` directamente bajo el `h1`; antes eran `h2` (§9.7). | `h1` → 5 `h3` → `h2` «¿Quiénes deben?». |
+| F5-06 | ⚪ | R7 | El diálogo del cajón no declara `aria-modal`. | Es de `edu-drawer` (compartido); el foco sí queda atrapado. |
+
+### 11.5 Sin medir
+
+Teléfono real (incluido «atrás» con el cajón abierto); modo oscuro; estados forzados fuera del Panel; E1 y C3; `INV-PG19` (cifra del panel contra la matriz de meses pagados) en vivo; el mensaje de éxito de «Generar cargos» con su texto nuevo (no se generaron cargos).
+
+### 11.6 Veredicto
+
+**El «Done-when» de F12-bis («no empeorar ningún criterio en ningún flujo») no se cumple por completo**: F5-01 (R1 por debajo de 1024 px) y F5-02 (R4 entre 1024 y ~1150 px). Todo lo demás se mantiene o mejora.
+
+- **F5-01**: decidido por el usuario (2026-12-10): **el cajón abre directo en el grupo de la pantalla actual**; «Volver» lleva a los grupos. Quedan 2 toques dentro del mismo grupo y **4 hacia el otro** (hoy 3), costo aceptado. Se descartó la lista única de 9 (2 toques siempre) y dejar los 3 toques. Aun con el cambio R1 queda por encima de 1 toque. Brief 1029, sin implementar.
+- **F5-02** y **F5-03**: brief 1030, sin implementar.
+- Los textos que llamaban «pestaña» a una pantalla quedaron corregidos (3).
