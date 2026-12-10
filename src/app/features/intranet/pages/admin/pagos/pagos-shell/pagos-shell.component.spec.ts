@@ -10,98 +10,244 @@ import { PagosShellComponent } from './pagos-shell.component';
 @Component({ standalone: true, template: '' })
 class PantallaStubComponent {}
 
+/** Responde la pregunta de «¿salir con cambios sin guardar?» de la ruta con guard. */
+let responder: (seguir: boolean) => void = () => undefined;
+
 /** Las mismas rutas hijas que el módulo, con pantallas vacías: se prueba la navegación, no las pantallas. */
 const hijasStub = rutasPagos.map((r) => {
-	const { loadComponent: _omitida, ...resto } = r as Record<string, unknown>;
-	return 'redirectTo' in resto ? resto : { ...resto, component: PantallaStubComponent };
+	const { loadComponent: _omitida, canDeactivate, ...resto } = r as Record<string, unknown>;
+	if ('redirectTo' in resto) return resto;
+	return {
+		...resto,
+		component: PantallaStubComponent,
+		canDeactivate: canDeactivate ? [() => new Promise<boolean>((r) => (responder = r))] : [],
+	};
 });
 
 const OPERACION = ['Panel de cobranza', 'Registrar pago', 'Meses pagados', 'Estado de cuenta', 'Sin dato', 'Fichas'];
 const CONFIGURACION = ['Consistencia', 'Configurar año', 'Importar'];
 
-describe('PagosShellComponent — navegación en dos grupos (F12 F5)', () => {
-	async function abrir(url: string) {
-		TestBed.configureTestingModule({
-			providers: [provideRouter([{ path: 'pagos', component: PagosShellComponent, children: hijasStub as never }])],
-		});
-		const harness = await RouterTestingHarness.create(url);
-		return { harness, raiz: harness.fixture.nativeElement as HTMLElement };
-	}
+async function abrir(url: string) {
+	TestBed.configureTestingModule({
+		providers: [provideRouter([{ path: 'pagos', component: PagosShellComponent, children: hijasStub as never }])],
+	});
+	const harness = await RouterTestingHarness.create(url);
+	return { harness, raiz: harness.fixture.nativeElement as HTMLElement, router: TestBed.inject(Router) };
+}
 
-	const rotulos = (raiz: HTMLElement) =>
-		Array.from(raiz.querySelectorAll('.grupo-rotulo')).map((e) => e.textContent?.trim());
+const texto = (e: Element | null | undefined) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
-	/** Las pestañas, en el orden del DOM, con el rótulo del grupo que las precede. */
-	function porGrupo(raiz: HTMLElement): Record<string, string[]> {
-		const lista = raiz.querySelector('.edu-tabs__list');
-		const grupos: Record<string, string[]> = {};
-		let actual = '';
-		for (const hijo of Array.from(lista?.children ?? [])) {
-			if (hijo.classList.contains('grupo-rotulo')) {
-				actual = hijo.textContent?.trim() ?? '';
-				grupos[actual] = [];
-			} else if (hijo.tagName === 'EDU-TAB') {
-				grupos[actual].push(hijo.textContent?.trim() ?? '');
-			}
-		}
-		return grupos;
-	}
+const lateral = (raiz: HTMLElement) => raiz.querySelector('.side-nav') as HTMLElement;
 
-	it('muestra «Operación» y «Configuración» con cada pestaña en su grupo', async () => {
+const marcadas = (raiz: HTMLElement) => Array.from(lateral(raiz).querySelectorAll('[aria-current="page"]')).map(texto);
+
+const enlace = (contenedor: ParentNode, nombre: string) =>
+	Array.from(contenedor.querySelectorAll('a')).find((a) => texto(a) === nombre);
+
+describe('PagosShellComponent — menú lateral (F12-bis F4)', () => {
+	it('muestra «Operación» y «Configuración» con cada pantalla en su grupo', async () => {
 		const { raiz } = await abrir('/pagos/panel');
 
-		expect(rotulos(raiz)).toEqual(['Operación', 'Configuración']);
-		expect(porGrupo(raiz)).toEqual({ Operación: OPERACION, Configuración: CONFIGURACION });
+		const grupos = Object.fromEntries(
+			Array.from(lateral(raiz).querySelectorAll('ul')).map((ul) => [
+				texto(raiz.querySelector(`#${ul.getAttribute('aria-labelledby')}`)),
+				Array.from(ul.querySelectorAll('a')).map(texto),
+			]),
+		);
+
+		expect(grupos).toEqual({ Operación: OPERACION, Configuración: CONFIGURACION });
 	});
 
-	it('son las 9 pestañas, en una sola lista de pestañas, sin rótulos que cuenten como pestaña', async () => {
+	it('es una navegación con 9 enlaces a las rutas del módulo, no una lista de pestañas', async () => {
 		const { raiz } = await abrir('/pagos/panel');
 
-		expect(raiz.querySelectorAll('[role="tablist"]')).toHaveLength(1);
-		expect(raiz.querySelectorAll('[role="tab"]')).toHaveLength(9);
-		expect(raiz.querySelectorAll('.grupo-rotulo[role="presentation"]')).toHaveLength(2);
+		expect(lateral(raiz).tagName).toBe('NAV');
+		expect(Array.from(lateral(raiz).querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual([
+			'/pagos/panel',
+			'/pagos/registrar',
+			'/pagos/meses-pagados',
+			'/pagos/estado-cuenta',
+			'/pagos/sin-dato',
+			'/pagos/fichas',
+			'/pagos/consistencia',
+			'/pagos/configurar-anio',
+			'/pagos/importar',
+		]);
+		expect(raiz.querySelector('[role="tablist"]')).toBeNull();
 	});
 
-	it.each([...OPERACION, ...CONFIGURACION])('«%s» queda marcada como la pestaña activa al llegar a su ruta', async (nombre) => {
+	it.each([...OPERACION, ...CONFIGURACION])('«%s» queda marcada como la pantalla actual al llegar a su ruta', async (nombre) => {
 		const ruta = rutasPagos.find((r) => 'title' in r && String(r.title).endsWith(`: ${nombre}`))?.path;
 		expect(ruta, `sin ruta para «${nombre}»`).toBeTruthy();
 
 		const { raiz } = await abrir(`/pagos/${ruta}`);
 
-		const activas = Array.from(raiz.querySelectorAll('.edu-tab--active')).map((e) => e.textContent?.trim());
-		expect(activas).toEqual([nombre]);
+		expect(marcadas(raiz)).toEqual([nombre]);
 	});
 
-	it('elegir una pestaña del otro grupo navega con un solo clic', async () => {
-		const { harness, raiz } = await abrir('/pagos/panel');
-		const router = TestBed.inject(Router);
+	it.each([
+		['/pagos/fichas/nueva', 'Fichas', 'Fichas de inscripción'],
+		['/pagos/fichas/12', 'Fichas', 'Fichas de inscripción'],
+		['/pagos/estado-cuenta/45', 'Estado de cuenta', 'Estado de cuenta'],
+	])('la ruta hija «%s» deja marcada «%s» y su encabezado', async (url, nombre, titulo) => {
+		const { raiz } = await abrir(url);
 
-		Array.from(raiz.querySelectorAll<HTMLButtonElement>('edu-tab button'))
-			.find((b) => b.textContent?.trim() === 'Importar')
-			?.click();
+		expect(marcadas(raiz)).toEqual([nombre]);
+		expect(texto(raiz.querySelector('app-page-header'))).toContain(titulo);
+	});
+
+	it('elegir una pantalla del otro grupo navega con un solo clic y mueve la marca y el encabezado', async () => {
+		const { harness, raiz, router } = await abrir('/pagos/panel');
+
+		enlace(lateral(raiz), 'Importar')?.click();
 
 		await vi.waitFor(() => expect(router.url).toBe('/pagos/importar'));
 		harness.detectChanges();
-		expect(raiz.querySelector('.edu-tab--active')?.textContent?.trim()).toBe('Importar');
+		expect(marcadas(raiz)).toEqual(['Importar']);
+		expect(texto(raiz.querySelector('app-page-header'))).toContain('Importar');
 	});
 
-	it('el encabezado sigue a la pestaña de la ruta', async () => {
-		const { raiz } = await abrir('/pagos/consistencia');
+	it('si la navegación se cancela, la marca se queda en la pantalla actual', async () => {
+		const { harness, raiz, router } = await abrir('/pagos/configurar-anio');
+		const anterior = responder;
 
-		expect(raiz.querySelector('app-page-header')?.textContent).toContain('Consistencia');
+		enlace(lateral(raiz), 'Panel de cobranza')?.click();
+		await vi.waitFor(() => expect(responder).not.toBe(anterior));
+		harness.detectChanges();
+		expect(marcadas(raiz)).toEqual(['Configurar año']);
+
+		responder(false);
+		await harness.fixture.whenStable();
+		harness.detectChanges();
+
+		expect(router.url).toBe('/pagos/configurar-anio');
+		expect(marcadas(raiz)).toEqual(['Configurar año']);
+	});
+});
+
+describe('PagosShellComponent — menú de dos niveles en pantallas angostas', () => {
+	const boton = (raiz: HTMLElement) => raiz.querySelector('.trigger') as HTMLButtonElement;
+	const cajon = () => document.querySelector('.edu-drawer-panel') as HTMLElement;
+	const grupo = (id: string) => cajon().querySelector<HTMLButtonElement>(`[data-group="${id}"]`);
+	const estaAbierto = (raiz: HTMLElement) => boton(raiz).getAttribute('aria-expanded') === 'true';
+
+	async function estabilizar(harness: RouterTestingHarness) {
+		harness.detectChanges();
+		await harness.fixture.whenStable();
+		harness.detectChanges();
+	}
+
+	async function abrirCajon(url: string) {
+		const contexto = await abrir(url);
+		boton(contexto.raiz).click();
+		await estabilizar(contexto.harness);
+		return contexto;
+	}
+
+	it('el botón dice en qué pantalla se está', async () => {
+		const { raiz } = await abrir('/pagos/sin-dato');
+
+		expect(texto(boton(raiz))).toContain('Sin dato');
+		expect(estaAbierto(raiz)).toBe(false);
 	});
 
-	describe('Fichas (xrepo-125 F3)', () => {
-		it.each(['/pagos/fichas', '/pagos/fichas/nueva', '/pagos/fichas/12'])(
-			'«%s» deja marcada la pestaña «Fichas» y su encabezado',
-			async (url) => {
-				const { raiz } = await abrir(url);
+	it('primero se elige el grupo y luego la pantalla; «Volver» regresa y el foco no se pierde', async () => {
+		const { harness } = await abrirCajon('/pagos/panel');
 
-				const activas = Array.from(raiz.querySelectorAll('.edu-tab--active')).map((e) => e.textContent?.trim());
-				expect(activas).toEqual(['Fichas']);
-				expect(raiz.querySelector('app-page-header')?.textContent).toContain('Fichas de inscripción');
-			},
-		);
+		expect(cajon().querySelectorAll('a')).toHaveLength(0);
+		expect(texto(grupo('operacion'))).toContain('Estás en Panel de cobranza');
+
+		grupo('configuracion')?.click();
+		await estabilizar(harness);
+
+		expect(Array.from(cajon().querySelectorAll('a')).map(texto)).toEqual(CONFIGURACION);
+		const volver = cajon().querySelector<HTMLButtonElement>('[data-back]');
+		expect(document.activeElement).toBe(volver);
+
+		volver?.click();
+		await estabilizar(harness);
+
+		expect(cajon().querySelectorAll('a')).toHaveLength(0);
+		expect(document.activeElement).toBe(grupo('configuracion'));
+	});
+
+	it('elegir una pantalla navega y cierra el cajón', async () => {
+		const { harness, raiz, router } = await abrirCajon('/pagos/panel');
+		grupo('configuracion')?.click();
+		await estabilizar(harness);
+
+		enlace(cajon(), 'Importar')?.click();
+
+		await vi.waitFor(() => expect(router.url).toBe('/pagos/importar'));
+		await estabilizar(harness);
+		expect(estaAbierto(raiz)).toBe(false);
+		expect(texto(boton(raiz))).toContain('Importar');
+	});
+
+	it('elegir la pantalla en la que ya se está también cierra el cajón', async () => {
+		const { harness, raiz } = await abrirCajon('/pagos/panel');
+		grupo('operacion')?.click();
+		await estabilizar(harness);
+
+		enlace(cajon(), 'Panel de cobranza')?.click();
+
+		await vi.waitFor(() => {
+			harness.detectChanges();
+			expect(estaAbierto(raiz)).toBe(false);
+		});
+	});
+
+	it('los enlaces del cajón son enlaces reales a cada pantalla', async () => {
+		const { harness } = await abrirCajon('/pagos/panel');
+		grupo('configuracion')?.click();
+		await estabilizar(harness);
+
+		expect(Array.from(cajon().querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual([
+			'/pagos/consistencia',
+			'/pagos/configurar-anio',
+			'/pagos/importar',
+		]);
+	});
+
+	// Con el cajón todavía montado, la view transition de la navegación colgaba la página (visto en el navegador).
+	it('la navegación empieza recién cuando el cajón ya salió del documento; al quedarse, no navega', async () => {
+		const { harness, raiz, router } = await abrirCajon('/pagos/configurar-anio');
+		grupo('operacion')?.click();
+		await estabilizar(harness);
+		const anterior = responder;
+
+		enlace(cajon(), 'Panel de cobranza')?.click();
+		await vi.waitFor(() => expect(responder).not.toBe(anterior));
+
+		expect(cajon()).toBeNull();
+
+		responder(false);
+		await estabilizar(harness);
+		expect(router.url).toBe('/pagos/configurar-anio');
+		expect(texto(boton(raiz))).toContain('Configurar año');
+	});
+
+	it('una navegación ajena al cajón («atrás») también lo cierra', async () => {
+		const { harness, raiz, router } = await abrirCajon('/pagos/panel');
+
+		await router.navigateByUrl('/pagos/importar');
+		await estabilizar(harness);
+
+		expect(estaAbierto(raiz)).toBe(false);
+	});
+
+	it('Escape cierra el cajón y al reabrirlo vuelve a empezar por los grupos', async () => {
+		const { harness, raiz } = await abrirCajon('/pagos/panel');
+		grupo('configuracion')?.click();
+		await estabilizar(harness);
+
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+		await estabilizar(harness);
+		expect(estaAbierto(raiz)).toBe(false);
+
+		boton(raiz).click();
+		await estabilizar(harness);
+		expect(grupo('operacion')).not.toBeNull();
 	});
 });
 

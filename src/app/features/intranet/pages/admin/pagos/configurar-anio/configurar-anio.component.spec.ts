@@ -476,7 +476,7 @@ describe('ConfigurarAnioComponent · salir con cambios sin guardar', () => {
 		);
 	});
 
-	it('con cambios, otra pestaña de Pagos pregunta; con «Quedarme» no sale y la pestaña marcada vuelve', async () => {
+	it('con cambios, otra pantalla de Pagos pregunta; con «Quedarme» no sale y la marca sigue en la actual', async () => {
 		const { confirmProceed } = configurar({}, [
 			provideRouter([
 				{ path: 'pagos', component: PagosShellComponent, children: rutasPagos },
@@ -488,27 +488,26 @@ describe('ConfigurarAnioComponent · salir con cambios sin guardar', () => {
 		const harness = await RouterTestingHarness.create('/pagos/configurar-anio');
 		const router = TestBed.inject(Router);
 		const raiz = harness.fixture.nativeElement as HTMLElement;
-		const marcada = () => raiz.querySelector('.edu-tab--active')?.textContent?.trim();
+		const marcada = () => raiz.querySelector('.side-nav [aria-current="page"]')?.textContent?.trim();
 		const pantalla = harness.fixture.debugElement.query(By.directive(ConfigurarAnioComponent));
 		expect(pantalla, 'no se cargó «Configurar año»').toBeTruthy();
 		expect(marcada()).toBe('Configurar año');
 
 		pantalla.injector.get(MontosAnioFacade).editar(claveMonto(1, null), '330');
 		harness.detectChanges();
-		Array.from(raiz.querySelectorAll<HTMLButtonElement>('edu-tab button'))
-			.find((b) => b.textContent?.trim() === 'Panel de cobranza')
+		Array.from(raiz.querySelectorAll<HTMLAnchorElement>('.side-nav a'))
+			.find((a) => a.textContent?.trim() === 'Panel de cobranza')
 			?.click();
 
 		await vi.waitFor(() => expect(confirmProceed).toHaveBeenCalledTimes(1));
 		harness.detectChanges();
-		expect(marcada()).toBe('Panel de cobranza');
+		expect(marcada()).toBe('Configurar año');
 
 		responder(false);
+		await harness.fixture.whenStable();
+		harness.detectChanges();
 
-		await vi.waitFor(() => {
-			harness.detectChanges();
-			expect(marcada()).toBe('Configurar año');
-		});
+		expect(marcada()).toBe('Configurar año');
 		expect(router.url).toBe('/pagos/configurar-anio');
 		expect(confirmProceed).toHaveBeenCalledWith(expect.objectContaining({ canSave: false }));
 		expect(raiz.querySelector('app-configurar-anio')).not.toBeNull();

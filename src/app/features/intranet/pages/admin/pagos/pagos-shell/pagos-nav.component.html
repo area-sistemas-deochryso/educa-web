@@ -1,0 +1,103 @@
+<!-- #region Menú lateral (≥1024 px) -->
+<nav class="side-nav" aria-label="Secciones de Pagos">
+	@for (group of groups; track group.id) {
+		<p class="group-label" [id]="'pagos-nav-' + group.id">{{ group.label }}</p>
+		<ul class="list" [attr.aria-labelledby]="'pagos-nav-' + group.id">
+			@for (screen of group.screens; track screen.value) {
+				<li>
+					<a
+						class="item"
+						[routerLink]="screen.value"
+						[attr.aria-current]="current() === screen.value ? 'page' : null"
+					>
+						<i [class]="screen.icon" aria-hidden="true"></i>
+						<span>{{ screen.label }}</span>
+					</a>
+				</li>
+			}
+		</ul>
+	}
+</nav>
+<!-- #endregion -->
+
+<!-- #region Botón y cajón (<1024 px) -->
+<button
+	type="button"
+	class="trigger"
+	aria-haspopup="dialog"
+	[attr.aria-expanded]="drawerOpen()"
+	(click)="openDrawer()"
+>
+	<i [class]="currentScreen().icon" aria-hidden="true"></i>
+	<span class="sr-only">Cambiar de pantalla. Actual:</span>
+	<span class="trigger__label">{{ currentScreen().label }}</span>
+	<i class="pi pi-chevron-down" aria-hidden="true"></i>
+</button>
+
+<!-- Cabecera propia: la de edu-drawer trae un botón de cerrar de 32 px, menor que el objetivo táctil de 44. -->
+<edu-drawer
+	position="bottom"
+	header="Pantallas de Pagos"
+	[showHeader]="false"
+	[style]="{ height: 'auto' }"
+	[visible]="drawerOpen()"
+	(visibleChange)="onDrawerVisibleChange($event)"
+>
+	<div class="drawer" #drawerContent>
+		<div class="drawer__header">
+			@if (selectedGroup(); as group) {
+				<button type="button" class="drawer__back" data-back (click)="showGroups()">
+					<i class="pi pi-chevron-left" aria-hidden="true"></i>
+					Volver
+				</button>
+				<p class="drawer__title" id="pagos-drawer-title">{{ group.label }}</p>
+			} @else {
+				<p class="drawer__title" id="pagos-drawer-title">Pagos</p>
+			}
+			<button type="button" class="drawer__close" aria-label="Cerrar" (click)="drawerOpen.set(false)">
+				<i class="pi pi-times" aria-hidden="true"></i>
+			</button>
+		</div>
+
+		@if (selectedGroup(); as group) {
+			<ul class="list" aria-labelledby="pagos-drawer-title">
+				@for (screen of group.screens; track screen.value) {
+					<li>
+						<a
+							class="item"
+							[attr.href]="hrefOf(screen)"
+							[attr.aria-current]="current() === screen.value ? 'page' : null"
+							(click)="goFromDrawer($event, screen)"
+						>
+							<i [class]="screen.icon" aria-hidden="true"></i>
+							<span>{{ screen.label }}</span>
+						</a>
+					</li>
+				}
+			</ul>
+		} @else {
+			<ul class="list" aria-labelledby="pagos-drawer-title">
+				@for (group of groups; track group.id) {
+					<li>
+						<button
+							type="button"
+							class="item item--group"
+							[attr.data-group]="group.id"
+							[attr.cdkFocusInitial]="group.id === currentGroup().id ? '' : null"
+							(click)="selectGroup(group)"
+						>
+							<span class="item__text">
+								{{ group.label }}
+								@if (group.id === currentGroup().id) {
+									<span class="item__hint">Estás en {{ currentScreen().label }}</span>
+								}
+							</span>
+							<i class="pi pi-chevron-right" aria-hidden="true"></i>
+						</button>
+					</li>
+				}
+			</ul>
+		}
+	</div>
+</edu-drawer>
+<!-- #endregion -->

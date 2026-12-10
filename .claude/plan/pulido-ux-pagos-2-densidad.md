@@ -36,7 +36,7 @@ Ejecutar las cuatro elecciones tal cual, en fases independientes por pantalla, c
 | Panel: asistencia | Se mantiene en el panel (decidido por el usuario, 2026-12-07); su lugar y tamaño dentro del nuevo orden se resuelve en F2 | No se discutió quitarla y el usuario quiere conservarla; deja de competir con la cobranza, no desaparece |
 | Navegación: patrón | Menú lateral con los mismos dos grupos «Operación» y «Configuración» ya decididos en el plan anterior; mismo reparto, mismos nombres | El usuario ya fijó nombre y reparto el 2026-11-27; esto cambia solo la forma, no el contenido |
 | Navegación: alcance | Solo Pagos; no se toca ningún otro módulo | Es el único módulo de admin con este problema |
-| Navegación: móvil | A 640 px o menos el menú lateral se reemplaza por un menú «paso a paso» de dos niveles: un botón que muestra la pantalla actual, primero se elige el grupo («Operación» o «Configuración») y luego la pantalla (decidido por el usuario, 2026-12-07) | Es el corte móvil que ya usa Pagos; libera el alto como el lateral y evita que una tira de pestañas se corte a 375 px |
+| Navegación: móvil | Por debajo de 1024 px el menú lateral se reemplaza por un menú «paso a paso» de dos niveles en un cajón: un botón que muestra la pantalla actual, primero se elige el grupo («Operación» o «Configuración») y luego la pantalla (decidido por el usuario, 2026-12-07; corte subido de 640 a 1024 px el 2026-12-10) | Libera el alto como el lateral y evita que una tira de pestañas se corte a 375 px. Entre 641 y 1023 px el lateral dejaba las tablas apretadas. El corte móvil del contenido (tarjetas) sigue en 640 px |
 | Tabla: patrón | Fila expandible en escritorio; en móvil se mantienen las tarjetas aprobadas. La fila ya se abre hoy para mostrar sus cuotas; el cambio es llevar a ese detalle las acciones secundarias y el último pago | Las tarjetas móviles ya resuelven el problema a 640 px o menos, y el mecanismo de apertura ya existe |
 | Tabla: encabezados | «Cuotas vencidas» y «Días de atraso» en lugar de «Cuotas» y «Atraso (D)» | Dicen qué cuentan sin pedir que se conozca la abreviatura |
 | Configurar año: patrón | Acordeón: los pasos «Listo» se pliegan con su resumen y queda abierto el pendiente | Mantiene una sola página y lleva la vista al paso que falta |
@@ -57,14 +57,15 @@ Que el panel abra con la barra de situación, la antigüedad de la deuda como gr
 
 ### F3 — Configurar año: acordeón por paso
 `depends_on: []`
-> ✅ **2026-12-07 (brief 1026, `awaiting-prod/`)**. Desvíos: varios pasos pueden estar abiertos a la vez (con uno solo, un paso con cambios sin guardar —que no se puede plegar— chocaría con abrir otro); la guía de arriba se mantiene como navegación; el resumen del encabezado muestra lo **guardado** (no repite el estado de la guía) y se oculta al abrir el paso; un paso con cambios sin guardar nunca se pliega (el clic se corrige y, si el cambio llega con el panel cerrado, se abre solo); el foco de la guía va al encabezado del paso, no al `h3` interno. Verificación en vivo (escritorio y 375 px) pendiente.
+> ✅ **2026-12-07 (brief 1026, `awaiting-prod/`)**. Desvíos: varios pasos pueden estar abiertos a la vez (con uno solo, un paso con cambios sin guardar —que no se puede plegar— chocaría con abrir otro); la guía de arriba se mantiene como navegación; el resumen del encabezado muestra lo **guardado** (no repite el estado de la guía) y se oculta al abrir el paso; un paso con cambios sin guardar nunca se pliega (el clic se corrige y, si el cambio llega con el panel cerrado, se abre solo); el foco de la guía va al encabezado del paso, no al `h3` interno. Verificado en vivo (local, escritorio y 375 px) el 2026-12-10.
 
 Que los cuatro pasos sean un acordeón donde lo hecho se pliega con su resumen y queda abierto lo pendiente, y que las tarjetas de guía de arriba abran y lleven al paso elegido. Que un paso con cambios sin guardar nunca quede plegado fuera de la vista.
 
 ### F4 — Navegación: menú lateral de Pagos
 `depends_on: [F1, F2, F3]`
+> ✅ **2026-12-10 (brief 1027, `awaiting-prod/`)**. Desvíos: el menú de dos niveles se usa por debajo de 1024 px y no de 640 (decidido por el usuario); el segundo nivel se abre en un cajón; el menú es una navegación de enlaces (se pierden las flechas ← → de las pestañas, queda Tab y Enter); la marca ya no se adelanta al elegir, cambia solo cuando la navegación termina; los encabezados de la tabla de deudores se parten en dos líneas para que quepa junto al menú (entre 1024 y ~1180 px todavía se desplaza de lado, con la acción fija). Verificado en vivo (local) en escritorio, 1025 px y 375 px (este último en un iframe). Pendiente de probar en un teléfono real.
 
-Que las nueve pantallas se alcancen desde un menú lateral en dos grupos, que liberan el alto de la página, con la misma ruta, los mismos permisos y las mismas migas de pan, y que a 640 px o menos sea un menú de dos niveles (grupo y luego pantalla), con la pantalla actual siempre visible en su botón. Va última para medir contra las pantallas ya rediseñadas y porque es la que toca el contenedor de todas.
+Que las nueve pantallas se alcancen desde un menú lateral en dos grupos, que liberan el alto de la página, con la misma ruta, los mismos permisos y las mismas migas de pan, y que por debajo de 1024 px sea un menú de dos niveles (grupo y luego pantalla), con la pantalla actual siempre visible en su botón. Va última para medir contra las pantallas ya rediseñadas y porque es la que toca el contenedor de todas.
 
 ### F5 — Cierre: re-medición y registro del patrón
 `depends_on: [F4]`
@@ -77,7 +78,7 @@ Que el módulo vuelva a medirse con la misma rúbrica del plan anterior, a escri
 - Lo «sin dato» sigue fuera de «quiénes deben» y fuera de la barra de deuda.
 - Cada fila de la tabla de deudores muestra una sola acción principal; las demás se abren con la fila, y la acción de cobrar matrícula sigue condicionada.
 - En Configurar año, al entrar queda abierto el paso pendiente y los pasos «Listo» muestran su resumen plegado; ningún cambio sin guardar queda fuera de la vista ni se pierde al plegar.
-- Las nueve pantallas se alcanzan desde el menú lateral a escritorio y desde un menú de dos niveles a 640 px o menos, con las mismas rutas y los mismos permisos; a 375 px la pantalla actual se lee en el botón del menú y nada queda cortado.
+- Las nueve pantallas se alcanzan desde el menú lateral a escritorio y desde un menú de dos niveles por debajo de 1024 px, con las mismas rutas y los mismos permisos; a 375 px la pantalla actual se lee en el botón del menú y nada queda cortado.
 - Cada rol ve y opera exactamente lo mismo que antes.
 - La re-medición no empeora ningún criterio de la rúbrica del plan anterior en ningún flujo.
 
@@ -118,4 +119,4 @@ Que el módulo vuelva a medirse con la misma rúbrica del plan anterior, a escri
 
 ## Pendiente de confirmar
 
-- Nada pendiente de decisión del usuario. Queda por resolver en F4 un detalle de implementación: si el segundo nivel se abre en el mismo menú o en un cajón (la capa de UI ya tiene uno), y cómo volver al primer nivel con el teclado.
+- Nada pendiente de decisión del usuario. El detalle que quedaba de F4 (forma del segundo nivel) se resolvió el 2026-12-10: cajón, con un botón «Volver» alcanzable por teclado.
