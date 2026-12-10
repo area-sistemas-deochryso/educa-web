@@ -873,7 +873,9 @@ La intranet usa **dos idiomas de navegación por secciones**, cada uno reservado
 
 **Orden obligatorio: `<app-page-header>` va ANTES de `edu-tabs`, siempre, a nivel del componente shell — nunca dentro de cada tab-panel.** Si cada pestaña necesita acciones propias (un date-picker, un buscador), esas acciones van en un toolbar propio dentro del tab-panel, o se proyectan condicionalmente en el `header-actions` del shell — pero el `<app-page-header>` (ícono + H1 + subtítulo) no se duplica por pestaña. Ver `TicketAdminComponent`/`PermissionsRolesComponent` como referencia tras el fix de Case 5.
 
-**Más de ~6 pestañas: agrupar, no desplazar (P-F12 F5, `PagosShellComponent`).** Una tira que se desplaza esconde pestañas (y la activa puede quedar fuera de vista). Se agrupan en **una sola `edu-tabs`** (una tablist: el teclado recorre todas; dos `edu-tabs` dejarían el grupo sin pestaña activa fuera del Tab) con un rótulo por grupo: `<span ngProjectAs="edu-tab" role="presentation">` antes de las pestañas del grupo, y la tira con `flex-wrap: wrap; overflow: visible` vía `:host ::ng-deep .edu-tabs__list`. Cada grupo es su propio `@for` de **un solo** `<edu-tab>` (un `@for` con varios nodos raíz no se proyecta). `edu-tabs-template-guard.spec.ts` acepta hijos con `ngProjectAs="edu-tab"`.
+**Estas reglas son para vistas del mismo dato.** Si las secciones son **pantallas distintas** (cada una con su ruta, su título y sus datos) y son muchas, no son pestañas: ver B18 (menú lateral de módulo).
+
+**Más de ~6 pestañas: agrupar, no desplazar (P-F12 F5; hoy sin consumidor, Pagos pasó al menú lateral de B18).** Una tira que se desplaza esconde pestañas (y la activa puede quedar fuera de vista). Se agrupan en **una sola `edu-tabs`** (una tablist: el teclado recorre todas; dos `edu-tabs` dejarían el grupo sin pestaña activa fuera del Tab) con un rótulo por grupo: `<span ngProjectAs="edu-tab" role="presentation">` antes de las pestañas del grupo, y la tira con `flex-wrap: wrap; overflow: visible` vía `:host ::ng-deep .edu-tabs__list`. Cada grupo es su propio `@for` de **un solo** `<edu-tab>` (un `@for` con varios nodos raíz no se proyecta). `edu-tabs-template-guard.spec.ts` acepta hijos con `ngProjectAs="edu-tab"`.
 
 ---
 
@@ -953,6 +955,33 @@ Patrón creado en P-F12 F14 (C1-P01) para una página con varias secciones edita
 - **No guarda**: lleva a la revisión o a la sección, así lo que viaja es lo que la persona confirmó.
 - **Posición**: `sticky` en el `:host` (hijo directo de la página) con el mixin `pagos.sticky-actions`, que reserva el hueco del FAB. Los títulos que reciben el foco llevan `scroll-margin-block` para no quedar debajo.
 - **Móvil (≤640 px)**: una línea por sección, botones de 44 px y sin `motivo` (lo muestra la sección). Medir el alto con el máximo de secciones: la primera versión ocupaba 412 de 600 px y quedó en 191.
+
+### B18 · Menú lateral de módulo (excepción a las pestañas)
+
+Patrón creado en P-F12-bis F4. Es una **excepción deliberada** a B12 y hoy tiene un solo consumidor: Pagos (`pages/admin/pagos/pagos-shell/pagos-nav.*`). Vive en la página, no en `shared`: promoverlo cuando un segundo módulo cumpla los criterios.
+
+**Cuándo usarlo** (las cuatro a la vez):
+
+- Las secciones son **pantallas distintas**: cada una con su ruta, su título y sus datos (no filtros del mismo dato).
+- Son **7 o más** y se agrupan por propósito (Pagos: 9 en «Operación» y «Configuración»).
+- La tira de pestañas se come el alto útil antes de que empiece el contenido.
+- El módulo se usa **sobre todo en escritorio**.
+
+**Cuándo NO**:
+
+- Vistas del mismo dato, o 6 secciones o menos: pestañas (B12).
+- Módulo que se usa sobre todo en el teléfono y con cambios frecuentes de sección: por debajo de 1024 px cambiar de pantalla cuesta **3 toques** (botón, grupo, pantalla) frente a 1 de una pestaña visible.
+- Pantallas con tablas anchas que no admiten perder **224 px** (13rem de menú más 1rem de separación). Medir cada tabla a 1024 px antes de aplicarlo: en Pagos, dos tablas pasaron a desplazarse de lado entre 1024 y ~1150 px.
+
+**Cómo**:
+
+- Es navegación de enlaces (`<nav aria-label>`, `aria-current="page"`, Tab y Enter), no un `tablist`: sin flechas ← →.
+- La marca activa sale **solo** de la ruta vigente; no se adelanta al elegir.
+- Desde 1024 px: grid `13rem minmax(0, 1fr)` y menú `sticky` bajo el encabezado (`--intranet-header-height`).
+- Por debajo: botón de 44 px con la pantalla actual, que abre un `edu-drawer` desde abajo (primero grupo, luego pantalla, con «Volver»). El corte móvil del **contenido** sigue en 640 px (B16).
+- Los enlaces del cajón **no usan `routerLink`**: se cierra el cajón, se espera a que salga del DOM y recién se navega. Navegar con el cajón montado puede colgar la pestaña (`debt/debt-educa-web-drawer-navegacion-cuelga-pestana.md`).
+- Un solo `<app-page-header>` en el shell (B12); cambian sus textos según la pantalla.
+- Los textos de la UI dicen «pantalla», no «pestaña».
 
 ---
 
