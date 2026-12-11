@@ -2,9 +2,16 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import type { Subscription } from 'rxjs';
 import { environment } from '@config/environment';
-import { logger, parseProblemDetails, resolveErrorMessage, withRetry } from '@core/helpers';
+import {
+	createLoader,
+	facadeErrorHandler,
+	logger,
+	parseProblemDetails,
+	resolveErrorMessage,
+	withRetry,
+	type Loader,
+} from '@core/helpers';
 import { ErrorHandlerService, WalFacadeHelper } from '@core/services';
 import { UI_SUMMARIES, UI_ESTUDIANTE_ERROR_DETAILS, UI_ATTACHMENT_MESSAGES } from '@shared/constants';
 import { SmartNotificationService, ActividadSnapshot } from '@core/services/notifications';
@@ -27,9 +34,17 @@ export class EstudianteCursosFacade {
 	private readonly smartNotif = inject(SmartNotificationService);
 	private readonly wal = inject(WalFacadeHelper);
 	private readonly destroyRef = inject(DestroyRef);
-	private hubLoadSub: Subscription | null = null;
-	private notasSub: Subscription | null = null;
-	private asistenciaSub: Subscription | null = null;
+	private readonly errHandler = facadeErrorHandler({
+		tag: 'EstudianteCursosFacade',
+		errorHandler: this.errorHandler,
+	});
+	private readonly horariosLoader = this.loaderFor((v) => this.store.setLoading(v));
+	private readonly hubContentLoader = this.loaderFor((v) => this.store.setContentLoading(v));
+	private readonly refreshContentLoader = this.loaderFor((v) => this.store.setContentLoading(v));
+	private readonly notasLoader = this.loaderFor((v) => this.store.setMisNotasLoading(v));
+	private readonly asistenciaLoader = this.loaderFor((v) => this.store.setMiAsistenciaLoading(v));
+	private readonly refreshAsistenciaLoader = this.loaderFor((v) => this.store.setMiAsistenciaLoading(v));
+	private readonly hubAsistenciaLoader = this.loaderFor((v) => this.store.setMiAsistenciaLoading(v));
 	private asistenciaHorarioId: number | null = null;
 	// #endregion
 
@@ -40,28 +55,16 @@ export class EstudianteCursosFacade {
 	// #region Comandos de carga
 
 	loadHorarios(): void {
-		this.store.setLoading(true);
 		this.store.setError(null);
 
-		this.api
-			.getMisHorarios()
-			.pipe(
-				withRetry({ tag: 'EstudianteCursosFacade:loadHorarios' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (horarios) => {
-					this.store.setHorarios(horarios);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('EstudianteCursosFacade: Error al cargar horarios', err);
-					const message = resolveErrorMessage(err, UI_ESTUDIANTE_ERROR_DETAILS.loadCursos);
-					this.errorHandler.showError(UI_SUMMARIES.error, message);
-					this.store.setError(message);
-					this.store.setLoading(false);
-				},
-			});
+		const source$ = this.api.getMisHorarios().pipe(withRetry({ tag: 'EstudianteCursosFacade:loadHorarios' }));
+
+		this.horariosLoader.run(source$, {
+			action: 'cargar horarios',
+			toast: { summary: UI_SUMMARIES.error, detail: UI_ESTUDIANTE_ERROR_DETAILS.loadCursos },
+			onData: (horarios) => this.store.setHorarios(horarios),
+			onError: (err) => this.store.setError(resolveErrorMessage(err, UI_ESTUDIANTE_ERROR_DETAILS.loadCursos)),
+		});
 	}
 
 	/**
@@ -70,41 +73,30 @@ export class EstudianteCursosFacade {
 	 * deja que la respuesta vieja pise a la nueva).
 	 */
 	loadContenidoForHub(horarioId: number): void {
-		this.hubLoadSub?.unsubscribe();
-		this.notasSub?.unsubscribe();
+		this.notasLoader.cancel();
 		this.store.clearMisNotas();
 		this.store.clearLoadedCaches();
 		this.store.setContenido(null);
-		this.store.setContentLoading(true);
 
-		this.hubLoadSub = this.api
+		const source$ = this.api
 			.getContenido(horarioId)
-			.pipe(
-				withRetry({ tag: 'EstudianteCursosFacade:loadContenidoForHub' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (contenido) => {
-					this.store.setContenido(contenido);
-					this.store.setContentLoading(false);
-					if (contenido) this.saveTareaSnapshots(contenido);
-				},
-				error: (err) => {
-					logger.error('EstudianteCursosFacade: Error al cargar contenido del hub', err);
-					this.errorHandler.showError(UI_SUMMARIES.error, resolveErrorMessage(err, UI_ESTUDIANTE_ERROR_DETAILS.loadContenido));
-					this.store.setContentLoading(false);
-				},
-			});
+			.pipe(withRetry({ tag: 'EstudianteCursosFacade:loadContenidoForHub' }));
+
+		this.hubContentLoader.run(source$, {
+			action: 'cargar contenido del hub',
+			toast: { summary: UI_SUMMARIES.error, detail: UI_ESTUDIANTE_ERROR_DETAILS.loadContenido },
+			onData: (contenido) => {
+				this.store.setContenido(contenido);
+				if (contenido) this.saveTareaSnapshots(contenido);
+			},
+		});
 	}
 
 	/** Cancela la carga en curso y limpia contenido y cachés al salir del hub. */
 	resetForHub(): void {
-		this.hubLoadSub?.unsubscribe();
-		this.hubLoadSub = null;
-		this.notasSub?.unsubscribe();
-		this.notasSub = null;
-		this.asistenciaSub?.unsubscribe();
-		this.asistenciaSub = null;
+		this.hubContentLoader.cancel();
+		this.notasLoader.cancel();
+		this.hubAsistenciaLoader.cancel();
 		this.asistenciaHorarioId = null;
 		this.store.resetContenido();
 		this.store.setContentLoading(false);
@@ -134,22 +126,12 @@ export class EstudianteCursosFacade {
 		if (!contenido) return;
 		if (this.store.misNotasLoading()) return;
 
-		this.store.setMisNotasLoading(true);
-
-		this.notasSub = this.api
-			.getMisNotasCurso(contenido.id)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (notas) => {
-					this.store.setMisNotasCurso(notas);
-					this.store.setMisNotasLoading(false);
-				},
-				error: (err) => {
-					logger.error('EstudianteCursosFacade: Error al cargar notas del curso', err);
-					this.store.setMisNotasCurso(null);
-					this.store.setMisNotasLoading(false);
-				},
-			});
+		this.notasLoader.run(this.api.getMisNotasCurso(contenido.id), {
+			action: 'cargar notas del curso',
+			notify: false,
+			onData: (notas) => this.store.setMisNotasCurso(notas),
+			onError: () => this.store.setMisNotasCurso(null),
+		});
 	}
 
 	/**
@@ -160,22 +142,12 @@ export class EstudianteCursosFacade {
 		if (!contenido) return;
 		if (this.store.miAsistenciaLoading()) return;
 
-		this.store.setMiAsistenciaLoading(true);
-
-		this.api
-			.getMiAsistencia(contenido.horarioId)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (resumen) => {
-					this.store.setMiAsistencia(resumen);
-					this.store.setMiAsistenciaLoading(false);
-				},
-				error: (err) => {
-					logger.error('EstudianteCursosFacade: Error al cargar asistencia', err);
-					this.store.setMiAsistencia(null);
-					this.store.setMiAsistenciaLoading(false);
-				},
-			});
+		this.asistenciaLoader.run(this.api.getMiAsistencia(contenido.horarioId), {
+			action: 'cargar asistencia',
+			notify: false,
+			onData: (resumen) => this.store.setMiAsistencia(resumen),
+			onError: () => this.store.setMiAsistencia(null),
+		});
 	}
 
 	/**
@@ -194,27 +166,25 @@ export class EstudianteCursosFacade {
 	}
 
 	private fetchMiAsistenciaForHub(horarioId: number): void {
-		this.asistenciaSub?.unsubscribe();
 		this.asistenciaHorarioId = horarioId;
 		if (this.store.miAsistencia()?.horarioId !== horarioId) this.store.setMiAsistencia(null);
-		this.store.setMiAsistenciaLoading(true);
 
-		this.asistenciaSub = this.api
+		const source$ = this.api
 			.getMiAsistencia(horarioId)
-			.pipe(withRetry({ tag: 'EstudianteCursosFacade:loadMiAsistenciaForHub' }), takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (resumen) => {
-					this.store.setMiAsistencia(resumen);
-					this.store.setMiAsistenciaLoading(false);
-					this.asistenciaHorarioId = null;
-				},
-				error: (err) => {
-					logger.error('EstudianteCursosFacade: Error al cargar asistencia del hub', err);
-					this.store.setMiAsistencia(null);
-					this.store.setMiAsistenciaLoading(false);
-					this.asistenciaHorarioId = null;
-				},
-			});
+			.pipe(withRetry({ tag: 'EstudianteCursosFacade:loadMiAsistenciaForHub' }));
+
+		this.hubAsistenciaLoader.run(source$, {
+			action: 'cargar asistencia del hub',
+			notify: false,
+			onData: (resumen) => {
+				this.store.setMiAsistencia(resumen);
+				this.asistenciaHorarioId = null;
+			},
+			onError: () => {
+				this.store.setMiAsistencia(null);
+				this.asistenciaHorarioId = null;
+			},
+		});
 	}
 
 	/** Refresh content tab: clear caches and re-fetch contenido + files. */
@@ -222,25 +192,17 @@ export class EstudianteCursosFacade {
 		const contenido = this.store.contenido();
 		if (!contenido) return;
 		this.store.clearLoadedCaches();
-		this.store.setContentLoading(true);
 
-		this.api
+		const source$ = this.api
 			.getContenido(contenido.horarioId)
-			.pipe(
-				withRetry({ tag: 'EstudianteCursosFacade:refreshContenido' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (data) => {
-					this.store.setContenido(data);
-					this.store.setContentLoading(false);
-					// Caches cleared above; files reload lazily via accordion
-				},
-				error: (err) => {
-					logger.error('EstudianteCursosFacade: Error al refrescar contenido', err);
-					this.store.setContentLoading(false);
-				},
-			});
+			.pipe(withRetry({ tag: 'EstudianteCursosFacade:refreshContenido' }));
+
+		this.refreshContentLoader.run(source$, {
+			action: 'refrescar contenido',
+			notify: false,
+			// Caches cleared above; files reload lazily via accordion
+			onData: (data) => this.store.setContenido(data),
+		});
 	}
 
 	/** Refresh notas for the current course (bypasses loaded flag). */
@@ -252,10 +214,10 @@ export class EstudianteCursosFacade {
 	refreshMiAsistencia(): void {
 		const contenido = this.store.contenido();
 		if (!contenido) return;
-		this.store.setMiAsistenciaLoading(true);
-		this.api.getMiAsistencia(contenido.horarioId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-			next: (resumen) => { this.store.setMiAsistencia(resumen); this.store.setMiAsistenciaLoading(false); },
-			error: (err) => { logger.error('EstudianteCursosFacade: Error al refrescar asistencia', err); this.store.setMiAsistenciaLoading(false); },
+		this.refreshAsistenciaLoader.run(this.api.getMiAsistencia(contenido.horarioId), {
+			action: 'refrescar asistencia',
+			notify: false,
+			onData: (resumen) => this.store.setMiAsistencia(resumen),
 		});
 	}
 
@@ -511,6 +473,17 @@ export class EstudianteCursosFacade {
 	openTareasSummaryDialog(): void { this.store.openTareasSummaryDialog(); }
 	closeTareasSummaryDialog(): void { this.store.closeTareasSummaryDialog(); }
 
+	// #endregion
+
+	// #region Helpers privados
+	private loaderFor(setLoading: (loading: boolean) => void): Loader {
+		return createLoader({
+			tag: 'EstudianteCursosFacade',
+			destroyRef: this.destroyRef,
+			errHandler: this.errHandler,
+			setLoading,
+		});
+	}
 	// #endregion
 
 	// #region Smart notifications

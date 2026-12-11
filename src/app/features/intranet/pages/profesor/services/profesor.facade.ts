@@ -1,7 +1,15 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, forkJoin } from 'rxjs';
-import { logger, resolveErrorMessage, withRetry, downloadBlob } from '@core/helpers';
+import {
+	createLoader,
+	facadeErrorHandler,
+	logger,
+	resolveErrorMessage,
+	withRetry,
+	downloadBlob,
+	type Loader,
+} from '@core/helpers';
 import { ErrorHandlerService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { environment } from '@config';
 import { SmartNotificationService } from '@core/services/notifications';
@@ -24,6 +32,13 @@ export class ProfesorFacade {
 	private readonly wal = inject(WalFacadeHelper);
 	private readonly crossTabRefetch = inject(WalCrossTabRefetchService);
 	private readonly calificacionUrl = `${environment.apiUrl}/api/Calificacion`;
+	private readonly errHandler = facadeErrorHandler({
+		tag: 'ProfesorFacade',
+		errorHandler: this.errorHandler,
+	});
+	private readonly dataLoader = this.loaderFor((v) => this.store.setLoading(v));
+	private readonly salonDialogLoader = this.loaderFor((v) => this.store.setSalonDialogLoading(v));
+	private readonly notasSalonLoader = this.loaderFor((v) => this.store.setNotasSalonLoading(v));
 
 	// #region Estado expuesto
 	readonly vm = this.store.vm;
@@ -49,34 +64,25 @@ export class ProfesorFacade {
 			return;
 		}
 
-		this.store.setLoading(true);
 		this.store.clearError();
 
-		forkJoin({
+		const source$ = forkJoin({
 			horarios: this.api.getHorarios(profesorId),
 			salonTutoria: this.api.getSalonTutoria(profesorId),
 			misEstudiantes: this.api.getMisEstudiantes(),
-		})
-			.pipe(
-				withRetry({ tag: 'ProfesorFacade:loadData' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: ({ horarios, salonTutoria, misEstudiantes }) => {
-					this.store.setHorarios(horarios);
-					this.store.setSalonTutoria(salonTutoria);
-					this.store.setMisEstudiantes(misEstudiantes);
-					this.store.setLoading(false);
-					this.smartNotif.saveHorarioSnapshot(horarios);
-				},
-				error: (err) => {
-					logger.error('ProfesorFacade: Error al cargar datos', err);
-					const message = resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadProfesorData);
-					this.errorHandler.showError(UI_SUMMARIES.error, message);
-					this.store.setError(message);
-					this.store.setLoading(false);
-				},
-			});
+		}).pipe(withRetry({ tag: 'ProfesorFacade:loadData' }));
+
+		this.dataLoader.run(source$, {
+			action: 'cargar datos',
+			toast: { summary: UI_SUMMARIES.error, detail: UI_ADMIN_ERROR_DETAILS.loadProfesorData },
+			onData: ({ horarios, salonTutoria, misEstudiantes }) => {
+				this.store.setHorarios(horarios);
+				this.store.setSalonTutoria(salonTutoria);
+				this.store.setMisEstudiantes(misEstudiantes);
+				this.smartNotif.saveHorarioSnapshot(horarios);
+			},
+			onError: (err) => this.store.setError(resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadProfesorData)),
+		});
 	}
 
 	// #endregion
@@ -90,33 +96,22 @@ export class ProfesorFacade {
 		if (this.store.salonDialogLoading()) return;
 		this.store.openSalonDialog(salon);
 
-		this.api
+		const source$ = this.api
 			.getEstudiantesSalon(salon.salonId)
-			.pipe(
-				withRetry({ tag: 'ProfesorFacade:openSalonDialog' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (result) => {
-					if (result) {
-						this.store.setSelectedSalonEstudiantes({
-							...salon,
-							cantidadEstudiantes: result.cantidadEstudiantes,
-							estudiantes: result.estudiantes,
-						});
-					} else {
-						this.store.setSalonDialogLoading(false);
-					}
-				},
-				error: (err) => {
-					logger.error('ProfesorFacade: Error al cargar estudiantes del salón', err);
-					this.errorHandler.showError(
-						UI_SUMMARIES.error,
-						resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadEstudiantesSalon),
-					);
-					this.store.setSalonDialogLoading(false);
-				},
-			});
+			.pipe(withRetry({ tag: 'ProfesorFacade:openSalonDialog' }));
+
+		this.salonDialogLoader.run(source$, {
+			action: 'cargar estudiantes del salón',
+			toast: { summary: UI_SUMMARIES.error, detail: UI_ADMIN_ERROR_DETAILS.loadEstudiantesSalon },
+			onData: (result) => {
+				if (!result) return;
+				this.store.setSelectedSalonEstudiantes({
+					...salon,
+					cantidadEstudiantes: result.cantidadEstudiantes,
+					estudiantes: result.estudiantes,
+				});
+			},
+		});
 	}
 
 	closeSalonDialog(): void {
@@ -127,27 +122,19 @@ export class ProfesorFacade {
 	// #region Notas salón commands
 	loadNotasSalon(salonId: number, cursoId: number): void {
 		if (this.store.notasSalonLoading()) return;
-		this.store.setNotasSalonLoading(true);
 		this.store.setNotasSalonError(null);
 		this.store.setNotasCursoId(cursoId);
 
-		this.api
+		const source$ = this.api
 			.getNotasSalon(salonId, cursoId)
-			.pipe(
-				withRetry({ tag: 'ProfesorFacade:loadNotasSalon' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (data) => {
-					this.store.setNotasSalon(data);
-					this.store.setNotasSalonLoading(false);
-				},
-				error: (err) => {
-					logger.error('ProfesorFacade: Error al cargar notas del salón', err);
-					this.store.setNotasSalonLoading(false);
-					this.store.setNotasSalonError('No se pudieron cargar las notas del salón.');
-				},
-			});
+			.pipe(withRetry({ tag: 'ProfesorFacade:loadNotasSalon' }));
+
+		this.notasSalonLoader.run(source$, {
+			action: 'cargar notas del salón',
+			notify: false,
+			onData: (data) => this.store.setNotasSalon(data),
+			onError: () => this.store.setNotasSalonError('No se pudieron cargar las notas del salón.'),
+		});
 	}
 
 	setEsVerano(esVerano: boolean): void {
@@ -204,6 +191,15 @@ export class ProfesorFacade {
 	// #endregion
 
 	// #region Helpers privados
+	private loaderFor(setLoading: (loading: boolean) => void): Loader {
+		return createLoader({
+			tag: 'ProfesorFacade',
+			destroyRef: this.destroyRef,
+			errHandler: this.errHandler,
+			setLoading,
+		});
+	}
+
 	/**
 	 * Id de profesor a usar en las llamadas que lo llevan en la URL
 	 * (`getHorarios`/`getSalonTutoria`). Si un Administrador tiene activo un

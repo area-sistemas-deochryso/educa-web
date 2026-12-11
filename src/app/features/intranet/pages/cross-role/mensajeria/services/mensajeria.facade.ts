@@ -1,7 +1,7 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { switchMap, tap } from 'rxjs/operators';
-import { logger, facadeErrorHandler } from '@core/helpers';
+import { logger, createLoader, facadeErrorHandler } from '@core/helpers';
 import { AuthService, ErrorHandlerService, WalFacadeHelper } from '@core/services';
 import { SignalRService } from '@core/services/signalr';
 import { environment } from '@config';
@@ -33,6 +33,18 @@ export class SalonMensajeriaFacade {
 	private readonly errHandler = facadeErrorHandler({
 		tag: 'SalonMensajeriaFacade',
 		errorHandler: this.errorHandler,
+	});
+	private readonly conversacionesLoader = createLoader({
+		tag: 'SalonMensajeriaFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setConversacionesLoading(loading),
+	});
+	private readonly detalleLoader = createLoader({
+		tag: 'SalonMensajeriaFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setDetalleLoading(loading),
 	});
 	// #endregion
 
@@ -154,23 +166,15 @@ export class SalonMensajeriaFacade {
 			return;
 		}
 
-		this.store.setConversacionesLoading(true);
 		this.store.setCurrentHorarioId(horarioId ?? null);
 
-		this.api
-			.listarConversaciones(horarioId)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (conversaciones) => {
-					this.store.setConversaciones(conversaciones);
-					this.store.setConversacionesLoading(false);
-					this.lastConversacionesFetchMs = Date.now();
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar conversaciones');
-					this.store.setConversacionesLoading(false);
-				},
-			});
+		this.conversacionesLoader.run(this.api.listarConversaciones(horarioId), {
+			action: 'cargar conversaciones',
+			onData: (conversaciones) => {
+				this.store.setConversaciones(conversaciones);
+				this.lastConversacionesFetchMs = Date.now();
+			},
+		});
 
 		this.loadDestinatarios();
 	}
@@ -346,24 +350,16 @@ export class SalonMensajeriaFacade {
 
 	private loadConversacionDetalle(id: number): void {
 		if (this.store.detalleLoading()) return;
-		this.store.setDetalleLoading(true);
 
-		this.api
-			.obtenerConversacion(id)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (detalle) => {
-					this.store.setConversacionDetalle(detalle);
-					this.store.setDetalleLoading(false);
-					this.store.setForoLoading(false);
-					this.joinConversacion(id);
-				},
-				error: (err) => {
-					this.errHandler.handle(err, 'cargar conversación');
-					this.store.setDetalleLoading(false);
-					this.store.setForoLoading(false);
-				},
-			});
+		this.detalleLoader.run(this.api.obtenerConversacion(id), {
+			action: 'cargar conversación',
+			onData: (detalle) => {
+				this.store.setConversacionDetalle(detalle);
+				this.store.setForoLoading(false);
+				this.joinConversacion(id);
+			},
+			onError: () => this.store.setForoLoading(false),
+		});
 	}
 
 	// #endregion

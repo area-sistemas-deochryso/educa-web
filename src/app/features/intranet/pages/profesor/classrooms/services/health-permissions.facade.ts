@@ -3,8 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, Subject, EMPTY } from 'rxjs';
 import { switchMap, debounceTime, distinctUntilChanged, catchError, tap } from 'rxjs/operators';
 
-import { logger } from '@core/helpers';
-import { WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
+import { logger, createLoader, facadeErrorHandler } from '@core/helpers';
+import { ErrorHandlerService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { environment } from '@config';
 import { HealthPermissionsApiService } from './health-permissions-api.service';
 import { HealthPermissionsStore } from './health-permissions.store';
@@ -19,6 +19,12 @@ export class HealthPermissionsFacade {
 	private wal = inject(WalFacadeHelper);
 	private crossTabRefetch = inject(WalCrossTabRefetchService);
 	private readonly apiUrl = `${environment.apiUrl}/api/permisos-salud`;
+	private readonly resumenLoader = createLoader({
+		tag: 'HealthPermissionsFacade',
+		destroyRef: this.destroyRef,
+		errHandler: facadeErrorHandler({ tag: 'HealthPermissionsFacade', errorHandler: inject(ErrorHandlerService) }),
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 	// #endregion
 
 	// #region Estado expuesto
@@ -68,7 +74,6 @@ export class HealthPermissionsFacade {
 	loadResumen(salonId: number): void {
 		if (this.store.loading()) return;
 		this._salonId = salonId;
-		this.store.setLoading(true);
 
 		const requests$ = this.store.sintomas().length > 0
 			? forkJoin({
@@ -81,19 +86,16 @@ export class HealthPermissionsFacade {
 					sintomas: this.api.getSintomas(),
 				});
 
-		requests$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-			next: (result) => {
+		this.resumenLoader.run(requests$, {
+			action: 'cargar resumen de permisos salud',
+			notify: false,
+			onData: (result) => {
 				this.store.setPermisosSalida(result.resumen.permisosSalida);
 				this.store.setJustificaciones(result.resumen.justificaciones);
 				this.store.setEstudiantes(result.estudiantes);
 				if ('sintomas' in result) {
 					this.store.setSintomas((result as { sintomas: SymptomDto[] }).sintomas);
 				}
-				this.store.setLoading(false);
-			},
-			error: (err) => {
-				logger.error('Error cargando resumen de permisos salud', err);
-				this.store.setLoading(false);
 			},
 		});
 	}

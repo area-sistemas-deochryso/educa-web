@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, of } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 
-import { logger, resolveErrorMessage, withRetry } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger, resolveErrorMessage, withRetry, type Loader } from '@core/helpers';
 import { ErrorHandlerService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { environment } from '@config';
 
@@ -23,6 +23,15 @@ export class TeacherFinalClassroomsFacade {
 	private wal = inject(WalFacadeHelper);
 	private crossTabRefetch = inject(WalCrossTabRefetchService);
 	private readonly apiUrl = `${environment.apiUrl}/api/AprobacionEstudiante`;
+	private readonly errHandler = facadeErrorHandler({
+		tag: 'TeacherFinalClassroomsFacade',
+		errorHandler: this.errorHandler,
+	});
+	private readonly allLoader = this.loaderFor((v) => this.store.setLoading(v));
+	private readonly refreshLoader = this.loaderFor((v) => this.store.setLoading(v));
+	private readonly horariosLoader = this.loaderFor((v) => this.store.setHorariosLoading(v));
+	private readonly asistenciaLoader = this.loaderFor((v) => this.store.setAsistenciaLoading(v));
+	private readonly notasLoader = this.loaderFor((v) => this.store.setNotasLoading(v));
 	// #endregion
 
 	// #region Estado expuesto
@@ -41,68 +50,51 @@ export class TeacherFinalClassroomsFacade {
 
 	/** Carga inicial: salones del profesor + periodos + configuraciones */
 	loadAll(): void {
-		this.store.setLoading(true);
 		this.store.setTableReady(false);
 		this.store.setStatsReady(false);
 		this.store.setError(null);
 
 		const anio = this.store.filtroAnio();
+		const fallback = 'No se pudieron cargar los datos';
 
-		forkJoin({
+		const source$ = forkJoin({
 			salones: this.api.getSalonesProfesor(anio),
 			periodos: this.api.getPeriodosPorAnio(anio),
 			configuraciones: this.api.getConfiguracionesPorAnio(anio),
-		})
-			.pipe(
-				withRetry({ tag: 'TeacherFinalClassroomsFacade:loadAll' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: ({ salones, periodos, configuraciones }) => {
-					this.store.setSalones(salones);
-					this.store.setPeriodos(periodos);
-					this.store.setConfiguraciones(configuraciones);
-					this.store.setStatsReady(true);
-					this.store.setTableReady(true);
-					this.store.setLoading(false);
+		}).pipe(withRetry({ tag: 'TeacherFinalClassroomsFacade:loadAll' }));
 
-					// Auto-seleccionar el primer nivel disponible
-					const niveles = this.store.nivelesDisponibles;
-					if (niveles().length > 0 && !niveles().includes(this.store.selectedNivel())) {
-						this.store.setSelectedNivel(niveles()[0]);
-					}
-				},
-				error: (err) => {
-					logger.error('Error al cargar salones del profesor:', err);
-					const message = resolveErrorMessage(err, 'No se pudieron cargar los datos');
-					this.errorHandler.showError('Error', message);
-					this.store.setError(message);
-					this.store.setLoading(false);
-				},
-			});
+		this.allLoader.run(source$, {
+			action: 'cargar salones del profesor',
+			toast: { summary: 'Error', detail: fallback },
+			onData: ({ salones, periodos, configuraciones }) => {
+				this.store.setSalones(salones);
+				this.store.setPeriodos(periodos);
+				this.store.setConfiguraciones(configuraciones);
+				this.store.setStatsReady(true);
+				this.store.setTableReady(true);
+
+				// Auto-seleccionar el primer nivel disponible
+				const niveles = this.store.nivelesDisponibles;
+				if (niveles().length > 0 && !niveles().includes(this.store.selectedNivel())) {
+					this.store.setSelectedNivel(niveles()[0]);
+				}
+			},
+			onError: (err) => this.store.setError(resolveErrorMessage(err, fallback)),
+		});
 	}
 
 	/** Recarga solo salones (después de operaciones) */
 	refreshSalones(): void {
-		this.store.setLoading(true);
 		const anio = this.store.filtroAnio();
-
-		this.api
+		const source$ = this.api
 			.getSalonesProfesor(anio)
-			.pipe(
-				withRetry({ tag: 'TeacherFinalClassroomsFacade:refreshSalones' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (salones) => {
-					this.store.setSalones(salones);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al refrescar salones:', err);
-					this.store.setLoading(false);
-				},
-			});
+			.pipe(withRetry({ tag: 'TeacherFinalClassroomsFacade:refreshSalones' }));
+
+		this.refreshLoader.run(source$, {
+			action: 'refrescar salones',
+			notify: false,
+			onData: (salones) => this.store.setSalones(salones),
+		});
 	}
 	// #endregion
 
@@ -200,57 +192,27 @@ export class TeacherFinalClassroomsFacade {
 	// #region Comandos de salon detail
 
 	loadHorariosSalon(salonId: number): void {
-		this.store.setHorariosLoading(true);
-
-		this.api
-			.getHorariosPorSalon(salonId)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (horarios) => {
-					this.store.setSalonHorarios(horarios);
-					this.store.setHorariosLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al cargar horarios del salón:', err);
-					this.store.setHorariosLoading(false);
-				},
-			});
+		this.horariosLoader.run(this.api.getHorariosPorSalon(salonId), {
+			action: 'cargar horarios del salón',
+			notify: false,
+			onData: (horarios) => this.store.setSalonHorarios(horarios),
+		});
 	}
 
 	loadAsistenciaSalon(grado: string, seccion: string, mes: number, anio: number): void {
-		this.store.setAsistenciaLoading(true);
-
-		this.api
-			.getAsistenciaMensual(grado, seccion, mes, anio)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (asistencia) => {
-					this.store.setSalonAsistencia(asistencia);
-					this.store.setAsistenciaLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al cargar asistencia del salón:', err);
-					this.store.setAsistenciaLoading(false);
-				},
-			});
+		this.asistenciaLoader.run(this.api.getAsistenciaMensual(grado, seccion, mes, anio), {
+			action: 'cargar asistencia del salón',
+			notify: false,
+			onData: (asistencia) => this.store.setSalonAsistencia(asistencia),
+		});
 	}
 
 	loadNotasSalon(salonId: number, cursoId: number): void {
-		this.store.setNotasLoading(true);
-
-		this.api
-			.getNotasSalon(salonId, cursoId)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (notas) => {
-					this.store.setSalonNotas(notas);
-					this.store.setNotasLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al cargar notas del salón:', err);
-					this.store.setNotasLoading(false);
-				},
-			});
+		this.notasLoader.run(this.api.getNotasSalon(salonId, cursoId), {
+			action: 'cargar notas del salón',
+			notify: false,
+			onData: (notas) => this.store.setSalonNotas(notas),
+		});
 	}
 
 	/**
@@ -316,6 +278,17 @@ export class TeacherFinalClassroomsFacade {
 
 	closeConfirmDialog(): void {
 		this.store.closeConfirmDialog();
+	}
+	// #endregion
+
+	// #region Helpers privados
+	private loaderFor(setLoading: (loading: boolean) => void): Loader {
+		return createLoader({
+			tag: 'TeacherFinalClassroomsFacade',
+			destroyRef: this.destroyRef,
+			errHandler: this.errHandler,
+			setLoading,
+		});
 	}
 	// #endregion
 }

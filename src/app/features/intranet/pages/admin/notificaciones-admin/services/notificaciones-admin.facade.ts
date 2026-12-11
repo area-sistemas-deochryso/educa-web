@@ -2,7 +2,7 @@ import { Injectable, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 
-import { logger, withRetry, getEstadoToggleDeltas, getEstadoRollbackDeltas, resolveErrorMessage } from '@core/helpers';
+import { logger, withRetry, getEstadoToggleDeltas, getEstadoRollbackDeltas, resolveErrorMessage, createLoader, facadeErrorHandler } from '@core/helpers';
 import { ErrorHandlerService, SwService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { environment } from '@config/environment';
 import {
@@ -28,6 +28,12 @@ export class NotificacionesAdminFacade {
 	private wal = inject(WalFacadeHelper);
 	private crossTabRefetch = inject(WalCrossTabRefetchService);
 	private destroyRef = inject(DestroyRef);
+	private readonly loader = createLoader({
+		tag: 'NotificacionesAdminFacade',
+		destroyRef: this.destroyRef,
+		errHandler: facadeErrorHandler({ tag: 'NotificacionesAdminFacade', errorHandler: this.errorHandler }),
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 	// #endregion
 
 	// #region Estado expuesto
@@ -42,28 +48,23 @@ export class NotificacionesAdminFacade {
 
 	loadAll(): void {
 		const anio = this.store.filterAnio();
-		this.store.setLoading(true);
 		this.store.clearError();
+		const fallback = 'No se pudieron cargar las notificaciones';
 
-		forkJoin({
+		const source$ = forkJoin({
 			items: this.api.listar(anio),
 			stats: this.api.getEstadisticas(anio),
-		})
-			.pipe(withRetry({ tag: 'NotificacionesAdminFacade:loadAll' }), takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: ({ items, stats }) => {
-					this.store.setItems(Array.isArray(items) ? items : items.data ?? []);
-					this.store.setEstadisticas(stats);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al cargar notificaciones:', err);
-					const message = resolveErrorMessage(err, 'No se pudieron cargar las notificaciones');
-					this.errorHandler.showError(UI_SUMMARIES.error, message);
-					this.store.setError(message);
-					this.store.setLoading(false);
-				},
-			});
+		}).pipe(withRetry({ tag: 'NotificacionesAdminFacade:loadAll' }));
+
+		this.loader.run(source$, {
+			action: 'cargar notificaciones',
+			toast: { summary: UI_SUMMARIES.error, detail: fallback },
+			onData: ({ items, stats }) => {
+				this.store.setItems(Array.isArray(items) ? items : items.data ?? []);
+				this.store.setEstadisticas(stats);
+			},
+			onError: (err) => this.store.setError(resolveErrorMessage(err, fallback)),
+		});
 	}
 
 	create(): void {
