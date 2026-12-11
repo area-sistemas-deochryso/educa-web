@@ -154,7 +154,8 @@ export class UsersStore extends BaseCrudStore<UsuarioLista, UsuarioFormData, Usu
 		pageSize: this.pageSize(),
 		totalRecords: this.totalRecords(),
 		// UI state
-		loading: this.loading(),
+		// Un solo indicador visible (tabla, diálogo y guards del componente): carga o mutación en curso.
+		loading: this.loading() || this.saving(),
 		error: this.error(),
 		showSkeletons: this._showSkeletons(),
 		statsReady: this._statsReady(),

@@ -10,6 +10,7 @@ import { UsersCrudFacade } from './usuarios-crud.facade';
 import { UsersStore } from './usuarios.store';
 import { UsersService } from './usuarios.service';
 import { UsersDataFacade } from './usuarios-data.facade';
+import { UsersMatriculaOfertaService } from './usuarios-matricula-oferta.service';
 import { ErrorHandlerService, WalFacadeHelper } from '@core/services';
 import { DebugService } from '@core/helpers';
 import type { ImportarEstudiantesResponse, UsuarioDetalle, UsuarioLista, UsuariosEstadisticas } from '../models';
@@ -82,12 +83,14 @@ describe('UsersCrudFacade', () => {
 	let wal: ReturnType<typeof createControllableWal>;
 	let dataFacade: { markCrudMutation: ReturnType<typeof vi.fn> };
 	let errorHandler: { showError: ReturnType<typeof vi.fn> };
+	let matriculaOferta: { anioParaOfertar: ReturnType<typeof vi.fn>; abrir: ReturnType<typeof vi.fn> };
 
 	beforeEach(() => {
 		api = createMockApi();
 		wal = createControllableWal();
 		dataFacade = { markCrudMutation: vi.fn() };
 		errorHandler = { showError: vi.fn() };
+		matriculaOferta = { anioParaOfertar: vi.fn().mockReturnValue(null), abrir: vi.fn() };
 
 		TestBed.configureTestingModule({
 			providers: [
@@ -97,6 +100,7 @@ describe('UsersCrudFacade', () => {
 				{ provide: UsersDataFacade, useValue: dataFacade },
 				{ provide: WalFacadeHelper, useValue: wal },
 				{ provide: ErrorHandlerService, useValue: errorHandler },
+				{ provide: UsersMatriculaOfertaService, useValue: matriculaOferta },
 				{ provide: DebugService, useValue: mockDebug },
 			],
 		});
@@ -171,13 +175,43 @@ describe('UsersCrudFacade', () => {
 			expect(store.estadisticas()?.totalApoderados).toBe(mockStats.totalApoderados + 1);
 		});
 
-		it('onError surfaces error and clears loading (no state mutation)', () => {
+		it('onError surfaces error and clears the saving flag (no state mutation)', () => {
 			wal.fail(new Error('boom'));
 
 			expect(errorHandler.showError).toHaveBeenCalled();
+			expect(store.saving()).toBe(false);
 			expect(store.loading()).toBe(false);
 			// Stats unchanged because onCommit was not called and rollback is a no-op for create
 			expect(store.estadisticas()?.totalUsuarios).toBe(mockStats.totalUsuarios);
+		});
+	});
+	// #endregion
+
+	// #region CREATE with matrícula (server-confirmed)
+	describe('create flow with matrícula offer', () => {
+		beforeEach(() => {
+			matriculaOferta.anioParaOfertar.mockReturnValue(2027);
+			store.openNewDialog();
+			store.setFormData({
+				dni: '44444444', nombres: 'Ana', apellidos: 'Ruiz',
+				contrasena: 'Pass1234', rol: 'Apoderado', estado: true,
+			});
+			facade.saveUsuario();
+		});
+
+		it('turns on saving (not loading) while the server confirms the create', () => {
+			expect(store.saving()).toBe(true);
+			expect(store.loading()).toBe(false);
+			expect(store.vm().loading).toBe(true);
+		});
+
+		it('onError turns saving off without touching a load in flight', () => {
+			store.setLoading(true);
+
+			wal.fail(new Error('boom'));
+
+			expect(store.saving()).toBe(false);
+			expect(store.loading()).toBe(true);
 		});
 	});
 	// #endregion
@@ -210,6 +244,14 @@ describe('UsersCrudFacade', () => {
 			expect(user?.apellidos).toBe(mockDetalle.apellidos);
 			expect(user?.correo).toBe(mockDetalle.correo);
 			expect(errorHandler.showError).toHaveBeenCalled();
+		});
+
+		it('onError does not turn off a load in flight (update never turns loading on)', () => {
+			store.setLoading(true);
+
+			wal.fail(new Error('boom'));
+
+			expect(store.loading()).toBe(true);
 		});
 
 		it('onCommit is a no-op (no refetch for updates)', () => {
