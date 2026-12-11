@@ -1,6 +1,6 @@
 # F12-bis — Densidad y legibilidad del módulo de pagos (administrador)
 
-> **Estado (2026-12-10)**: F1-F5 hechas; sin verificar en producción. De la re-medición queda una corrección (F5-01); F5-02 se resolvió con el brief 1030 (ver F5). Continuación del plan `pulido-ux-pagos.md`, que cerró en 0 🔴 / 0 🟠 pero dejó pantallas densas para el rol Administrador.
+> **Estado (2026-12-11)**: F1-F5 hechas; sin verificar en producción. Las correcciones de la re-medición están hechas: F5-02 (brief 1030) y F5-01 (brief 1029). Continuación del plan `pulido-ux-pagos.md`, que cerró en 0 🔴 / 0 🟠 pero dejó pantallas densas para el rol Administrador.
 > **Creado**: 2026-12-07 · **Scope**: solo FE (`educa-web`). Sin cambios de BE ni de contratos.
 > **Origen**: pedido del usuario (2026-12-07): auditar la facilidad de uso y la legibilidad visual de Pagos («que no esté demasiado concentrado donde no es necesario, no demasiadas cosas juntas»). Auditoría hecha en local como Administrador con la BBDD de prueba; opciones comparadas en un artifact con maquetas.
 > **Decisiones del usuario (2026-12-07)**: Panel = C (barra de situación + antigüedad), Navegación = C (menú lateral), Tabla = C (fila expandible), Configurar año = C (acordeón). El menú lateral es un patrón nuevo, aceptado como excepción: hoy Pagos es el único módulo de admin con este problema y, si otro módulo lo necesita, tendrá este precedente.
@@ -36,7 +36,7 @@ Ejecutar las cuatro elecciones tal cual, en fases independientes por pantalla, c
 | Panel: asistencia | Se mantiene en el panel (decidido por el usuario, 2026-12-07); su lugar y tamaño dentro del nuevo orden se resuelve en F2 | No se discutió quitarla y el usuario quiere conservarla; deja de competir con la cobranza, no desaparece |
 | Navegación: patrón | Menú lateral con los mismos dos grupos «Operación» y «Configuración» ya decididos en el plan anterior; mismo reparto, mismos nombres | El usuario ya fijó nombre y reparto el 2026-11-27; esto cambia solo la forma, no el contenido |
 | Navegación: alcance | Solo Pagos; no se toca ningún otro módulo | Es el único módulo de admin con este problema |
-| Navegación: móvil | Por debajo de 1024 px el menú lateral se reemplaza por un menú «paso a paso» de dos niveles en un cajón: un botón que muestra la pantalla actual, primero se elige el grupo («Operación» o «Configuración») y luego la pantalla (decidido por el usuario, 2026-12-07; corte subido de 640 a 1024 px el 2026-12-10) | Libera el alto como el lateral y evita que una tira de pestañas se corte a 375 px. Entre 641 y 1023 px el lateral dejaba las tablas apretadas. El corte móvil del contenido (tarjetas) sigue en 640 px |
+| Navegación: móvil | Por debajo de 1024 px el menú lateral se reemplaza por un menú «paso a paso» de dos niveles en un cajón: un botón que muestra la pantalla actual, primero se elige el grupo («Operación» o «Configuración») y luego la pantalla (decidido por el usuario, 2026-12-07; corte subido de 640 a 1024 px el 2026-12-10). Desde el 2026-12-11 el cajón abre en el grupo de la pantalla actual y «Volver» lleva a los grupos | Libera el alto como el lateral y evita que una tira de pestañas se corte a 375 px. Entre 641 y 1023 px el lateral dejaba las tablas apretadas. El corte móvil del contenido (tarjetas) sigue en 640 px |
 | Tabla: patrón | Fila expandible en escritorio; en móvil se mantienen las tarjetas aprobadas. La fila ya se abre hoy para mostrar sus cuotas; el cambio es llevar a ese detalle las acciones secundarias y el último pago | Las tarjetas móviles ya resuelven el problema a 640 px o menos, y el mecanismo de apertura ya existe |
 | Tabla: encabezados | «Cuotas vencidas» y «Días de atraso» en lugar de «Cuotas» y «Atraso (D)» | Dicen qué cuentan sin pedir que se conozca la abreviatura |
 | Configurar año: patrón | Acordeón: los pasos «Listo» se pliegan con su resumen y queda abierto el pendiente | Mantiene una sola página y lleva la vista al paso que falta |
@@ -69,7 +69,7 @@ Que las nueve pantallas se alcancen desde un menú lateral en dos grupos, que li
 
 ### F5 — Cierre: re-medición y registro del patrón
 `depends_on: [F4]`
-> ✅ **2026-12-10 (brief 1028)**. Re-medición en `pulido-ux-pagos-hallazgos.md` §11; patrón registrado en la guía de diseño (B18). El «Done-when» de abajo **no se cumple por completo**: quedan dos hallazgos 🟠 por corregir (F5-01, cambiar de pantalla por debajo de 1024 px; F5-02, la tabla de deudores tapa «Deuda vencida» entre 1024 y ~1150 px). **F5-02 resuelto el mismo día** (brief 1030, junto con F5-03 en «Sin dato»): las dos tablas se compactan según el ancho disponible.
+> ✅ **2026-12-10 (brief 1028)**. Re-medición en `pulido-ux-pagos-hallazgos.md` §11; patrón registrado en la guía de diseño (B18). El «Done-when» de abajo **no se cumple por completo**: quedan dos hallazgos 🟠 por corregir (F5-01, cambiar de pantalla por debajo de 1024 px; F5-02, la tabla de deudores tapa «Deuda vencida» entre 1024 y ~1150 px). **F5-02 resuelto el mismo día** (brief 1030, junto con F5-03 en «Sin dato»): las dos tablas se compactan según el ancho disponible. **F5-01 mitigado el 2026-12-11** (brief 1029): el cajón abre en el grupo actual (2 toques dentro del grupo, 4 hacia el otro); sigue por encima del toque único de antes, costo aceptado por el usuario.
 
 Que el módulo vuelva a medirse con la misma rúbrica del plan anterior, a escritorio y a 375 px, y que la guía de diseño del FE registre el menú lateral como excepción deliberada a la regla de pestañas, con el criterio de cuándo usarlo.
 
@@ -121,4 +121,4 @@ Que el módulo vuelva a medirse con la misma rúbrica del plan anterior, a escri
 ## Pendiente de confirmar
 
 - Nada pendiente de decisión del usuario. El detalle que quedaba de F4 (forma del segundo nivel) se resolvió el 2026-12-10: cajón, con un botón «Volver» alcanzable por teclado.
-- Tras la re-medición (2026-12-10) el usuario decidió que el cajón abra directo en el grupo de la pantalla actual (2 toques dentro del grupo, 4 hacia el otro). Falta implementarlo.
+- Tras la re-medición (2026-12-10) el usuario decidió que el cajón abra directo en el grupo de la pantalla actual (2 toques dentro del grupo, 4 hacia el otro). Implementado el 2026-12-11 (brief 1029).

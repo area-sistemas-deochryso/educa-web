@@ -26,7 +26,7 @@ const DRAWER_EXIT_TIMEOUT_MS = 1000;
 
 /**
  * Navegación del módulo Pagos. Desde 1024 px es un menú lateral; por debajo, un botón con la pantalla actual que
- * abre un cajón de dos niveles (grupo y luego pantalla). Cuál se ve lo decide el CSS.
+ * abre un cajón de dos niveles (grupos y pantallas) ya situado en el grupo actual. Cuál se ve lo decide el CSS.
  */
 @Component({
 	selector: 'app-pagos-nav',
@@ -71,7 +71,7 @@ export class PagosNavComponent {
 
 	// #region Cajón
 	openDrawer(): void {
-		this.selectedGroup.set(null);
+		this.selectedGroup.set(this.currentGroup());
 		this.drawerOpen.set(true);
 	}
 
