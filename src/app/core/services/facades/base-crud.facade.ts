@@ -3,8 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin, Observable } from 'rxjs';
 
 import {
-	logger, withRetry, getEstadoToggleDeltas, resolveErrorMessage,
-	facadeErrorHandler, type FacadeErrorHandler,
+	createLoader, logger, withRetry, getEstadoToggleDeltas, resolveErrorMessage,
+	facadeErrorHandler, type FacadeErrorHandler, type Loader,
 } from '@core/helpers';
 import { HasId } from '@data/models';
 import { CORE_UI_MESSAGES } from '@core/constants';
@@ -63,6 +63,10 @@ export abstract class BaseCrudFacade<
 	protected readonly errHandler!: FacadeErrorHandler;
 	private readonly _activityTracker = inject(ActivityTrackerService);
 	protected crudOps!: WalCrudOps<T, TForm, TStats>;
+	private loadAllLoader!: Loader;
+	private itemsLoader!: Loader;
+	/** Loader aparte, sin loading visible: un refetch silencioso no debe cancelar una carga visible. */
+	private silentItemsLoader!: Loader;
 	// #endregion
 
 	// #region Configuración (provista por el concreto)
@@ -83,6 +87,16 @@ export abstract class BaseCrudFacade<
 			resourceType: this.config.resourceType,
 			apiUrl: this.config.apiUrl,
 		}, this.errorHandler);
+		// Los loaders piden `errHandler` al construirse: no pueden ser campos inicializados.
+		const loaderFor = (setLoading: (loading: boolean) => void): Loader => createLoader({
+			tag: this.config.tag,
+			destroyRef: this.destroyRef,
+			errHandler: this.errHandler,
+			setLoading,
+		});
+		this.loadAllLoader = loaderFor((loading) => this.store.setLoading(loading));
+		this.itemsLoader = loaderFor((loading) => this.store.setLoading(loading));
+		this.silentItemsLoader = loaderFor(() => undefined);
 	}
 
 	/** Llamar tras `initErrorHandler()`. Ver `rules/optimistic-ui.md` § "Refetch cross-tab". */
@@ -103,27 +117,19 @@ export abstract class BaseCrudFacade<
 	 * Override `getLoadAllSources()` para agregar fuentes adicionales (ej: grados).
 	 */
 	loadAll(): void {
-		this.store.setLoading(true);
 		this.store.clearError();
 
-		forkJoin(this.getLoadAllSources())
-			.pipe(
+		this.loadAllLoader.run(
+			forkJoin(this.getLoadAllSources()).pipe(
 				withRetry({ tag: `${this.config.tag}:loadAll` }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (result) => {
-					this.applyLoadAllResult(result);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error(`${this.config.tag}: Error al cargar:`, err);
-					const message = resolveErrorMessage(err, this.config.loadErrorMessage);
-					this.errorHandler.showError(CORE_UI_MESSAGES.error, message);
-					this.store.setError(message);
-					this.store.setLoading(false);
-				},
-			});
+			),
+			{
+				action: 'cargar',
+				onData: (result) => this.applyLoadAllResult(result),
+				onError: (err) => this.store.setError(resolveErrorMessage(err, this.config.loadErrorMessage)),
+				toast: { summary: CORE_UI_MESSAGES.error, detail: this.config.loadErrorMessage },
+			},
+		);
 	}
 
 	/** Fuentes para la carga inicial. Override para agregar (ej: grados). */
@@ -166,34 +172,21 @@ export abstract class BaseCrudFacade<
 	 * @param silent - Si true, no muestra loading (para refetch post-CRUD sin interrumpir UX)
 	 */
 	protected refreshItemsOnly(silent = false): void {
-		if (!silent) {
-			this.store.setLoading(true);
-		}
+		const loader = silent ? this.silentItemsLoader : this.itemsLoader;
 
-		this.fetchItems()
-			.pipe(
+		loader.run(
+			this.fetchItems().pipe(
 				withRetry({ tag: `${this.config.tag}:refreshItems` }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (result) => {
+			),
+			{
+				action: 'refrescar',
+				onData: (result) => {
 					this.store.setItems(result.data);
 					this.store.setPaginationData(result.page, result.pageSize, result.total);
-					if (!silent) {
-						this.store.setLoading(false);
-					}
 				},
-				error: (err) => {
-					logger.error(`${this.config.tag}: Error al refrescar:`, err);
-					this.errorHandler.showError(
-						CORE_UI_MESSAGES.error,
-						resolveErrorMessage(err, CORE_UI_MESSAGES.refreshDataError),
-					);
-					if (!silent) {
-						this.store.setLoading(false);
-					}
-				},
-			});
+				toast: { summary: CORE_UI_MESSAGES.error, detail: CORE_UI_MESSAGES.refreshDataError },
+			},
+		);
 	}
 
 	/**

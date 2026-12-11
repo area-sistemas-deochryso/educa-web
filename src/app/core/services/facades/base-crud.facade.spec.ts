@@ -2,7 +2,7 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Observable, of, throwError } from 'rxjs';
+import { type Observable, Subject, of, throwError } from 'rxjs';
 
 import {
 	BaseCrudFacade,
@@ -519,6 +519,42 @@ describe('BaseCrudFacade', () => {
 
 			expect(store.items()).toEqual([SAMPLE_ITEM]);
 			expect(setLoadingSpy).not.toHaveBeenCalledWith(true);
+		});
+
+		it('does not leave loading on when a silent refetch runs during a visible load', () => {
+			const visible$ = new Subject<PaginatedResult<TestItem>>();
+			facade.fetchItems$.mockReturnValueOnce(visible$);
+			facade.loadPage(1, 10);
+			expect(store.loading()).toBe(true);
+
+			facade.fetchItems$.mockReturnValueOnce(of(makePaginatedResult([SAMPLE_ITEM_2])));
+			facade.doSilentRefreshAfterCrud();
+
+			visible$.next(makePaginatedResult([SAMPLE_ITEM]));
+			visible$.complete();
+
+			expect(store.items()).toEqual([SAMPLE_ITEM]);
+			expect(store.loading()).toBe(false);
+		});
+	});
+	// #endregion
+
+	// #region refreshItemsOnly — gana la última
+	describe('refreshItemsOnly concurrency', () => {
+		it('applies only the latest response and ends with loading off', () => {
+			const first$ = new Subject<PaginatedResult<TestItem>>();
+			const second$ = new Subject<PaginatedResult<TestItem>>();
+			facade.fetchItems$.mockReturnValueOnce(first$).mockReturnValueOnce(second$);
+
+			facade.setSearchTerm('a');
+			facade.setSearchTerm('ab');
+			second$.next(makePaginatedResult([SAMPLE_ITEM_2]));
+			second$.complete();
+			first$.next(makePaginatedResult([SAMPLE_ITEM]));
+			first$.complete();
+
+			expect(store.items()).toEqual([SAMPLE_ITEM_2]);
+			expect(store.loading()).toBe(false);
 		});
 	});
 	// #endregion
