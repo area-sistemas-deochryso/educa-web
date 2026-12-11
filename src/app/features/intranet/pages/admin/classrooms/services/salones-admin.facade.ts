@@ -11,7 +11,7 @@ import { forkJoin } from 'rxjs';
 
 import { Observable } from 'rxjs';
 
-import { createLoader, facadeErrorHandler, logger, withRetry, type Loader } from '@core/helpers';
+import { createLoader, facadeErrorHandler, withRetry, type Loader } from '@core/helpers';
 import { ErrorHandlerService, SwService } from '@core/services';
 import {
 	UI_SUMMARIES,
@@ -75,6 +75,9 @@ export class ClassroomsAdminFacade {
 		tag: 'ClassroomsAdminFacade',
 		errorHandler: this.errorHandler,
 	});
+	private readonly allLoader = this.loaderFor((v) => this.store.setLoading(v));
+	private readonly refreshLoader = this.loaderFor((v) => this.store.setLoading(v));
+	private readonly aprobacionesLoader = this.loaderFor((v) => this.store.setAprobacionesLoading(v));
 	private readonly horariosLoader = this.loaderFor((v) => this.store.setHorariosLoading(v));
 	private readonly asistenciaLoader = this.loaderFor((v) => this.store.setAsistenciaLoading(v));
 	private readonly notasLoader = this.loaderFor((v) => this.store.setNotasLoading(v));
@@ -88,7 +91,6 @@ export class ClassroomsAdminFacade {
 
 	/** Carga inicial: salones + periodos + configuraciones en paralelo */
 	loadAll(): void {
-		this.store.setLoading(true);
 		this.store.setTableReady(false);
 		this.store.setStatsReady(false);
 		this.store.setError(null);
@@ -96,62 +98,47 @@ export class ClassroomsAdminFacade {
 		const anio = this.store.filtroAnio();
 		const esVerano = this.store.esVerano();
 
-		forkJoin({
-			salones: this.api.getSalonesAdmin(anio, esVerano),
-			periodos: this.api.getPeriodosPorAnio(anio),
-			configuraciones: this.api.getConfiguracionesPorAnio(anio),
-		})
-			.pipe(
-				withRetry({ tag: 'ClassroomsAdminFacade:loadAll' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: ({ salones, periodos, configuraciones }) => {
+		this.allLoader.run(
+			forkJoin({
+				salones: this.api.getSalonesAdmin(anio, esVerano),
+				periodos: this.api.getPeriodosPorAnio(anio),
+				configuraciones: this.api.getConfiguracionesPorAnio(anio),
+			}).pipe(withRetry({ tag: 'ClassroomsAdminFacade:loadAll' })),
+			{
+				action: 'cargar datos de salones',
+				toast: { summary: UI_SUMMARIES.error, detail: UI_ADMIN_ERROR_DETAILS.loadHorariosData },
+				onData: ({ salones, periodos, configuraciones }) => {
 					this.store.setSalones(salones);
 					this.store.setPeriodos(periodos);
 					this.store.setConfiguraciones(configuraciones);
 					this.store.setStatsReady(true);
 					this.store.setTableReady(true);
-					this.store.setLoading(false);
 				},
-				error: (err) => {
-					logger.error('Error al cargar datos de salones admin:', err);
-					this.errorHandler.showError(UI_SUMMARIES.error, UI_ADMIN_ERROR_DETAILS.loadHorariosData);
-					this.store.setError(UI_ADMIN_ERROR_DETAILS.loadHorariosData);
-					this.store.setLoading(false);
-				},
-			});
+				onError: () => this.store.setError(UI_ADMIN_ERROR_DETAILS.loadHorariosData),
+			},
+		);
 	}
 
 	/** Recarga solo salones (después de operaciones) */
 	refreshSalones(): void {
-		this.store.setLoading(true);
 		const anio = this.store.filtroAnio();
 		const esVerano = this.store.esVerano();
 
-		this.api
-			.getSalonesAdmin(anio, esVerano)
-			.pipe(
-				withRetry({ tag: 'ClassroomsAdminFacade:refreshSalones' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (salones) => {
-					this.store.setSalones(salones);
-					this.store.setLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al refrescar salones:', err);
-					this.store.setLoading(false);
-				},
-			});
+		this.refreshLoader.run(
+			this.api.getSalonesAdmin(anio, esVerano).pipe(withRetry({ tag: 'ClassroomsAdminFacade:refreshSalones' })),
+			{
+				action: 'refrescar salones',
+				notify: false,
+				onData: (salones) => this.store.setSalones(salones),
+			},
+		);
 	}
 	// #endregion
 
 	// #region Comandos de configuración
 
 	crearConfiguracion(dto: CrearConfiguracionCalificacionDto): void {
-		this.store.setLoading(true);
+		this.store.setSaving(true);
 
 		this.api
 			.crearConfiguracion(dto)
@@ -165,17 +152,17 @@ export class ClassroomsAdminFacade {
 					} else {
 						this.errorHandler.showError(UI_SUMMARIES.error, UI_SALONES_ERROR_DETAILS.createConfig);
 					}
-					this.store.setLoading(false);
+					this.store.setSaving(false);
 				},
 				error: () => {
 					this.errorHandler.showError(UI_SUMMARIES.error, UI_SALONES_ERROR_DETAILS.createConfig);
-					this.store.setLoading(false);
+					this.store.setSaving(false);
 				},
 			});
 	}
 
 	actualizarConfiguracion(id: number, dto: ActualizarConfiguracionCalificacionDto): void {
-		this.store.setLoading(true);
+		this.store.setSaving(true);
 
 		this.api
 			.actualizarConfiguracion(id, dto)
@@ -189,11 +176,11 @@ export class ClassroomsAdminFacade {
 					} else {
 						this.errorHandler.showError(UI_SUMMARIES.error, UI_SALONES_ERROR_DETAILS.updateConfig);
 					}
-					this.store.setLoading(false);
+					this.store.setSaving(false);
 				},
 				error: () => {
 					this.errorHandler.showError(UI_SUMMARIES.error, UI_SALONES_ERROR_DETAILS.updateConfig);
-					this.store.setLoading(false);
+					this.store.setSaving(false);
 				},
 			});
 	}
@@ -208,7 +195,7 @@ export class ClassroomsAdminFacade {
 	// #region Comandos de periodo
 
 	crearPeriodo(dto: CrearPeriodoAcademicoDto): void {
-		this.store.setLoading(true);
+		this.store.setSaving(true);
 
 		this.api
 			.crearPeriodo(dto)
@@ -221,17 +208,17 @@ export class ClassroomsAdminFacade {
 					} else {
 						this.errorHandler.showError(UI_SUMMARIES.error, UI_SALONES_ERROR_DETAILS.createPeriodo);
 					}
-					this.store.setLoading(false);
+					this.store.setSaving(false);
 				},
 				error: () => {
 					this.errorHandler.showError(UI_SUMMARIES.error, UI_SALONES_ERROR_DETAILS.createPeriodo);
-					this.store.setLoading(false);
+					this.store.setSaving(false);
 				},
 			});
 	}
 
 	cerrarPeriodo(periodoId: number): void {
-		this.store.setLoading(true);
+		this.store.setSaving(true);
 
 		this.api
 			.cerrarPeriodo(periodoId)
@@ -245,11 +232,11 @@ export class ClassroomsAdminFacade {
 					} else {
 						this.errorHandler.showError(UI_SUMMARIES.error, UI_SALONES_ERROR_DETAILS.closePeriodo);
 					}
-					this.store.setLoading(false);
+					this.store.setSaving(false);
 				},
 				error: () => {
 					this.errorHandler.showError(UI_SUMMARIES.error, UI_SALONES_ERROR_DETAILS.closePeriodo);
-					this.store.setLoading(false);
+					this.store.setSaving(false);
 				},
 			});
 	}
@@ -260,7 +247,7 @@ export class ClassroomsAdminFacade {
 	 * y el SWR la serviría vieja, así que se invalida a mano antes de recargar todo (H23).
 	 */
 	reabrirPeriodoDev(periodoId: number): void {
-		this.store.setLoading(true);
+		this.store.setSaving(true);
 
 		this.api
 			.reabrirPeriodoDev(periodoId)
@@ -268,7 +255,10 @@ export class ClassroomsAdminFacade {
 			.subscribe({
 				next: () => {
 					this.errorHandler.showSuccess(UI_SUMMARIES.success, UI_SALONES_SUCCESS_MESSAGES.periodoReopenedDev, 6000);
-					void this.swService.invalidateCacheByPattern(SALONES_ADMIN_CACHE_PATTERN).then(() => this.loadAll());
+					void this.swService.invalidateCacheByPattern(SALONES_ADMIN_CACHE_PATTERN).then(() => {
+						this.loadAll();
+						this.store.setSaving(false);
+					});
 				},
 				error: (err: unknown) => {
 					const detail =
@@ -276,7 +266,7 @@ export class ClassroomsAdminFacade {
 							? UI_SALONES_ERROR_DETAILS.reopenPeriodoDevUnavailable
 							: UI_SALONES_ERROR_DETAILS.reopenPeriodoDev;
 					this.errorHandler.showError(UI_SUMMARIES.error, detail);
-					this.store.setLoading(false);
+					this.store.setSaving(false);
 				},
 			});
 	}
@@ -291,21 +281,11 @@ export class ClassroomsAdminFacade {
 	// #region Comandos de aprobación
 
 	loadAprobaciones(salonId: number): void {
-		this.store.setAprobacionesLoading(true);
-
-		this.api
-			.getEstudiantesPorSalon(salonId)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (estudiantes) => {
-					this.store.setAprobaciones(estudiantes);
-					this.store.setAprobacionesLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al cargar estudiantes del salón:', err);
-					this.store.setAprobacionesLoading(false);
-				},
-			});
+		this.aprobacionesLoader.run(this.api.getEstudiantesPorSalon(salonId), {
+			action: 'cargar estudiantes del salón',
+			notify: false,
+			onData: (estudiantes) => this.store.setAprobaciones(estudiantes),
+		});
 	}
 
 	aprobarEstudiante(dto: AprobarEstudianteDto): void {
@@ -333,7 +313,7 @@ export class ClassroomsAdminFacade {
 	}
 
 	aprobarMasivo(dto: AprobacionMasivaDto): void {
-		this.store.setAprobacionesLoading(true);
+		this.store.setAprobacionesSaving(true);
 
 		this.api
 			.aprobarMasivo(dto)
@@ -351,11 +331,11 @@ export class ClassroomsAdminFacade {
 					} else {
 						this.errorHandler.showError(UI_SUMMARIES.error, UI_SALONES_ERROR_DETAILS.aprobarMasivo);
 					}
-					this.store.setAprobacionesLoading(false);
+					this.store.setAprobacionesSaving(false);
 				},
 				error: () => {
 					this.errorHandler.showError(UI_SUMMARIES.error, UI_SALONES_ERROR_DETAILS.aprobarMasivo);
-					this.store.setAprobacionesLoading(false);
+					this.store.setAprobacionesSaving(false);
 				},
 			});
 	}
@@ -450,7 +430,7 @@ export class ClassroomsAdminFacade {
 	}
 
 	crearSalon(dto: CrearSalonDto): void {
-		this.store.setLoading(true);
+		this.store.setSaving(true);
 
 		this.api
 			.crearSalon(dto)
@@ -464,7 +444,7 @@ export class ClassroomsAdminFacade {
 					} else {
 						this.errorHandler.showError(UI_SUMMARIES.error, UI_SALONES_ERROR_DETAILS.createSalon);
 					}
-					this.store.setLoading(false);
+					this.store.setSaving(false);
 				},
 				error: (err: unknown) => {
 					const errorCode =
@@ -472,7 +452,7 @@ export class ClassroomsAdminFacade {
 					const message =
 						(errorCode && UI_ERROR_CODES[errorCode]) || UI_SALONES_ERROR_DETAILS.createSalon;
 					this.errorHandler.showError(UI_SUMMARIES.error, message);
-					this.store.setLoading(false);
+					this.store.setSaving(false);
 				},
 			});
 	}

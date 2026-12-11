@@ -101,3 +101,63 @@ describe('ClassroomsAdminFacade.reabrirPeriodoDev', () => {
 	});
 });
 
+// #region Separación de flags: cargas vs mutaciones (brief 1034)
+describe('ClassroomsAdminFacade — loading y saving independientes', () => {
+	let facade: ClassroomsAdminFacade;
+	let store: ClassroomsAdminStore;
+	let httpMock: HttpTestingController;
+
+	beforeEach(() => {
+		TestBed.configureTestingModule({
+			providers: [
+				provideHttpClient(),
+				provideHttpClientTesting(),
+				{ provide: SwService, useValue: { invalidateCacheByPattern: vi.fn().mockResolvedValue(1) } },
+				{ provide: ErrorHandlerService, useValue: { showSuccess: vi.fn(), showError: vi.fn() } },
+			],
+		});
+		facade = TestBed.inject(ClassroomsAdminFacade);
+		store = TestBed.inject(ClassroomsAdminStore);
+		httpMock = TestBed.inject(HttpTestingController);
+	});
+
+	it('crearSalon: la recarga en vuelo mantiene el indicador visible tras confirmar la mutación', () => {
+		facade.crearSalon({} as never);
+		expect(store.saving()).toBe(true);
+
+		httpMock.expectOne(`${API}/api/sistema/salones/crear`).flush({});
+
+		expect(store.saving()).toBe(false);
+		expect(store.loading()).toBe(true);
+		expect(store.vm().loading).toBe(true);
+		httpMock.match(() => true);
+	});
+
+	it('una carga que termina no apaga el indicador de una mutación en curso', () => {
+		facade.refreshSalones();
+		facade.crearSalon({} as never);
+
+		httpMock.expectOne((r) => r.url.includes('/api/AprobacionEstudiante/salones-admin')).flush([]);
+
+		expect(store.loading()).toBe(false);
+		expect(store.saving()).toBe(true);
+		expect(store.vm().loading).toBe(true);
+		httpMock.match(() => true);
+	});
+
+	it('aprobarMasivo: la recarga de aprobaciones en vuelo mantiene el indicador tras confirmar', () => {
+		store.setSelectedSalonId(1);
+		facade.aprobarMasivo({ salonId: 1, periodoId: 5, aprobaciones: [] } as never);
+		expect(store.aprobacionesSaving()).toBe(true);
+
+		httpMock
+			.expectOne(`${API}/api/AprobacionEstudiante/masivo`)
+			.flush({ total: 1, succeeded: 1, failed: 0 });
+
+		expect(store.aprobacionesSaving()).toBe(false);
+		expect(store.aprobacionesLoading()).toBe(true);
+		expect(store.vm().aprobacionesLoading).toBe(true);
+		httpMock.match(() => true);
+	});
+});
+// #endregion
