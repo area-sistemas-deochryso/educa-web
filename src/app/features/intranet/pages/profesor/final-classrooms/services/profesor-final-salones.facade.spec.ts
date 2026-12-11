@@ -2,7 +2,7 @@
 // #region Imports
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 
 import { TeacherFinalClassroomsFacade } from './profesor-final-salones.facade';
 import { TeacherFinalClassroomsStore } from './profesor-final-salones.store';
@@ -240,7 +240,9 @@ describe('TeacherFinalClassroomsFacade', () => {
 					consistencyLevel: 'server-confirmed',
 				}),
 			);
-			expect(store.aprobacionesLoading()).toBe(true);
+			expect(store.aprobacionesSaving()).toBe(true);
+			expect(store.aprobacionesLoading()).toBe(false);
+			expect(store.vm().aprobacionesLoading).toBe(true);
 		});
 
 		it('should show success, reload aprobaciones and refresh salones on commit', () => {
@@ -258,6 +260,7 @@ describe('TeacherFinalClassroomsFacade', () => {
 			);
 			expect(api.getEstudiantesPorSalon).toHaveBeenCalledWith(1, undefined);
 			expect(api.getSalonesProfesor).toHaveBeenCalled();
+			expect(store.aprobacionesSaving()).toBe(false);
 			expect(store.aprobacionesLoading()).toBe(false);
 		});
 
@@ -287,7 +290,39 @@ describe('TeacherFinalClassroomsFacade', () => {
 				'Error',
 				'No se pudo completar la aprobación masiva',
 			);
+			expect(store.aprobacionesSaving()).toBe(false);
+		});
+
+		it('should keep the indicator on while the reload is in flight after commit', () => {
+			const reload$ = new Subject<never[]>();
+			api.getEstudiantesPorSalon.mockReturnValueOnce(reload$);
+			store.setSelectedSalonId(1);
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
+				config.onCommit?.({ total: 5, succeeded: 5, failed: 0 });
+			});
+
+			facade.aprobarMasivo(dto);
+
+			expect(store.aprobacionesSaving()).toBe(false);
+			expect(store.aprobacionesLoading()).toBe(true);
+			expect(store.vm().aprobacionesLoading).toBe(true);
+
+			reload$.complete();
+
+			expect(store.vm().aprobacionesLoading).toBe(false);
+		});
+
+		it('should not clear the saving flag when a reload finishes during the mutation', () => {
+			const reload$ = new Subject<never[]>();
+			api.getEstudiantesPorSalon.mockReturnValueOnce(reload$);
+
+			facade.loadAprobaciones(1);
+			facade.aprobarMasivo(dto);
+			reload$.complete();
+
 			expect(store.aprobacionesLoading()).toBe(false);
+			expect(store.aprobacionesSaving()).toBe(true);
+			expect(store.vm().aprobacionesLoading).toBe(true);
 		});
 
 		it('should show an error on WAL failure', () => {
@@ -301,7 +336,7 @@ describe('TeacherFinalClassroomsFacade', () => {
 				'Error',
 				'No se pudo completar la aprobación masiva',
 			);
-			expect(store.aprobacionesLoading()).toBe(false);
+			expect(store.aprobacionesSaving()).toBe(false);
 		});
 	});
 	// #endregion

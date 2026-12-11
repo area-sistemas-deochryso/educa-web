@@ -32,6 +32,7 @@ export class TeacherFinalClassroomsFacade {
 	private readonly horariosLoader = this.loaderFor((v) => this.store.setHorariosLoading(v));
 	private readonly asistenciaLoader = this.loaderFor((v) => this.store.setAsistenciaLoading(v));
 	private readonly notasLoader = this.loaderFor((v) => this.store.setNotasLoading(v));
+	private readonly aprobacionesLoader = this.loaderFor((v) => this.store.setAprobacionesLoading(v));
 	// #endregion
 
 	// #region Estado expuesto
@@ -101,22 +102,13 @@ export class TeacherFinalClassroomsFacade {
 	// #region Comandos de aprobación
 
 	loadAprobaciones(salonId: number): void {
-		this.store.setAprobacionesLoading(true);
 		const periodoId = this.store.periodoActual()?.id;
 
-		this.api
-			.getEstudiantesPorSalon(salonId, periodoId ?? undefined)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (estudiantes) => {
-					this.store.setAprobaciones(estudiantes);
-					this.store.setAprobacionesLoading(false);
-				},
-				error: (err) => {
-					logger.error('Error al cargar estudiantes del salón:', err);
-					this.store.setAprobacionesLoading(false);
-				},
-			});
+		this.aprobacionesLoader.run(this.api.getEstudiantesPorSalon(salonId, periodoId ?? undefined), {
+			action: 'cargar estudiantes del salón',
+			notify: false,
+			onData: (estudiantes) => this.store.setAprobaciones(estudiantes),
+		});
 	}
 
 	aprobarEstudiante(dto: AprobarEstudianteDto): void {
@@ -153,7 +145,7 @@ export class TeacherFinalClassroomsFacade {
 	}
 
 	aprobarMasivo(dto: AprobacionMasivaDto): void {
-		this.store.setAprobacionesLoading(true);
+		this.store.setAprobacionesSaving(true);
 
 		this.wal.execute({
 			operation: 'CREATE',
@@ -179,11 +171,11 @@ export class TeacherFinalClassroomsFacade {
 				} else {
 					this.errorHandler.showError('Error', 'No se pudo completar la aprobación masiva');
 				}
-				this.store.setAprobacionesLoading(false);
+				this.store.setAprobacionesSaving(false);
 			},
 			onError: () => {
 				this.errorHandler.showError('Error', 'No se pudo completar la aprobación masiva');
-				this.store.setAprobacionesLoading(false);
+				this.store.setAprobacionesSaving(false);
 			},
 		});
 	}

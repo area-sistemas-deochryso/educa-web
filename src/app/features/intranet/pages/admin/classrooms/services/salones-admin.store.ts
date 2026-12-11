@@ -34,9 +34,11 @@ export class ClassroomsAdminStore {
 
 	// #region Estado privado — UI
 	private readonly _loading = signal(false);
+	private readonly _saving = signal(false);
 	private readonly _tableReady = signal(false);
 	private readonly _statsReady = signal(false);
 	private readonly _aprobacionesLoading = signal(false);
+	private readonly _aprobacionesSaving = signal(false);
 	private readonly _error = signal<string | null>(null);
 
 	private readonly _selectedNivel = signal<NivelEducativo>('Inicial');
@@ -65,9 +67,11 @@ export class ClassroomsAdminStore {
 	readonly notasLoading = this._notasLoading.asReadonly();
 
 	readonly loading = this._loading.asReadonly();
+	readonly saving = this._saving.asReadonly();
 	readonly tableReady = this._tableReady.asReadonly();
 	readonly statsReady = this._statsReady.asReadonly();
 	readonly aprobacionesLoading = this._aprobacionesLoading.asReadonly();
+	readonly aprobacionesSaving = this._aprobacionesSaving.asReadonly();
 	readonly error = this._error.asReadonly();
 
 	readonly selectedNivel = this._selectedNivel.asReadonly();
@@ -133,10 +137,11 @@ export class ClassroomsAdminStore {
 	}));
 
 	readonly uiVm = computed(() => ({
-		loading: this._loading(),
+		// Un solo indicador visible (tabla y diálogos): carga o mutación en curso.
+		loading: this._loading() || this._saving(),
 		tableReady: this._tableReady(),
 		statsReady: this._statsReady(),
-		aprobacionesLoading: this._aprobacionesLoading(),
+		aprobacionesLoading: this._aprobacionesLoading() || this._aprobacionesSaving(),
 		error: this._error(),
 		selectedNivel: this._selectedNivel(),
 		filtroAnio: this._filtroAnio(),
@@ -189,6 +194,10 @@ export class ClassroomsAdminStore {
 		this._loading.set(loading);
 	}
 
+	setSaving(saving: boolean): void {
+		this._saving.set(saving);
+	}
+
 	setTableReady(ready: boolean): void {
 		this._tableReady.set(ready);
 	}
@@ -199,6 +208,10 @@ export class ClassroomsAdminStore {
 
 	setAprobacionesLoading(loading: boolean): void {
 		this._aprobacionesLoading.set(loading);
+	}
+
+	setAprobacionesSaving(saving: boolean): void {
+		this._aprobacionesSaving.set(saving);
 	}
 
 	setError(error: string | null): void {

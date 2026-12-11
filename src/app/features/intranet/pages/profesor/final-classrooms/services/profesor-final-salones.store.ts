@@ -41,6 +41,7 @@ export class TeacherFinalClassroomsStore {
 	private readonly _tableReady = signal(false);
 	private readonly _statsReady = signal(false);
 	private readonly _aprobacionesLoading = signal(false);
+	private readonly _aprobacionesSaving = signal(false);
 	private readonly _error = signal<string | null>(null);
 
 	private readonly _selectedNivel = signal<NivelEducativo>('Inicial');
@@ -71,6 +72,7 @@ export class TeacherFinalClassroomsStore {
 	readonly tableReady = this._tableReady.asReadonly();
 	readonly statsReady = this._statsReady.asReadonly();
 	readonly aprobacionesLoading = this._aprobacionesLoading.asReadonly();
+	readonly aprobacionesSaving = this._aprobacionesSaving.asReadonly();
 	readonly error = this._error.asReadonly();
 
 	readonly selectedNivel = this._selectedNivel.asReadonly();
@@ -140,7 +142,8 @@ export class TeacherFinalClassroomsStore {
 		loading: this._loading(),
 		tableReady: this._tableReady(),
 		statsReady: this._statsReady(),
-		aprobacionesLoading: this._aprobacionesLoading(),
+		// Un solo indicador visible para la tab: carga o aprobación masiva en curso.
+		aprobacionesLoading: this._aprobacionesLoading() || this._aprobacionesSaving(),
 		error: this._error(),
 
 		selectedNivel: this._selectedNivel(),
@@ -199,6 +202,10 @@ export class TeacherFinalClassroomsStore {
 
 	setAprobacionesLoading(loading: boolean): void {
 		this._aprobacionesLoading.set(loading);
+	}
+
+	setAprobacionesSaving(saving: boolean): void {
+		this._aprobacionesSaving.set(saving);
 	}
 
 	setError(error: string | null): void {

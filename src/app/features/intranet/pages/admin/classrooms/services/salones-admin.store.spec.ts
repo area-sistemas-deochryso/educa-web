@@ -301,6 +301,29 @@ describe('ClassroomsAdminStore', () => {
 			expect(vm.estadisticas.totalSalones).toBe(2);
 		});
 	});
+
+	describe('saving', () => {
+		it('vm.loading combina loading y saving sin pisarse entre sí', () => {
+			store.setSaving(true);
+			store.setLoading(true);
+			store.setLoading(false);
+
+			expect(store.saving()).toBe(true);
+			expect(store.vm().loading).toBe(true);
+
+			store.setSaving(false);
+			expect(store.vm().loading).toBe(false);
+		});
+
+		it('vm.aprobacionesLoading combina carga y aprobación masiva', () => {
+			store.setAprobacionesSaving(true);
+			store.setAprobacionesLoading(true);
+			store.setAprobacionesLoading(false);
+
+			expect(store.aprobacionesSaving()).toBe(true);
+			expect(store.vm().aprobacionesLoading).toBe(true);
+		});
+	});
 	// #endregion
 });
 // #endregion
