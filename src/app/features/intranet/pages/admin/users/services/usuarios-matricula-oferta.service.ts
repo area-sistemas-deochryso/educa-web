@@ -52,11 +52,11 @@ export class UsersMatriculaOfertaService {
 			const encontrados = await firstValueFrom(this.pagosApi.buscarEstudiantes(dni, 2));
 			const alumno = encontrados.length === 1 ? encontrados[0] : null;
 			if (!alumno) throw new Error('DNI sin coincidencia única');
-			this.store.setLoading(false);
+			this.store.setSaving(false);
 			this._oferta.set({ estudianteId: alumno.estudianteId, nombre: alumno.nombreCompleto, anio });
 		} catch (err) {
 			logger.warn('No se pudo ofrecer generar la matrícula tras el alta', err);
-			this.store.setLoading(false);
+			this.store.setSaving(false);
 			this.store.closeDialog();
 			this.errorHandler.showWarning(
 				TITULO_AVISO_SIN_CARGO,

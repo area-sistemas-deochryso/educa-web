@@ -282,6 +282,26 @@ describe('UsersStore', () => {
 	// #endregion
 
 	// #region ViewModel composition
+	describe('vm.loading (carga o mutación)', () => {
+		it('una mutación en curso enciende vm.loading sin tocar loading', () => {
+			store.setSaving(true);
+
+			expect(store.loading()).toBe(false);
+			expect(store.vm().loading).toBe(true);
+		});
+
+		it('apagar la carga no apaga el indicador mientras la mutación sigue en curso', () => {
+			store.setLoading(true);
+			store.setSaving(true);
+
+			store.setLoading(false);
+
+			expect(store.vm().loading).toBe(true);
+			store.setSaving(false);
+			expect(store.vm().loading).toBe(false);
+		});
+	});
+
 	describe('vm composition', () => {
 		it('vm exposes items, stats, UI state and form together', () => {
 			store.setItems(mockUsuarios);

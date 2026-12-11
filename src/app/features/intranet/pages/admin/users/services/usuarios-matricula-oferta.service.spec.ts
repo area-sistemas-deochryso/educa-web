@@ -20,7 +20,7 @@ function crear({ puedePagos, enLinea, buscarEstudiantes }: Escenario) {
 	const store = {
 		dialogVisible,
 		salones: signal([{ salonId: 7, anio: 2027 }]),
-		setLoading: vi.fn(),
+		setSaving: vi.fn(),
 		closeDialog: vi.fn(() => dialogVisible.set(false)),
 	};
 	const errorHandler = { showWarning: vi.fn() };
@@ -69,7 +69,7 @@ describe('UsersMatriculaOfertaService', () => {
 
 			expect(buscarEstudiantes).toHaveBeenCalledWith('12345678', 2);
 			expect(service.oferta()).toEqual({ estudianteId: 15, nombre: 'Pérez, Ana', anio: 2027 });
-			expect(store.setLoading).toHaveBeenCalledWith(false);
+			expect(store.setSaving).toHaveBeenCalledWith(false);
 			expect(store.closeDialog).not.toHaveBeenCalled();
 		});
 
@@ -90,7 +90,7 @@ describe('UsersMatriculaOfertaService', () => {
 
 			await service.abrir('12345678', 2027);
 
-			expect(store.setLoading).toHaveBeenCalledWith(false);
+			expect(store.setSaving).toHaveBeenCalledWith(false);
 			expect(errorHandler.showWarning).toHaveBeenCalledOnce();
 		});
 	});

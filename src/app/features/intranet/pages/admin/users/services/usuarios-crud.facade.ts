@@ -214,7 +214,7 @@ export class UsersCrudFacade {
 		// P123 F8: un Estudiante con salón recibe un paso 2 («Generar matrícula e inscripción») que necesita al alumno ya
 		// creado: ahí se espera al BE (sin cierre optimista) y el diálogo sigue abierto. El resto de las altas, como siempre.
 		const anioOferta = this.matriculaOferta.anioParaOfertar(payload);
-		if (anioOferta !== null) this.store.setLoading(true);
+		if (anioOferta !== null) this.store.setSaving(true);
 
 		this.wal.execute({
 			operation: 'CREATE',
@@ -231,7 +231,7 @@ export class UsersCrudFacade {
 				if (anioOferta !== null) void this.matriculaOferta.abrir(payload.dni, anioOferta);
 			},
 			onError: (err) => {
-				this.store.setLoading(false);
+				this.store.setSaving(false);
 				const match = extractDuplicateMatch(err);
 				if (match) {
 					this._pendingDuplicate.set({
@@ -299,7 +299,6 @@ export class UsersCrudFacade {
 				}
 				logger.error('Error:', err);
 				this.errorHandler.showError(UI_SUMMARIES.error, resolveUpdateErrorMessage(err));
-				this.store.setLoading(false);
 				void this.refetchRowFromServer(rol, id);
 			},
 			optimistic: {

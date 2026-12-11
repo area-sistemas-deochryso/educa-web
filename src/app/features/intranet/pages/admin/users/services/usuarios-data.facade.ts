@@ -5,7 +5,7 @@ import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap,
 import { forkJoin, from, of, Subject } from 'rxjs';
 
 import { ErrorHandlerService, SwService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
-import { logger, withRetry, facadeErrorHandler, type FacadeErrorHandler } from '@core/helpers';
+import { createLoader, logger, withRetry, facadeErrorHandler, type FacadeErrorHandler, type Loader } from '@core/helpers';
 import { UI_ADMIN_ERROR_DETAILS } from '@app/shared/constants';
 import { RoleTab, SedeSimpleDto, UsuarioLista, UsuariosEstadisticas } from '../models';
 import { UsersService } from './usuarios.service';
@@ -33,6 +33,11 @@ export class UsersDataFacade {
 		tag: 'UsersDataFacade',
 		errorHandler: this.errorHandler,
 	});
+	// Un loader por carga: no se cancelan entre sí (el guard de items resuelve las respuestas viejas).
+	private readonly dataLoader = this.loaderFor((v) => this.store.setLoading(v));
+	private readonly refreshLoader = this.loaderFor((v) => this.store.setLoading(v));
+	// Refetch post-CRUD / cross-tab: sin indicador visible (no enciende ni apaga `loading`).
+	private readonly silentRefreshLoader = this.loaderFor(() => {});
 	private readonly searchTrigger$ = new Subject<string>();
 	// Timestamp de última mutación CRUD para ignorar cache updates stale
 	private lastCrudMutationTime = 0;
@@ -56,6 +61,15 @@ export class UsersDataFacade {
 		return requestId === this.latestItemsRequestId;
 	}
 
+	private loaderFor(setLoading: (loading: boolean) => void): Loader {
+		return createLoader({
+			tag: 'UsersDataFacade',
+			destroyRef: this.destroyRef,
+			errHandler: this.errHandler,
+			setLoading,
+		});
+	}
+
 	// Expone ViewModel del store
 	readonly vm = this.store.vm;
 
@@ -77,7 +91,6 @@ export class UsersDataFacade {
 		this.store.setShowSkeletons(true);
 		this.store.setStatsReady(false);
 		this.store.setTableReady(false);
-		this.store.setLoading(true);
 		this.store.clearError();
 
 		const page = this.store.page();
@@ -91,7 +104,7 @@ export class UsersDataFacade {
 		const sinCorreoApoderado = this.store.filterSinCorreoApoderado() || undefined;
 		const itemsRequestId = this.beginItemsRequest();
 
-		forkJoin({
+		const source$ = forkJoin({
 			estadisticas: this.usuariosService.obtenerEstadisticas().pipe(
 				withRetry({ tag: 'UsuariosDataFacade:loadEstadisticas' }),
 				catchError((err) => {
@@ -129,9 +142,13 @@ export class UsersDataFacade {
 					});
 				}),
 			),
-		})
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe(({ estadisticas, salones, sedes, usuarios }) => {
+		});
+
+		// Cada rama degrada con su propio catchError: el forkJoin no falla, por eso no hay `onError`.
+		this.dataLoader.run(source$, {
+			action: 'cargar usuarios',
+			notify: false,
+			onData: ({ estadisticas, salones, sedes, usuarios }) => {
 				if (estadisticas) {
 					this.store.setEstadisticas(estadisticas);
 				}
@@ -146,12 +163,12 @@ export class UsersDataFacade {
 					this.store.setPaginationData(usuarios.page, usuarios.pageSize, usuarios.total);
 				}
 				this.store.setTableReady(true);
-				this.store.setLoading(false);
 
 				setTimeout(() => {
 					this.store.setShowSkeletons(false);
 				}, 50);
-			});
+			},
+		});
 	}
 
 	refresh(): void {
@@ -230,10 +247,6 @@ export class UsersDataFacade {
 	 * @param silent - Si true, no muestra loading en la tabla (para refetch post-CRUD sin interrumpir UX)
 	 */
 	refreshUsuariosOnly(silent = false): void {
-		if (!silent) {
-			this.store.setLoading(true);
-		}
-
 		const page = this.store.page();
 		const pageSize = this.store.pageSize();
 		const rol = this.store.filterRol() ?? undefined;
@@ -245,7 +258,7 @@ export class UsersDataFacade {
 		const sinCorreoApoderado = this.store.filterSinCorreoApoderado() || undefined;
 		const itemsRequestId = this.beginItemsRequest();
 
-		this.usuariosService
+		const source$ = this.usuariosService
 			.listarUsuariosPaginado(page, pageSize, rol, estado, search, salonId, sortField, sortOrder, sinCorreoApoderado)
 			.pipe(
 				withRetry({ tag: 'UsuariosDataFacade:refreshUsuariosOnly' }),
@@ -262,17 +275,19 @@ export class UsersDataFacade {
 						hasPreviousPage: false,
 					});
 				}),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe((result) => {
+			);
+
+		// El error ya se degrada en el catchError del source$ (toast + setError): el loader solo orquesta el loading.
+		(silent ? this.silentRefreshLoader : this.refreshLoader).run(source$, {
+			action: 'cargar usuarios',
+			notify: false,
+			onData: (result) => {
 				if (this.isCurrentItemsRequest(itemsRequestId)) {
 					this.store.setItems(result.data);
 					this.store.setPaginationData(result.page, result.pageSize, result.total);
 				}
-				if (!silent) {
-					this.store.setLoading(false);
-				}
-			});
+			},
+		});
 	}
 
 	/**
