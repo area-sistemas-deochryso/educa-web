@@ -2,6 +2,7 @@
 import { defineConfig } from 'vitest/config';
 import angular from '@analogjs/vite-plugin-angular';
 import { resolve } from 'path';
+import { truncatedRunGuard } from './scripts/vitest-truncated-run-guard';
 
 // #endregion
 // #region Implementation
@@ -27,6 +28,16 @@ export default defineConfig({
 		include: ['src/**/*.spec.ts'],
 		exclude: ['**/dist/**', 'node_modules/**'],
 		setupFiles: ['src/test-setup.ts'],
+		// El plugin de Analog corre en `vmThreads`, que retiene ~60 MB por archivo de spec.
+		// Sin este tope, con pocos workers el default supera el heap de V8 (~4 GB) y el worker
+		// muere antes de reciclarse, cortando la corrida.
+		vmMemoryLimit: '1GB',
+		// Declarar `reporters` reemplaza los default de Vitest: por eso se re-listan.
+		reporters: [
+			'default',
+			...(process.env['GITHUB_ACTIONS'] ? ['github-actions'] : []),
+			truncatedRunGuard(),
+		],
 		coverage: {
 			provider: 'v8',
 			include: ['src/**/*.ts'],
