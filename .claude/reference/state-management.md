@@ -149,7 +149,8 @@ load(): void {
 - **Gana la última**: `run` cancela la carga en vuelo; la respuesta vieja no escribe ni apaga el loading.
 - **Un loader por carga independiente**: dos cargas que no deben cancelarse entre sí usan loaders distintos.
   Si comparten el flag de loading (ej. `loadData` + `loadPage`), igual van en loaders separados con el mismo `setLoading`.
-- **Toast con texto propio** (título/detalle distintos de `facadeErrorHandler`): `notify: false` + el `showError` original en `onError`. `notify` default solo donde ya se usaba `handle`.
+- **Toast con texto propio** (título/detalle distintos de `facadeErrorHandler`): `toast: { summary, detail }`; un `errorCode` catalogado del BE gana al `detail`. Sin toast (solo log): `notify: false`. El toast por defecto ("No se pudo {action}") solo donde ya se usaba `handle`.
+- **No migrar** una carga cuyo flag de loading también usa una mutación: el loader apagaría el loading de la mutación en curso.
 - Con ≥4 cargas en un facade, un `private loaderFor(setLoading)` local evita repetir la config.
 - Retry y degradación (`withRetry`, `catchError`) van en el pipe del `source$`.
 - Loading, cancelación y destrucción se testean en `loader.spec.ts`; el spec del facade solo prueba `onData`/`onError`.

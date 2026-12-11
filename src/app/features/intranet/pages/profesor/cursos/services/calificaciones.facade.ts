@@ -2,8 +2,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin, type Subscription } from 'rxjs';
-import { withRetry, facadeErrorHandler, detectarNivel } from '@core/helpers';
+import { forkJoin } from 'rxjs';
+import { withRetry, createLoader, facadeErrorHandler, detectarNivel } from '@core/helpers';
 import { ErrorHandlerService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { CalificacionConfigService } from '@intranet-shared/services/calificacion-config';
 import { environment } from '@config';
@@ -42,7 +42,12 @@ export class CalificacionesFacade {
 		errorHandler: this.errorHandler,
 	});
 	private readonly grupoUrl = `${environment.apiUrl}/api/GrupoContenido`;
-	private hubLoadSub: Subscription | null = null;
+	private readonly loader = createLoader({
+		tag: 'CalificacionesFacade',
+		destroyRef: this.destroyRef,
+		errHandler: this.errHandler,
+		setLoading: (loading) => this.store.setLoading(loading),
+	});
 	// #endregion
 
 	constructor() {
@@ -64,13 +69,12 @@ export class CalificacionesFacade {
 
 	setContenidoWithSalon(contenido: CursoContenidoDetalleDto, salonId: number | null): void { this.contenidoStore.setContenido(contenido); this.contenidoStore.setSalonId(salonId); }
 
-	loadCalificaciones(contenidoId: number): Subscription {
-		this.store.setLoading(true);
-
+	/** Una llamada nueva cancela la anterior (latest-wins): un cambio rápido de curso o franja no pisa datos. */
+	loadCalificaciones(contenidoId: number): void {
 		// salonId resuelto por el caller y almacenado en contenidoStore
 		const salonId = this.contenidoStore.salonId();
 
-		return forkJoin({
+		const source$ = forkJoin({
 			calificaciones: this.api.getCalificaciones(contenidoId).pipe(
 				withRetry({ tag: 'CalificacionesFacade:loadCalificaciones' }),
 			),
@@ -80,36 +84,30 @@ export class CalificacionesFacade {
 			...(salonId
 				? { salon: this.api.getEstudiantesSalon(salonId) }
 				: {}),
-		})
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (result) => {
-					this.store.setCalificaciones(result.calificaciones);
-					this.store.setPeriodos(result.periodos);
-					if ('salon' in result && result.salon) {
-						this.store.setSalonEstudiantes(result.salon.estudiantes);
-						this.store.setSalonContexto({ grado: result.salon.grado, anio: result.salon.anio });
-						this.loadCalificacionConfig(result.salon.grado);
-					}
-					this.store.setLoading(false);
-				},
-				error: (err) => this.errHandler.handle(err, 'cargar calificaciones', () => {
-					this.store.setLoading(false);
-				}),
-			});
+		});
+
+		this.loader.run(source$, {
+			action: 'cargar calificaciones',
+			onData: (result) => {
+				this.store.setCalificaciones(result.calificaciones);
+				this.store.setPeriodos(result.periodos);
+				if ('salon' in result && result.salon) {
+					this.store.setSalonEstudiantes(result.salon.estudiantes);
+					this.store.setSalonContexto({ grado: result.salon.grado, anio: result.salon.anio });
+					this.loadCalificacionConfig(result.salon.grado);
+				}
+			},
+		});
 	}
 
-
-	/** Carga para el hub: una llamada nueva cancela la anterior (latest-wins) para que un cambio rápido de franja no pise datos. */
+	/** Carga para el hub de curso. */
 	loadCalificacionesForHub(contenidoId: number): void {
-		this.hubLoadSub?.unsubscribe();
-		this.hubLoadSub = this.loadCalificaciones(contenidoId);
+		this.loadCalificaciones(contenidoId);
 	}
 
 	/** Cancela la carga en vuelo del hub y limpia el store (salida del hub o cambio de franja). */
 	resetForHub(): void {
-		this.hubLoadSub?.unsubscribe();
-		this.hubLoadSub = null;
+		this.loader.cancel();
 		this.store.reset();
 	}
 

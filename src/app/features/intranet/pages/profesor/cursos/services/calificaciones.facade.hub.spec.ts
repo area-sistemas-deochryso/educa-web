@@ -76,10 +76,10 @@ describe('CalificacionesFacade — hub', () => {
 		expect(store.vm().loading).toBe(false);
 	});
 
-	it('keeps the modal path working: loadCalificaciones still loads and returns its subscription', () => {
-		const subscription = facade.loadCalificaciones(8);
+	it('keeps the modal path working: loadCalificaciones loads and turns the loading off', () => {
+		facade.loadCalificaciones(8);
 
 		expect(store.calificaciones()).toHaveLength(1);
-		expect(subscription.closed).toBe(true);
+		expect(store.vm().loading).toBe(false);
 	});
 });

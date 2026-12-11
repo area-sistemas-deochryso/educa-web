@@ -11,7 +11,7 @@ import { forkJoin } from 'rxjs';
 
 import { Observable } from 'rxjs';
 
-import { logger, withRetry } from '@core/helpers';
+import { createLoader, facadeErrorHandler, logger, withRetry, type Loader } from '@core/helpers';
 import { ErrorHandlerService, SwService } from '@core/services';
 import {
 	UI_SUMMARIES,
@@ -71,6 +71,13 @@ export class ClassroomsAdminFacade {
 	private errorHandler = inject(ErrorHandlerService);
 	private swService = inject(SwService);
 	private destroyRef = inject(DestroyRef);
+	private readonly errHandler = facadeErrorHandler({
+		tag: 'ClassroomsAdminFacade',
+		errorHandler: this.errorHandler,
+	});
+	private readonly horariosLoader = this.loaderFor((v) => this.store.setHorariosLoading(v));
+	private readonly asistenciaLoader = this.loaderFor((v) => this.store.setAsistenciaLoading(v));
+	private readonly notasLoader = this.loaderFor((v) => this.store.setNotasLoading(v));
 	// #endregion
 
 	// #region Estado expuesto
@@ -357,42 +364,35 @@ export class ClassroomsAdminFacade {
 	// #region Comandos de salon detail
 
 	loadHorariosSalon(salonId: number): void {
-		this.loadDetailSection(
-			this.api.getHorariosPorSalon(salonId),
-			(v) => this.store.setHorariosLoading(v),
-			(d) => this.store.setSalonHorarios(d),
-			'horarios del salón',
-		);
+		this.horariosLoader.run(this.api.getHorariosPorSalon(salonId), {
+			action: 'cargar horarios del salón',
+			notify: false,
+			onData: (horarios) => this.store.setSalonHorarios(horarios),
+		});
 	}
 
 	loadAsistenciaSalon(grado: string, seccion: string, mes: number, anio: number): void {
-		this.loadDetailSection(
-			this.api.getAsistenciaMensual(grado, seccion, mes, anio),
-			(v) => this.store.setAsistenciaLoading(v),
-			(d) => this.store.setSalonAsistencia(d),
-			'asistencia del salón',
-		);
+		this.asistenciaLoader.run(this.api.getAsistenciaMensual(grado, seccion, mes, anio), {
+			action: 'cargar asistencia del salón',
+			notify: false,
+			onData: (asistencia) => this.store.setSalonAsistencia(asistencia),
+		});
 	}
 
 	loadNotasSalon(salonId: number, cursoId: number): void {
-		this.loadDetailSection(
-			this.api.getNotasSalon(salonId, cursoId),
-			(v) => this.store.setNotasLoading(v),
-			(d) => this.store.setSalonNotas(d),
-			'notas del salón',
-		);
+		this.notasLoader.run(this.api.getNotasSalon(salonId, cursoId), {
+			action: 'cargar notas del salón',
+			notify: false,
+			onData: (notas) => this.store.setSalonNotas(notas),
+		});
 	}
 
-	private loadDetailSection<T>(
-		obs$: import('rxjs').Observable<T>,
-		setLoading: (v: boolean) => void,
-		setData: (d: T) => void,
-		label: string,
-	): void {
-		setLoading(true);
-		obs$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-			next: (d) => { setData(d); setLoading(false); },
-			error: (err) => { logger.error(`Error al cargar ${label}:`, err); setLoading(false); },
+	private loaderFor(setLoading: (loading: boolean) => void): Loader {
+		return createLoader({
+			tag: 'ClassroomsAdminFacade',
+			destroyRef: this.destroyRef,
+			errHandler: this.errHandler,
+			setLoading,
 		});
 	}
 	// #endregion
