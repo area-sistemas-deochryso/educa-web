@@ -970,7 +970,7 @@ Patrón creado en P-F12-bis F4. Es una **excepción deliberada** a B12 y hoy tie
 **Cuándo NO**:
 
 - Vistas del mismo dato, o 6 secciones o menos: pestañas (B12).
-- Módulo que se usa sobre todo en el teléfono y con cambios frecuentes de sección: por debajo de 1024 px cambiar de pantalla cuesta **3 toques** (botón, grupo, pantalla) frente a 1 de una pestaña visible.
+- Módulo que se usa sobre todo en el teléfono y con cambios frecuentes de sección: por debajo de 1024 px cambiar de pantalla cuesta **2 toques** dentro del grupo actual (botón, pantalla) y **4** hacia otro grupo (botón, «Volver», grupo, pantalla), frente a 1 de una pestaña visible.
 - Pantallas con tablas anchas que no admiten perder **224 px** (13rem de menú más 1rem de separación). Medir cada tabla a 1024 px antes de aplicarlo: en Pagos, dos tablas pasaron a desplazarse de lado entre 1024 y ~1150 px. Se resolvió compactándolas según el ancho de su contenedor (`container-type: inline-size` en el envoltorio con scroll y `@container (max-width: …)`), no según el de la ventana.
 
 **Cómo**:
@@ -978,7 +978,7 @@ Patrón creado en P-F12-bis F4. Es una **excepción deliberada** a B12 y hoy tie
 - Es navegación de enlaces (`<nav aria-label>`, `aria-current="page"`, Tab y Enter), no un `tablist`: sin flechas ← →.
 - La marca activa sale **solo** de la ruta vigente; no se adelanta al elegir.
 - Desde 1024 px: grid `13rem minmax(0, 1fr)` y menú `sticky` bajo el encabezado (`--intranet-header-height`).
-- Por debajo: botón de 44 px con la pantalla actual, que abre un `edu-drawer` desde abajo (primero grupo, luego pantalla, con «Volver»). El corte móvil del **contenido** sigue en 640 px (B16).
+- Por debajo: botón de 44 px con la pantalla actual, que abre un `edu-drawer` desde abajo ya en las pantallas del grupo actual, con el foco en la vigente (`cdkFocusInitial`); «Volver» lleva a la lista de grupos. El corte móvil del **contenido** sigue en 640 px (B16).
 - Los enlaces del cajón **no usan `routerLink`**: se cierra el cajón, se espera a que salga del DOM y recién se navega. Navegar con el cajón montado puede colgar la pestaña (`debt/debt-educa-web-drawer-navegacion-cuelga-pestana.md`).
 - Un solo `<app-page-header>` en el shell (B12); cambian sus textos según la pantalla.
 - Los textos de la UI dicen «pantalla», no «pestaña».

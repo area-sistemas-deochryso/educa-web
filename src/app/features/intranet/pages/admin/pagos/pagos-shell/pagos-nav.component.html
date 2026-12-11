@@ -67,6 +67,7 @@
 							class="item"
 							[attr.href]="hrefOf(screen)"
 							[attr.aria-current]="current() === screen.value ? 'page' : null"
+							[attr.cdkFocusInitial]="current() === screen.value ? '' : null"
 							(click)="goFromDrawer($event, screen)"
 						>
 							<i [class]="screen.icon" aria-hidden="true"></i>
@@ -83,7 +84,6 @@
 							type="button"
 							class="item item--group"
 							[attr.data-group]="group.id"
-							[attr.cdkFocusInitial]="group.id === currentGroup().id ? '' : null"
 							(click)="selectGroup(group)"
 						>
 							<span class="item__text">

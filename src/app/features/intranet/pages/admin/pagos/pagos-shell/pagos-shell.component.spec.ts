@@ -130,6 +130,8 @@ describe('PagosShellComponent — menú de dos niveles en pantallas angostas', (
 	const cajon = () => document.querySelector('.edu-drawer-panel') as HTMLElement;
 	const grupo = (id: string) => cajon().querySelector<HTMLButtonElement>(`[data-group="${id}"]`);
 	const estaAbierto = (raiz: HTMLElement) => boton(raiz).getAttribute('aria-expanded') === 'true';
+	const enlaces = () => Array.from(cajon().querySelectorAll('a')).map(texto);
+	const volver = () => cajon().querySelector<HTMLButtonElement>('[data-back]');
 
 	async function estabilizar(harness: RouterTestingHarness) {
 		harness.detectChanges();
@@ -151,30 +153,52 @@ describe('PagosShellComponent — menú de dos niveles en pantallas angostas', (
 		expect(estaAbierto(raiz)).toBe(false);
 	});
 
-	it('primero se elige el grupo y luego la pantalla; «Volver» regresa y el foco no se pierde', async () => {
-		const { harness } = await abrirCajon('/pagos/panel');
-
-		expect(cajon().querySelectorAll('a')).toHaveLength(0);
-		expect(texto(grupo('operacion'))).toContain('Estás en Panel de cobranza');
-
-		grupo('configuracion')?.click();
+	/** El cajón abre en el grupo actual: para ir a otro hay que subir primero a la lista de grupos. */
+	async function irAlGrupo(harness: RouterTestingHarness, id: string) {
+		volver()?.click();
 		await estabilizar(harness);
-
-		expect(Array.from(cajon().querySelectorAll('a')).map(texto)).toEqual(CONFIGURACION);
-		const volver = cajon().querySelector<HTMLButtonElement>('[data-back]');
-		expect(document.activeElement).toBe(volver);
-
-		volver?.click();
+		grupo(id)?.click();
 		await estabilizar(harness);
+	}
 
-		expect(cajon().querySelectorAll('a')).toHaveLength(0);
-		expect(document.activeElement).toBe(grupo('configuracion'));
+	it.each([
+		['/pagos/sin-dato', 'Sin dato', OPERACION],
+		['/pagos/importar', 'Importar', CONFIGURACION],
+	])('desde «%s» abre en las pantallas de su grupo, con el foco inicial en «%s»', async (url, actual, pantallas) => {
+		await abrirCajon(url);
+
+		expect(enlaces()).toEqual(pantallas);
+		// jsdom no calcula geometría y el CDK da todo por no enfocable: se comprueba la marca que él lee.
+		expect(Array.from(cajon().querySelectorAll('[cdkFocusInitial]')).map(texto)).toEqual([actual]);
 	});
 
-	it('elegir una pantalla navega y cierra el cajón', async () => {
+	it('elegir una pantalla del grupo actual navega y cierra el cajón sin pasar por los grupos', async () => {
 		const { harness, raiz, router } = await abrirCajon('/pagos/panel');
+
+		enlace(cajon(), 'Registrar pago')?.click();
+
+		await vi.waitFor(() => expect(router.url).toBe('/pagos/registrar'));
+		await estabilizar(harness);
+		expect(estaAbierto(raiz)).toBe(false);
+		expect(texto(boton(raiz))).toContain('Registrar pago');
+	});
+
+	it('«Volver» muestra los dos grupos y desde ahí se llega a una pantalla del otro', async () => {
+		const { harness, raiz, router } = await abrirCajon('/pagos/panel');
+
+		volver()?.click();
+		await estabilizar(harness);
+
+		expect(enlaces()).toEqual([]);
+		expect(texto(grupo('operacion'))).toContain('Estás en Panel de cobranza');
+		expect(grupo('configuracion')).not.toBeNull();
+		expect(document.activeElement).toBe(grupo('operacion'));
+
 		grupo('configuracion')?.click();
 		await estabilizar(harness);
+
+		expect(enlaces()).toEqual(CONFIGURACION);
+		expect(document.activeElement).toBe(volver());
 
 		enlace(cajon(), 'Importar')?.click();
 
@@ -186,8 +210,6 @@ describe('PagosShellComponent — menú de dos niveles en pantallas angostas', (
 
 	it('elegir la pantalla en la que ya se está también cierra el cajón', async () => {
 		const { harness, raiz } = await abrirCajon('/pagos/panel');
-		grupo('operacion')?.click();
-		await estabilizar(harness);
 
 		enlace(cajon(), 'Panel de cobranza')?.click();
 
@@ -198,9 +220,7 @@ describe('PagosShellComponent — menú de dos niveles en pantallas angostas', (
 	});
 
 	it('los enlaces del cajón son enlaces reales a cada pantalla', async () => {
-		const { harness } = await abrirCajon('/pagos/panel');
-		grupo('configuracion')?.click();
-		await estabilizar(harness);
+		await abrirCajon('/pagos/configurar-anio');
 
 		expect(Array.from(cajon().querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual([
 			'/pagos/consistencia',
@@ -212,8 +232,7 @@ describe('PagosShellComponent — menú de dos niveles en pantallas angostas', (
 	// Con el cajón todavía montado, la view transition de la navegación colgaba la página (visto en el navegador).
 	it('la navegación empieza recién cuando el cajón ya salió del documento; al quedarse, no navega', async () => {
 		const { harness, raiz, router } = await abrirCajon('/pagos/configurar-anio');
-		grupo('operacion')?.click();
-		await estabilizar(harness);
+		await irAlGrupo(harness, 'operacion');
 		const anterior = responder;
 
 		enlace(cajon(), 'Panel de cobranza')?.click();
@@ -236,18 +255,22 @@ describe('PagosShellComponent — menú de dos niveles en pantallas angostas', (
 		expect(estaAbierto(raiz)).toBe(false);
 	});
 
-	it('Escape cierra el cajón y al reabrirlo vuelve a empezar por los grupos', async () => {
-		const { harness, raiz } = await abrirCajon('/pagos/panel');
-		grupo('configuracion')?.click();
+	it('Escape cierra el cajón y devuelve el foco al botón; al reabrir vuelve al grupo actual, no al último visto', async () => {
+		const { harness, raiz } = await abrir('/pagos/panel');
+		boton(raiz).focus();
+		boton(raiz).click();
 		await estabilizar(harness);
+		await irAlGrupo(harness, 'configuracion');
+		expect(cajon().contains(document.activeElement)).toBe(true);
 
 		document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
 		await estabilizar(harness);
 		expect(estaAbierto(raiz)).toBe(false);
+		await vi.waitFor(() => expect(document.activeElement).toBe(boton(raiz)));
 
 		boton(raiz).click();
 		await estabilizar(harness);
-		expect(grupo('operacion')).not.toBeNull();
+		expect(enlaces()).toEqual(OPERACION);
 	});
 });
 
