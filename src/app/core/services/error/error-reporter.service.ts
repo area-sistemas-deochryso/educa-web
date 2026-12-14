@@ -1,18 +1,21 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { fromEvent, debounceTime } from 'rxjs';
+import { fromEvent, debounceTime, firstValueFrom } from 'rxjs';
 
 import { ActivityTrackerService } from './activity-tracker.service';
 import { Breadcrumb } from './activity-tracker.models';
 import { BreadcrumbTrackerService } from './breadcrumb-tracker.service';
 import { ClientMetricsBufferService } from './client-metrics-buffer.service';
-import { saveReportToOutbox, readPendingReports, removeReportFromOutbox } from './error-reporter-outbox.helper';
+import { saveReportToOutbox, readPendingReports, removeReportFromOutbox, updateOutboxMeta } from './error-reporter-outbox.helper';
+import {
+	type OutboxMeta, classifyFlushError, consumeFlushBudget, isExpired, isRetryableStatus, nextMetaAfterFailure,
+} from './error-reporter-outbox-policy.helper';
 import { createSwRevalidationListener } from './error-reporter-sw.helper';
 import {
 	type ErrorOrigen, type SourceLocation,
 	classifyHttpOrigin, parseSourceLocation, captureCallSite,
-	getBreadcrumbKey, sanitizeUrl, sanitizePayload, detectPlatform,
+	getBreadcrumbKey, sanitizeUrl, sanitizePayload, detectPlatform, conformPayload,
 } from './error-reporter.helpers';
 import { type ErrorReportPayload, type BreadcrumbPayload, type ClientEnvironmentSnapshot, BREADCRUMB_LIMITS } from './error-reporter.models';
 import { environment } from '@config/environment';
@@ -180,7 +183,7 @@ export class ErrorReporterService {
 		requestBody?: string | null; responseBody?: string | null; breadcrumbCount: number;
 	}): ErrorReportPayload {
 		const breadcrumbs = this.activityTracker.getBreadcrumbs(opts.breadcrumbCount);
-		return {
+		return conformPayload({
 			correlationId: opts.correlationId, origen: opts.origen,
 			mensaje: opts.mensaje.substring(0, 500), stackTrace: opts.stackTrace,
 			url: opts.url, httpMethod: opts.httpMethod,
@@ -194,7 +197,7 @@ export class ErrorReporterService {
 			responseBody: opts.responseBody ?? null,
 			breadcrumbs: breadcrumbs.map(this.mapBreadcrumb),
 			clientEnvironment: this.serializeClientEnvironment(),
-		};
+		});
 	}
 
 	private serializeClientEnvironment(): string | null {
@@ -224,8 +227,9 @@ export class ErrorReporterService {
 		const headers = new HttpHeaders({ 'X-Skip-Error-Toast': 'true' });
 		this.http.post(ErrorReporterService.ENDPOINT, payload, { headers }).subscribe({
 			error: (err) => {
-				if (err?.status === 429) return;
-				this.savePending(payload);
+				// Solo se encola lo que un reenvío futuro puede lograr (red, 5xx, 408).
+				// 429 y el resto de 4xx se perderían igual al reenviar.
+				if (isRetryableStatus(err?.status)) this.savePending(payload);
 			},
 		});
 	}
@@ -240,6 +244,12 @@ export class ErrorReporterService {
 	}
 
 	private flushing = false;
+	private readonly flushTimestamps: number[] = [];
+
+	/**
+	 * Reenvío secuencial: espera cada respuesta antes de la siguiente, con presupuesto
+	 * propio por minuto. `flushing` se mantiene hasta terminar el ciclo completo.
+	 */
 	private async flushPending(): Promise<void> {
 		if (this.flushing || !this.isBrowser || !navigator.onLine) return;
 		this.flushing = true;
@@ -247,27 +257,43 @@ export class ErrorReporterService {
 			const pending = await readPendingReports<ErrorReportPayload>();
 			if (pending.length === 0) return;
 			logger.warn(`[ErrorReporter] Flushing ${pending.length} pending error reports`);
-			for (const { key, value } of pending) this.sendAndRemove(value, key);
+			for (const { key, value, meta } of pending) {
+				const now = Date.now();
+				if (isExpired(meta, now)) {
+					await removeReportFromOutbox(key);
+					continue;
+				}
+				if (meta.nextAttemptAt > now) continue;
+				if (!consumeFlushBudget(this.flushTimestamps, now)) break;
+				const stopCycle = await this.resendEntry(key, value, meta);
+				if (stopCycle) break;
+			}
 		} finally {
 			this.flushing = false;
 		}
 	}
 
-	private sendAndRemove(payload: ErrorReportPayload, key: number): void {
+	/** @returns `true` si el ciclo debe cortarse (429). */
+	private async resendEntry(key: number, payload: ErrorReportPayload, meta: OutboxMeta): Promise<boolean> {
 		const headers = new HttpHeaders({ 'X-Skip-Error-Toast': 'true' });
-		this.http.post(ErrorReporterService.ENDPOINT, payload, { headers }).subscribe({
-			next: () => this.removePending(key),
-			error: (err) => {
-				if (err?.status === 429) { this.removePending(key); return; }
-			},
-		});
+		try {
+			await firstValueFrom(this.http.post(ErrorReporterService.ENDPOINT, conformPayload(payload), { headers }));
+			await removeReportFromOutbox(key);
+			return false;
+		} catch (err) {
+			const verdict = classifyFlushError((err as { status?: number })?.status);
+			if (verdict !== 'keep') {
+				await removeReportFromOutbox(key);
+				return verdict === 'discard-and-stop';
+			}
+			const next = nextMetaAfterFailure(meta, Date.now());
+			if (next) await updateOutboxMeta(key, next);
+			else await removeReportFromOutbox(key);
+			return false;
+		}
 	}
 
 	private savePending(payload: ErrorReportPayload): void {
 		saveReportToOutbox(payload).then(() => logger.warn('[ErrorReporter] Error report saved to offline outbox'));
-	}
-
-	private removePending(id: number): void {
-		removeReportFromOutbox(id);
 	}
 }

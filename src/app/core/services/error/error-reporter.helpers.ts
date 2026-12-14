@@ -1,3 +1,5 @@
+import { ERROR_REPORT_LIMITS, type BreadcrumbPayload, type ErrorReportPayload } from './error-reporter.models';
+
 export type ErrorOrigen = 'FRONTEND' | 'BACKEND' | 'NETWORK';
 
 export interface SourceLocation {
@@ -175,3 +177,57 @@ export function detectPlatform(isBrowser: boolean): 'WEB' | 'ANDROID' | 'IOS' {
 	if ((ua.includes('iphone') || ua.includes('ipad')) && ua.includes('capacitor')) return 'IOS';
 	return 'WEB';
 }
+
+// #region Conformidad del payload con el DTO del servidor
+
+const L = ERROR_REPORT_LIMITS;
+const VALID_SEVERIDAD = new Set(['CRITICAL', 'ERROR', 'WARNING']);
+const VALID_PLATAFORMA = new Set(['WEB', 'ANDROID', 'IOS']);
+
+function cut(value: string | null | undefined, max: number): string | null {
+	return value == null ? null : value.substring(0, max);
+}
+
+/** Campo `[Required]`: el servidor rechaza vacío o solo espacios, así que se rellena. */
+function required(value: string | null | undefined, max: number, fallback: string): string {
+	return value && value.trim() ? value.substring(0, max) : fallback;
+}
+
+function conformBreadcrumb(b: BreadcrumbPayload): BreadcrumbPayload {
+	return {
+		tipo: required(b.tipo, L.breadcrumb.tipo, 'unknown'),
+		descripcion: required(b.descripcion, L.breadcrumb.descripcion, '-'),
+		ruta: required(b.ruta, L.breadcrumb.ruta, '/'),
+		timestamp: Number.isFinite(b.timestamp) ? b.timestamp : Date.now(),
+		metadata: cut(b.metadata, L.breadcrumb.metadata),
+	};
+}
+
+/**
+ * Único punto de conformidad: recorta todo a los límites del DTO y rellena los
+ * `Required` con valores válidos. Todo payload (nuevo, del SW o heredado del
+ * outbox) pasa por acá antes de enviarse, para que un 400 por tamaño no pueda
+ * volver a ocurrir.
+ */
+export function conformPayload(payload: ErrorReportPayload): ErrorReportPayload {
+	return {
+		correlationId: cut(payload.correlationId, L.correlationId),
+		origen: (cut(payload.origen, L.origen) ?? 'FRONTEND') as ErrorOrigen,
+		mensaje: required(payload.mensaje, L.mensaje, '(sin mensaje)'),
+		stackTrace: cut(payload.stackTrace, L.stackTrace),
+		url: required(payload.url, L.url, '/'),
+		httpMethod: cut(payload.httpMethod, L.httpMethod),
+		httpStatus: payload.httpStatus ?? null,
+		errorCode: cut(payload.errorCode, L.errorCode),
+		severidad: (VALID_SEVERIDAD.has(payload.severidad) ? payload.severidad : 'ERROR') as ErrorReportPayload['severidad'],
+		plataforma: (VALID_PLATAFORMA.has(payload.plataforma) ? payload.plataforma : 'WEB') as ErrorReportPayload['plataforma'],
+		userAgent: required(payload.userAgent, L.userAgent, 'unknown'),
+		sourceLocation: cut(payload.sourceLocation, L.sourceLocation),
+		requestBody: cut(payload.requestBody, L.requestBody),
+		responseBody: cut(payload.responseBody, L.responseBody),
+		breadcrumbs: (payload.breadcrumbs ?? []).slice(0, L.breadcrumbs).map(conformBreadcrumb),
+		clientEnvironment: cut(payload.clientEnvironment, L.clientEnvironment),
+	};
+}
+
+// #endregion
