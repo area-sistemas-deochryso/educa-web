@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 
 import { MailerSendEmailsFilter, MailerSendEmailsPage } from './mailersend-activity.models';
 
@@ -21,7 +22,7 @@ export class MailerSendActivityService {
 
 		if (filter.estados.length) params = params.set('estados', filter.estados.join(','));
 		const destinatario = filter.destinatario.trim();
-		if (destinatario) params = params.set('destinatario', destinatario);
+		if (destinatario) params = params.set('destinatario', clampSearch(destinatario));
 
 		return this.http.get<MailerSendEmailsPage>(this.baseUrl, { params });
 	}

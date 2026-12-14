@@ -16,6 +16,7 @@ import { ApiResponse } from '@shared/models';
 import { HttpClient } from '@angular/common/http';
 import { PaginatedResponse } from '@shared/models';
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 
 // #endregion
 // #region Implementation
@@ -62,7 +63,7 @@ export class UsersService {
 		};
 		if (rol) params['rol'] = rol;
 		if (estado !== undefined) params['estado'] = estado.toString();
-		if (search) params['search'] = search;
+		if (search) params['search'] = clampSearch(search);
 		if (salonId) params['salonId'] = salonId.toString();
 		if (sortField) params['sortField'] = sortField;
 		if (sortOrder) params['sortOrder'] = sortOrder;

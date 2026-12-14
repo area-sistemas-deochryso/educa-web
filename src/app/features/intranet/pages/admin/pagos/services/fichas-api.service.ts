@@ -4,6 +4,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 import type {
 	FichaDetalle,
 	FichaDocumentoTipo,
@@ -39,7 +40,7 @@ export class FichasApiService {
 		if (filtros.anio != null) params = params.set('anio', filtros.anio);
 		if (filtros.situacion) params = params.set('situacion', filtros.situacion);
 		const buscar = filtros.buscar?.trim();
-		if (buscar) params = params.set('buscar', buscar);
+		if (buscar) params = params.set('buscar', clampSearch(buscar));
 		if (filtros.page != null) params = params.set('page', filtros.page);
 		if (filtros.pageSize != null) params = params.set('pageSize', filtros.pageSize);
 		return this.http.get<FichaLista>(this.apiUrl, { params, ...SIN_TOAST });

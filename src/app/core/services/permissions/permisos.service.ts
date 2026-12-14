@@ -22,7 +22,7 @@ import {
 import { ApiResponse, PaginatedResponse } from '@data/models';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
-import { logger } from '@core/helpers';
+import { logger, clampSearch } from '@core/helpers';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '@config/environment';
 
@@ -57,7 +57,7 @@ export class PermissionsService {
 		estado?: number | null,
 	): Observable<PaginatedResponse<Vista>> {
 		const params: Record<string, string | number> = { page, pageSize };
-		if (search) params['search'] = search;
+		if (search) params['search'] = clampSearch(search);
 		if (modulo) params['modulo'] = modulo;
 		if (estado !== undefined && estado !== null) params['estado'] = estado;
 
@@ -234,7 +234,7 @@ export class PermissionsService {
 	 */
 	buscarUsuarios(termino?: string, rol?: string): Observable<UsuarioBusquedaResultado> {
 		const params: Record<string, string> = {};
-		if (termino) params['termino'] = termino;
+		if (termino) params['termino'] = clampSearch(termino);
 		if (rol) params['rol'] = rol;
 
 		return this.http.get<UsuarioBusquedaResultado>(`${this.apiUrl}/usuario/buscar-usuarios`, { params });
@@ -299,7 +299,7 @@ export class PermissionsService {
 		cursoId?: number,
 	): Observable<UsuarioBusquedaResultado> {
 		const params: Record<string, string> = {};
-		if (termino) params['termino'] = termino;
+		if (termino) params['termino'] = clampSearch(termino);
 		if (rol) params['rol'] = rol;
 		if (salonId) params['salonId'] = String(salonId);
 		if (cursoId) params['cursoId'] = String(cursoId);

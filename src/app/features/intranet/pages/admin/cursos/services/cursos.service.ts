@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 import { Curso, CrearCursoRequest, ActualizarCursoRequest, CursosEstadisticas, CursoCompletitud } from '../models';
 import { ApiResponse } from '@shared/models';
 
@@ -19,7 +20,7 @@ export class CursosService {
 
 	getCursos(search?: string, estado?: boolean | null, nivel?: string | null): Observable<Curso[]> {
 		const params: Record<string, string | boolean> = {};
-		if (search) params['search'] = search;
+		if (search) params['search'] = clampSearch(search);
 		if (estado !== undefined && estado !== null) params['estado'] = estado;
 		if (nivel) params['nivel'] = nivel;
 

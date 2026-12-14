@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '@config';
 import type { Observable } from 'rxjs';
-import { formatDateLocalIso } from '@core/helpers';
+import { formatDateLocalIso, clampSearch } from '@core/helpers';
 import type { PersonaParaSeleccion } from '@data/models';
 import type {
 	ActualizarBimestrePayload,
@@ -69,7 +69,7 @@ export class AttendanceReportsApiService {
 	/** Búsqueda de personas (cualquier rol) para el selector del reporte individual. */
 	buscarPersonas(search: string): Observable<PersonaParaSeleccion[]> {
 		let params = new HttpParams();
-		if (search) params = params.set('search', search);
+		if (search) params = params.set('search', clampSearch(search));
 		return this.http.get<PersonaParaSeleccion[]>(`${this.personasUrl}/personas`, { params });
 	}
 

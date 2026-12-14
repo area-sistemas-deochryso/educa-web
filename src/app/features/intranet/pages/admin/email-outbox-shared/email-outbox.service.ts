@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 import {
 	EmailOutboxDetalle,
 	EmailOutboxEstadisticas,
@@ -81,7 +82,7 @@ export class EmailOutboxApiService {
 			params = params.set('correlationId', filtros.correlationId);
 		if (filtros?.desde) params = params.set('desde', filtros.desde);
 		if (filtros?.hasta) params = params.set('hasta', filtros.hasta);
-		if (filtros?.search) params = params.set('search', filtros.search);
+		if (filtros?.search) params = params.set('search', clampSearch(filtros.search));
 		return params;
 	}
 

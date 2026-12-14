@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 import { type PaginatedResult } from '@core/services/facades';
 import {
 	BlacklistFiltros,
@@ -40,7 +41,7 @@ export class BlacklistService {
 			.set('pageSize', pageSize);
 		if (filtros.estado) params = params.set('estado', filtros.estado);
 		if (filtros.motivo) params = params.set('motivo', filtros.motivo);
-		if (filtros.q) params = params.set('q', filtros.q);
+		if (filtros.q) params = params.set('q', clampSearch(filtros.q));
 		return this.http.get<PaginatedResult<EmailBlacklistEntry>>(this.apiBase, { params });
 	}
 	// #endregion

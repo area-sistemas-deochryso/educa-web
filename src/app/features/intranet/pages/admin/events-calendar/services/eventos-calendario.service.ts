@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 import { PaginatedResponse } from '@shared/models';
 import {
 	EventoCalendarioLista,
@@ -42,7 +43,7 @@ export class EventsCalendarService {
 		const params: Record<string, string | number | boolean> = { anio };
 		if (page !== undefined) params['page'] = page;
 		if (pageSize !== undefined) params['pageSize'] = pageSize;
-		if (search) params['search'] = search;
+		if (search) params['search'] = clampSearch(search);
 		if (tipo) params['tipo'] = tipo;
 		if (estado !== undefined && estado !== null) params['estado'] = estado;
 

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 
 import { CorrelationSearchFiltro, CorrelationSnapshot } from '../models';
 
@@ -27,7 +28,7 @@ export class CorrelationService {
 	 * cuando son null/undefined/vacíos.
 	 */
 	search(filtro: CorrelationSearchFiltro): Observable<string[]> {
-		let params = new HttpParams().set('query', filtro.query);
+		let params = new HttpParams().set('query', clampSearch(filtro.query));
 		if (filtro.dni) params = params.set('dni', filtro.dni);
 		if (filtro.desde) params = params.set('desde', filtro.desde);
 		if (filtro.hasta) params = params.set('hasta', filtro.hasta);

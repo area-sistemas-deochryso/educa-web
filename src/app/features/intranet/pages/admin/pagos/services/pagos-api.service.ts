@@ -4,6 +4,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 import type {
 	ConfiguracionAnio,
 	ConfirmarImportacionPayload,
@@ -131,7 +132,7 @@ export class PagosApiService {
 	sinDato(filtros: SinDatoFiltros): Observable<SinDato> {
 		return this.http.get<SinDato>(`${this.apiUrl}/sin-dato`, {
 			params: this.params({
-				buscar: filtros.buscar?.trim(),
+				buscar: clampSearch(filtros.buscar?.trim()),
 				salonId: filtros.salonId,
 				page: filtros.page,
 				pageSize: filtros.pageSize,
@@ -146,7 +147,7 @@ export class PagosApiService {
 		return this.http.get<MatriculadosSinCargo>(`${this.apiUrl}/consistencia/matriculados-sin-cargo`, {
 			params: this.params({
 				anio: filtros.anio,
-				buscar: filtros.buscar?.trim(),
+				buscar: clampSearch(filtros.buscar?.trim()),
 				salonId: filtros.salonId,
 				page: filtros.page,
 				pageSize: filtros.pageSize,
@@ -159,7 +160,7 @@ export class PagosApiService {
 		return this.http.get<CargosSinMatricula>(`${this.apiUrl}/consistencia/cargos-sin-matricula`, {
 			params: this.params({
 				anio: filtros.anio,
-				buscar: filtros.buscar?.trim(),
+				buscar: clampSearch(filtros.buscar?.trim()),
 				page: filtros.page,
 				pageSize: filtros.pageSize,
 			}),
@@ -170,7 +171,7 @@ export class PagosApiService {
 	matriculadosSinCargoExcel(filtros: ConsistenciaFiltros): Observable<PagosArchivo> {
 		return this.http
 			.get(`${this.apiUrl}/consistencia/matriculados-sin-cargo/excel`, {
-				params: this.params({ anio: filtros.anio, buscar: filtros.buscar?.trim(), salonId: filtros.salonId }),
+				params: this.params({ anio: filtros.anio, buscar: clampSearch(filtros.buscar?.trim()), salonId: filtros.salonId }),
 				responseType: 'blob',
 				observe: 'response',
 			})
@@ -180,7 +181,7 @@ export class PagosApiService {
 	cargosSinMatriculaExcel(filtros: ConsistenciaFiltros): Observable<PagosArchivo> {
 		return this.http
 			.get(`${this.apiUrl}/consistencia/cargos-sin-matricula/excel`, {
-				params: this.params({ anio: filtros.anio, buscar: filtros.buscar?.trim() }),
+				params: this.params({ anio: filtros.anio, buscar: clampSearch(filtros.buscar?.trim()) }),
 				responseType: 'blob',
 				observe: 'response',
 			})
@@ -197,7 +198,7 @@ export class PagosApiService {
 	/** Alumnos activos por nombre o DNI completo, sin exigir deuda. El servidor pide al menos 2 caracteres. */
 	buscarEstudiantes(buscar: string, limite = 20): Observable<EstudianteBusqueda[]> {
 		return this.http.get<EstudianteBusqueda[]>(`${this.apiUrl}/estudiantes`, {
-			params: this.params({ buscar: buscar.trim(), limite }),
+			params: this.params({ buscar: clampSearch(buscar.trim()), limite }),
 		});
 	}
 
@@ -325,7 +326,7 @@ export class PagosApiService {
 	private debenParams(f: QuienesDebenFiltros): HttpParams {
 		return this.params({
 			fecha: f.fecha,
-			buscar: f.buscar?.trim(),
+			buscar: clampSearch(f.buscar?.trim()),
 			salonId: f.salonId,
 			orden: f.orden,
 			descendente: f.orden ? f.descendente : undefined,
@@ -335,7 +336,7 @@ export class PagosApiService {
 	}
 
 	private mesesPagadosParams(f: MesesPagadosFiltros): HttpParams {
-		return this.params({ salonId: f.salonId, fecha: f.fecha, buscar: f.buscar?.trim() });
+		return this.params({ salonId: f.salonId, fecha: f.fecha, buscar: clampSearch(f.buscar?.trim()) });
 	}
 
 	private params(values: Record<string, string | number | boolean | null | undefined>): HttpParams {

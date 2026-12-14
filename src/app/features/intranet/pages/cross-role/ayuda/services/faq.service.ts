@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 
 import { FaqDto, FaqMotivo, FaqProgresoBody, FaqProgresoDto, FaqVotoDto } from '../models/faq.models';
 
@@ -22,7 +23,7 @@ export class FaqService {
 	getFaqs(categoria?: string | null, q?: string | null): Observable<FaqDto[]> {
 		const params: Record<string, string> = {};
 		if (categoria) params['categoria'] = categoria;
-		if (q) params['q'] = q;
+		if (q) params['q'] = clampSearch(q);
 
 		return this.http.get<FaqDto[]>(this.apiUrl, { params });
 	}

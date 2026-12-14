@@ -4,6 +4,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 import { type PaginatedResult } from '@core/services/facades';
 
 import {
@@ -55,7 +56,7 @@ export class FeedbackReportService {
 		if (params.estado) httpParams['estado'] = params.estado;
 		if (params.desde) httpParams['desde'] = params.desde;
 		if (params.hasta) httpParams['hasta'] = params.hasta;
-		if (params.q) httpParams['q'] = params.q;
+		if (params.q) httpParams['q'] = clampSearch(params.q);
 		if (params.correlationId) httpParams['correlationId'] = params.correlationId;
 		httpParams['page'] = String(params.page ?? 1);
 		httpParams['pageSize'] = String(params.pageSize ?? 20);
@@ -85,7 +86,7 @@ export class FeedbackReportService {
 		if (params.estado) httpParams = httpParams.set('estado', params.estado);
 		if (params.desde) httpParams = httpParams.set('desde', params.desde);
 		if (params.hasta) httpParams = httpParams.set('hasta', params.hasta);
-		if (params.q) httpParams = httpParams.set('q', params.q);
+		if (params.q) httpParams = httpParams.set('q', clampSearch(params.q));
 		if (params.correlationId) httpParams = httpParams.set('correlationId', params.correlationId);
 		return this.http.get(`${this.apiUrl}/export`, { params: httpParams, responseType: 'blob' });
 	}

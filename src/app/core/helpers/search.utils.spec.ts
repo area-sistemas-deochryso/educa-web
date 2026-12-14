@@ -2,7 +2,7 @@
 // #region Imports
 import { describe, expect, it } from 'vitest';
 
-import { searchMatch, searchMatchAny } from './search.utils';
+import { SEARCH_MAX_LENGTH, clampSearch, searchMatch, searchMatchAny } from './search.utils';
 
 // #endregion
 
@@ -52,6 +52,23 @@ describe('searchMatchAny', () => {
 
 	it('should return true for empty array with empty term', () => {
 		expect(searchMatchAny([], '')).toBe(true);
+	});
+});
+
+describe('clampSearch', () => {
+	it('should keep terms within the limit untouched', () => {
+		expect(clampSearch('juan')).toBe('juan');
+		expect(clampSearch('a'.repeat(SEARCH_MAX_LENGTH))).toHaveLength(SEARCH_MAX_LENGTH);
+	});
+
+	it('should cut pasted text longer than the limit', () => {
+		expect(clampSearch('a'.repeat(3000))).toHaveLength(SEARCH_MAX_LENGTH);
+	});
+
+	it('should pass through empty values', () => {
+		expect(clampSearch('')).toBe('');
+		expect(clampSearch(undefined)).toBeUndefined();
+		expect(clampSearch(null)).toBeNull();
 	});
 });
 // #endregion

@@ -21,6 +21,7 @@ import { Observable } from 'rxjs';
 import { ApiResponse } from '@shared/models';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 import { CrossChexSyncAceptadoDto } from '@core/services/signalr';
 
 // #endregion
@@ -43,7 +44,7 @@ export class AttendancesAdminService {
 	): Observable<AsistenciaAdminLista[]> {
 		const params: Record<string, string> = { fecha };
 		if (sedeId) params['sedeId'] = sedeId.toString();
-		if (search) params['search'] = search;
+		if (search) params['search'] = clampSearch(search);
 		if (tipoPersona) params['tipoPersona'] = tipoPersona;
 
 		return this.http.get<AsistenciaAdminLista[]>(`${this.apiUrl}/dia`, { params });
@@ -68,7 +69,7 @@ export class AttendancesAdminService {
 	): Observable<PersonaParaSeleccion[]> {
 		const params: Record<string, string> = {};
 		if (sedeId) params['sedeId'] = sedeId.toString();
-		if (search) params['search'] = search;
+		if (search) params['search'] = clampSearch(search);
 		if (tipoPersona) params['tipoPersona'] = tipoPersona;
 
 		return this.http.get<PersonaParaSeleccion[]>(`${this.apiUrl}/personas`, { params });

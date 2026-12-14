@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 
 import {
 	BuscarPersonasResponseDto,
@@ -28,7 +29,7 @@ export class CorreoIndividualService {
 	// * Plan 36 Chat 4b — typeahead: busca personas por correo, nombre, apellidos o DNI.
 	// * Cap 10 resultados (BE), min 2 chars, max 100.
 	buscarPersonas(q: string): Observable<BuscarPersonasResponseDto> {
-		const params = new HttpParams().set('q', q);
+		const params = new HttpParams().set('q', clampSearch(q));
 		return this.http.get<BuscarPersonasResponseDto>(
 			`${this.baseUrl}/diagnostico/buscar-personas`,
 			{ params },

@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 
 import {
 	CambiarEstadoErrorGroup,
@@ -50,7 +51,7 @@ export class ErrorGroupsService {
 		if (estado) params['estado'] = estado;
 		if (severidad) params['severidad'] = severidad;
 		if (origen) params['origen'] = origen;
-		if (q) params['q'] = q;
+		if (q) params['q'] = clampSearch(q);
 		if (ocurrenciasMin !== null && ocurrenciasMin > 0) params['ocurrenciasMin'] = ocurrenciasMin;
 		if (excluirRuido) params['excluirRuido'] = true;
 		if (ocurrenciaFecha) params['ocurrenciaFecha'] = ocurrenciaFecha;
@@ -74,7 +75,7 @@ export class ErrorGroupsService {
 		if (estado) params['estado'] = estado;
 		if (severidad) params['severidad'] = severidad;
 		if (origen) params['origen'] = origen;
-		if (q) params['q'] = q;
+		if (q) params['q'] = clampSearch(q);
 		if (ocurrenciasMin !== null && ocurrenciasMin > 0) params['ocurrenciasMin'] = ocurrenciasMin;
 		if (excluirRuido) params['excluirRuido'] = true;
 		if (fechaDesde) params['fechaDesde'] = fechaDesde;
@@ -195,7 +196,7 @@ export class ErrorGroupsService {
 		if (estado) params['estado'] = estado;
 		if (severidad) params['severidad'] = severidad;
 		if (origen) params['origen'] = origen;
-		if (q) params['q'] = q;
+		if (q) params['q'] = clampSearch(q);
 		if (ocurrenciasMin !== null && ocurrenciasMin > 0) params['ocurrenciasMin'] = String(ocurrenciasMin);
 		if (excluirRuido) params['excluirRuido'] = true;
 		if (ocurrenciaFecha) params['ocurrenciaFecha'] = ocurrenciaFecha;

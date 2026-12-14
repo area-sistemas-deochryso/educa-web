@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '@config/environment';
+import { clampSearch } from '@core/helpers';
 import { type PaginatedResult } from '@core/services/facades';
 import {
 	CrearEmailQuarantineDto,
@@ -38,7 +39,7 @@ export class EmailQuarantineService {
 		if (filtros.estado === 'activa') params = params.set('activas', 'true');
 		else if (filtros.estado === 'liberada') params = params.set('activas', 'false');
 		if (filtros.motivo) params = params.set('motivo', filtros.motivo);
-		if (filtros.q) params = params.set('q', filtros.q);
+		if (filtros.q) params = params.set('q', clampSearch(filtros.q));
 		return this.http.get<PaginatedResult<EmailQuarantineListaDto>>(this.apiBase, { params });
 	}
 

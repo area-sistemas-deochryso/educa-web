@@ -18,6 +18,7 @@ const ALL_SALONES = { salonId: null, nombre: 'Todos los salones' };
 			<label class="filters__field">
 				<span class="filters__label">Buscar alumno</span>
 				<input
+					maxlength="200"
 					#buscador
 					type="search"
 					class="filters__input"

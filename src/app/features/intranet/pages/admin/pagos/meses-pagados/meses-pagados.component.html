@@ -45,7 +45,7 @@
 
 			<label class="field">
 				<span>Buscar alumno</span>
-				<input type="search" placeholder="Nombre o DNI" [value]="facade.texto()" (input)="onSearch($event)" />
+				<input maxlength="200" type="search" placeholder="Nombre o DNI" [value]="facade.texto()" (input)="onSearch($event)" />
 			</label>
 
 			<edu-button
