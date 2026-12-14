@@ -16,6 +16,7 @@ vi.mock('./error-reporter-outbox.helper', () => ({
 	saveReportToOutbox: vi.fn().mockResolvedValue(undefined),
 	readPendingReports: vi.fn().mockResolvedValue([]),
 	removeReportFromOutbox: vi.fn().mockResolvedValue(undefined),
+	updateOutboxMeta: vi.fn().mockResolvedValue(undefined),
 	MAX_PENDING: 50,
 }));
 
@@ -37,7 +38,11 @@ import {
 	saveReportToOutbox,
 	readPendingReports,
 	removeReportFromOutbox,
+	updateOutboxMeta,
 } from './error-reporter-outbox.helper';
+import {
+	type OutboxMeta, OUTBOX_FLUSH_MAX_PER_MINUTE, OUTBOX_MAX_ATTEMPTS, OUTBOX_TTL_MS,
+} from './error-reporter-outbox-policy.helper';
 
 const ENDPOINT = '/api/sistema/errors';
 
@@ -45,6 +50,20 @@ function createActivityMock() {
 	return {
 		getBreadcrumbs: vi.fn().mockReturnValue([]),
 		track: vi.fn(),
+	};
+}
+
+function freshMeta(over: Partial<OutboxMeta> = {}): OutboxMeta {
+	return { queuedAt: Date.now(), attempts: 0, nextAttemptAt: 0, ...over };
+}
+
+function pendingPayload(over: Record<string, unknown> = {}) {
+	return {
+		correlationId: null, origen: 'BACKEND' as const, mensaje: 'pending', stackTrace: null,
+		url: '/api/test', httpMethod: 'GET', httpStatus: 500, errorCode: null,
+		severidad: 'ERROR' as const, plataforma: 'WEB' as const, userAgent: 'test',
+		sourceLocation: null, requestBody: null, responseBody: null, breadcrumbs: [], clientEnvironment: null,
+		...over,
 	};
 }
 
@@ -67,6 +86,7 @@ describe('ErrorReporterService', () => {
 		vi.mocked(saveReportToOutbox).mockClear();
 		vi.mocked(readPendingReports).mockClear().mockResolvedValue([]);
 		vi.mocked(removeReportFromOutbox).mockClear();
+		vi.mocked(updateOutboxMeta).mockClear();
 
 		activityMock = createActivityMock();
 		breadcrumbMock = { onHttpError: vi.fn(), onClientError: vi.fn(), trackHttp: vi.fn(), reset: vi.fn() };
@@ -376,7 +396,7 @@ describe('ErrorReporterService', () => {
 				breadcrumbs: [],
 			};
 			vi.mocked(readPendingReports).mockResolvedValue([
-				{ key: 1, value: pendingPayload },
+				{ key: 1, value: pendingPayload, meta: freshMeta() },
 			]);
 
 			// Trigger periodic flush (interval is 30s)
@@ -406,7 +426,7 @@ describe('ErrorReporterService', () => {
 				breadcrumbs: [],
 			};
 			vi.mocked(readPendingReports).mockResolvedValue([
-				{ key: 42, value: pendingPayload },
+				{ key: 42, value: pendingPayload, meta: freshMeta() },
 			]);
 
 			await vi.advanceTimersByTimeAsync(30_001);
@@ -417,6 +437,145 @@ describe('ErrorReporterService', () => {
 
 			await vi.advanceTimersByTimeAsync(0);
 			expect(removeReportFromOutbox).toHaveBeenCalledWith(42);
+		});
+	});
+	// #endregion
+
+	// #region flushPending — clasificación, backoff y presupuesto (brief 1040)
+	describe('flushPending — outbox sin bucle', () => {
+		const TICK = 30_001;
+
+		async function respond(status: number): Promise<void> {
+			const req = httpMock.expectOne(ENDPOINT);
+			if (status >= 200 && status < 300) req.flush({});
+			else req.flush(null, { status, statusText: 'x' });
+			await vi.advanceTimersByTimeAsync(0);
+		}
+
+		it('descarta una entrada con Mensaje de 510 caracteres tras un 400 (y la reenvía recortada a 500)', async () => {
+			vi.mocked(readPendingReports).mockResolvedValue([
+				{ key: 7, value: pendingPayload({ mensaje: 'x'.repeat(510) }), meta: freshMeta() },
+			]);
+			await vi.advanceTimersByTimeAsync(TICK);
+
+			const req = httpMock.expectOne(ENDPOINT);
+			expect((req.request.body as { mensaje: string }).mensaje.length).toBe(500);
+			req.flush(null, { status: 400, statusText: 'Bad Request' });
+			await vi.advanceTimersByTimeAsync(0);
+
+			expect(removeReportFromOutbox).toHaveBeenCalledWith(7);
+			expect(updateOutboxMeta).not.toHaveBeenCalled();
+		});
+
+		it('408 conserva la entrada con contador (no se descarta como el resto de 4xx)', async () => {
+			vi.mocked(readPendingReports).mockResolvedValue([{ key: 3, value: pendingPayload(), meta: freshMeta() }]);
+			await vi.advanceTimersByTimeAsync(TICK);
+			await respond(408);
+
+			expect(removeReportFromOutbox).not.toHaveBeenCalled();
+			expect(updateOutboxMeta).toHaveBeenCalledWith(3, expect.objectContaining({ attempts: 1 }));
+		});
+
+		it('conserva con contador y backoff ante 5xx', async () => {
+			vi.mocked(readPendingReports).mockResolvedValue([{ key: 4, value: pendingPayload(), meta: freshMeta() }]);
+			await vi.advanceTimersByTimeAsync(TICK);
+			const before = Date.now();
+			await respond(503);
+
+			expect(removeReportFromOutbox).not.toHaveBeenCalled();
+			const meta = vi.mocked(updateOutboxMeta).mock.calls[0][1];
+			expect(meta.attempts).toBe(1);
+			expect(meta.nextAttemptAt).toBeGreaterThan(before);
+		});
+
+		it('descarta al llegar al tope de intentos', async () => {
+			vi.mocked(readPendingReports).mockResolvedValue([
+				{ key: 5, value: pendingPayload(), meta: freshMeta({ attempts: OUTBOX_MAX_ATTEMPTS - 1 }) },
+			]);
+			await vi.advanceTimersByTimeAsync(TICK);
+			await respond(500);
+
+			expect(removeReportFromOutbox).toHaveBeenCalledWith(5);
+			expect(updateOutboxMeta).not.toHaveBeenCalled();
+		});
+
+		it('descarta por TTL sin hacer request', async () => {
+			vi.mocked(readPendingReports).mockResolvedValue([
+				{ key: 6, value: pendingPayload(), meta: freshMeta({ queuedAt: Date.now() - OUTBOX_TTL_MS - 1 }) },
+			]);
+			await vi.advanceTimersByTimeAsync(TICK);
+
+			httpMock.expectNone(ENDPOINT);
+			expect(removeReportFromOutbox).toHaveBeenCalledWith(6);
+		});
+
+		it('respeta el backoff: no reenvía una entrada cuyo nextAttemptAt es futuro', async () => {
+			vi.mocked(readPendingReports).mockResolvedValue([
+				{ key: 8, value: pendingPayload(), meta: freshMeta({ attempts: 1, nextAttemptAt: Date.now() + 10 * 60_000 }) },
+			]);
+			await vi.advanceTimersByTimeAsync(TICK);
+
+			httpMock.expectNone(ENDPOINT);
+			expect(removeReportFromOutbox).not.toHaveBeenCalled();
+		});
+
+		it('429 descarta esa entrada y corta el ciclo', async () => {
+			vi.mocked(readPendingReports).mockResolvedValue([
+				{ key: 10, value: pendingPayload(), meta: freshMeta() },
+				{ key: 11, value: pendingPayload(), meta: freshMeta() },
+			]);
+			await vi.advanceTimersByTimeAsync(TICK);
+			await respond(429);
+
+			httpMock.expectNone(ENDPOINT);
+			expect(removeReportFromOutbox).toHaveBeenCalledWith(10);
+			expect(removeReportFromOutbox).not.toHaveBeenCalledWith(11);
+		});
+
+		it('reenvía en secuencia: no despacha la siguiente hasta recibir la respuesta', async () => {
+			vi.mocked(readPendingReports).mockResolvedValue([
+				{ key: 20, value: pendingPayload(), meta: freshMeta() },
+				{ key: 21, value: pendingPayload(), meta: freshMeta() },
+			]);
+			await vi.advanceTimersByTimeAsync(TICK);
+
+			const first = httpMock.match(ENDPOINT);
+			expect(first.length).toBe(1);
+			first[0].flush({});
+			await vi.advanceTimersByTimeAsync(0);
+			expect(httpMock.match(ENDPOINT).length).toBe(1);
+		});
+
+		it('usa un presupuesto propio por minuto, independiente del de reportes nuevos', async () => {
+			const total = OUTBOX_FLUSH_MAX_PER_MINUTE + 3;
+			vi.mocked(readPendingReports).mockResolvedValue(
+				Array.from({ length: total }, (_, i) => ({ key: 100 + i, value: pendingPayload(), meta: freshMeta() })),
+			);
+			await vi.advanceTimersByTimeAsync(TICK);
+
+			let sent = 0;
+			for (let i = 0; i < total; i++) {
+				const reqs = httpMock.match(ENDPOINT);
+				if (reqs.length === 0) break;
+				sent++;
+				reqs[0].flush({});
+				await vi.advanceTimersByTimeAsync(0);
+			}
+			expect(sent).toBe(OUTBOX_FLUSH_MAX_PER_MINUTE);
+
+			// Los reportes nuevos conservan su propio cupo (5/min) aunque el reenvío agotó el suyo.
+			service.reportHttpError(500, '/api/nuevo');
+			const fresh = httpMock.match(ENDPOINT);
+			expect(fresh.length).toBe(1);
+			fresh[0].flush({});
+		});
+
+		it('un 4xx en el envío directo no se encola en el outbox', async () => {
+			service.reportHttpError(500, '/api/fail-400');
+			httpMock.expectOne(ENDPOINT).flush(null, { status: 400, statusText: 'Bad Request' });
+			await vi.advanceTimersByTimeAsync(0);
+
+			expect(saveReportToOutbox).not.toHaveBeenCalled();
 		});
 	});
 	// #endregion
@@ -472,6 +631,12 @@ describe('ErrorReporterService', () => {
 			expect(payload['origen']).toBe('NETWORK');
 			expect(payload['errorCode']).toBe('NETWORK_REVALIDATION_FAILED');
 			expect(payload['severidad']).toBe('WARNING');
+		});
+
+		it('una URL de 2000 caracteres produce un payload dentro de los límites del DTO', () => {
+			const payload = swBuildPayload?.({ url: `/api/${'a'.repeat(2000)}` }) as Record<string, string>;
+			expect(payload['url'].length).toBeLessThanOrEqual(500);
+			expect(payload['mensaje'].length).toBeLessThanOrEqual(500);
 		});
 
 		it('savePending delegates to saveReportToOutbox', () => {

@@ -54,3 +54,27 @@ export const BREADCRUMB_LIMITS: Record<string, number> = {
 	http_network: 5,
 	default: 15,
 };
+
+/**
+ * Límites del DTO `ErrorFrontendDto` / `BreadcrumbDto` de `POST /api/sistema/errors`
+ * (espejo manual de los `[StringLength]` / `[MaxLength]` del backend; ver
+ * `educa-coord/contracts/api-catalog.md`). Un valor por encima devuelve 400.
+ */
+export const ERROR_REPORT_LIMITS = {
+	correlationId: 50,
+	mensaje: 500,
+	stackTrace: 4000,
+	url: 500,
+	httpMethod: 10,
+	errorCode: 50,
+	severidad: 20,
+	plataforma: 20,
+	origen: 20,
+	userAgent: 500,
+	sourceLocation: 500,
+	requestBody: 4000,
+	responseBody: 2000,
+	clientEnvironment: 2000,
+	breadcrumbs: 30,
+	breadcrumb: { tipo: 30, descripcion: 500, ruta: 200, metadata: 500 },
+} as const;

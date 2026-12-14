@@ -208,6 +208,22 @@ Si el usuario está offline, los errores no se pueden enviar **ahora**. Pero pue
 - Flush periódico (cada 30s) como red de seguridad — el evento `online` no es 100% confiable
 - Límite del outbox (50-100 entradas) para no llenar el storage del usuario
 - Dedup aplica también al outbox
+- **Solo se encola lo reenviable**: un fallo de red, 5xx o 408. Un 4xx (incluido 429) no se guarda, porque reenviar el mismo payload fallaría siempre
+
+### Reenvío sin bucle (brief 1040)
+
+Cada entrada lleva una estampa (`queuedAt`, `attempts`, `nextAttemptAt`) dentro de su registro IndexedDB; las entradas heredadas se estampan al leerlas, sin migración. Política en `error-reporter-outbox-policy.helper.ts` (constantes con nombre):
+
+| Respuesta del reenvío | Qué pasa con la entrada |
+|---|---|
+| 2xx | se borra |
+| 4xx (salvo 408) | se descarta |
+| 429 | se descarta y se corta el ciclo (las demás esperan al siguiente) |
+| 5xx / red / 408 | se conserva: `attempts + 1` y backoff (60 s, duplicándose, tope 15 min) |
+
+- Se descarta también al llegar a **5 intentos** o a **7 días** desde que se encoló
+- El reenvío es **secuencial** (espera cada respuesta) y tiene presupuesto propio de **6/min**, aparte del de reportes nuevos (5/min)
+- Todo payload —nuevo, del SW o heredado del outbox— pasa por `conformPayload`, que lo recorta a los límites del DTO y rellena los `Required` (límites en `contracts/api-catalog.md`)
 
 ### Por qué
 
@@ -302,7 +318,7 @@ Los errores contienen información del usuario. Debe tratarse con cuidado.
 - **Tokens/cookies/passwords**: nunca, ni en breadcrumbs ni en logs
 - **Body de requests**: nunca (pueden contener datos personales)
 - **Query params sensibles**: sanitizar URLs antes de guardar
-- **Strings truncados**: limitar mensaje (500), stack (4000), breadcrumb (500) — previene ataques de llenar la BD y también limita exposición de datos
+- **Strings truncados**: limitar cada campo a los límites del DTO (mensaje 500, stack 4000, breadcrumb 500, etc.; punto único `conformPayload`) — previene ataques de llenar la BD y también limita exposición de datos
 
 ---
 
