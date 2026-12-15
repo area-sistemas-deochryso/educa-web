@@ -1,0 +1,79 @@
+// #region Styles
+.month-nav {
+	display: flex;
+	justify-content: flex-end;
+	margin-bottom: 1rem;
+}
+
+.calendar-hint {
+	margin: 0.75rem 0 0;
+	font-size: 0.85rem;
+	color: var(--intranet-alternative-text-color, #565d7a);
+}
+
+.day-detail {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	align-items: flex-start;
+	padding: 1.25rem;
+	border: 1px solid var(--p-content-border-color, #e3e6f0);
+	border-radius: 1.25rem;
+	background: var(--p-content-background, #fff);
+
+	p,
+	h2,
+	dl {
+		margin: 0;
+	}
+}
+
+.day-detail__eyebrow {
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--intranet-alternative-text-color, #565d7a);
+}
+
+.day-detail__title {
+	font-size: 1.35rem;
+	font-weight: 700;
+
+	&::first-letter {
+		text-transform: uppercase;
+	}
+}
+
+.day-detail__times {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	align-self: stretch;
+
+	div {
+		display: flex;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.7rem 0.9rem;
+		border-radius: 0.75rem;
+		background: color-mix(in srgb, var(--eduui-status-neutral-solid) 10%, transparent);
+	}
+
+	dt {
+		color: var(--intranet-alternative-text-color, #565d7a);
+	}
+
+	dd {
+		margin: 0;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+.day-detail__observation,
+.day-detail__note {
+	font-size: 0.9rem;
+	line-height: 1.55;
+}
+// #endregion

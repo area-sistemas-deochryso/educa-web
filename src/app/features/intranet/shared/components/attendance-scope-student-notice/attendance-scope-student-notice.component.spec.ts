@@ -30,6 +30,15 @@ describe('AttendanceScopeStudentNoticeComponent', () => {
 		expect(text).toContain('Este alumno aún no usa asistencia biométrica');
 	});
 
+	it('audience "self" le habla al propio estudiante en segunda persona', () => {
+		fixture.componentRef.setInput('audience', 'self');
+		fixture.detectChanges();
+
+		const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+		expect(text).toContain('Aún no usas la asistencia biométrica');
+		expect(text).not.toContain('Este alumno');
+	});
+
 	it('personaliza el mensaje con el nombre del hijo cuando viene por input', () => {
 		fixture.componentRef.setInput('nombre', 'Juan Pérez');
 		fixture.detectChanges();

@@ -42,14 +42,33 @@ export interface ConteoEstadosMensual {
 	salidas: ConteoEstados;
 }
 
+// Cifra de asistencia diaria calculada por el servidor (ResumenAsistenciaDiariaDto) — INV-C19.
+// El cliente solo la pinta: ninguna pantalla recalcula el porcentaje.
+export interface ResumenAsistenciaDiaria {
+	presentes: number;
+	tardanzas: number;
+	faltas: number;
+	justificados: number;
+	diasExigibles: number;
+	/** Entero 0-100; `null` = «Sin registros» (sin base de cálculo). Nunca 0 % ni 100 % por falta de base. */
+	porcentaje: number | null;
+}
+
 // Resumen de asistencias (ResumenAsistenciaDto)
 // Response del endpoint GET /api/ConsultaAsistencia/estudiante/mis-asistencias
 export interface ResumenAsistencia {
+	/** @deprecated Campo legado: la fuente de la cifra es `resumen` (INV-C19). */
 	totalDias: number;
+	/** @deprecated Campo legado: la fuente de la cifra es `resumen` (INV-C19). */
 	diasAsistidos: number;
+	/** @deprecated Campo legado: la fuente de la cifra es `resumen` (INV-C19). */
 	faltas: number;
+	/** @deprecated Campo legado: la fuente de la cifra es `resumen` (INV-C19). */
 	tardanzas: number;
+	/** @deprecated Espejo de `resumen.porcentaje` pero vale 0 cuando es `null`: no distingue «Sin registros». */
 	porcentajeAsistencia: number;
+	/** Cifra del servidor (INV-C19). Ausente si el BE desplegado aún no la entrega. */
+	resumen?: ResumenAsistenciaDiaria | null;
 	detalle: AsistenciaDetalle[];
 	conteoEstados: ConteoEstadosMensual;
 	// Plan 27 · INV-C11: GRA_Orden del salón activo; null si no tiene salón.
