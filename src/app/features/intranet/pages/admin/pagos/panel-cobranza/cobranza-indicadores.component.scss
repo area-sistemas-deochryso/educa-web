@@ -1,0 +1,47 @@
+@use '../styles/pagos' as pagos;
+
+.franja {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+
+	@media (min-width: 900px) {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	@media (max-width: 420px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.indicador {
+	@include pagos.card;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+
+	&__titulo {
+		margin: 0;
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--text-color-secondary);
+	}
+
+	// Una sola línea: un importe como «S/ 184,320.00» no se parte a media cifra.
+	&__cifra {
+		margin: 0;
+		font-size: 1.75rem;
+		font-weight: 700;
+		line-height: 1.2;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+
+		&--deuda {
+			color: var(--red-700, #b91c1c);
+		}
+	}
+
+	&__detalle {
+		@include pagos.hint;
+	}
+}

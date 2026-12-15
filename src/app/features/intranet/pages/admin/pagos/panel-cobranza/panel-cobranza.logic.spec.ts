@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { formatPorcentaje } from '../utils/pagos-format.util';
-import { anchoRelativo, esFechaFutura, totalExclusivo, validarFechaCorte } from './panel-cobranza.logic';
+import { anchoRelativo, esFechaFutura, fechaCorta, totalExclusivo, validarFechaCorte } from './panel-cobranza.logic';
 
 describe('panel-cobranza.logic', () => {
 	it('formatea un porcentaje null como guion, sin NaN (INV-PG10)', () => {
@@ -33,5 +33,10 @@ describe('panel-cobranza.logic', () => {
 		expect(anchoRelativo(200, 200)).toBe(100);
 		expect(anchoRelativo(0, 200)).toBe(0);
 		expect(anchoRelativo(10, 0)).toBe(0);
+	});
+
+	it('fechaCorta da «día mes» para un ISO con o sin hora, sin desplazar el día por zona horaria', () => {
+		expect(fechaCorta('2026-11-30')).toBe('30 nov');
+		expect(fechaCorta('2026-09-01T00:00:00')).toBe('1 set');
 	});
 });

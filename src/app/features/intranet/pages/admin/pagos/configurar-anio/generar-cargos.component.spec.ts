@@ -97,6 +97,25 @@ describe('GenerarCargosComponent — paso 4', () => {
 		expect(titulo?.getAttribute('tabindex')).toBe('-1');
 	});
 
+	it('se hace en tres bloques numerados, en el orden qué se genera → para quiénes → vista previa', () => {
+		const { elemento } = crear();
+
+		const titulos = Array.from(elemento.querySelectorAll('.bloque__titulo')).map((t) =>
+			t.textContent?.replace(/\s+/g, ' ').trim(),
+		);
+		expect(titulos).toEqual(['1. ¿Qué se genera?', '2. ¿Para quiénes?', '3. Vista previa']);
+		// El selector de salón vive en el bloque 2 y el botón de calcular en el 3.
+		expect(elemento.querySelector('[data-testid="bloque-para-quienes"] app-alumnos-salon')).not.toBeNull();
+		expect(elemento.querySelector(`[data-testid="bloque-vista-previa"] ${SELECTOR_CALCULAR}`)).not.toBeNull();
+	});
+
+	it('cada concepto dice en una línea qué cargo nace', () => {
+		const { elemento } = crear();
+
+		const opciones = Array.from(elemento.querySelectorAll('.concepto-opcion small')).map((t) => t.textContent?.trim());
+		expect(opciones).toEqual(['Un cargo por alumno matriculado.', 'Solo para los alumnos nuevos que elijas.', '10 cuotas por alumno matriculado.']);
+	});
+
 	it('sin bloqueo se puede calcular la vista previa', () => {
 		const { fixture, vistaPreviaGeneracion, elemento } = crear();
 

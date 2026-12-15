@@ -23,6 +23,48 @@
 	}
 }
 
+// Variante «chips» (panel de cobranza): Hoy + cortes alcanzados en una sola fila que baja de línea si no cabe.
+.foto__chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.foto__chips-etiqueta {
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--text-color-secondary);
+}
+
+.foto__chip {
+	min-height: 2.75rem;
+	padding: 0 1rem;
+	border: 1px solid var(--surface-400);
+	border-radius: 999px;
+	background: transparent;
+	color: var(--text-color);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:hover {
+		background: var(--surface-100);
+	}
+
+	&[aria-pressed='true'] {
+		border-color: var(--text-color);
+		background: var(--text-color);
+		color: var(--surface-0, #fff);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+}
+
 // Móvil: «A hoy / Al corte» y el selector de corte llegan a 44 px (A4-P10, R6). El `edu-select-button` es encapsulado:
 // se le da altura al host y su contenido se estira.
 @media (max-width: 640px) {

@@ -231,6 +231,19 @@ function celdaMonto(
 	};
 }
 
+/**
+ * Lo que dice una celda vacía. «Hereda» solo es cierto si «Todos los niveles» tiene un monto que rija: si no, el nivel
+ * no cobra nada y decir «Hereda» mentiría. La celda de «Todos los niveles» no hereda de nadie.
+ */
+export function placeholderMonto(
+	fila: Pick<FilaConcepto, 'celdas'>,
+	celda: Pick<CeldaMonto, 'nivel'>,
+): 'Hereda' | 'Sin monto' {
+	if (celda.nivel === null) return 'Sin monto';
+	const general = fila.celdas.find((c) => c.nivel === null);
+	return general?.centavos != null ? 'Hereda' : 'Sin monto';
+}
+
 /** En cada nivel rige su monto propio o, si no tiene, el de «Todos los niveles» (la regla de `BuscarMonto` del BE). */
 function cobroDeFila(celdas: readonly CeldaMonto[], porCuota: boolean): string {
 	const centavosDe = (nivel: NivelMonto): number | null =>

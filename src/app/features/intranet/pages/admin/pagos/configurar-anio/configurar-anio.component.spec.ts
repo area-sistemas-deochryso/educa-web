@@ -9,7 +9,7 @@ import {
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, type Observable, of, throwError } from 'rxjs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { pendingChangesGuard } from '@core/guards';
 import type {
@@ -41,6 +41,11 @@ import { MontosAnioFacade } from './montos-anio.facade';
 import { claveMonto } from './montos-anio.logic';
 import { ParametrosAnioComponent } from './parametros-anio.component';
 import { ParametrosAnioFacade } from './parametros-anio.facade';
+
+// jsdom no implementa `scrollIntoView`, que usa el salto a un paso; los tests que lo miran ponen su propio espía.
+beforeEach(() => {
+	Element.prototype.scrollIntoView = vi.fn();
+});
 
 // #region Datos
 const ANIO = new Date().getFullYear();
@@ -219,17 +224,24 @@ async function elegirAnio(
 	await estabilizar(fixture);
 }
 
-/** El clic de la persona en el encabezado de un paso del acordeón (abre o pliega). */
-async function tocarEncabezado(
+const NUMERO_PASO: Readonly<Record<string, number>> = {
+	parametros: 1,
+	montos: 2,
+	cronograma: 3,
+	generar: 4,
+};
+
+/** El clic de la persona en un paso del stepper: lo muestra y deja los otros ocultos. */
+async function tocarPaso(
 	fixture: ComponentFixture<ConfigurarAnioComponent>,
 	clave: string,
 ): Promise<void> {
 	const el = fixture.nativeElement as HTMLElement;
-	el.querySelector<HTMLButtonElement>(`[data-paso="${clave}"] button`)?.click();
+	el.querySelector<HTMLButtonElement>(`[data-testid="paso-${NUMERO_PASO[clave]}"]`)?.click();
 	await estabilizar(fixture);
 }
 
-/** El formulario de parámetros solo está en pantalla con su paso abierto. */
+/** El formulario de parámetros sigue montado aunque su paso no se vea. */
 const formularioParametros = (fixture: ComponentFixture<ConfigurarAnioComponent>) =>
 	fixture.debugElement.query(By.directive(ParametrosAnioComponent))
 		.componentInstance as FormularioParametros;
@@ -318,8 +330,7 @@ describe('ConfigurarAnioComponent · cambiar de año', () => {
 
 describe('ConfigurarAnioComponent · guía de pasos', () => {
 	it('en un año vacío guía desde el paso 1 y bloquea «Generar» por los parámetros', async () => {
-		const { fixture, el } = await crear();
-		await tocarEncabezado(fixture, 'generar');
+		const { el } = await crear();
 
 		expect(el.querySelector('nav.guia')?.getAttribute('aria-label')).toBe(
 			`Pasos para configurar el año ${ANIO}`,
@@ -356,10 +367,9 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 	});
 
 	it('si los parámetros no se pudieron leer, el paso 1 dice «Error» y «Generar» explica por qué espera', async () => {
-		const { fixture, el } = await crear({
+		const { el } = await crear({
 			api: { parametrosAnio: () => throwError(() => ({ status: 500 })) },
 		});
-		await tocarEncabezado(fixture, 'generar');
 
 		expect(texto(el, '[data-testid="paso-1"]')).toContain('Error');
 		expect(texto(el, '[data-testid="motivo-bloqueo"]')).toBe(
@@ -370,7 +380,7 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 
 	it('un parámetro editado cuenta como cambio sin guardar y bloquea «Generar»', async () => {
 		const { fixture, el, componente } = await crear({ api: API_COMPLETA });
-		await tocarEncabezado(fixture, 'parametros');
+		await tocarPaso(fixture, 'parametros');
 		const formulario = formularioParametros(fixture);
 
 		formulario.pagoMinimoTexto.set('25');
@@ -399,7 +409,7 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 		/** El paso del encabezado que tiene el foco. */
 		const pasoConFoco = () => document.activeElement?.closest('[data-paso]')?.getAttribute('data-paso');
 
-		it('un clic en un paso lo abre, lo trae a la vista y le da el foco a su título', async () => {
+		it('un clic en un paso lo muestra, lo trae a la vista y le da el foco a su título', async () => {
 			const scrollIntoView = vi.fn();
 			Element.prototype.scrollIntoView = scrollIntoView;
 			const { fixture, el } = await crear();
@@ -412,10 +422,8 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 				behavior: 'smooth',
 			});
 			expect(pasoConFoco()).toBe('montos');
-			expect(el.querySelector('[data-paso="montos"] button')?.getAttribute('aria-expanded')).toBe(
-				'true',
-			);
-			expect(el.querySelector('#montos-title')).not.toBeNull();
+			expect(el.querySelector('[data-testid="paso-2"]')?.getAttribute('aria-current')).toBe('step');
+			expect(el.querySelector<HTMLElement>('[data-paso="montos"]')?.hidden).toBe(false);
 		});
 
 		it('si la persona pidió reducir el movimiento, el salto no se anima', async () => {
@@ -425,9 +433,10 @@ describe('ConfigurarAnioComponent · guía de pasos', () => {
 				...matchMediaOriginal(consulta),
 				matches: consulta === '(prefers-reduced-motion: reduce)',
 			}));
-			const { el } = await crear();
+			const { fixture, el } = await crear();
 
 			el.querySelector<HTMLButtonElement>('[data-testid="paso-3"]')?.click();
+			await estabilizar(fixture);
 
 			expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({
 				block: 'center',
@@ -521,7 +530,7 @@ describe('ConfigurarAnioComponent · barra de cambios sin guardar (C1-P01)', () 
 		const { fixture, el } = await crear({ api: API_COMPLETA });
 		expect(barra(el)).toBeNull();
 
-		await tocarEncabezado(fixture, 'parametros');
+		await tocarPaso(fixture, 'parametros');
 		const formulario = formularioParametros(fixture);
 		formulario.pagoMinimoTexto.set('25');
 		await estabilizar(fixture);
@@ -563,73 +572,86 @@ describe('ConfigurarAnioComponent · «Volver a cargar todo» (C1-P06)', () => {
 	});
 });
 
-describe('ConfigurarAnioComponent · acordeón por paso (F12-bis F3)', () => {
+describe('ConfigurarAnioComponent · un paso a la vez (rediseño 1045)', () => {
 	const CLAVES = ['parametros', 'montos', 'cronograma', 'generar'];
-	const abierto = (el: HTMLElement, clave: string): boolean =>
-		el.querySelector(`[data-paso="${clave}"] button`)?.getAttribute('aria-expanded') === 'true';
-	const abiertos = (el: HTMLElement): string[] => CLAVES.filter((c) => abierto(el, c));
-	const resumenes = (el: HTMLElement): string[] =>
-		Array.from(el.querySelectorAll('[data-testid="resumen-paso"]')).map((r) =>
+	const visible = (el: HTMLElement, clave: string): boolean =>
+		el.querySelector<HTMLElement>(`[data-paso="${clave}"]`)?.hidden === false;
+	const visibles = (el: HTMLElement): string[] => CLAVES.filter((c) => visible(el, c));
+	const detalles = (el: HTMLElement): string[] =>
+		Array.from(el.querySelectorAll('[data-testid="detalle-paso"]')).map((r) =>
 			(r.textContent ?? '').replace(/\s+/g, ' ').trim(),
 		);
 
-	it('al entrar a un año vacío queda abierto solo el paso pendiente', async () => {
+	it('al entrar a un año vacío se ve solo el paso pendiente y los cuatro siguen montados', async () => {
 		const { el } = await crear();
 
-		expect(abiertos(el)).toEqual(['parametros']);
-		expect(resumenes(el)).toEqual([]);
+		expect(visibles(el)).toEqual(['parametros']);
+		expect(el.querySelectorAll('[data-paso]')).toHaveLength(4);
+		expect(el.querySelector('app-parametros-anio')).not.toBeNull();
+		expect(el.querySelector('app-montos-anio')).not.toBeNull();
+		expect(el.querySelector('app-cronograma-anio')).not.toBeNull();
+		expect(el.querySelector('app-generar-cargos')).not.toBeNull();
 	});
 
-	it('con todo guardado queda abierto lo que sigue y los «Listo» se pliegan con su resumen', async () => {
+	it('con todo guardado se ve lo que sigue y los «Listo» muestran en el stepper lo guardado', async () => {
 		const { el } = await crear({ api: API_COMPLETA });
 
-		expect(abiertos(el)).toEqual(['generar']);
-		const textos = resumenes(el);
-		expect(textos).toHaveLength(3);
+		expect(visibles(el)).toEqual(['generar']);
+		const textos = detalles(el);
 		expect(textos[0]).toContain('Pago mínimo');
 		expect(textos[1]).toBe('3 montos guardados');
 		expect(textos[2]).toContain('10 cuotas, de ');
 	});
 
-	it('al abrir un paso plegado su resumen se oculta; al plegarlo vuelve', async () => {
+	it('el progreso cuenta los pasos listos', async () => {
+		const vacio = await crear();
+		expect(texto(vacio.el, '[data-testid="progreso-pasos"]')).toBe('0 de 4 pasos listos');
+		TestBed.resetTestingModule();
+
+		const completo = await crear({ api: API_COMPLETA });
+		expect(texto(completo.el, '[data-testid="progreso-pasos"]')).toBe('3 de 4 pasos listos');
+	});
+
+	it('cambiar de paso deja uno solo visible y marca el elegido con aria-current', async () => {
 		const { fixture, el } = await crear({ api: API_COMPLETA });
 
-		await tocarEncabezado(fixture, 'montos');
+		await tocarPaso(fixture, 'montos');
 
-		expect(abiertos(el)).toEqual(['montos', 'generar']);
-		expect(resumenes(el)).toHaveLength(2);
-		expect(el.querySelector('#montos-title')).not.toBeNull();
-
-		await tocarEncabezado(fixture, 'montos');
-
-		expect(abiertos(el)).toEqual(['generar']);
-		expect(resumenes(el)).toHaveLength(3);
+		expect(visibles(el)).toEqual(['montos']);
+		expect(
+			Array.from(el.querySelectorAll('[aria-current="step"]')).map((b) =>
+				b.getAttribute('data-testid'),
+			),
+		).toEqual(['paso-2']);
 	});
 
-	it('un paso con cambios sin guardar no se puede plegar y no pierde lo escrito', async () => {
-		const { fixture, el, componente } = await crear({ api: API_COMPLETA });
-		await tocarEncabezado(fixture, 'parametros');
-		const formulario = formularioParametros(fixture);
-		formulario.pagoMinimoTexto.set('25');
+	it('lo escrito en un paso sobrevive a ir a otro y volver (el formulario no se destruye)', async () => {
+		const { fixture, el } = await crear({ api: API_COMPLETA });
+		await tocarPaso(fixture, 'parametros');
+		formularioParametros(fixture).pagoMinimoTexto.set('25');
 		await estabilizar(fixture);
 
-		await tocarEncabezado(fixture, 'parametros');
+		await tocarPaso(fixture, 'cronograma');
+		await tocarPaso(fixture, 'parametros');
 
-		expect(abierto(el, 'parametros')).toBe(true);
-		expect(formulario.pagoMinimoTexto()).toBe('25');
-		expect(componente.hasPendingChanges()).toBe(true);
+		expect(visibles(el)).toEqual(['parametros']);
+		expect(formularioParametros(fixture).pagoMinimoTexto()).toBe('25');
 	});
 
-	it('un cambio que llega con su paso plegado lo abre: el paso con cambios nunca queda fuera de la vista', async () => {
-		const { fixture, el, montos } = await crear({ api: API_COMPLETA });
-		expect(abierto(el, 'montos')).toBe(false);
+	it('un monto escrito con otro paso a la vista queda «Sin guardar» en el stepper y en la barra de cambios', async () => {
+		const { fixture, el, montos, componente } = await crear({ api: API_COMPLETA });
+		expect(visible(el, 'montos')).toBe(false);
 
 		await escribirMonto(fixture, montos);
 
-		expect(abierto(el, 'montos')).toBe(true);
+		// No cambia de paso solo: la persona sigue donde estaba, pero el cambio no pasa inadvertido.
+		expect(visibles(el)).toEqual(['generar']);
+		expect(texto(el, '[data-testid="paso-2"]')).toContain('Sin guardar');
+		expect(el.querySelector('[data-testid="cambio-montos"]')).not.toBeNull();
+		expect(componente.hasPendingChanges()).toBe(true);
 	});
 
-	it('«Ir a la revisión» de la barra de cambios encuentra su destino aunque el paso haya empezado plegado', async () => {
+	it('«Revisar cambios» de la barra muestra el paso oculto y lleva el foco a su revisión', async () => {
 		const { fixture, el, montos } = await crear({ api: API_COMPLETA });
 		await escribirMonto(fixture, montos);
 
@@ -637,26 +659,17 @@ describe('ConfigurarAnioComponent · acordeón por paso (F12-bis F3)', () => {
 		await estabilizar(fixture);
 
 		expect(montos.revision()).not.toBeNull();
+		expect(visibles(el)).toEqual(['montos']);
 		expect(document.activeElement?.id).toBe('montos-revision-title');
 	});
 
-	it('el contenido de un paso plegado sigue vivo: sus facades y su formulario conservan el estado', async () => {
-		const { fixture, el } = await crear({ api: API_COMPLETA });
-		await tocarEncabezado(fixture, 'parametros');
-		await tocarEncabezado(fixture, 'parametros');
+	it('cambiar de año con un monto escrito en un paso oculto sigue preguntando', async () => {
+		const { fixture, confirmProceed, montos, pantalla } = await crear({ api: API_COMPLETA });
+		await escribirMonto(fixture, montos);
 
-		expect(abierto(el, 'parametros')).toBe(false);
-		// El panel termina su salida (animación o, sin ella, un respaldo de 600 ms) y recién entonces quita el DOM.
-		await vi.waitFor(
-			() => {
-				fixture.detectChanges();
-				expect(el.querySelector('#parametros-title')).toBeNull();
-			},
-			{ timeout: 2000 },
-		);
+		pantalla.cambiarAnio(ANIO + 1);
+		await estabilizar(fixture);
 
-		await tocarEncabezado(fixture, 'parametros');
-
-		expect(formularioParametros(fixture).pagoMinimoTexto()).toBe('20.00');
+		expect(confirmProceed).toHaveBeenCalledOnce();
 	});
 });

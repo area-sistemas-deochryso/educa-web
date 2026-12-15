@@ -14,6 +14,7 @@ import { FormsModule } from '@angular/forms';
 
 import { EduButton, EduConfirmationService, EduInputText, EduMessage, EduTag } from '@edu-ui';
 import { MontosAnioFacade } from './montos-anio.facade';
+import { NIVELES_MONTO, placeholderMonto } from './montos-anio.logic';
 // #endregion
 
 /**
@@ -36,6 +37,9 @@ export class MontosAnioComponent {
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 	private readonly injector = inject(Injector);
 	private enRevision = false;
+
+	protected readonly niveles = NIVELES_MONTO;
+	protected readonly placeholder = placeholderMonto;
 
 	constructor() {
 		effect(() => {

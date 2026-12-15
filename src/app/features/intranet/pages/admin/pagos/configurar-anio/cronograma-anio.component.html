@@ -3,9 +3,7 @@
 		3. Cronograma del año {{ anio() }}
 	</h3>
 	<p class="seccion__nota">
-		Las 10 cuotas de pensión, cada una con su fecha de vencimiento; cada cuota vence después de
-		la anterior. La etiqueta es el nombre que se ve junto a la cuota en el estado de cuenta, en
-		«Quiénes deben» y al registrar pagos.
+		Las 10 cuotas de pensión con su vencimiento: cada una vence después de la anterior.
 	</p>
 
 	@switch (facade.estado()) {
@@ -104,18 +102,11 @@
 				<!-- Editor -->
 				@if (!facade.existe()) {
 					<p class="banner" role="note">
-						Este año todavía no tiene cronograma: sin él no se generan las cuotas de
-						pensión. Las etiquetas ya traen el mes; elige las 10 fechas o usa «Proponer
-						fechas habituales» y compáralas con el cronograma oficial del colegio.
-					</p>
-				} @else {
-					<p class="ayuda">
-						Cambiar una fecha también mueve el vencimiento y el recargo de las cuotas ya
-						generadas.
+						Este año todavía no tiene cronograma: sin él no se generan las cuotas de pensión.
 					</p>
 				}
 				@if (facade.hayFechasVacias()) {
-					<div class="acciones">
+					<div class="proponer">
 						<edu-button
 							data-testid="proponer-fechas"
 							label="Proponer fechas habituales"
@@ -125,12 +116,11 @@
 							[disabled]="facade.ocupado()"
 							(click)="proponerFechas()"
 						/>
+						<small class="ayuda">
+							Fin de mes (el 15 en julio, agosto y diciembre; si cae fin de semana, el viernes anterior). Solo completa
+							las vacías: revísalas con el cronograma oficial.
+						</small>
 					</div>
-					<p class="ayuda">
-						Fin de mes; el 15 en julio, agosto y diciembre; si cae sábado o domingo, el
-						viernes anterior. Solo completa las fechas vacías: revísalas antes de
-						guardar.
-					</p>
 				}
 				@if (facade.releyendo()) {
 					<p class="seccion__nota" role="status">
@@ -138,70 +128,94 @@
 					</p>
 				}
 
-				<ol class="cuotas">
-					@for (f of facade.filas(); track f.numero) {
-						<li class="cuota">
-							<span class="cuota__numero">Cuota {{ f.numero }}</span>
-							<div class="cuota__campo">
-								<label [for]="f.ids.etiqueta">
-									Etiqueta<span class="sr-only"> de la cuota {{ f.numero }}</span>
-									<span aria-hidden="true">*</span>
-								</label>
-								<input
-									eduInputText
-									type="text"
-									maxlength="30"
-									autocomplete="off"
-									placeholder="Ej.: Marzo"
-									aria-required="true"
-									[id]="f.ids.etiqueta"
-									[ngModel]="f.etiqueta"
-									(ngModelChange)="facade.editarEtiqueta(f.numero, $event)"
-									[disabled]="facade.ocupado()"
-									[attr.aria-invalid]="f.errorEtiqueta ? 'true' : null"
-									[attr.aria-describedby]="f.etiquetaDescribedBy"
-								/>
-								@if (f.errorEtiqueta; as e) {
-									<small class="campo__error" [id]="f.ids.errorEtiqueta">{{
-										e
-									}}</small>
-								}
-								@if (f.avisoEtiqueta; as a) {
-									<small class="aviso" [id]="f.ids.avisoEtiqueta">{{ a }}</small>
-								}
-							</div>
-							<div class="cuota__campo">
-								<label [for]="f.ids.fecha">
-									Vence<span class="sr-only"> la cuota {{ f.numero }}</span>
-									<span aria-hidden="true">*</span>
-								</label>
-								<input
-									eduInputText
-									type="date"
-									aria-required="true"
-									[id]="f.ids.fecha"
-									[attr.min]="inicioAnio()"
-									[attr.max]="finAnio()"
-									[ngModel]="f.fecha"
-									(ngModelChange)="facade.editarFecha(f.numero, $event)"
-									[disabled]="facade.ocupado()"
-									[attr.aria-invalid]="f.errorFecha ? 'true' : null"
-									[attr.aria-describedby]="f.fechaDescribedBy"
-								/>
-								<small class="cuota__dia" [id]="f.ids.dia">{{ f.dia ?? '' }}</small>
-								@if (f.errorFecha; as e) {
-									<small class="campo__error" [id]="f.ids.errorFecha">{{
-										e
-									}}</small>
-								}
-								@if (f.avisoFecha; as a) {
-									<small class="aviso" [id]="f.ids.avisoFecha">{{ a }}</small>
-								}
-							</div>
-						</li>
-					}
-				</ol>
+				<div class="tabla-scroll">
+					<table class="cuotas">
+						<caption class="sr-only">
+							Cuotas de pensión del año {{ anio() }}
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Cuota</th>
+								<th scope="col">Etiqueta <span aria-hidden="true">*</span></th>
+								<th scope="col">Vence <span aria-hidden="true">*</span></th>
+								<th scope="col">Día</th>
+								<th scope="col">Estado</th>
+							</tr>
+						</thead>
+						<tbody>
+							@for (f of facade.filas(); track f.numero) {
+								@let estado = estadoDe(f);
+								<tr class="cuota">
+									<th scope="row" class="cuota__numero">
+										<span class="cuota__prefijo">Cuota </span>{{ f.numero }}
+									</th>
+									<td class="cuota__campo">
+										<label class="cuota__etiqueta" [for]="f.ids.etiqueta">
+											Etiqueta<span class="sr-only"> de la cuota {{ f.numero }}</span>
+											<span aria-hidden="true">*</span>
+										</label>
+										<input
+											eduInputText
+											type="text"
+											maxlength="30"
+											autocomplete="off"
+											placeholder="Ej.: Marzo"
+											aria-required="true"
+											[id]="f.ids.etiqueta"
+											[ngModel]="f.etiqueta"
+											(ngModelChange)="facade.editarEtiqueta(f.numero, $event)"
+											[disabled]="facade.ocupado()"
+											[attr.aria-invalid]="f.errorEtiqueta ? 'true' : null"
+											[attr.aria-describedby]="f.etiquetaDescribedBy"
+										/>
+										@if (f.errorEtiqueta; as e) {
+											<small class="campo__error" [id]="f.ids.errorEtiqueta">{{ e }}</small>
+										}
+										@if (f.avisoEtiqueta; as a) {
+											<small class="aviso" [id]="f.ids.avisoEtiqueta">{{ a }}</small>
+										}
+									</td>
+									<td class="cuota__campo">
+										<label class="cuota__etiqueta" [for]="f.ids.fecha">
+											Vence<span class="sr-only"> la cuota {{ f.numero }}</span>
+											<span aria-hidden="true">*</span>
+										</label>
+										<input
+											eduInputText
+											type="date"
+											aria-required="true"
+											[id]="f.ids.fecha"
+											[attr.min]="inicioAnio()"
+											[attr.max]="finAnio()"
+											[ngModel]="f.fecha"
+											(ngModelChange)="facade.editarFecha(f.numero, $event)"
+											[disabled]="facade.ocupado()"
+											[attr.aria-invalid]="f.errorFecha ? 'true' : null"
+											[attr.aria-describedby]="f.fechaDescribedBy"
+										/>
+										@if (f.errorFecha; as e) {
+											<small class="campo__error" [id]="f.ids.errorFecha">{{ e }}</small>
+										}
+										@if (f.avisoFecha; as a) {
+											<small class="aviso" [id]="f.ids.avisoFecha">{{ a }}</small>
+										}
+									</td>
+									<td class="cuota__dia" [id]="f.ids.dia">{{ diaDe(f.dia) }}</td>
+									<td class="cuota__estado">
+										<edu-tag [value]="estado.texto" [severity]="estado.severidad" />
+									</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
 
+				<p class="ayuda" data-testid="pie-cronograma">
+					La etiqueta se ve junto a la cuota en el estado de cuenta y al registrar pagos.
+					@if (facade.existe()) {
+						Cambiar una fecha también mueve el vencimiento y el recargo de las cuotas ya generadas.
+					}
+				</p>
 				<div class="acciones">
 					<edu-button
 						data-testid="revisar-cronograma"

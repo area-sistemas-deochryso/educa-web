@@ -114,10 +114,7 @@ import { parametrosCambiaron } from './seccion.logic';
 								dateFormat="dd/mm/yyyy"
 								appendTo="body"
 							/>
-							<small>
-								Las cuotas que vencieron antes de esta fecha nacen «sin dato». Sin fecha, nacen «sin dato» todas las ya vencidas. Cambiarla no reescribe cargos
-								ya generados.
-							</small>
+							<small>Las cuotas vencidas antes de esta fecha nacen «sin dato» (sin fecha, todas las vencidas). No reescribe cargos ya generados.</small>
 						</label>
 					</div>
 					@if (!fechaEnAnio()) {

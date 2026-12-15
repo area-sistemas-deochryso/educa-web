@@ -13,8 +13,9 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { EduButton, EduConfirmationService, EduInputText, EduMessage } from '@edu-ui';
+import { EduButton, EduConfirmationService, EduInputText, EduMessage, EduTag } from '@edu-ui';
 import { CronogramaAnioFacade } from './cronograma-anio.facade';
+import { estadoCuota, nombreDiaSemana } from './cronograma-anio.logic';
 // #endregion
 
 /**
@@ -26,7 +27,7 @@ import { CronogramaAnioFacade } from './cronograma-anio.facade';
 @Component({
 	selector: 'app-cronograma-anio',
 	standalone: true,
-	imports: [FormsModule, EduButton, EduInputText, EduMessage],
+	imports: [FormsModule, EduButton, EduInputText, EduMessage, EduTag],
 	templateUrl: './cronograma-anio.component.html',
 	styleUrls: ['./configurar-anio.component.scss', './cronograma-anio.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +39,9 @@ export class CronogramaAnioComponent {
 	private readonly document = inject(DOCUMENT);
 	private readonly injector = inject(Injector);
 	private enRevision = false;
+
+	protected readonly estadoDe = estadoCuota;
+	protected readonly diaDe = nombreDiaSemana;
 
 	/** Solo guían al selector nativo; la validación pura es la que manda. */
 	protected readonly inicioAnio = computed(() => `${this.anio()}-01-01`);

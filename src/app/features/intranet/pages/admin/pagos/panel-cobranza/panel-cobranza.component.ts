@@ -10,20 +10,22 @@ import {
 	inject,
 	signal,
 	viewChild,
+	type WritableSignal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 
 import { logger } from '@core/helpers';
 import type { PagoCorte, PanelCobranza } from '@data/models';
-import { FormsModule } from '@angular/forms';
-import { EduButton, EduSkeleton } from '@edu-ui';
+import { RouterLink } from '@angular/router';
+import { EduButton, EduPopover, EduSkeleton } from '@edu-ui';
 import { injectIsMobile } from '@shared/components';
 import { formatFechaConDia } from '../utils/pagos-format.util';
 import { PanelCobranzaFacade } from './panel-cobranza.facade';
 import { FotoFechaSelectorComponent } from '../foto-fecha/foto-fecha-selector.component';
 import { QuienesDebenComponent } from '../quienes-deben/quienes-deben.component';
 import { CobranzaCalculoComponent } from './cobranza-calculo.component';
+import { CobranzaIndicadoresComponent } from './cobranza-indicadores.component';
 import { CobranzaAntiguedadComponent } from './cobranza-antiguedad.component';
 import { CobranzaDesgloseComponent } from './cobranza-desglose.component';
 import { CobranzaSituacionComponent } from './cobranza-situacion.component';
@@ -53,14 +55,16 @@ const CORTE_MOVIL = '(max-width: 640px)';
 	selector: 'app-panel-cobranza',
 	standalone: true,
 	imports: [
-		FormsModule,
+		RouterLink,
 		EduButton,
+		EduPopover,
 		FotoFechaSelectorComponent,
 		EduSkeleton,
 		CobranzaSituacionComponent,
 		CobranzaAntiguedadComponent,
 		CobranzaDesgloseComponent,
 		CobranzaCalculoComponent,
+		CobranzaIndicadoresComponent,
 		QuienesDebenComponent,
 	],
 	templateUrl: './panel-cobranza.component.html',
@@ -82,12 +86,20 @@ export class PanelCobranzaComponent {
 	protected readonly hoy = toIsoLocal(new Date());
 	protected readonly anio = Number(this.hoy.slice(0, 4));
 
+	protected readonly hoyValue = HOY;
 	protected readonly seleccion = signal<string>(HOY);
 	protected readonly cortes = signal<PagoCorte[]>([]);
 	private readonly reload = signal(0);
 
 	/** Fecha de la foto; `null` = hoy. También se la pasamos a «Quiénes deben». */
 	readonly fechaFoto = computed<string | null>(() => (this.seleccion() === HOY ? null : this.seleccion()));
+
+	protected readonly fechaLabel = computed(() => formatFechaConDia(this.fechaFoto() ?? this.hoy));
+
+	// Popovers del encabezado: `aria-expanded` sigue al estado real del overlay (se cierra con Escape o clic fuera).
+	protected readonly editAbierto = signal(false);
+	protected readonly calcAbierto = signal(false);
+	private readonly editPop = viewChild<EduPopover>('editPop');
 
 	// Edición de corte
 	protected readonly editMes = signal(Number(this.hoy.slice(5, 7)));
@@ -110,6 +122,15 @@ export class PanelCobranzaComponent {
 		),
 		{ initialValue: { status: 'loading' } as PanelState },
 	);
+
+	/** Solo con el panel cargado: sin él la ayuda muestra únicamente las frases, sin cifras. */
+	protected readonly panelOk = computed<PanelCobranza | null>(() => {
+		const st = this.state();
+		return st.status === 'ok' ? st.panel : null;
+	});
+
+	/** El aviso de «año sin parámetros» es único y vive arriba: la lista de deudores se oculta, no se vacía. */
+	protected readonly sinParametros = computed(() => this.panelOk()?.anioSinParametros ?? false);
 
 	constructor() {
 		this.loadCortes();
@@ -144,6 +165,18 @@ export class PanelCobranzaComponent {
 		this.reload.update((n) => n + 1);
 	}
 
+	/** Cerrar un popover (Escape, clic fuera, Cancelar o guardar) devuelve el foco al botón que lo abrió. */
+	protected cerrarPopover(abierto: WritableSignal<boolean>, boton: HTMLElement): void {
+		abierto.set(false);
+		boton.focus();
+	}
+
+	/** Al abrir el popover, el campo de fecha parte de la fecha del corte del mes elegido. */
+	protected abrirEdicion(): void {
+		this.editAbierto.set(true);
+		this.onEditMes(this.editMes());
+	}
+
 	protected onEditMes(mes: number): void {
 		this.editMes.set(mes);
 		this.editFecha.set(this.cortes().find((c) => c.mes === mes)?.fecha.slice(0, 10) ?? '');
@@ -161,6 +194,7 @@ export class PanelCobranzaComponent {
 		this.api.guardarCorte({ anio: this.anio, mes: this.editMes(), fecha }).subscribe({
 			next: (saved) => {
 				this.guardando.set(false);
+				this.editPop()?.hide();
 				this.cortes.update((list) => ordenarCortes([...list.filter((c) => c.mes !== saved.mes), saved]));
 				// Editar un corte cambia a propósito la foto de ese mes: si estaba en pantalla, pasa a la nueva fecha.
 				if (previous && this.seleccion() === previous) this.seleccion.set(saved.fecha.slice(0, 10));

@@ -16,9 +16,6 @@ import { FormsModule } from '@angular/forms';
 import type { HasPendingChanges } from '@core/guards';
 import {
 	type EduPassThrough,
-	EduAccordion,
-	EduAccordionHeader,
-	EduAccordionPanel,
 	EduButton,
 	EduConfirmDialog,
 	EduConfirmationService,
@@ -28,9 +25,7 @@ import {
 } from '@edu-ui';
 import { UnsavedChangesPromptService } from '@intranet-shared/services';
 import { opcionesAnio } from '../utils/carga-inicial.logic';
-import { crearAcordeonPasos } from './acordeon-pasos.state';
 import { BarraCambiosComponent, type CambioPendiente } from './barra-cambios.component';
-import { CabeceraPasoComponent } from './cabecera-paso.component';
 import {
 	type SeccionEditable,
 	anioSinConfigurar,
@@ -50,6 +45,8 @@ import { ParametrosAnioComponent } from './parametros-anio.component';
 import { ParametrosAnioFacade } from './parametros-anio.facade';
 import { crearEstadoPasos } from './entrada-pasos.state';
 import { resumenesPasos } from './resumen-pasos.logic';
+import { crearPasoActivo } from './paso-activo.state';
+import { textoProgreso } from './paso-activo.logic';
 import { listaLegible } from './seccion.logic';
 // #endregion
 
@@ -62,7 +59,9 @@ const TITULO_SECCION: Readonly<Record<SeccionEditable, string>> = {
 /**
  * «Configurar año»: el arranque de un año de cobranza en cuatro pasos que comparten el selector de año
  * (P119 F6b + P123 F3): parámetros → montos por concepto y nivel → cronograma de 10 cuotas → generar cargos.
- * Arriba, una guía de pasos que dice en qué estado está cada uno, cuál sigue y por qué «Generar» todavía no se puede usar.
+ * A la izquierda, el stepper dice en qué estado está cada paso, cuál sigue y por qué «Generar» todavía no se puede usar;
+ * a la derecha se ve un solo paso. Los cuatro siguen montados (el que no se ve queda `hidden`): así sus facades y su
+ * formulario no pierden lo escrito al cambiar de paso.
  * - Combina las secciones: cada una tiene su facade, y solo esta pantalla los lee juntos (un facade no importa otro).
  * - Es dueña del aviso por cambios sin guardar (`HasPendingChanges`): lo usan el selector de año, el guard de la ruta
  *   (`pendingChangesGuard`) y `beforeunload`. No ofrece «Guardar y salir»: guardar desde afuera se saltaría la revisión
@@ -78,10 +77,6 @@ const TITULO_SECCION: Readonly<Record<SeccionEditable, string>> = {
 		EduButton,
 		EduMessage,
 		EduConfirmDialog,
-		EduAccordion,
-		EduAccordionPanel,
-		EduAccordionHeader,
-		CabeceraPasoComponent,
 		BarraCambiosComponent,
 		ParametrosAnioComponent,
 		MontosAnioComponent,
@@ -97,7 +92,7 @@ const TITULO_SECCION: Readonly<Record<SeccionEditable, string>> = {
 		UnsavedChangesPromptService,
 	],
 	templateUrl: './configurar-anio.component.html',
-	styleUrl: './configurar-anio.component.scss',
+	styleUrls: ['./configurar-anio.component.scss', './configurar-anio-pasos.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfigurarAnioComponent implements HasPendingChanges {
@@ -170,7 +165,7 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 		avisosGeneracion(this.estadoPasos.montosGuardados(), this.estadoPasos.cronogramaGuardado()),
 	);
 	protected readonly pasos = computed(() => armarPasos(this.estadoPasos.entrada()));
-	/** Lo guardado de cada paso: el encabezado lo muestra mientras el paso está plegado. */
+	/** Lo guardado de cada paso: el stepper lo muestra en los pasos que ya están listos. */
 	protected readonly resumenes = computed(() =>
 		resumenesPasos({
 			parametros: this.parametros.parametros(),
@@ -178,7 +173,17 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 			cuotas: this.cronograma.cuotas(),
 		}),
 	);
-	protected readonly acordeon = crearAcordeonPasos({ pasos: this.pasos, sinGuardar: this.sinGuardar });
+	/** Cada paso con la línea que lo explica: lo guardado si ya está listo y, si no, lo que falta o por qué espera. */
+	protected readonly pasosVista = computed(() => {
+		const guardado = this.resumenes();
+		return this.pasos().map((paso) => ({
+			...paso,
+			texto: (paso.estado === 'listo' && paso.clave !== 'generar' ? guardado[paso.clave] : null) ?? paso.detalle,
+			terminado: paso.estado === 'listo' || paso.estado === 'hecho',
+		}));
+	});
+	protected readonly pasoActivo = crearPasoActivo({ pasos: this.pasos });
+	protected readonly progreso = computed(() => textoProgreso(this.pasos()));
 	protected readonly sinConfigurar = computed(() => anioSinConfigurar(this.estadoPasos.entrada()));
 	protected readonly textoSinConfigurar = computed(() => textoAnioSinConfigurar(this.anio()));
 	protected readonly etiquetaGuia = computed(() => `Pasos para configurar el año ${this.anio()}`);
@@ -238,12 +243,18 @@ export class ConfigurarAnioComponent implements HasPendingChanges {
 		this.document.getElementById('guia-pasos')?.focus();
 	}
 
-	/** Un paso con cambios nunca está plegado; `abrir` solo cubre el instante entre un clic en su encabezado y la corrección. */
+	/**
+	 * Muestra el paso con cambios. Montos y cronograma llevan el foco a su revisión (o a su título si no se puede
+	 * revisar); los parámetros, a su título. El panel estaba oculto: ese foco se da tras pintar.
+	 */
 	protected irACambios(seccion: SeccionEditable): void {
-		this.acordeon.abrir(seccion);
+		if (seccion === 'parametros') {
+			this.pasoActivo.irA('parametros');
+			return;
+		}
+		this.pasoActivo.mostrar(seccion);
 		if (seccion === 'montos') this.seccionMontos()?.revisar();
-		else if (seccion === 'cronograma') this.seccionCronograma()?.revisar();
-		else this.acordeon.traerAVista(this.document.getElementById('parametros-title'));
+		else this.seccionCronograma()?.revisar();
 	}
 
 	protected descartarCambios(seccion: SeccionEditable): void {
