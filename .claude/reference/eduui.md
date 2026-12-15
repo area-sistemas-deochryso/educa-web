@@ -144,6 +144,50 @@ readonly uiMapping = inject(UiMappingService);
 {{ uiMapping.getModulosCount(vistas) }}
 ```
 
+## Piezas compartidas del rediseño (P127 F3) — API congelada
+
+Presentación pura: **ningún componente calcula porcentajes, promedios ni saldos** (INV-AC11 / INV-C19: el servidor los entrega). **El estado siempre se dice con texto además de color.** Todos son `OnPush`, standalone y se importan de `@edu-ui`. Bloque «P127 F3 (API congelada)» en `public-api.ts`; `public-api.spec.ts` falla si falta un símbolo. Cambiar un nombre, entrada o salida de esta tabla rompe a F4+: revisar a todos los consumidores.
+
+| Pieza | Selector / símbolo | Entradas → salidas | Teclado |
+|---|---|---|---|
+| Chip de estado | `edu-status-chip` | `label` (req.), `tone`, `size` (`md`\|`sm`), `dashed` | — (estático) |
+| Celda de matriz | `edu-status-cell` | `status` (`EduStatusDescriptor`, req.), `label` accesible (req.), `selected`, `disabled` → `pressed` | Enter/Espacio (botón) |
+| Mapas de estado | `EDU_ATTENDANCE_STATUS`, `EDU_TASK_STATUS` | `present/late/absent/justified/unregistered` y `pending/draft/submitted/graded/overdue` → `{ label, letter?, tone }` | — |
+| Barra apilada | `edu-stacked-bar` | `segments: { label, value, tone }[]` (req.), `ariaLabel` (req.), `showLegend` | — (`role="img"` con la descripción compuesta) |
+| Tarjeta ahora/siguiente | `edu-now-card` | `state` (`live`\|`next`\|`done`), `title`, `timeRange` (req.), `subtitle`; slots `[meta]`, `[actions]` | la acción es un `edu-button` del consumidor |
+| Navegación de cuadrícula | `eduGridNav` (directiva) | `eduGridNav="selector"` (por defecto `button:not(:disabled)`) | una sola parada de Tab; ←↑→↓, Home/End (fila), Ctrl+Home/End (esquinas); salta celdas sin ítem |
+| Calendario mensual | `edu-month-calendar` | `[(month)]` (req.), `days: { date, label, secondary?, status?, disabled? }[]`, `weekdays` (`mon-fri`\|`mon-sun`), `[(selected)]`, `ariaLabel`; detalle en `<ng-template #detail let-day>` | eduGridNav + PageUp/PageDown cambian de mes |
+| Barra de acciones | `edu-action-bar` | `count` (req.), `summary` (req.), `label`; slot `[actions]` → `cleared` | Esc dentro de la barra = `cleared` |
+| Bloque de estado | `edu-state-block` | `kind` (`empty`\|`error`\|`loading`), `title` (req.), `message`, `icon`, `loadingStyle` (`list`\|`card`\|`spinner`); slot `[actions]` → `retry` | — |
+| Navegador de periodo | `edu-period-nav` | `label` (req.), `prevLabel`, `nextLabel`, `groupLabel`, `prevDisabled`, `nextDisabled` → `prev`, `next` | botones ≥ 44 px |
+| Pestaña con conteo | `edu-tab [count]` (extensión) | `count?: number \| null` (`0` se muestra; `null` no); nombre accesible «Faltas, 3» | el de `edu-tabs` |
+| Matriz fija | `edu-table` (extensión) | clases `edu-col-sticky-start` / `edu-col-sticky-end` en `th`/`td`; con `scrollable` + `[ariaLabel]` la región es `role="region"` + `tabindex=0` | combinar con `eduGridNav` |
+
+### Decisiones que conviene recordar
+
+- **`edu-status-chip` y no `edu-tag`**: `edu-tag` está en ~277 archivos y su `tag-neutral` pisa estilos con `!important`; no se tocó.
+- **`edu-month-calendar` no reutiliza `edu-datepicker`** (sirve para *elegir* una fecha) **ni `calendar-month-view`** (acoplado a eventos): este *recorre* registros de un mes. Las celdas sin dato son `aria-hidden` y sin foco. `days[].date` debe ser fecha local (cualquier hora del día vale: se compara por año-mes-día).
+- **Matriz** (24 estudiantes × ~21 días ≈ 500 botones): sin `eduGridNav` serían ~500 paradas de Tab. Poner `role="grid"` en el contenedor o usar `<table>`; las filas son `[role=row]`/`<tr>` y cada hijo directo es una celda.
+- **Tamaño de celda de matriz (D3)**: `edu-status-cell` mide 32 px con ratón y 44 px con `@media (pointer: coarse)`. Es una excepción acotada a la regla de ≥ 44 px (aprobada en el brief 1047): 44 px fijos a 21 días exigirían scroll horizontal también en escritorio.
+- **`edu-table [ariaLabel]`**: la región enfocable se activa solo con `scrollable` **y** nombre, para no añadir paradas de Tab a tablas existentes. Se subió el `z-index` del encabezado fijo de 1 a 3 (cuerpo fijo 2, esquina 4).
+- **Barra de acciones**: `position: sticky` (no `fixed`: la página entra con un `transform`), reserva 4,5 rem a la derecha para el FAB «Acciones» en su posición por defecto (si la persona lo arrastró, puede tapar la barra), y el área segura abajo. Pantallas bajas (< 500 px de alto): estática.
+- **`edu-ui` está fuera de ESLint**: la calidad la sostienen los tests de comportamiento, el build AOT y la verificación visual.
+
+### Tokens `--eduui-status-*` (claro / oscuro)
+
+Familia `--eduui-status-{success|warn|danger|violet|info|neutral}-{bg|fg|border|solid}` en `styles/tokens.css`, con variante `.dark-mode`. `bg`/`fg` son el par de texto sobre su tinte; `border` es decorativo (el significado lo lleva el texto); `solid` es para marcas sin texto (segmentos de barra, puntos).
+
+| Tono | fg/bg claro | fg/bg oscuro | solid/página claro | solid/página oscuro |
+|---|---|---|---|---|
+| success | 9,08 | 9,60 | 4,21 | 8,20 |
+| warn | 9,00 | 10,53 | 3,73 | 10,31 |
+| danger | 7,68 | 10,07 | 4,88 | 5,89 |
+| violet | 8,99 | 9,89 | 6,02 | 6,14 |
+| info | 8,11 | 10,28 | 4,77 | 7,23 |
+| neutral | 8,16 | 9,28 | 4,76 | 6,20 |
+
+Contraste WCAG medido con la fórmula de luminancia relativa (página clara `#ffffff`, oscura `#18181b`). Todo texto ≥ 4,5:1; todo `solid` ≥ 3:1. Los `--attendance-*` de la capa app **no** se usan: `falta #f44336` no llega a 4,5:1 como texto.
+
 ## Ver también
 
 - `src/app/shared/edu-ui/public-api.ts` — barrel completo, comentado por fase de migración (F1-F6).

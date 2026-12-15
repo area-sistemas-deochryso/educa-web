@@ -1,0 +1,53 @@
+:host {
+	display: inline-flex;
+}
+
+// 32 px con ratón, 44 px con puntero táctil (excepción acotada D3 del brief 1047).
+.edu-status-cell {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: var(--eduui-radius-md);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 700;
+	cursor: pointer;
+
+	@media (pointer: coarse) {
+		width: 2.75rem;
+		height: 2.75rem;
+	}
+
+	@each $tone in ('success', 'warn', 'danger', 'violet', 'info', 'neutral') {
+		&[data-tone='#{$tone}'] {
+			background: var(--eduui-status-#{$tone}-bg);
+			color: var(--eduui-status-#{$tone}-fg);
+			border-color: var(--eduui-status-#{$tone}-border);
+		}
+	}
+
+	&--empty {
+		border-style: dashed;
+	}
+
+	&--selected {
+		outline: 2px solid var(--eduui-content-color);
+		outline-offset: 1px;
+	}
+
+	&:focus-visible {
+		outline: var(--eduui-focus-ring-width) var(--eduui-focus-ring-style) var(--eduui-focus-ring-color);
+		outline-offset: var(--eduui-focus-ring-offset);
+		box-shadow: 0 0 0 3px var(--eduui-content-background);
+	}
+
+	&:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+}

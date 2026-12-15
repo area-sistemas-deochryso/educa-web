@@ -72,6 +72,9 @@ function normalizeSortOrder(value: EduTableSortOrderInput): EduTableSortOrder {
 			class="edu-table-wrapper"
 			[class.edu-table-wrapper--scrollable]="scrollable()"
 			[class]="styleClass()"
+			[attr.role]="focusableRegion() ? 'region' : null"
+			[attr.tabindex]="focusableRegion() ? 0 : null"
+			[attr.aria-label]="focusableRegion() ? ariaLabel() : null"
 			[eduPtRoot]="$safeNavigationMigration(pt()?.root)"
 		>
 			<table
@@ -143,6 +146,14 @@ export class EduTable<T = unknown> {
 	readonly rowHover = input(true);
 	readonly styleClass = input('');
 	readonly pt = input<EduPassThrough>();
+	/**
+	 * Nombre de la región con scroll. Junto con `scrollable`, la región pasa a ser enfocable
+	 * (`role="region"`, `tabindex="0"`) para que quien usa solo teclado pueda desplazarla.
+	 * Sin nombre no se activa: tablas existentes con `scrollable` quedan como estaban.
+	 */
+	readonly ariaLabel = input<string>();
+
+	protected readonly focusableRegion = computed(() => this.scrollable() && !!this.ariaLabel());
 
 	readonly paginator = input(false);
 	readonly rows = input(10);

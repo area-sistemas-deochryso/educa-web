@@ -137,3 +137,37 @@ export type { EduToastMessage, EduToastMessageOptions, EduToastSeverity } from '
 // DOM (:first-child/:last-child), no por input — ver nota en edu-icon-field.scss.
 export { EduIconField } from './lib/icon-field/edu-icon-field';
 export { EduInputIcon } from './lib/icon-field/edu-input-icon';
+
+// P127 F3 (API congelada) — piezas compartidas del rediseño de intranet (profesor, estudiante, asistencia).
+// Presentación únicamente: ningún componente calcula porcentajes, promedios ni saldos; reciben el valor ya
+// calculado por el servidor. El estado siempre se dice con texto además de color. Cambiar un nombre, una entrada
+// o una salida de este bloque rompe a las pantallas F4+ — el test `public-api.spec.ts` guarda los símbolos.
+// Tokens: `--eduui-status-{success|warn|danger|violet|info|neutral}-{bg|fg|border|solid}` en `styles/tokens.css`.
+export { EduStatusChip } from './lib/status-chip/edu-status-chip';
+export type { EduStatusChipSize } from './lib/status-chip/edu-status-chip';
+export { EduStatusCell } from './lib/status-chip/edu-status-cell';
+export { EDU_ATTENDANCE_STATUS, EDU_TASK_STATUS } from './lib/status-chip/edu-status-tone';
+export type {
+	EduAttendanceStatusKey,
+	EduStatusDescriptor,
+	EduStatusTone,
+	EduTaskStatusKey,
+} from './lib/status-chip/edu-status-tone';
+
+export { EduStackedBar } from './lib/stacked-bar/edu-stacked-bar';
+export type { EduStackedBarSegment } from './lib/stacked-bar/edu-stacked-bar';
+
+export { EduNowCard } from './lib/now-card/edu-now-card';
+export type { EduNowCardState } from './lib/now-card/edu-now-card';
+
+export { EduGridNav } from './lib/grid-nav/edu-grid-nav';
+
+export { EduMonthCalendar } from './lib/month-calendar/edu-month-calendar';
+export type { EduCalendarDay, EduCalendarWeekdays } from './lib/month-calendar/edu-month-calendar';
+
+export { EduActionBar } from './lib/action-bar/edu-action-bar';
+
+export { EduStateBlock } from './lib/state-block/edu-state-block';
+export type { EduStateBlockKind, EduStateBlockLoading } from './lib/state-block/edu-state-block';
+
+export { EduPeriodNav } from './lib/period-nav/edu-period-nav';

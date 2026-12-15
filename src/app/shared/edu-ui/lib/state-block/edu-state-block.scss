@@ -1,0 +1,59 @@
+:host {
+	display: block;
+}
+
+.edu-state-block {
+	display: grid;
+	justify-items: center;
+	gap: 0.5rem;
+	padding: 1.5rem 1rem;
+	text-align: center;
+	color: var(--eduui-content-color);
+
+	&[data-kind='loading'] {
+		justify-items: stretch;
+		text-align: left;
+	}
+
+	&[data-kind='error'] .edu-state-block__icon {
+		color: var(--eduui-status-danger-solid);
+	}
+}
+
+.edu-state-block__icon {
+	font-size: 2rem;
+	color: var(--eduui-text-muted-color);
+}
+
+.edu-state-block__title {
+	margin: 0;
+	font-weight: 700;
+}
+
+// El skeleton es mudo para lectores de pantalla: el texto de la carga se lee, pero no ocupa espacio visual.
+.edu-state-block[data-kind='loading'] .edu-state-block__title {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.edu-state-block__message {
+	margin: 0;
+	max-width: 32rem;
+	color: var(--eduui-text-muted-color);
+}
+
+.edu-state-block__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem;
+	margin-top: 0.5rem;
+
+	&:empty {
+		display: none;
+	}
+}

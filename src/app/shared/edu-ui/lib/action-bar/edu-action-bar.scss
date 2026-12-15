@@ -1,0 +1,63 @@
+:host {
+	display: block;
+}
+
+.edu-action-bar__live {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+// `sticky` y no `fixed` (la página entra con un transform). z-index bajo el encabezado, el FAB (997) y los overlays.
+// Derecha: reserva la zona del FAB en su posición por defecto; abajo, el área segura.
+.edu-action-bar {
+	position: sticky;
+	bottom: 0;
+	z-index: 10;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem 1rem;
+	box-sizing: border-box;
+	min-height: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+	padding: 0.75rem calc(4.5rem + env(safe-area-inset-right, 0px)) calc(0.75rem + env(safe-area-inset-bottom, 0px)) 1rem;
+	border-top: 1px solid var(--eduui-content-border-color);
+	background: var(--eduui-content-background);
+	color: var(--eduui-content-color);
+
+	// Pantallas bajas (teclado abierto, horizontal): el pie taparía lo que se escribe.
+	@media (max-height: 500px) {
+		position: static;
+	}
+}
+
+.edu-action-bar__summary {
+	font-weight: 700;
+}
+
+.edu-action-bar__actions {
+	display: flex;
+	flex: 1 1 auto;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.edu-action-bar__clear {
+	min-height: 2.75rem;
+	padding: 0 0.75rem;
+	border: none;
+	background: transparent;
+	color: var(--eduui-primary-strong-color);
+	font: inherit;
+	font-weight: 600;
+	text-decoration: underline;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: var(--eduui-focus-ring-width) var(--eduui-focus-ring-style) var(--eduui-focus-ring-color);
+		outline-offset: var(--eduui-focus-ring-offset);
+	}
+}

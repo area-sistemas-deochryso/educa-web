@@ -1,0 +1,58 @@
+:host {
+	display: block;
+}
+
+.edu-now-card {
+	display: grid;
+	gap: 0.5rem;
+	padding: 1rem;
+	border-left: 4px solid transparent;
+	color: var(--eduui-content-color);
+
+	&--live {
+		border-left-color: var(--eduui-status-success-solid);
+	}
+
+	&[data-state='done'] {
+		opacity: 0.85;
+	}
+}
+
+.edu-now-card__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.edu-now-card__time {
+	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
+	color: var(--eduui-text-muted-color);
+}
+
+.edu-now-card__title {
+	margin: 0;
+	font-size: 1.125rem;
+	font-weight: 700;
+	// Los h* globales de la app fijan su propio color (no siempre oscuro-aware): heredar el de la tarjeta.
+	color: inherit;
+}
+
+.edu-now-card__subtitle {
+	margin: 0;
+	color: var(--eduui-text-muted-color);
+}
+
+.edu-now-card__meta:empty,
+.edu-now-card__actions:empty {
+	display: none;
+}
+
+.edu-now-card__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.25rem;
+}

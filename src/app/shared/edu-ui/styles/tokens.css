@@ -184,6 +184,33 @@
 	--eduui-overlay-popover-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
 	--eduui-overlay-modal-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
 	--eduui-overlay-navigation-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+	/* P127 F3 — status palette (attendance, task state). Text always sits on its own tint:
+	   fg/bg pairs are >= 4.5:1 (measured, see reference/eduui.md). `solid` is for non-text
+	   marks (bar segments, dots) and meets 3:1 against the page background. */
+	--eduui-status-success-bg: #e8f5dc;
+	--eduui-status-success-fg: #1f4a08;
+	--eduui-status-success-border: #a8d48a;
+	--eduui-status-success-solid: #4f8a1c;
+	--eduui-status-warn-bg: #fdf0cf;
+	--eduui-status-warn-fg: #5c3a00;
+	--eduui-status-warn-border: #e9c46a;
+	--eduui-status-warn-solid: #b07a00;
+	--eduui-status-danger-bg: #fde4e4;
+	--eduui-status-danger-fg: #8a1c1c;
+	--eduui-status-danger-border: #f0a8a8;
+	--eduui-status-danger-solid: #d62f2f;
+	--eduui-status-violet-bg: #f1e4f7;
+	--eduui-status-violet-fg: #5b1f78;
+	--eduui-status-violet-border: #cfa6e0;
+	--eduui-status-violet-solid: #8e3fb0;
+	--eduui-status-info-bg: #e0f0fb;
+	--eduui-status-info-fg: #0b4a6f;
+	--eduui-status-info-border: #9bcbe8;
+	--eduui-status-info-solid: #1f78b4;
+	--eduui-status-neutral-bg: #eceef6;
+	--eduui-status-neutral-fg: #3d4467;
+	--eduui-status-neutral-border: #b4b9d0;
+	--eduui-status-neutral-solid: #6b7194;
 }
 
 :root.dark-mode {
@@ -231,6 +258,30 @@
 	--eduui-form-field-color: var(--eduui-surface-0);
 	--eduui-form-field-disabled-color: var(--eduui-surface-400);
 	--eduui-form-field-placeholder-color: var(--eduui-surface-400);
+	--eduui-status-success-bg: #1d3a10;
+	--eduui-status-success-fg: #c6ecab;
+	--eduui-status-success-border: #3f6b24;
+	--eduui-status-success-solid: #7fc24a;
+	--eduui-status-warn-bg: #3d2d06;
+	--eduui-status-warn-fg: #fbe3a0;
+	--eduui-status-warn-border: #7a5a10;
+	--eduui-status-warn-solid: #f0bf3a;
+	--eduui-status-danger-bg: #461414;
+	--eduui-status-danger-fg: #fbc4c4;
+	--eduui-status-danger-border: #8a2e2e;
+	--eduui-status-danger-solid: #ef6b6b;
+	--eduui-status-violet-bg: #381a47;
+	--eduui-status-violet-fg: #e6c8f3;
+	--eduui-status-violet-border: #6e3a88;
+	--eduui-status-violet-solid: #bf7ee0;
+	--eduui-status-info-bg: #0f2f45;
+	--eduui-status-info-fg: #bfe3f8;
+	--eduui-status-info-border: #2b5f80;
+	--eduui-status-info-solid: #5aaee0;
+	--eduui-status-neutral-bg: #2b2e40;
+	--eduui-status-neutral-fg: #d3d6e8;
+	--eduui-status-neutral-border: #51567a;
+	--eduui-status-neutral-solid: #9097bd;
 }
 
 /*

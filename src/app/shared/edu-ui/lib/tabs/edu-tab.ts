@@ -32,6 +32,10 @@ import { EduTabsService, type EduTabValue } from './edu-tabs.service';
 			(keydown.ArrowRight)="onArrow($event, 1)"
 		>
 			<ng-content></ng-content>
+			@if (count() != null) {
+				<span class="edu-tab__count" aria-hidden="true">{{ count() }}</span>
+				<span class="edu-tab__sr">, {{ count() }}</span>
+			}
 		</button>
 	`,
 	styleUrl: './edu-tab.scss',
@@ -39,6 +43,8 @@ import { EduTabsService, type EduTabValue } from './edu-tabs.service';
 export class EduTab {
 	readonly value = input.required<EduTabValue>();
 	readonly disabled = input(false);
+	/** Conteo ya calculado (insignia). `0` se muestra; `null`/`undefined` no. El nombre accesible queda «Faltas, 3». */
+	readonly count = input<number | null>();
 
 	private readonly service = inject(EduTabsService);
 	private readonly destroyRef = inject(DestroyRef);
