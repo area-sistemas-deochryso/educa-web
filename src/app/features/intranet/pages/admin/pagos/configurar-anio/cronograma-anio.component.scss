@@ -1,39 +1,63 @@
 @use '../styles/pagos' as pagos;
 
-// #region Cuotas del editor
-// En el celular cada cuota es una tarjeta con los campos uno debajo del otro; en escritorio, una fila.
-.cuotas {
+// #region Proponer fechas
+.proponer {
 	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+}
+// #endregion
+
+// #region Tabla de cuotas
+// Escritorio: una fila por cuota con cuota · etiqueta · vence · día · estado. Celular: cada cuota es una tarjeta.
+.cuotas {
+	width: 100%;
+	border-collapse: collapse;
+
+	th,
+	td {
+		padding: 0.5rem;
+		text-align: left;
+		vertical-align: top;
+	}
+
+	thead th {
+		border-bottom: 1px solid var(--surface-200);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--text-color-secondary);
+	}
 }
 
 .cuota {
-	display: grid;
-	grid-template-columns: 1fr;
-	gap: 0.5rem;
-	padding: 0.75rem;
-	border: 1px solid var(--surface-200);
-	border-radius: 8px;
+	border-top: 1px solid var(--surface-200);
 }
 
 .cuota__numero {
+	width: 5rem;
+	padding-top: 1rem;
 	font-weight: 600;
+	white-space: nowrap;
+}
+
+.cuota__prefijo {
+	@include pagos.sr-only;
 }
 
 .cuota__campo {
-	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
-	min-width: 0;
+	min-width: 10rem;
 	font-size: 0.8125rem;
 	font-weight: 600;
 
+	input {
+		width: 100%;
+	}
+
 	small {
 		@include pagos.hint;
+		display: block;
+		margin-top: 0.25rem;
 		font-weight: 400;
 	}
 
@@ -48,24 +72,86 @@
 	}
 }
 
+// En escritorio el encabezado nombra la columna: la etiqueta del campo solo es para el lector de pantalla.
+.cuota__etiqueta {
+	@include pagos.sr-only;
+}
+
+.cuota__dia,
+.cuota__estado {
+	padding-top: 1rem;
+	font-size: 0.9375rem;
+	color: var(--text-color-secondary);
+	white-space: nowrap;
+}
+
 // El ícono nativo del calendario es negro salvo que el navegador sepa que el tema es oscuro.
 :host-context(.dark-mode) input[type='date'] {
 	color-scheme: dark;
 }
 
-@media (min-width: 768px) {
+@media (max-width: 767px) {
+	.cuotas,
+	.cuotas tbody {
+		display: block;
+	}
+
+	.cuotas thead {
+		@include pagos.sr-only;
+	}
+
 	.cuota {
-		grid-template-columns: 6rem minmax(10rem, 1fr) minmax(12rem, 1fr);
-		gap: 1rem;
-		align-items: start;
-		padding: 0.5rem 0;
-		border: 0;
-		border-bottom: 1px solid var(--surface-200);
-		border-radius: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.5rem;
+		margin-bottom: 0.75rem;
+		padding: 0.75rem;
+		border: 1px solid var(--surface-200);
+		border-radius: 8px;
+	}
+
+	.cuota th,
+	.cuota td {
+		display: block;
+		padding: 0;
 	}
 
 	.cuota__numero {
-		padding-top: 1.75rem;
+		width: auto;
+	}
+
+	.cuota__prefijo {
+		position: static;
+		width: auto;
+		height: auto;
+		margin: 0;
+		overflow: visible;
+		clip: auto;
+		white-space: normal;
+	}
+
+	// Estado junto al número de cuota; los campos y el día ocupan todo el ancho.
+	.cuota__estado {
+		grid-column: 2;
+		grid-row: 1;
+		padding: 0;
+	}
+
+	.cuota__campo,
+	.cuota__dia {
+		grid-column: 1 / -1;
+		min-width: 0;
+	}
+
+	.cuota__etiqueta {
+		position: static;
+		display: block;
+		width: auto;
+		height: auto;
+		margin: 0 0 0.25rem;
+		overflow: visible;
+		clip: auto;
+		white-space: normal;
 	}
 }
 // #endregion

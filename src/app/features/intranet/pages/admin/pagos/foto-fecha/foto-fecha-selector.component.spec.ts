@@ -74,4 +74,45 @@ describe('FotoFechaSelectorComponent', () => {
 
 		expect(emitidos).toEqual([]);
 	});
+	describe('variante «chips»', () => {
+		function crearChips(seleccion: string, hoy = HOY) {
+			const fixture = TestBed.createComponent(FotoFechaSelectorComponent);
+			fixture.componentRef.setInput('seleccion', seleccion);
+			fixture.componentRef.setInput('cortes', CORTES);
+			fixture.componentRef.setInput('hoy', hoy);
+			fixture.componentRef.setInput('variante', 'chips');
+			fixture.detectChanges();
+			return fixture;
+		}
+
+		it('ofrece «Hoy» y solo los cortes que ya llegaron, el más reciente primero', () => {
+			const el: HTMLElement = crearChips('hoy').nativeElement;
+			const textos = [...el.querySelectorAll('button')].map((b) => b.textContent?.trim());
+
+			// El corte del 30 de nov aún no llega con hoy = 25 de nov.
+			expect(textos).toEqual(['Hoy · 25 nov', '30 oct', '30 set']);
+			expect(el.querySelector('[data-testid=selector-foto]')).toBeNull();
+		});
+
+		it('marca como presionado solo el elegido', () => {
+			const el: HTMLElement = crearChips('2026-10-30').nativeElement;
+			const presionados = [...el.querySelectorAll('button')]
+				.filter((b) => b.getAttribute('aria-pressed') === 'true')
+				.map((b) => b.textContent?.trim());
+
+			expect(presionados).toEqual(['30 oct']);
+		});
+
+		it('emite HOY al pulsar «Hoy» y la fecha ISO al pulsar un corte', () => {
+			const fixture = crearChips('2026-10-30');
+			const emitidos: string[] = [];
+			fixture.componentInstance.seleccionChange.subscribe((v) => emitidos.push(v));
+			const botones = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
+
+			botones[0].click();
+			botones[2].click();
+
+			expect(emitidos).toEqual(['hoy', '2026-09-30']);
+		});
+	});
 });

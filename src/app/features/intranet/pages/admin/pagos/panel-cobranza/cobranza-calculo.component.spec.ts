@@ -22,36 +22,16 @@ function montar(panel: PanelCobranza | null = null) {
 	const fixture = TestBed.createComponent(CobranzaCalculoComponent);
 	fixture.componentRef.setInput('panel', panel);
 	fixture.detectChanges();
-	const el = fixture.nativeElement as HTMLElement;
-	return {
-		fixture,
-		el,
-		boton: el.querySelector('[data-testid="calculo-toggle"]') as HTMLButtonElement,
-		cuerpo: el.querySelector('#calculo-cuerpo') as HTMLElement,
-	};
+	return { fixture, el: fixture.nativeElement as HTMLElement };
 }
 
-describe('CobranzaCalculoComponent · ayuda a un clic', () => {
-	it('arranca cerrada y el botón referencia su cuerpo con aria-controls', () => {
-		const { boton, cuerpo } = montar();
+describe('CobranzaCalculoComponent · contenido del popover', () => {
+	it('lleva su título y la lista de frases siempre visibles (no hay toggle propio)', () => {
+		const { el } = montar();
 
-		expect(boton.getAttribute('aria-expanded')).toBe('false');
-		expect(boton.getAttribute('aria-controls')).toBe('calculo-cuerpo');
-		expect(cuerpo.hidden).toBe(true);
-	});
-
-	it('abre y cierra desde el botón, actualizando aria-expanded', () => {
-		const { fixture, boton, cuerpo } = montar();
-
-		boton.click();
-		fixture.detectChanges();
-		expect(boton.getAttribute('aria-expanded')).toBe('true');
-		expect(cuerpo.hidden).toBe(false);
-
-		boton.click();
-		fixture.detectChanges();
-		expect(boton.getAttribute('aria-expanded')).toBe('false');
-		expect(cuerpo.hidden).toBe(true);
+		expect(el.querySelector('#h-calculo')?.textContent).toContain('Cómo se calcula');
+		expect(el.querySelector('[data-testid="calculo-toggle"]')).toBeNull();
+		expect(el.querySelector('[data-testid="calculo-cuerpo"]')).not.toBeNull();
 	});
 
 	it('explica las cifras y conserva en la ayuda «Pagaron (al día)» y el índice de morosidad (INV-PG10)', () => {

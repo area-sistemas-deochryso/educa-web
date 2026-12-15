@@ -18,6 +18,7 @@ import {
 	leerMonto,
 	motivoNoRevisarMontos,
 	nombreConcepto,
+	placeholderMonto,
 	textoDeCentavos,
 } from './montos-anio.logic';
 
@@ -409,5 +410,38 @@ describe('montos-anio.logic · cobertura de lo guardado', () => {
 
 	it('sin conceptos no está completa', () => {
 		expect(coberturaMontos([]).completa).toBe(false);
+	});
+});
+
+describe('placeholderMonto', () => {
+	const fila = (conceptos: ConceptoConMontos[], borrador: BorradorMontos = {}) =>
+		filasMontos(conceptos, borrador)[0];
+	const celdaDe = (f: FilaConcepto, nivel: string | null) =>
+		f.celdas.find((c) => c.nivel === nivel) as CeldaMonto;
+
+	it('«Hereda» en los niveles cuando «Todos los niveles» tiene monto', () => {
+		const f = fila([matricula([monto(1, 320, 'm1')])]);
+
+		expect(placeholderMonto(f, celdaDe(f, 'Inicial'))).toBe('Hereda');
+	});
+
+	it('«Sin monto» en los niveles cuando «Todos los niveles» no tiene monto', () => {
+		const f = fila([inscripcion()]);
+
+		expect(placeholderMonto(f, celdaDe(f, 'Primaria'))).toBe('Sin monto');
+	});
+
+	it('la celda de «Todos los niveles» no hereda de nadie', () => {
+		const f = fila([matricula([monto(1, 320, 'm1')])]);
+
+		expect(placeholderMonto(f, celdaDe(f, null))).toBe('Sin monto');
+	});
+
+	it('un monto escrito (aún sin guardar) en «Todos los niveles» ya cuenta para «Hereda»; uno inválido no', () => {
+		const sinGuardar = fila([inscripcion()], { [claveMonto(2, null)]: '200' });
+		const invalido = fila([inscripcion()], { [claveMonto(2, null)]: 'abc' });
+
+		expect(placeholderMonto(sinGuardar, celdaDe(sinGuardar, 'Inicial'))).toBe('Hereda');
+		expect(placeholderMonto(invalido, celdaDe(invalido, 'Inicial'))).toBe('Sin monto');
 	});
 });

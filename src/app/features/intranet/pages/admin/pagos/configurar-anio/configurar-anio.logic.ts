@@ -1,6 +1,6 @@
 // #region Imports
 import { cantidadCargos } from '../utils/carga-inicial.logic';
-import { CLAVE_POR_PASO, type ClavePaso } from './acordeon-pasos.logic';
+import { CLAVE_POR_PASO, type ClavePaso } from './paso-activo.logic';
 import { CUOTAS_POR_ANIO } from './cronograma-fechas.logic';
 import type { CoberturaMontos } from './montos-anio.logic';
 import { type EstadoCarga, listaLegible } from './seccion.logic';
@@ -72,7 +72,7 @@ export type NumeroPaso = 1 | 2 | 3 | 4;
 export interface PasoAnio {
 	numero: NumeroPaso;
 	titulo: string;
-	/** Identifica el panel del acordeón: la guía lo abre y le da el foco a su encabezado. */
+	/** Identifica el panel del paso: el stepper lo muestra y la barra de cambios le da el foco a su título. */
 	clave: ClavePaso;
 	estado: EstadoPaso;
 	etiqueta: string;

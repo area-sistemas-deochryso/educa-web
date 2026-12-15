@@ -34,62 +34,83 @@
 		</div>
 	}
 
-	<nav class="guia" id="guia-pasos" tabindex="-1" [attr.aria-label]="etiquetaGuia()">
-		@if (sinConfigurar()) {
-			<p class="ayuda" data-testid="guia-sin-configurar">{{ textoSinConfigurar() }}</p>
-		}
-		<ol class="pasos">
-			@for (paso of pasos(); track paso.numero) {
-				<li>
-					<button
-						type="button"
-						class="paso"
-						[class.paso--actual]="paso.actual"
-						[attr.aria-current]="paso.actual ? 'step' : null"
-						[attr.data-testid]="'paso-' + paso.numero"
-						(click)="acordeon.irA(paso.clave)"
-					>
-						<span class="paso__titulo">{{ paso.numero }}. {{ paso.titulo }}</span>
-						<edu-tag [value]="paso.etiqueta" [severity]="paso.severidad" />
-						<span class="paso__detalle">{{ paso.detalle }}</span>
-					</button>
-				</li>
-			}
-		</ol>
-	</nav>
+	@if (sinConfigurar()) {
+		<p class="ayuda" data-testid="guia-sin-configurar">{{ textoSinConfigurar() }}</p>
+	}
 
-	<!--
-		Los cuatro pasos como acordeón. El contenido de un panel plegado sigue instanciado (solo se desmonta su DOM): los
-		facades y el formulario de parámetros no pierden lo escrito. Un paso con cambios sin guardar se mantiene abierto.
-	-->
-	@let abiertos = acordeon.abiertos();
-	@let p = pasos();
-	<edu-accordion class="pasos-acordeon" [multiple]="true" [value]="abiertos" (valueChange)="acordeon.alCambiar($event)">
-		<edu-accordion-panel value="parametros">
-			<edu-accordion-header data-paso="parametros">
-				<app-cabecera-paso [paso]="p[0]" [resumen]="abiertos.includes('parametros') ? null : resumenes().parametros" />
-			</edu-accordion-header>
-			<app-parametros-anio class="paso-cuerpo" [anio]="anio()" />
-		</edu-accordion-panel>
-		<edu-accordion-panel value="montos">
-			<edu-accordion-header data-paso="montos">
-				<app-cabecera-paso [paso]="p[1]" [resumen]="abiertos.includes('montos') ? null : resumenes().montos" />
-			</edu-accordion-header>
-			<app-montos-anio class="paso-cuerpo" [anio]="anio()" />
-		</edu-accordion-panel>
-		<edu-accordion-panel value="cronograma">
-			<edu-accordion-header data-paso="cronograma">
-				<app-cabecera-paso [paso]="p[2]" [resumen]="abiertos.includes('cronograma') ? null : resumenes().cronograma" />
-			</edu-accordion-header>
-			<app-cronograma-anio class="paso-cuerpo" [anio]="anio()" />
-		</edu-accordion-panel>
-		<edu-accordion-panel value="generar">
-			<edu-accordion-header data-paso="generar">
-				<app-cabecera-paso [paso]="p[3]" />
-			</edu-accordion-header>
-			<app-generar-cargos class="paso-cuerpo" [anio]="anio()" [bloqueo]="textoBloqueo()" [avisos]="avisos()" />
-		</edu-accordion-panel>
-	</edu-accordion>
+	@let activo = pasoActivo.activo();
+	@let p = pasosVista();
+	<div class="disposicion">
+		<!-- Stepper: es también la guía (estado de cada paso, cuál sigue y por qué «Generar» espera). -->
+		<aside class="lateral">
+			<nav class="guia" id="guia-pasos" tabindex="-1" [attr.aria-label]="etiquetaGuia()">
+				<ol class="pasos">
+					@for (paso of p; track paso.numero) {
+						<li>
+							<button
+								type="button"
+								class="paso"
+								[class.paso--activo]="activo === paso.clave"
+								[attr.aria-current]="activo === paso.clave ? 'step' : null"
+								[attr.data-testid]="'paso-' + paso.numero"
+								(click)="pasoActivo.irA(paso.clave)"
+							>
+								<span
+									class="paso__numero"
+									[class.paso__numero--listo]="paso.terminado"
+									aria-hidden="true"
+								>
+									@if (paso.terminado) {
+										<i class="pi pi-check"></i>
+									} @else {
+										{{ paso.numero }}
+									}
+								</span>
+								<span class="paso__cuerpo">
+									<span class="paso__encabezado">
+										<span class="paso__titulo">{{ paso.titulo }}</span>
+										<edu-tag [value]="paso.etiqueta" [severity]="paso.severidad" />
+									</span>
+									<span class="paso__detalle" data-testid="detalle-paso">{{ paso.texto }}</span>
+								</span>
+							</button>
+						</li>
+					}
+				</ol>
+			</nav>
+			<div class="progreso">
+				<p class="progreso__texto" data-testid="progreso-pasos">{{ progreso() }}</p>
+				<div class="progreso__barra" aria-hidden="true">
+					@for (paso of p; track paso.numero) {
+						<span [class.progreso__tramo--listo]="paso.terminado"></span>
+					}
+				</div>
+			</div>
+		</aside>
+
+		<!--
+			Un solo paso a la vez. Los cuatro siguen instanciados y el que no se ve queda `hidden`: los facades y el formulario
+			de parámetros no pierden lo escrito al cambiar de paso.
+		-->
+		<div class="panel">
+			@if (activo === null) {
+				<p class="seccion__nota" role="status">Cargando la configuración del año…</p>
+			}
+			<div class="panel__paso" [hidden]="activo !== 'parametros'" data-paso="parametros">
+				<app-parametros-anio class="paso-cuerpo" [anio]="anio()" />
+			</div>
+			<div class="panel__paso" [hidden]="activo !== 'montos'" data-paso="montos">
+				<app-montos-anio class="paso-cuerpo" [anio]="anio()" />
+			</div>
+			<div class="panel__paso" [hidden]="activo !== 'cronograma'" data-paso="cronograma">
+				<app-cronograma-anio class="paso-cuerpo" [anio]="anio()" />
+			</div>
+			<div class="panel__paso" [hidden]="activo !== 'generar'" data-paso="generar">
+				<app-generar-cargos class="paso-cuerpo" [anio]="anio()" [bloqueo]="textoBloqueo()" [avisos]="avisos()" />
+			</div>
+		</div>
+	</div>
+
 	@if (cambiosPendientes().length > 0) {
 		<app-barra-cambios
 			[cambios]="cambiosPendientes()"

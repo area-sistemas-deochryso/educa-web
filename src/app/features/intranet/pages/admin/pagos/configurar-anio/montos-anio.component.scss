@@ -1,69 +1,81 @@
-// Grilla de montos del paso 2. Las clases comunes (.seccion, .acciones, .ayuda, .banner, .avisos, .revision,
-// .tabla, .campo__error y el borde de `aria-invalid`) vienen de configurar-anio.component.scss.
+@use '../styles/pagos' as pagos;
 
-// #region Conceptos
-.conceptos-montos {
-	display: flex;
-	flex-direction: column;
-	gap: 1.25rem;
+// Matriz de montos del paso 2 (concepto × nivel). Las clases comunes (.seccion, .acciones, .ayuda, .banner, .avisos,
+// .revision, .tabla, .campo__error y el borde de `aria-invalid`) vienen de configurar-anio.component.scss.
+
+// #region Matriz
+.matriz {
+	width: 100%;
+	border-collapse: collapse;
+
+	th,
+	td {
+		padding: 0.75rem 0.375rem;
+		text-align: left;
+		vertical-align: top;
+	}
+
+	thead th {
+		border-bottom: 1px solid var(--surface-200);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--text-color-secondary);
+	}
+
+	.num {
+		text-align: right;
+	}
 }
 
 .concepto {
-	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
-	min-width: 0;
-	margin: 0;
-	padding: 1rem 0 0;
-	border: 0;
 	border-top: 1px solid var(--surface-200);
 
 	&:first-child {
-		padding-top: 0;
 		border-top: 0;
+	}
+}
+
+// El nombre y lo que se cobra comparten celda: una columna «Se cobra» aparte no cabe a 1180 px.
+.concepto__cabecera {
+	min-width: 9rem;
+	font-weight: 400;
+
+	small {
+		display: block;
+		margin-top: 0.25rem;
 	}
 }
 
 .concepto__nombre {
 	display: inline-flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem;
-	padding: 0;
+	gap: 0.25rem 0.5rem;
 	font-size: 0.9375rem;
 	font-weight: 600;
 }
 
 .concepto__resultado {
-	margin: 0;
-	font-size: 0.875rem;
-	font-weight: 400;
+	@include pagos.hint;
 	color: var(--text-color);
 }
 // #endregion
 
-// #region Celdas: 4 columnas en escritorio, 2×2 en el celular
-// A 360 px la tarjeta deja ~282 px de contenido: dos columnas de 8rem más el espacio entre ellas (272 px) entran; con
-// 8.5rem (288 px) la grilla caería a una sola columna.
-.concepto__celdas {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-	gap: 0.75rem 1rem;
-}
-
+// #region Celdas
 .celda-monto {
-	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
-	min-width: 0;
-	font-size: 0.8125rem;
-	font-weight: 600;
+	min-width: 5.75rem;
 
 	input {
+		width: 100%;
+		padding-inline: 0.5rem;
 		text-align: right;
 		font-variant-numeric: tabular-nums;
 	}
 
 	small {
+		display: block;
+		margin-top: 0.25rem;
+		font-size: 0.8125rem;
 		font-weight: 400;
 		color: var(--text-color-secondary);
 	}
@@ -71,6 +83,64 @@
 	// `.celda-monto small` es más específica que `.campo__error`: sin esto el error quedaría gris.
 	small.campo__error {
 		color: var(--tint-danger-text);
+	}
+}
+
+// En escritorio el encabezado de la tabla ya nombra el nivel: la etiqueta de cada celda solo es para el lector de pantalla.
+.celda-monto__etiqueta {
+	@include pagos.sr-only;
+}
+// #endregion
+
+// #region Celular: cada concepto es una tarjeta con los 4 niveles en 2×2
+// A 360 px la tarjeta deja ~282 px de contenido: dos columnas de 8rem más el espacio entre ellas (272 px) entran.
+@media (max-width: 767px) {
+	.matriz,
+	.matriz tbody {
+		display: block;
+	}
+
+	.matriz thead {
+		@include pagos.sr-only;
+	}
+
+	.concepto {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem 1rem;
+		padding: 1rem 0;
+	}
+
+	.matriz th,
+	.matriz td {
+		display: block;
+		padding: 0;
+	}
+
+	.concepto__cabecera {
+		grid-column: 1 / -1;
+		min-width: 0;
+	}
+
+	// Las etiquetas pueden ocupar 1 o 2 líneas: los campos se alinean por abajo.
+	.celda-monto {
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		min-width: 0;
+	}
+
+	.celda-monto__etiqueta {
+		position: static;
+		display: block;
+		width: auto;
+		height: auto;
+		margin: 0 0 0.25rem;
+		overflow: visible;
+		clip: auto;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		white-space: normal;
 	}
 }
 // #endregion

@@ -6,49 +6,117 @@
 	gap: 1.25rem;
 }
 
+// El host de un popover no pinta nada (su contenido va a un overlay): sin caja, para que no sume un `gap` del flex.
+edu-popover {
+	display: contents;
+}
+
+// Encabezado: la fecha de la foto, las dos acciones y, debajo, el selector de foto en una sola fila de chips.
 .toolbar {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: flex-end;
-	gap: 1rem;
-}
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem 1rem;
 
-.field {
-	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
-	font-size: 0.8125rem;
-	font-weight: 600;
-}
+	&__fecha {
+		margin: 0;
+		font-size: 0.9375rem;
+		color: var(--text-color-secondary);
 
-.edit {
-	flex: 1 1 22rem;
-	padding: 0.5rem 0.75rem;
-	border: 1px solid var(--surface-300);
-	border-radius: 10px;
+		strong {
+			color: var(--text-color);
+		}
+	}
 
-	summary {
-		cursor: pointer;
-		font-weight: 600;
-		font-size: 0.875rem;
+	&__acciones {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	&__foto {
+		flex: 1 1 100%;
 	}
 }
 
-.edit__warn {
-	@include pagos.hint;
-	margin: 0.5rem 0;
-	color: var(--orange-700, #c2410c);
+// Botón de acción que abre un popover: nativo para poder reflejar `aria-expanded` en el propio botón.
+.accion {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.75rem;
+	padding: 0 1rem;
+	border: 1px solid var(--surface-400);
+	border-radius: var(--border-radius, 6px);
+	background: transparent;
+	color: var(--text-color);
+	font: inherit;
+	font-weight: 600;
+	font-size: 0.875rem;
+	cursor: pointer;
+
+	&:hover,
+	&[aria-expanded='true'] {
+		background: var(--surface-100);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 2px;
+	}
 }
 
-.edit__row {
+// Contenido del popover «Editar corte».
+.edit {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-end;
+	flex-direction: column;
 	gap: 0.75rem;
+	width: min(24rem, calc(100vw - 2rem));
+	padding: 1rem 1.25rem;
+
+	&__titulo {
+		@include pagos.card-title;
+		margin: 0;
+	}
+
+	&__warn {
+		@include pagos.hint;
+		color: var(--orange-700, #c2410c);
+	}
+
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+
+		.field {
+			flex: 1 1 10rem;
+		}
+	}
+
+	&__acciones {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.5rem;
+	}
+}
+
+.field {
+	@include pagos.campo;
+
+	select {
+		@include pagos.input-nativo;
+		min-height: 2.75rem;
+	}
+
+	input[type='date'] {
+		min-height: 2.75rem;
+	}
 }
 
 .error {
-	margin: 0.5rem 0 0;
+	margin: 0;
 	color: var(--red-600, #dc2626);
 	font-size: 0.8125rem;
 }
@@ -64,9 +132,54 @@
 	}
 }
 
-.banner {
+// Aviso único de «año sin parámetros»: dice qué falta, qué no se puede mostrar y lleva a resolverlo.
+.aviso {
 	@include pagos.banner(var(--yellow-500));
-	font-weight: 600;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.75rem 1rem;
+	padding: 1rem 1.25rem;
+
+	&__icono {
+		font-size: 1.25rem;
+	}
+
+	&__texto {
+		flex: 1 1 18rem;
+
+		p {
+			margin: 0.25rem 0 0;
+			font-size: 0.9375rem;
+		}
+	}
+
+	&__titulo {
+		margin: 0;
+		font-size: 1.0625rem;
+		font-weight: 700;
+	}
+
+	&__accion {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		padding: 0 1rem;
+		border-radius: var(--border-radius, 6px);
+		background: var(--green-700, #047857);
+		color: #fff;
+		font-weight: 600;
+		text-decoration: none;
+
+		&:hover {
+			background: var(--green-800, #065f46);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--primary-color);
+			outline-offset: 2px;
+		}
+	}
 }
 
 .skeletons {
@@ -75,11 +188,12 @@
 	gap: 1rem;
 }
 
-// Situación y antigüedad lado a lado en escritorio; apiladas en tablet y móvil (A3-P05).
+// Situación y antigüedad lado a lado en escritorio, con la misma altura; apiladas en tablet y móvil (A3-P05).
 .principal {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 1rem;
+	align-items: stretch;
 
 	@media (min-width: 900px) {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -91,8 +205,12 @@
 	grid-template-columns: minmax(0, 1fr);
 	gap: 1rem;
 
-	@media (min-width: 900px) {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+	&--4 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+
+		@media (min-width: 900px) {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
 	}
 }
 

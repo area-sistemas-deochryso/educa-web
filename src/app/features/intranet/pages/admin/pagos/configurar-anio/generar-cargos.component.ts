@@ -25,10 +25,7 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 	template: `
 		<section class="seccion" aria-labelledby="generar-title">
 			<h3 id="generar-title" class="seccion__title" tabindex="-1">4. Generar cargos del año {{ anio() }}</h3>
-			<p class="seccion__nota">
-				Crea los cargos de matrícula, inscripción y pensión de los alumnos matriculados. Es seguro repetirlo: lo que ya existe no se duplica. Los útiles todavía no se
-				generan.
-			</p>
+			<p class="seccion__nota">Crea la matrícula, la inscripción y la pensión de los alumnos matriculados. Repetirlo es seguro: lo que ya existe no se duplica.</p>
 			@if (bloqueo(); as motivo) {
 				<p class="ayuda" data-testid="motivo-bloqueo">
 					<i class="pi pi-lock" aria-hidden="true"></i> {{ motivo }}
@@ -41,19 +38,26 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 				</ul>
 			}
 
-			<fieldset class="conceptos">
-				<legend>Conceptos a generar</legend>
-				@for (c of conceptos; track c.value) {
-					<edu-checkbox
-						[label]="c.label"
-						[ngModel]="elegido(c.value)"
-						(ngModelChange)="alternar(c.value, $event)"
-						[disabled]="facade.generando()"
-					/>
-				}
+			<fieldset class="bloque conceptos" data-testid="bloque-que-se-genera">
+				<legend class="bloque__titulo">1. ¿Qué se genera?</legend>
+				<div class="conceptos__opciones">
+					@for (c of conceptos; track c.value) {
+						<div class="concepto-opcion" [class.concepto-opcion--elegido]="elegido(c.value)">
+							<edu-checkbox
+								[label]="c.label"
+								[ngModel]="elegido(c.value)"
+								(ngModelChange)="alternar(c.value, $event)"
+								[disabled]="facade.generando()"
+							/>
+							<small>{{ descripciones[c.value] }}</small>
+						</div>
+					}
+				</div>
 			</fieldset>
 
-			<app-alumnos-salon [anio]="anio()" [inscripcion]="elegido('INSCRIPCION')" [disabled]="facade.generando()" (cambio)="cambiarSalon($event)" />
+			<div class="bloque" data-testid="bloque-para-quienes">
+				<h4 class="bloque__titulo">2. ¿Para quiénes?</h4>
+				<app-alumnos-salon [anio]="anio()" [inscripcion]="elegido('INSCRIPCION')" [disabled]="facade.generando()" (cambio)="cambiarSalon($event)" />
 
 			@if (elegido('INSCRIPCION') && salonId() !== null && inscritos().length > 0) {
 				<p class="ayuda" data-testid="aviso-buscador-ignorado">
@@ -110,16 +114,21 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 				</div>
 			}
 
-			<div class="acciones">
-				<edu-button
-					label="Calcular vista previa"
-					icon="pi pi-search"
-					severity="secondary"
-					[loading]="facade.calculando()"
-					[disabled]="!puedeCalcular()"
-					(click)="calcular()"
-				/>
 			</div>
+
+			<div class="bloque" data-testid="bloque-vista-previa">
+				<h4 class="bloque__titulo">3. Vista previa</h4>
+				<div class="acciones">
+					<edu-button
+						label="Calcular vista previa"
+						icon="pi pi-search"
+						severity="secondary"
+						[loading]="facade.calculando()"
+						[disabled]="!puedeCalcular()"
+						(click)="calcular()"
+					/>
+					<small class="ayuda">Nada se escribe hasta que confirmes.</small>
+				</div>
 
 			@if (facade.error(); as mensaje) {
 				<edu-message severity="danger" [text]="mensaje" />
@@ -204,12 +213,13 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 				</div>
 			}
 
-			@if (facade.resultado(); as res) {
-				<edu-message
-					severity="success"
-					[text]="'Listo: se crearon ' + cantidad(res.creados) + ' (' + res.yaExisten + ' ya existían). Revisa los «sin dato» en la pantalla «Sin dato».'"
-				/>
-			}
+				@if (facade.resultado(); as res) {
+					<edu-message
+						severity="success"
+						[text]="'Listo: se crearon ' + cantidad(res.creados) + ' (' + res.yaExisten + ' ya existían). Revisa los «sin dato» en la pantalla «Sin dato».'"
+					/>
+				}
+			</div>
 		</section>
 	`,
 	styleUrl: './configurar-anio.component.scss',
@@ -224,6 +234,12 @@ export class GenerarCargosComponent {
 	protected readonly facade = inject(GenerarCargosFacade);
 
 	protected readonly conceptos = CONCEPTOS;
+	/** Una línea por concepto: qué cargo nace y para quién. */
+	protected readonly descripciones: Readonly<Record<ConceptoGenerable, string>> = {
+		MATRICULA: 'Un cargo por alumno matriculado.',
+		INSCRIPCION: 'Solo para los alumnos nuevos que elijas.',
+		PENSION: '10 cuotas por alumno matriculado.',
+	};
 	protected readonly etiqueta = etiquetaConcepto;
 	protected readonly describir = describirOmision;
 	protected readonly cantidad = cantidadCargos;

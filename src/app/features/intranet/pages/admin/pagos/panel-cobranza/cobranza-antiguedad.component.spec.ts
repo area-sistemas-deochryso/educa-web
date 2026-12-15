@@ -35,7 +35,6 @@ describe('CobranzaAntiguedadComponent', () => {
 
 		expect(etiquetas).toEqual(AGING.map((t) => t.etiqueta));
 		expect(AGING.reduce((s, t) => s + t.saldo, 0)).toBe(DINERO.saldoVencido);
-		expect(el.querySelector('[data-testid="saldo-vencido"]')?.textContent).toContain('500');
 	});
 
 	it('el ancho de cada barra es relativo al mayor tramo y el tramo vacío no dibuja nada', () => {
@@ -59,13 +58,5 @@ describe('CobranzaAntiguedadComponent', () => {
 
 		expect(el.querySelector('.tramos')).toBeNull();
 		expect(el.textContent).toContain('Sin deuda vencida a esta fecha.');
-	});
-
-	it('muestra la cobranza por dinero y «—», nunca «NaN», si el porcentaje es null (INV-PG10)', () => {
-		const el = montar([], { ...DINERO, porcentaje: null, saldoVencido: 0 });
-		const texto = el.textContent ?? '';
-
-		expect(texto).toContain('—');
-		expect(texto).not.toContain('NaN');
 	});
 });

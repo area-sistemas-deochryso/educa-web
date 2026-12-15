@@ -4,19 +4,49 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 1rem;
-	align-items: start;
+	align-items: stretch;
 
 	@media (min-width: 900px) {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 
 .card {
 	@include pagos.card;
+	height: 100%;
+	box-sizing: border-box;
 
 	h3 {
 		@include pagos.card-title;
 	}
+
+	&__cabecera {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem;
+
+		h3 {
+			margin-bottom: 0.5rem;
+		}
+	}
+
+	a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		font-weight: 600;
+	}
+}
+
+.etiqueta {
+	padding: 0.125rem 0.625rem;
+	border: 1px dashed var(--surface-400);
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--text-color-secondary);
 }
 
 .bar {
@@ -39,10 +69,25 @@
 	}
 }
 
+.niveles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1.25rem;
+	margin: 0.5rem 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.9375rem;
+
+	li {
+		font-size: inherit;
+	}
+}
+
 .big {
 	margin: 0;
 	font-size: 2rem;
 	font-weight: 700;
+	font-variant-numeric: tabular-nums;
 }
 
 .muted {
