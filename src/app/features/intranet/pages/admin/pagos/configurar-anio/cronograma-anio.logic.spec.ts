@@ -8,10 +8,12 @@ import {
 	conEtiqueta,
 	conFecha,
 	cuotasConError,
+	estadoCuota,
 	faltantesCronograma,
 	filasCronograma,
 	hayCambiosCronograma,
 	motivoNoRevisarCronograma,
+	nombreDiaSemana,
 	numerosLegibles,
 	rellenarFechas,
 } from './cronograma-anio.logic';
@@ -356,5 +358,39 @@ describe('cronograma-anio.logic · payload (INV-PG05, INV-S05)', () => {
 			null,
 			null,
 		]);
+	});
+});
+
+describe('estadoCuota', () => {
+	const base = { errorEtiqueta: null, errorFecha: null, fecha: '2027-03-31', cambiada: false };
+
+	it('una cuota igual a lo guardado está «Guardada»', () => {
+		expect(estadoCuota(base)).toEqual({ texto: 'Guardada', severidad: 'success' });
+	});
+
+	it('una cuota editada o sin guardar está «Sin guardar»', () => {
+		expect(estadoCuota({ ...base, cambiada: true })).toEqual({
+			texto: 'Sin guardar',
+			severidad: 'info',
+		});
+	});
+
+	it('sin fecha dice «Falta fecha», aunque no se haya tocado', () => {
+		expect(estadoCuota({ ...base, fecha: '' })).toEqual({ texto: 'Falta fecha', severidad: 'warn' });
+	});
+
+	it('un error en la etiqueta o en la fecha pide «Corregir» antes que cualquier otro estado', () => {
+		expect(estadoCuota({ ...base, fecha: '', errorFecha: 'x' }).texto).toBe('Corregir');
+		expect(estadoCuota({ ...base, cambiada: true, errorEtiqueta: 'x' }).texto).toBe('Corregir');
+	});
+});
+
+describe('nombreDiaSemana', () => {
+	it('deja solo el día de la semana de «miércoles 31/03/2027»', () => {
+		expect(nombreDiaSemana('miércoles 31/03/2027')).toBe('miércoles');
+	});
+
+	it('sin fecha válida no dice nada', () => {
+		expect(nombreDiaSemana(null)).toBe('');
 	});
 });

@@ -1,9 +1,7 @@
 <section class="seccion" aria-labelledby="montos-title">
 	<h3 id="montos-title" class="seccion__title" tabindex="-1">2. Montos del año {{ anio() }}</h3>
 	<p class="seccion__nota">
-		Monto base de cada concepto, en soles. «Todos los niveles» se cobra en los niveles que no
-		tienen monto propio; si un nivel tiene el suyo, se cobra ese. Cambiar un monto no reescribe
-		los cargos ya generados.
+		Monto de cada concepto, en soles. Cambiar un monto no reescribe los cargos ya generados.
 	</p>
 
 	@switch (facade.estado()) {
@@ -97,57 +95,64 @@
 							Volviendo a leer los montos para confirmar qué quedó guardado…
 						</p>
 					}
-					<div class="conceptos-montos">
-						@for (fila of facade.filas(); track fila.conceptoId) {
-							<fieldset class="concepto">
-								<legend class="concepto__nombre">
-									{{ fila.nombre }}
-									@if (fila.soloAlumnosNuevos) {
-										<edu-tag
-											value="Solo alumnos nuevos"
-											styleClass="tag-neutral"
-										/>
+					<!-- Matriz concepto × nivel. «Se cobra» va bajo el nombre del concepto: una columna más no cabe a 1180 px. -->
+					<div class="tabla-scroll conceptos-montos">
+						<table class="matriz">
+							<caption class="sr-only">
+								Montos por concepto y nivel, en soles
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Concepto</th>
+									@for (opcion of niveles; track opcion.etiqueta) {
+										<th scope="col" class="num">{{ opcion.etiqueta }}</th>
 									}
-								</legend>
-								@if (fila.ayuda; as ayuda) {
-									<p class="ayuda">{{ ayuda }}</p>
+								</tr>
+							</thead>
+							<tbody>
+								@for (fila of facade.filas(); track fila.conceptoId) {
+									<tr class="concepto">
+										<th scope="row" class="concepto__cabecera">
+											<span class="concepto__nombre">
+												{{ fila.nombre }}
+												@if (fila.soloAlumnosNuevos) {
+													<edu-tag value="Solo alumnos nuevos" styleClass="tag-neutral" />
+												}
+											</span>
+											<small class="concepto__resultado">{{ fila.seCobra }}</small>
+										</th>
+										@for (celda of fila.celdas; track celda.clave) {
+											<td class="celda-monto">
+												<label class="celda-monto__etiqueta" [for]="celda.inputId">
+													<span class="sr-only">{{ fila.nombre }}, </span>{{ celda.etiqueta }}
+												</label>
+												<input
+													eduInputText
+													type="text"
+													inputmode="decimal"
+													autocomplete="off"
+													[placeholder]="placeholder(fila, celda)"
+													[id]="celda.inputId"
+													[ngModel]="celda.texto"
+													(ngModelChange)="facade.editar(celda.clave, $event)"
+													(blur)="facade.normalizar(celda.clave)"
+													[disabled]="facade.ocupado()"
+													[attr.aria-invalid]="celda.error ? 'true' : null"
+													[attr.aria-describedby]="celda.mensaje ? celda.ayudaId : null"
+												/>
+												@if (celda.mensaje; as m) {
+													<small [id]="celda.ayudaId" [class.campo__error]="celda.esError">{{ m }}</small>
+												}
+											</td>
+										}
+									</tr>
 								}
-								<div class="concepto__celdas">
-									@for (celda of fila.celdas; track celda.clave) {
-										<div class="celda-monto">
-											<label [for]="celda.inputId">{{
-												celda.etiqueta
-											}}</label>
-											<input
-												eduInputText
-												type="text"
-												inputmode="decimal"
-												autocomplete="off"
-												placeholder="Sin monto"
-												[id]="celda.inputId"
-												[ngModel]="celda.texto"
-												(ngModelChange)="facade.editar(celda.clave, $event)"
-												(blur)="facade.normalizar(celda.clave)"
-												[disabled]="facade.ocupado()"
-												[attr.aria-invalid]="celda.error ? 'true' : null"
-												[attr.aria-describedby]="
-													celda.mensaje ? celda.ayudaId : null
-												"
-											/>
-											@if (celda.mensaje; as m) {
-												<small
-													[id]="celda.ayudaId"
-													[class.campo__error]="celda.esError"
-													>{{ m }}</small
-												>
-											}
-										</div>
-									}
-								</div>
-								<p class="concepto__resultado">{{ fila.seCobra }}</p>
-							</fieldset>
-						}
+							</tbody>
+						</table>
 					</div>
+					<p class="ayuda" data-testid="nota-hereda">
+						«Hereda» = usa el monto de «Todos los niveles»; si un nivel tiene el suyo, gana ese.
+					</p>
 					<div class="acciones">
 						<edu-button
 							data-testid="revisar-montos"

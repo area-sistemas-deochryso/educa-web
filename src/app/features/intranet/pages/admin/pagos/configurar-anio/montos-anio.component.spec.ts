@@ -122,23 +122,41 @@ const vaAntes = (a: Element | null, b: Element | null): boolean =>
 // #endregion
 
 describe('MontosAnioComponent · grilla', () => {
-	it('muestra un grupo por concepto con 4 montos etiquetados y lo que se cobra', async () => {
+	it('muestra una matriz con una fila por concepto, 4 montos etiquetados y lo que se cobra', async () => {
 		const { el } = await crear();
 
-		const grupos = Array.from(el.querySelectorAll('fieldset.concepto'));
-		expect(grupos).toHaveLength(3);
-		for (const grupo of grupos) expect(grupo.querySelectorAll('input')).toHaveLength(4);
-		expect(grupos[1].querySelector('legend')?.textContent).toContain('Inscripción');
-		expect(grupos[1].textContent).toContain('Solo alumnos nuevos');
-		expect(el.querySelector('label[for="monto-3-Inicial"]')?.textContent?.trim()).toBe(
-			'Inicial (S/)',
+		const filas = Array.from(el.querySelectorAll('table.matriz tbody tr.concepto'));
+		expect(filas).toHaveLength(3);
+		for (const fila of filas) expect(fila.querySelectorAll('input')).toHaveLength(4);
+		const niveles = Array.from(el.querySelectorAll('table.matriz thead th')).map((th) =>
+			th.textContent?.trim(),
 		);
+		expect(niveles).toEqual(['Concepto', 'Todos los niveles', 'Inicial', 'Primaria', 'Secundaria']);
+		expect(filas[1].querySelector('th[scope="row"] .concepto__nombre')?.textContent).toContain(
+			'Inscripción',
+		);
+		expect(filas[1].textContent).toContain('Solo alumnos nuevos');
+		// Cada monto se anuncia con su concepto y su nivel, aunque en escritorio el nivel esté en el encabezado.
+		expect(
+			el.querySelector('label[for="monto-3-Inicial"]')?.textContent?.replace(/\s+/g, ' ').trim(),
+		).toBe('Pensión, Inicial (S/)');
 		expect(valor(el, 'monto-1-todos')).toBe('320.00');
 		const resultados = Array.from(el.querySelectorAll('.concepto__resultado')).map((p) =>
 			p.textContent?.trim(),
 		);
 		expect(resultados[1]).toBe('Sin monto: este cargo no se generará.');
 		expect(resultados[2]).toContain('Se cobra por cuota:');
+	});
+
+	it('«Hereda» solo aparece donde «Todos los niveles» tiene monto; si no, dice «Sin monto»', async () => {
+		const { el } = await crear();
+		const placeholder = (id: string) =>
+			el.querySelector<HTMLInputElement>(`#${id}`)?.getAttribute('placeholder');
+
+		// Matrícula (1) tiene monto en «Todos los niveles»; Inscripción (2) no tiene ninguno.
+		expect(placeholder('monto-1-Inicial')).toBe('Hereda');
+		expect(placeholder('monto-2-Inicial')).toBe('Sin monto');
+		expect(placeholder('monto-1-todos')).toBe('Sin monto');
 	});
 
 	it('un año sin montos lo avisa antes de la grilla', async () => {

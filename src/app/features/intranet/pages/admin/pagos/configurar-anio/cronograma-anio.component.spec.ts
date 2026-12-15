@@ -102,7 +102,7 @@ describe('CronogramaAnioComponent', () => {
 		const { fixture, el } = await crear();
 
 		expect(texto(el, '.banner')).toContain('Este año todavía no tiene cronograma');
-		expect(el.querySelectorAll('li.cuota')).toHaveLength(10);
+		expect(el.querySelectorAll('tr.cuota')).toHaveLength(10);
 		expect(deshabilitado(el, 'revisar-cronograma')).toBe(true);
 		expect(texto(el, '[data-testid="motivo-cronograma"]')).toBe(
 			'Faltan las fechas de las 10 cuotas: escríbelas o usa «Proponer fechas habituales».',
@@ -115,11 +115,37 @@ describe('CronogramaAnioComponent', () => {
 			(i) => i.value,
 		);
 		expect(fechas).toEqual(NUMEROS.map((n) => fechaSugerida(2027, n)));
-		expect(texto(el, '#cuota-1-dia')).toBe('miércoles 31/03/2027');
-		expect(texto(el, '#cuota-6-dia')).toBe('viernes 13/08/2027');
+		expect(texto(el, '#cuota-1-dia')).toBe('miércoles');
+		expect(texto(el, '#cuota-6-dia')).toBe('viernes');
 		expect(el.querySelector('[data-testid="proponer-fechas"]')).toBeNull();
 		expect(deshabilitado(el, 'revisar-cronograma')).toBe(false);
 		expect(document.activeElement?.id).toBe('cuota-1-fecha');
+	});
+
+	it('la última columna dice el estado de cada cuota: falta fecha, sin guardar o guardada', async () => {
+		const { fixture, el } = await crear();
+		const estados = () =>
+			Array.from(el.querySelectorAll<HTMLElement>('tr.cuota .cuota__estado')).map((c) => texto(c, 'edu-tag'));
+
+		expect(new Set(estados())).toEqual(new Set(['Falta fecha']));
+
+		clic(el, 'proponer-fechas');
+		await estable(fixture);
+
+		expect(new Set(estados())).toEqual(new Set(['Sin guardar']));
+	});
+
+	it('el pie es una sola línea y la advertencia de las cuotas ya generadas solo aparece con cronograma guardado', async () => {
+		const vacio = await crear();
+		expect(texto(vacio.el, '[data-testid="pie-cronograma"]')).toBe(
+			'La etiqueta se ve junto a la cuota en el estado de cuenta y al registrar pagos.',
+		);
+		TestBed.resetTestingModule();
+
+		const guardado = await crear(cronograma2027);
+		expect(texto(guardado.el, '[data-testid="pie-cronograma"]')).toContain(
+			'Cambiar una fecha también mueve el vencimiento y el recargo de las cuotas ya generadas.',
+		);
 	});
 
 	it('un empate marca la cuota afectada con aria-invalid y su error enlazado', async () => {
@@ -180,7 +206,7 @@ describe('CronogramaAnioComponent', () => {
 		expect(el.querySelector('.banner')).toBeNull();
 		// El botón de guardar desapareció con el foco: vuelve al título, y el resultado queda junto a él.
 		expect(document.activeElement?.id).toBe('cronograma-title');
-		expect(vaAntes(el.querySelector('edu-message'), el.querySelector('ol.cuotas'))).toBe(true);
+		expect(vaAntes(el.querySelector('edu-message'), el.querySelector('table.cuotas'))).toBe(true);
 	});
 
 	it('si guardar falla, vuelve al editor con el foco en el título y el motivo arriba de las cuotas', async () => {
@@ -203,7 +229,7 @@ describe('CronogramaAnioComponent', () => {
 		expect(document.activeElement?.id).toBe('cronograma-title');
 		const mensaje = el.querySelector('edu-message');
 		expect(mensaje?.textContent).toContain('Cada cuota debe vencer después de la anterior');
-		expect(vaAntes(mensaje, el.querySelector('ol.cuotas'))).toBe(true);
+		expect(vaAntes(mensaje, el.querySelector('table.cuotas'))).toBe(true);
 	});
 
 	it('al editar, la revisión muestra solo lo que cambia y «Seguir editando» vuelve con lo escrito', async () => {
@@ -248,11 +274,11 @@ describe('CronogramaAnioComponent', () => {
 	it('las etiquetas y las fechas se anuncian como obligatorias, sin el validador `required`', async () => {
 		const { el } = await crear(cronograma2027);
 
-		const campos = Array.from(el.querySelectorAll('li.cuota input'));
+		const campos = Array.from(el.querySelectorAll('tr.cuota input'));
 		expect(campos).toHaveLength(20);
 		for (const campo of campos) expect(campo.getAttribute('aria-required')).toBe('true');
 		// `required` activaría el validador de forms y pintaría de rojo una fecha vacía ya tocada.
-		expect(el.querySelector('li.cuota input[required]')).toBeNull();
+		expect(el.querySelector('tr.cuota input[required]')).toBeNull();
 	});
 });
 

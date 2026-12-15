@@ -63,6 +63,26 @@ export interface FilaCuota {
 	cambiada: boolean;
 }
 
+export interface EstadoCuota {
+	texto: string;
+	severidad: 'success' | 'warn' | 'info' | 'danger';
+}
+
+/** Lo que dice la última columna de la tabla: por qué la cuota todavía no está lista, o que ya está guardada. */
+export function estadoCuota(
+	f: Pick<FilaCuota, 'errorEtiqueta' | 'errorFecha' | 'fecha' | 'cambiada'>,
+): EstadoCuota {
+	if (f.errorEtiqueta || f.errorFecha) return { texto: 'Corregir', severidad: 'danger' };
+	if (f.fecha === '') return { texto: 'Falta fecha', severidad: 'warn' };
+	if (f.cambiada) return { texto: 'Sin guardar', severidad: 'info' };
+	return { texto: 'Guardada', severidad: 'success' };
+}
+
+/** «miércoles 31/03/2027» → «miércoles»: la fecha ya está en el campo, la columna solo agrega el día. */
+export function nombreDiaSemana(dia: string | null): string {
+	return dia?.split(' ')[0] ?? '';
+}
+
 export interface FaltantesCronograma {
 	fechas: number[];
 	etiquetas: number[];

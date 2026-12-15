@@ -17,6 +17,14 @@ const MESES = [
 
 export const HOY = 'hoy';
 
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
+
+/** «30 nov» para un `YYYY-MM-DD` (o un ISO con hora): el texto de los chips de la foto. */
+export function fechaCorta(fecha: string): string {
+	const [, mes, dia] = fecha.slice(0, 10).split('-').map(Number);
+	return `${dia} ${MESES_CORTOS[(mes ?? 1) - 1] ?? ''}`;
+}
+
 export function nombreMes(mes: number): string {
 	return MESES[mes - 1] ?? `Mes ${mes}`;
 }
@@ -60,6 +68,9 @@ export const FRASES_CIFRAS = {
 	sinConfirmar: 'Un cargo «sin dato» nunca cuenta como deuda.',
 	sinCargos:
 		'Matriculados a quienes aún no se les generó ningún cargo del año: no se les cobró nada, por eso no cuentan como «al día» ni en el porcentaje.',
+	/** Versión de una línea para junto a la cifra; la larga sigue en «Cómo se calcula». */
+	sinConfirmarBreve: 'nunca cuentan como deuda',
+	sinCargosBreve: 'no cuentan como «al día»',
 } as const;
 
 /** Ancho relativo (0-100) de cada tramo respecto al mayor saldo; sin saldo no se dibuja nada. */

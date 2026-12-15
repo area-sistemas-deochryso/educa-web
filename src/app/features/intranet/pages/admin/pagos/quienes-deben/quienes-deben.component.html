@@ -11,15 +11,6 @@
 		/>
 	</header>
 
-	@if (facade.data(); as data) {
-		@if (data.anioSinParametros) {
-			<p class="deben__alert" role="alert">
-				<i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-				Faltan los parámetros de cobranza del año: no se calcula deuda.
-			</p>
-		}
-	}
-
 	@if (facade.totales(); as totales) {
 		<dl class="deben__totals" aria-label="Totales del conjunto filtrado completo">
 			<div>

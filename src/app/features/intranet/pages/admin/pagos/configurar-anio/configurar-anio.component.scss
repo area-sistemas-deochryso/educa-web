@@ -65,19 +65,47 @@
 	gap: 0.5rem;
 }
 
-.conceptos {
+// Paso 4: tres bloques numerados (qué se genera → para quiénes → vista previa). Cada bloque se separa del anterior con una línea.
+.bloque {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 1.5rem;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-width: 0;
+	margin: 0;
+	padding: 1rem 0 0;
+	border: 0;
+	border-top: 1px solid var(--surface-200);
+}
+
+.bloque__titulo {
 	margin: 0;
 	padding: 0;
-	border: 0;
+	font-size: 1rem;
+	font-weight: 600;
+	color: var(--text-color);
+}
 
-	legend {
-		margin-bottom: 0.5rem;
-		font-size: 0.8125rem;
-		color: var(--text-color-secondary);
+.conceptos__opciones {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+	gap: 0.75rem;
+}
+
+.concepto-opcion {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	padding: 0.75rem;
+	border: 1px solid var(--surface-300);
+	border-radius: 8px;
+
+	small {
+		@include pagos.hint;
 	}
+}
+
+.concepto-opcion--elegido {
+	border-color: var(--eduui-primary-700);
 }
 
 .inscripcion {
@@ -110,11 +138,22 @@
 	gap: 1rem;
 }
 
+// Las 4 cifras de la vista previa caben en una fila (en el celular, 2 × 2).
 .totales {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 1.5rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+	gap: 0.75rem;
 	margin: 0;
+
+	> div {
+		padding: 0.625rem 0.75rem;
+		border: 1px solid var(--surface-300);
+		border-radius: 8px;
+	}
+
+	> div:first-child dd {
+		color: var(--eduui-primary-700);
+	}
 
 	dt {
 		font-size: 0.8125rem;
@@ -123,8 +162,8 @@
 
 	dd {
 		margin: 0;
-		font-size: 1.25rem;
-		font-weight: 600;
+		font-size: 1.5rem;
+		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 	}
 }
@@ -221,66 +260,7 @@
 }
 // #endregion
 
-// #region Guía de pasos (ConfigurarAnioComponent)
-.cabecera-anio {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-end;
-	gap: 0.5rem 1rem;
-}
-
-.guia {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-}
-
-.pasos {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-	gap: 0.5rem;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.paso {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 0.25rem;
-	width: 100%;
-	height: 100%;
-	min-height: 44px;
-	padding: 0.625rem 0.75rem;
-	border: 1px solid var(--surface-300);
-	border-radius: 8px;
-	background: transparent;
-	color: var(--text-color);
-	font: inherit;
-	text-align: left;
-	cursor: pointer;
-
-	&:hover {
-		background: var(--surface-100);
-	}
-}
-
-.paso--actual {
-	border-color: var(--blue-800);
-	box-shadow: inset 0 0 0 1px var(--blue-800);
-}
-
-.paso__titulo {
-	font-weight: 600;
-}
-
-.paso__detalle {
-	@include pagos.hint;
-}
-// #endregion
-
-// Dentro del acordeón el panel ya dibuja el borde y el relleno: la sección no pone un segundo marco.
+// Dentro del panel de un paso la tarjeta ya dibuja el borde y el relleno: la sección no pone un segundo marco.
 :host(.paso-cuerpo) .seccion {
 	padding: 0;
 	border: 0;

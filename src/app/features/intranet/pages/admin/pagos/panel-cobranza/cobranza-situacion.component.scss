@@ -20,11 +20,6 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	small {
-		display: block;
-		@include pagos.hint;
-		margin-top: 0.125rem;
-	}
 }
 
 .barra {
@@ -79,10 +74,17 @@
 	}
 }
 
-.notas {
+.notas__titulo {
+	@include pagos.hint;
 	margin: 1rem 0 0;
-	padding: 0.75rem 0 0;
+	padding-top: 0.75rem;
 	border-top: 1px dashed var(--surface-300);
+	font-weight: 600;
+}
+
+.notas {
+	margin: 0.5rem 0 0;
+	padding: 0;
 	list-style: none;
 	display: flex;
 	flex-direction: column;
@@ -99,14 +101,13 @@
 	}
 
 	&__frase {
-		display: block;
 		@include pagos.hint;
+		display: inline;
 	}
 }
 
 // Móvil (A3-P05): las frases largas pasan a la ayuda «Cómo se calcula»; aquí quedan la cifra y su enlace.
 @media (max-width: 640px) {
-	.total small,
 	.notas__frase {
 		display: none;
 	}

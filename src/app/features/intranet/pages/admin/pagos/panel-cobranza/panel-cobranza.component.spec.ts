@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { of, throwError } from 'rxjs';
 
-import type { QuienesDeben } from '@data/models';
+import type { PanelCobranza, QuienesDeben } from '@data/models';
 import { PagosApiService } from '../services/pagos-api.service';
 import { PanelCobranzaComponent } from './panel-cobranza.component';
 import { PanelCobranzaFacade } from './panel-cobranza.facade';
@@ -99,5 +99,71 @@ describe('PanelCobranzaComponent', () => {
 		const titulo = root.querySelector('#deben-title');
 		expect(titulo?.getAttribute('tabindex')).toBe('-1');
 		expect(document.activeElement).toBe(titulo);
+	});
+
+	describe('panel cargado', () => {
+		const BASE: PanelCobranza = {
+			fecha: '2026-12-14',
+			anio: 2026,
+			matriculados: 20,
+			conteos: { alDia: 8, pagoParcial: 2, conDeuda: 4, conDatosSinConfirmar: 1, sinCargos: 6 },
+			porcentajeAlDia: 57.1,
+			porNivel: [{ nivel: 'Primaria', matriculados: 20, alDia: 8, porcentaje: 57.1, sinCargos: 6 }],
+			dinero: { exigible: 1000, cobradoDeLoExigible: 800, cobradoTotal: 900, porcentaje: 80, saldoVencido: 200, indiceMorosidad: 20 },
+			asistencia: { desde: '2026-12-01', hasta: '2026-12-14', universo: 10, asistieron: 6, porcentaje: 60 },
+			aging: [{ etiqueta: '1 a 30 días', desde: 1, hasta: 30, saldo: 200, cuotas: 2, alumnos: 2 }],
+			oportuna: { cuotasExigibles: 10, cuotasOportunas: 7, porcentaje: 70 },
+			anioSinParametros: false,
+		};
+
+		it('con parámetros muestra la franja de indicadores y la lista de deudores', async () => {
+			panelApi.panel.mockReturnValue(of(BASE));
+			const { root } = await montar();
+
+			expect(root.querySelector('app-cobranza-indicadores')).not.toBeNull();
+			expect(root.querySelector('[data-testid="banner-sin-parametros"]')).toBeNull();
+			expect(root.querySelector('app-quienes-deben')?.hasAttribute('hidden')).toBe(false);
+		});
+
+		it('sin parámetros muestra un único aviso con enlace a «Configurar año», sin KPIs ni lista de deudores', async () => {
+			panelApi.panel.mockReturnValue(of({ ...BASE, anioSinParametros: true }));
+			const { root } = await montar();
+
+			expect(root.querySelectorAll('[data-testid="banner-sin-parametros"]')).toHaveLength(1);
+			expect(root.textContent?.match(/Faltan los parámetros/g) ?? []).toHaveLength(0);
+			expect(root.querySelector('[data-testid="banner-sin-parametros"] a')?.getAttribute('href')).toBe(
+				'/intranet/admin/pagos/configurar-anio',
+			);
+			expect(root.querySelector('app-cobranza-indicadores')).toBeNull();
+			expect(root.querySelector('app-cobranza-situacion')).toBeNull();
+			expect(root.querySelector('app-quienes-deben')?.hasAttribute('hidden')).toBe(true);
+		});
+
+		it('los botones del encabezado reflejan aria-expanded y abren un popover', async () => {
+			panelApi.panel.mockReturnValue(of(BASE));
+			const { root, detect } = await montar();
+			const boton = root.querySelector('[data-testid="abrir-como-se-calcula"]') as HTMLButtonElement;
+
+			expect(boton.getAttribute('aria-expanded')).toBe('false');
+			boton.click();
+			await detect();
+
+			expect(boton.getAttribute('aria-expanded')).toBe('true');
+			expect(document.querySelector('.edu-popover-panel')?.textContent).toContain('Cómo se calcula');
+		});
+
+		it('al cerrar el popover (clic fuera) el foco vuelve al botón que lo abrió y aria-expanded baja', async () => {
+			panelApi.panel.mockReturnValue(of(BASE));
+			const { root, detect } = await montar();
+			const boton = root.querySelector('[data-testid="abrir-como-se-calcula"]') as HTMLButtonElement;
+
+			boton.click();
+			await detect();
+			(document.querySelector('.cdk-overlay-backdrop') as HTMLElement).click();
+			await detect();
+
+			expect(boton.getAttribute('aria-expanded')).toBe('false');
+			expect(document.activeElement).toBe(boton);
+		});
 	});
 });
