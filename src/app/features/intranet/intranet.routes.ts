@@ -156,7 +156,7 @@ const ESTUDIANTE_ROUTES_RAW: Route[] = [
 			import('./pages/estudiante/attendance/student-attendance.component').then(
 				(m) => m.StudentAttendanceComponent,
 			),
-		title: 'Intranet - Mi Asistencia',
+		title: 'Intranet - Asistencia por curso',
 	},
 	{
 		path: 'estudiante/cursos',

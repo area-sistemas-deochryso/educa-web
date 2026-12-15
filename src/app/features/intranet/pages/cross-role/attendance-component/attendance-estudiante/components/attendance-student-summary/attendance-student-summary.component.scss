@@ -1,0 +1,119 @@
+// #region Styles
+.summary {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	align-items: stretch;
+	margin-bottom: 1.25rem;
+}
+
+.summary__main {
+	flex: 1.2 1 22rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	padding: 1.25rem 1.5rem;
+	border: 1px solid var(--p-content-border-color, #e3e6f0);
+	border-radius: 1.25rem;
+	background: var(--p-content-background, #fff);
+
+	p {
+		margin: 0;
+	}
+}
+
+.summary__eyebrow {
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--intranet-alternative-text-color, #565d7a);
+}
+
+.summary__pct {
+	font-size: 2.9rem;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.03em;
+
+	&--text {
+		font-size: 2rem;
+	}
+}
+
+.summary__bar {
+	height: 0.65rem;
+	border-radius: 999px;
+	overflow: hidden;
+	background: color-mix(in srgb, var(--eduui-status-neutral-solid) 22%, transparent);
+}
+
+.summary__bar-fill {
+	height: 100%;
+	border-radius: 999px;
+	background: var(--eduui-status-success-solid);
+}
+
+.summary__explain,
+.summary__empty {
+	font-size: 0.9rem;
+	line-height: 1.55;
+	color: var(--intranet-alternative-text-color, #3d4467);
+}
+
+.figure {
+	flex: 1 1 9rem;
+	box-sizing: border-box;
+	padding: 1.1rem;
+	border-radius: 1.25rem;
+	background: var(--tone-bg);
+	border: 1.5px solid var(--tone-border);
+	color: var(--tone-fg);
+
+	p {
+		margin: 0;
+	}
+
+	&[data-tone='success'] {
+		--tone-bg: var(--eduui-status-success-bg);
+		--tone-fg: var(--eduui-status-success-fg);
+		--tone-border: var(--eduui-status-success-border);
+	}
+
+	&[data-tone='warn'] {
+		--tone-bg: var(--eduui-status-warn-bg);
+		--tone-fg: var(--eduui-status-warn-fg);
+		--tone-border: var(--eduui-status-warn-border);
+	}
+
+	&[data-tone='danger'] {
+		--tone-bg: var(--eduui-status-danger-bg);
+		--tone-fg: var(--eduui-status-danger-fg);
+		--tone-border: var(--eduui-status-danger-border);
+	}
+
+	&[data-tone='violet'] {
+		--tone-bg: var(--eduui-status-violet-bg);
+		--tone-fg: var(--eduui-status-violet-fg);
+		--tone-border: var(--eduui-status-violet-border);
+	}
+}
+
+.figure__value {
+	font-size: 2.3rem;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.figure__label {
+	margin-top: 0.5rem !important;
+	font-size: 0.95rem;
+	font-weight: 700;
+}
+
+.figure__hint {
+	margin-top: 0.25rem !important;
+	font-size: 0.78rem;
+	line-height: 1.4;
+}
+// #endregion

@@ -1,316 +1,250 @@
-// * Tests for AttendanceEstudianteComponent — validates data loading and state management.
+// * Tests for AttendanceEstudianteComponent — P127 F4 «mi mes de un vistazo».
 // #region Imports
-import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
-import { of, Subject } from 'rxjs';
-import { provideZonelessChangeDetection, signal } from '@angular/core';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { of, Subject, throwError } from 'rxjs';
+import { provideZonelessChangeDetection } from '@angular/core';
 
 import { AttendanceEstudianteComponent } from './attendance-estudiante.component';
 import { AttendanceSignalRService } from '@core/services';
 import { AttendanceService } from '@intranet-shared/services';
-import { AttendanceDataService } from '@features/intranet/services/attendance/attendance-data.service';
-import { AuthStore } from '@core/store';
-import { ViewAsContext, ViewAsContextService } from '@core/services/view-as';
-
+import type { AsistenciaDetalle, ResumenAsistencia, ResumenAsistenciaDiaria } from '@data/models';
 // #endregion
 
-// #region Mocks
-const emptyTable = {
-	title: 'Test',
-	selectedMonth: 1,
-	selectedYear: 2026,
-	weeks: [],
-	counts: { T: 0, A: 0, F: 0, N: 0, '-': 0, X: 0 },
-	columnTotals: [],
-	grandTotal: '0/0',
+// #region Fixtures
+// * Synthetic data only. "Today" is Tuesday 17/11/2026 10:00.
+const TODAY = new Date(2026, 10, 17, 10, 0);
+
+function row(day: number, code: AsistenciaDetalle['estadoCodigo'], extra: Partial<AsistenciaDetalle> = {}): AsistenciaDetalle {
+	const date = `2026-11-${String(day).padStart(2, '0')}`;
+	return {
+		asistenciaId: day,
+		fecha: `${date}T00:00:00`,
+		sede: 'Sede de prueba',
+		horaEntrada: code === 'F' ? null : `${date}T07:30:00`,
+		horaSalida: code === 'F' ? null : `${date}T14:00:00`,
+		estado: 'Completa',
+		observacion: null,
+		tipoPersona: 'E',
+		estadoCodigo: code,
+		estadoDescripcion: '',
+		puedeJustificar: false,
+		esJustificado: false,
+		estadoIngreso: code,
+		estadoSalida: code,
+		...extra,
+	};
+}
+
+const RESUMEN_C1: ResumenAsistenciaDiaria = {
+	presentes: 15,
+	tardanzas: 2,
+	faltas: 1,
+	justificados: 2,
+	diasExigibles: 20,
+	porcentaje: 94,
 };
 
-const combinedTable = {
-	title: 'Mis Asistencias',
-	selectedMonth: 1,
-	selectedYear: 2026,
-	weeks: [],
-	ingresosCounts: { T: 0, A: 0, F: 0, J: 0, '-': 0, X: 0 },
-	salidasCounts: { T: 0, A: 0, F: 0, J: 0, '-': 0, X: 0 },
-};
-
-const mockResumen = {
-	estudianteId: 1,
-	feriados: ['2026-01-01'],
-	detalle: [
-		{
-			fecha: new Date(2026, 0, 27),
-			horaEntrada: new Date(2026, 0, 27, 8, 0),
-			horaSalida: new Date(2026, 0, 27, 14, 0),
+function response(extra: Partial<ResumenAsistencia> = {}): ResumenAsistencia {
+	return {
+		// * Legacy fields: deliberately different from `resumen` — they must never be the source.
+		totalDias: 3,
+		diasAsistidos: 1,
+		faltas: 0,
+		tardanzas: 0,
+		porcentajeAsistencia: 33,
+		resumen: RESUMEN_C1,
+		detalle: [
+			row(2, 'A'),
+			row(3, 'T', { horaEntrada: '2026-11-03T08:10:00' }),
+			row(4, 'J', { esJustificado: true, observacion: 'Cita médica de prueba' }),
+		],
+		conteoEstados: {
+			ingresos: { asistio: 1, tardanza: 1, falta: 0, justificado: 1, pendiente: 0 },
+			salidas: { asistio: 1, tardanza: 1, falta: 0, justificado: 1, pendiente: 0 },
 		},
-	],
-	conteoEstados: {},
-};
+		graOrden: 8,
+		feriados: ['2026-11-06T00:00:00'],
+		...extra,
+	};
+}
 // #endregion
 
 // #region Tests
 describe('AttendanceEstudianteComponent', () => {
-	let component: AttendanceEstudianteComponent;
-	let asistenciaServiceMock: Partial<AttendanceService>;
-	let attendanceDataServiceMock: Partial<AttendanceDataService>;
-	const viewAsActiveContext = signal<ViewAsContext | null>(null);
+	let fixture: ComponentFixture<AttendanceEstudianteComponent>;
+	let getMisAsistencias: Mock;
+	let registrada$: Subject<void>;
+
+	const root = () => fixture.nativeElement as HTMLElement;
+	const text = () => root().textContent?.replace(/\s+/g, ' ') ?? '';
+	const byId = (id: string) => root().querySelector(`[data-testid="${id}"]`);
+	const dayButtons = () => Array.from(root().querySelectorAll<HTMLButtonElement>('button.edu-month-calendar__day'));
+	const must = <T>(value: T | null): T => {
+		if (value === null) throw new Error('Elemento esperado no encontrado en el DOM');
+		return value;
+	};
+	const dayButton = (day: number) => must(root().querySelector<HTMLButtonElement>(`button[data-day="${day}"]`));
+
+	async function open(res: ResumenAsistencia | null = response()): Promise<void> {
+		getMisAsistencias.mockReturnValue(of(res));
+		fixture = TestBed.createComponent(AttendanceEstudianteComponent);
+		await fixture.whenStable();
+	}
 
 	beforeEach(() => {
-		viewAsActiveContext.set(null);
-		asistenciaServiceMock = {
-			getMisAsistencias: vi.fn().mockReturnValue(of(mockResumen)),
-			getEstadosValidos: vi.fn().mockReturnValue(of([])),
-		};
-
-		attendanceDataServiceMock = {
-			createEmptyTable: vi.fn().mockReturnValue(emptyTable),
-			processAsistencias: vi
-				.fn()
-				.mockReturnValue({ ingresos: emptyTable, salidas: emptyTable }),
-			combineTables: vi.fn().mockReturnValue(combinedTable),
-		};
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(TODAY);
+		getMisAsistencias = vi.fn();
+		registrada$ = new Subject<void>();
 
 		TestBed.configureTestingModule({
 			providers: [
 				provideZonelessChangeDetection(),
-				provideHttpClient(),
-				provideHttpClientTesting(),
-				AttendanceEstudianteComponent,
-				{ provide: AttendanceService, useValue: asistenciaServiceMock },
-				{ provide: AttendanceDataService, useValue: attendanceDataServiceMock },
-				{ provide: AuthStore, useValue: { user: () => ({ nombreCompleto: 'Test User' }) } },
-				{ provide: ViewAsContextService, useValue: { activeContext: viewAsActiveContext } },
+				{ provide: AttendanceService, useValue: { getMisAsistencias } },
 				{
 					provide: AttendanceSignalRService,
-					useValue: {
-						connect: vi.fn().mockResolvedValue(undefined),
-						asistenciaRegistrada$: new Subject(),
-					},
+					useValue: { connect: vi.fn().mockResolvedValue(undefined), asistenciaRegistrada$: registrada$ },
 				},
 			],
 		});
-
-		component = TestBed.inject(AttendanceEstudianteComponent);
 	});
 
-	it('should be created', () => {
-		expect(component).toBeTruthy();
+	afterEach(() => {
+		vi.useRealTimers();
 	});
 
-	it('should initialize loading as false', () => {
-		expect(component.loading()).toBe(false);
+	it('pide el mes actual al abrir', async () => {
+		await open();
+		expect(getMisAsistencias).toHaveBeenCalledWith(11, 2026);
 	});
 
-	it('should load asistencias on init', () => {
-		component.ngOnInit();
-		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalled();
-	});
+	it('c.1: muestra «94 %» y las cuatro cifras del servidor, sin volver a calcular', async () => {
+		await open();
 
-	it('should set hasData to true when detalle is non-empty', () => {
-		component.ngOnInit();
-		expect(component.hasData()).toBe(true);
-	});
-
-	it('should set hasData to false when detalle is empty', () => {
-		asistenciaServiceMock.getMisAsistencias = vi
-			.fn()
-			.mockReturnValue(of({ estudianteId: 1, detalle: [] }));
-
-		component.ngOnInit();
-		expect(component.hasData()).toBe(false);
-	});
-
-	it('should set hasData to false when response is null', () => {
-		asistenciaServiceMock.getMisAsistencias = vi.fn().mockReturnValue(of(null));
-
-		component.ngOnInit();
-		expect(component.hasData()).toBe(false);
-	});
-
-	it('should call processAsistencias with current month and year', () => {
-		const now = new Date();
-		const currentMonth = now.getMonth() + 1;
-		const currentYear = now.getFullYear();
-
-		component.ngOnInit();
-
-		expect(attendanceDataServiceMock.processAsistencias).toHaveBeenCalledWith(
-			mockResumen.detalle,
-			currentMonth,
-			currentYear,
-			'Test User',
-			mockResumen.conteoEstados,
-			mockResumen.feriados,
+		expect(byId('summary-pct')?.textContent?.trim()).toBe('94 %');
+		const values = Array.from(root().querySelectorAll('[data-testid="summary-figure"] .figure__value')).map((el) =>
+			el.textContent?.trim(),
 		);
+		expect(values).toEqual(['15', '2', '1', '2']);
+		// El campo legado (33 %) no es la fuente.
+		expect(text()).not.toContain('33 %');
 	});
 
-	it('INV-VIEWAS01: under "ver como" the table titles use the impersonated student name', () => {
-		viewAsActiveContext.set({
-			entityId: 21,
-			rol: 'Estudiante',
-			nombreCompleto: 'PURIS ENCISO AKEMY',
-		});
-
-		component.ngOnInit();
-
-		expect(attendanceDataServiceMock.processAsistencias).toHaveBeenCalledWith(
-			mockResumen.detalle,
-			expect.any(Number),
-			expect.any(Number),
-			'PURIS ENCISO AKEMY',
-			mockResumen.conteoEstados,
-			mockResumen.feriados,
+	it('c.3: porcentaje null muestra «Sin registros», sin «0 %» ni «100 %»', async () => {
+		await open(
+			response({
+				resumen: { presentes: 0, tardanzas: 0, faltas: 0, justificados: 20, diasExigibles: 20, porcentaje: null },
+				porcentajeAsistencia: 0,
+			}),
 		);
+
+		expect(byId('summary-pct')?.textContent?.trim()).toBe('Sin registros');
+		expect(text()).not.toMatch(/\b0 %/);
+		expect(text()).not.toMatch(/\b100 %/);
 	});
 
-	it('should reload on reload()', () => {
-		component.reload();
-		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalled();
+	it('sin resumen en la respuesta no muestra «0 %» (el campo legado vale 0) ni «Sin registros»', async () => {
+		await open(response({ resumen: undefined, porcentajeAsistencia: 0 }));
+
+		expect(byId('summary-pct')?.textContent?.trim()).toBe('—');
+		expect(byId('summary-unavailable')).not.toBeNull();
+		expect(text()).not.toMatch(/\b0 %/);
+		expect(dayButtons().length).toBeGreaterThan(0); // el calendario sigue funcionando
 	});
 
-	it('should call getMisAsistencias with new month on onIngresosMonthChange', () => {
-		component.ngOnInit();
-		expect(asistenciaServiceMock.getMisAsistencias).toBeDefined();
-		if (asistenciaServiceMock.getMisAsistencias) {
-			vi.mocked(asistenciaServiceMock.getMisAsistencias).mockClear();
+	it('c.5: graOrden 4 muestra el aviso en segunda persona y ningún porcentaje ni calendario', async () => {
+		await open(
+			response({
+				graOrden: 4,
+				detalle: [],
+				resumen: { presentes: 0, tardanzas: 0, faltas: 0, justificados: 0, diasExigibles: 0, porcentaje: null },
+			}),
+		);
+
+		expect(text()).toContain('Aún no usas la asistencia biométrica');
+		expect(byId('summary-pct')).toBeNull();
+		expect(dayButtons()).toHaveLength(0);
+	});
+
+	it('cada día del mes tiene una etiqueta escrita', async () => {
+		await open();
+
+		const labels = dayButtons().map((b) => b.getAttribute('aria-label') ?? '');
+		expect(labels.length).toBeGreaterThan(5);
+		for (const label of labels) {
+			expect(label).toMatch(/: (Asistió|Tardanza|Falta|Justificada|Feriado|Sin entrada aún|Sin registro)$/);
 		}
-
-		component.onIngresosMonthChange(5);
-
-		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalledWith(5, expect.any(Number));
+		expect(labels).toContain('lunes 2 de noviembre: Asistió');
+		expect(labels).toContain('martes 3 de noviembre: Tardanza');
+		expect(labels).toContain('miércoles 4 de noviembre: Justificada');
+		expect(labels).toContain('jueves 5 de noviembre: Falta');
+		expect(labels).toContain('viernes 6 de noviembre: Feriado');
+		expect(labels).toContain('martes 17 de noviembre: Sin entrada aún');
 	});
 
-	it('should call getMisAsistencias with new month on onSalidasMonthChange', () => {
-		component.ngOnInit();
-		expect(asistenciaServiceMock.getMisAsistencias).toBeDefined();
-		if (asistenciaServiceMock.getMisAsistencias) {
-			vi.mocked(asistenciaServiceMock.getMisAsistencias).mockClear();
-		}
+	it('elegir un día muestra su entrada y su salida', async () => {
+		await open();
 
-		component.onSalidasMonthChange(8);
+		dayButton(2).click();
+		await fixture.whenStable();
 
-		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalledWith(8, expect.any(Number));
+		expect(byId('day-detail')?.textContent).toContain('lunes 2 de noviembre');
+		expect(byId('detail-entrada')?.textContent).toMatch(/07:30/);
+		expect(byId('detail-salida')?.textContent).toMatch(/14:00/);
 	});
 
-	// #region Plan 27 · INV-C11 — Fuera de alcance biométrico
+	it('elegir un día justificado muestra la observación', async () => {
+		await open();
 
-	it('INV-C11: fueraDeAlcance es true cuando el BE devuelve graOrden < 5', () => {
-		asistenciaServiceMock.getMisAsistencias = vi
-			.fn()
-			.mockReturnValue(of({ detalle: [], conteoEstados: {}, graOrden: 4 }));
+		dayButton(4).click();
+		await fixture.whenStable();
 
-		component.ngOnInit();
-		expect(component.graOrden()).toBe(4);
-		expect(component.fueraDeAlcance()).toBe(true);
+		expect(byId('detail-observacion')?.textContent).toContain('Cita médica de prueba');
 	});
 
-	it('INV-C11: fueraDeAlcance es false cuando el BE devuelve graOrden >= 5', () => {
-		asistenciaServiceMock.getMisAsistencias = vi
-			.fn()
-			.mockReturnValue(of({ detalle: [], conteoEstados: {}, graOrden: 10 }));
-
-		component.ngOnInit();
-		expect(component.fueraDeAlcance()).toBe(false);
+	it('abre el detalle en el día más reciente', async () => {
+		await open();
+		expect(byId('day-detail')?.textContent).toContain('martes 17 de noviembre');
 	});
 
-	it('INV-C11: fueraDeAlcance es false cuando el BE omite graOrden (null/undefined)', () => {
-		// Defensivo: sin graOrden conocido, NO mostrar el aviso.
-		asistenciaServiceMock.getMisAsistencias = vi
-			.fn()
-			.mockReturnValue(of({ detalle: [], conteoEstados: {} }));
-
-		component.ngOnInit();
-		expect(component.fueraDeAlcance()).toBe(false);
+	it('no se puede avanzar más allá del mes actual', async () => {
+		await open();
+		const next = must(root().querySelector<HTMLButtonElement>('button[aria-label="Mes siguiente"]'));
+		expect(next.disabled).toBe(true);
 	});
 
-	// #endregion
+	it('mes anterior pide ese mes al servidor', async () => {
+		await open();
 
-	// #region Vista unificada
+		must(root().querySelector<HTMLButtonElement>('button[aria-label="Mes anterior"]')).click();
+		await fixture.whenStable();
 
-	it('abre en vista unificada', () => {
-		expect(component.viewMode()).toBe('unified');
+		expect(getMisAsistencias).toHaveBeenLastCalledWith(10, 2026);
 	});
 
-	it('el selector cambia a vista separada y vuelve a unificada', () => {
-		component.setViewMode('split');
-		expect(component.viewMode()).toBe('split');
+	it('un error de carga muestra el bloque de error y reintenta', async () => {
+		getMisAsistencias.mockReturnValue(throwError(() => new Error('sin red')));
+		fixture = TestBed.createComponent(AttendanceEstudianteComponent);
+		await fixture.whenStable();
 
-		component.setViewMode('unified');
-		expect(component.viewMode()).toBe('unified');
+		expect(root().querySelector('[role="alert"]')?.textContent).toContain('No pudimos cargar tu asistencia');
+
+		getMisAsistencias.mockReturnValue(of(response()));
+		must(root().querySelector<HTMLButtonElement>('[role="alert"] button')).click();
+		await fixture.whenStable();
+
+		expect(byId('summary-pct')?.textContent?.trim()).toBe('94 %');
 	});
 
-	it('onMonthChange hace un solo fetch y actualiza ingresos y salidas', () => {
-		const ingresosMayo = { ...emptyTable, title: 'Ingresos', selectedMonth: 5 };
-		const salidasMayo = { ...emptyTable, title: 'Salidas', selectedMonth: 5 };
-		component.ngOnInit();
-		(asistenciaServiceMock.getMisAsistencias as Mock).mockClear();
-		(attendanceDataServiceMock.processAsistencias as Mock).mockReturnValue({
-			ingresos: ingresosMayo,
-			salidas: salidasMayo,
-		});
+	it('una asistencia registrada por SignalR recarga el mes actual', async () => {
+		await open();
+		getMisAsistencias.mockClear();
 
-		component.onMonthChange(5);
+		registrada$.next();
+		await fixture.whenStable();
 
-		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalledTimes(1);
-		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalledWith(5, expect.any(Number));
-		expect(component.ingresos().selectedMonth).toBe(5);
-		expect(component.salidas().selectedMonth).toBe(5);
+		expect(getMisAsistencias).toHaveBeenCalledTimes(1);
 	});
-
-	it('combined arma la tabla unificada desde ingresos() y salidas()', () => {
-		expect(component.combined()).toEqual(combinedTable);
-		expect(attendanceDataServiceMock.combineTables).toHaveBeenCalledWith(
-			component.ingresos(),
-			component.salidas(),
-			'Mis Asistencias',
-		);
-	});
-
-	it('al volver a unificada con meses desalineados (combined null) recarga el mes de ingresos', () => {
-		(attendanceDataServiceMock.combineTables as Mock).mockReturnValue(null);
-		component.setViewMode('split');
-		(asistenciaServiceMock.getMisAsistencias as Mock).mockClear();
-
-		component.setViewMode('unified');
-
-		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalledTimes(1);
-		expect(asistenciaServiceMock.getMisAsistencias).toHaveBeenCalledWith(
-			component.ingresos().selectedMonth,
-			expect.any(Number),
-		);
-	});
-
-	// #endregion
-
-	// #region Template — INV-C11 con vista unificada
-
-	it('INV-C11: fuera de alcance muestra el aviso, sin selector de vista ni calendarios', () => {
-		asistenciaServiceMock.getMisAsistencias = vi
-			.fn()
-			.mockReturnValue(of({ ...mockResumen, graOrden: 4 }));
-
-		const fixture = TestBed.createComponent(AttendanceEstudianteComponent);
-		fixture.detectChanges();
-		const host = fixture.nativeElement as HTMLElement;
-
-		expect(host.querySelector('app-attendance-scope-student-notice')).not.toBeNull();
-		expect(host.querySelector('[data-testid="view-mode-selector"]')).toBeNull();
-		expect(host.querySelector('app-attendance-combined-heatmap')).toBeNull();
-		expect(host.querySelector('app-attendance-heatmap')).toBeNull();
-	});
-
-	it('dentro de alcance con datos: selector visible y calendario unificado por defecto', () => {
-		const fixture = TestBed.createComponent(AttendanceEstudianteComponent);
-		fixture.detectChanges();
-		const host = fixture.nativeElement as HTMLElement;
-
-		expect(host.querySelector('[data-testid="view-mode-selector"]')).not.toBeNull();
-		expect(host.querySelector('app-attendance-combined-heatmap')).not.toBeNull();
-		expect(host.querySelector('app-attendance-heatmap')).toBeNull();
-	});
-
-	// #endregion
 });
 // #endregion

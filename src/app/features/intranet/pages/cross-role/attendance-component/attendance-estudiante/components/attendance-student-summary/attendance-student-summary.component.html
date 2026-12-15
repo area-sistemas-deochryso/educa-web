@@ -1,0 +1,43 @@
+<!-- #region Template -->
+<section class="summary" aria-label="Resumen del mes">
+	<div class="summary__main">
+		<p class="summary__eyebrow">Tu asistencia en {{ monthLabel() }}</p>
+
+		@if (resumen(); as r) {
+			@if (r.porcentaje !== null) {
+				<p class="summary__pct" data-testid="summary-pct">{{ r.porcentaje }} %</p>
+				<div
+					class="summary__bar"
+					role="progressbar"
+					aria-label="Porcentaje de asistencia"
+					aria-valuemin="0"
+					aria-valuemax="100"
+					[attr.aria-valuenow]="r.porcentaje"
+				>
+					<div class="summary__bar-fill" [style.width.%]="r.porcentaje"></div>
+				</div>
+			} @else {
+				<p class="summary__pct summary__pct--text" data-testid="summary-pct">Sin registros</p>
+				<p class="summary__empty">Aún no hay días con asistencia exigible, o todos están justificados.</p>
+			}
+			<p class="summary__explain" data-testid="summary-explain">
+				Se calcula así: (a tiempo + tardanzas) ÷ (días exigibles − justificados). Este mes: días exigibles
+				{{ r.diasExigibles }} · justificados {{ r.justificados }}.
+			</p>
+		} @else {
+			<p class="summary__pct summary__pct--text" data-testid="summary-pct">—</p>
+			<p class="summary__explain" data-testid="summary-unavailable">
+				La cifra de asistencia no está disponible por ahora. El calendario de abajo sí muestra cada día.
+			</p>
+		}
+	</div>
+
+	@for (figure of figures(); track figure.label) {
+		<div class="figure" [attr.data-tone]="figure.tone" data-testid="summary-figure">
+			<p class="figure__value">{{ figure.value }}</p>
+			<p class="figure__label">{{ figure.label }}</p>
+			<p class="figure__hint">{{ figure.hint }}</p>
+		</div>
+	}
+</section>
+<!-- #endregion -->
