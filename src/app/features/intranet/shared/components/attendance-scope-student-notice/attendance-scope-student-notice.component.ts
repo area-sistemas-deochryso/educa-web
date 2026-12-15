@@ -23,4 +23,10 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class AttendanceScopeStudentNoticeComponent {
 	/** Nombre del estudiante/hijo para personalizar el mensaje. Opcional. */
 	readonly nombre = input<string | null>(null);
+
+	/**
+	 * A quién le habla el aviso: `other` (por defecto) describe a otro alumno en tercera persona;
+	 * `self` es el propio estudiante («Aún no usas…»).
+	 */
+	readonly audience = input<'self' | 'other'>('other');
 }

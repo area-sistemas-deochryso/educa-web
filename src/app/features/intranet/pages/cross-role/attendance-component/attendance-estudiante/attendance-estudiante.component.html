@@ -1,51 +1,69 @@
 <!-- #region Template -->
-@if (fueraDeAlcance()) {
-	<!-- Plan 27 · INV-C11: estudiante con GRA_Orden < 5 — reemplaza tablas y leyenda. -->
-	<app-attendance-scope-student-notice />
+@if (state() === 'loading' && !response()) {
+	<edu-state-block kind="loading" title="Cargando tu asistencia…" loadingStyle="card" />
+} @else if (state() === 'error') {
+	<edu-state-block
+		kind="error"
+		title="No pudimos cargar tu asistencia"
+		message="Revisa tu conexión e inténtalo de nuevo."
+		(retry)="reload()"
+	/>
+} @else if (fueraDeAlcance()) {
+	<!-- Plan 27 · INV-C11: estudiante con GRA_Orden < 5 — sin porcentaje ni calendario. -->
+	<app-attendance-scope-student-notice audience="self" />
 } @else {
-	@if (hasData()) {
-		<!-- * Mini-dashboard: KPIs + gráfico, basados en el conteo de "Mis Ingresos". La animación de
-		     entrada solo debe arrancar cuando el usuario efectivamente lo ve. -->
-		@defer (on viewport) {
-			<app-attendance-mini-dashboard
-				[counts]="ingresos().counts"
-				[grandTotal]="ingresos().grandTotal"
-			/>
-		} @placeholder {
-			<div style="height: 260px;"></div>
-		}
-	}
+	<div class="month-nav">
+		<edu-period-nav
+			[label]="monthLabel()"
+			prevLabel="Mes anterior"
+			nextLabel="Mes siguiente"
+			[prevDisabled]="prevDisabled()"
+			[nextDisabled]="nextDisabled()"
+			(prev)="previousMonth()"
+			(next)="nextMonth()"
+		/>
+	</div>
 
-	<!-- * Shared legend for attendance codes -->
-	<app-attendance-legend />
+	@if (state() === 'loading') {
+		<edu-state-block kind="loading" title="Cargando tu asistencia…" loadingStyle="card" />
+	} @else {
+		<app-attendance-student-summary [monthLabel]="monthLabel()" [resumen]="resumen()" />
 
-	@if (hasData()) {
-		<!-- * View selector: unified (entry + exit per cell) or split (one calendar each). -->
-		<div class="view-mode-selector">
-			<edu-select-button
-				[options]="viewModeOptions"
-				[ngModel]="viewMode()"
-				(ngModelChange)="setViewMode($event)"
-				optionLabel="label"
-				optionValue="value"
-				[allowEmpty]="false"
-				[pt]="{ root: { 'aria-label': 'Vista del calendario' } }"
-				data-testid="view-mode-selector"
-			/>
-		</div>
-
-		@if (viewMode() === 'unified') {
-			@if (combined(); as table) {
-				<app-attendance-combined-heatmap [table]="table" (monthChange)="onMonthChange($event)" />
-			}
-		} @else {
-			<!-- * Student tables: ingresos and salidas -->
-			<app-attendance-heatmap [table]="ingresos()" icon="pi pi-sign-in" (monthChange)="onIngresosMonthChange($event)" />
-			<app-attendance-heatmap [table]="salidas()" icon="pi pi-sign-out" (monthChange)="onSalidasMonthChange($event)" />
-		}
-	} @else if (!loading()) {
-		<!-- ! Empty state after load -->
-		<app-empty-state message="No se encontraron registros de asistencia." />
+		<edu-month-calendar
+			[month]="month()"
+			(monthChange)="goToMonth($event)"
+			[days]="days()"
+			[weekdays]="weekdays()"
+			[(selected)]="selected"
+			ariaLabel="Mi asistencia diaria"
+		>
+			<ng-template #detail let-day>
+				@if (detailOf(day); as detail) {
+					<section class="day-detail" data-testid="day-detail" aria-label="Detalle del día">
+						<p class="day-detail__eyebrow">Detalle del día</p>
+						<h2 class="day-detail__title">{{ detail.title }}</h2>
+						<edu-status-chip [label]="detail.status.label" [tone]="detail.status.tone" />
+						<dl class="day-detail__times">
+							<div>
+								<dt>Entrada</dt>
+								<dd data-testid="detail-entrada">{{ detail.entrada }}</dd>
+							</div>
+							<div>
+								<dt>Salida</dt>
+								<dd data-testid="detail-salida">{{ detail.salida }}</dd>
+							</div>
+						</dl>
+						@if (detail.observacion) {
+							<p class="day-detail__observation" data-testid="detail-observacion">
+								<strong>Observación:</strong> {{ detail.observacion }}
+							</p>
+						}
+						<p class="day-detail__note">{{ detail.note }}</p>
+					</section>
+				}
+			</ng-template>
+		</edu-month-calendar>
+		<p class="calendar-hint">Toca un día para ver su entrada y salida.</p>
 	}
 }
 <!-- #endregion -->

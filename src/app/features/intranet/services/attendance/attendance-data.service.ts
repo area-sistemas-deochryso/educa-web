@@ -16,7 +16,7 @@ import {
 import { CalendarUtilsService } from '../calendar/calendar-utils.service';
 
 /** Mismo corte que `AsistenciaRules.FechaInicioRegistro` del backend: antes de esta fecha no hay registro. */
-const FECHA_INICIO_REGISTRO = new Date(2026, 0, 26);
+export const FECHA_INICIO_REGISTRO = new Date(2026, 0, 26);
 
 // #endregion
 // #region Implementation
@@ -127,7 +127,7 @@ export class AttendanceDataService {
 	 * en cualquier otro caso (hoy, futuro, fin de semana, feriado, antes del registro) 'X' (no contabilizado).
 	 * Espejo de `EstadoDiaSinRegistro` del backend.
 	 */
-	private estadoDiaSinRegistro(date: Date, feriadoKeys: Set<string>): 'F' | 'X' {
+	estadoDiaSinRegistro(date: Date, feriadoKeys: Set<string>): 'F' | 'X' {
 		const dow = date.getDay();
 		if (dow === 0 || dow === 6) return 'X';
 
