@@ -164,7 +164,7 @@ describe('AttendanceComponent', () => {
 
 			const newFixture = TestBed.createComponent(AttendanceComponent);
 			const newComponent = newFixture.componentInstance;
-			const mockProfesor = { reload: vi.fn(), setViewMode: vi.fn() };
+			const mockProfesor = { reload: vi.fn() };
 			newComponent.profesorComponent = mockProfesor as unknown as AttendanceProfesorComponent;
 
 			newComponent.onReload();

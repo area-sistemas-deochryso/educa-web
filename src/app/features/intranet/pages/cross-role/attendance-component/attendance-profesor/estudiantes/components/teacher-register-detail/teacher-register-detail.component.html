@@ -1,0 +1,43 @@
+<edu-action-bar [count]="selection() ? 1 : 0" [summary]="summary()" label="Detalle del día elegido" (cleared)="closed.emit()">
+	<div actions class="detail">
+		@if (selection(); as current) {
+			<span>Entrada {{ current.cell.entrada ?? 'sin registrar' }} · salida {{ current.cell.salida ?? 'sin registrar' }}</span>
+			@if (current.cell.observacion) {
+				<span>{{ current.cell.observacion }}</span>
+			}
+			@if (!readOnly()) {
+				@if (current.cell.canJustify) {
+					<div class="detail__form">
+						<edu-select-button
+							[options]="reasons"
+							[ngModel]="reason()"
+							(ngModelChange)="reason.set($event)"
+							[allowEmpty]="false"
+							[pt]="{ root: { 'aria-label': 'Motivo' } }"
+						/>
+						<input
+							eduInputText
+							type="text"
+							class="detail__input"
+							aria-label="Detalle de la justificación (opcional)"
+							placeholder="Detalle (opcional)"
+							[maxlength]="maxLength"
+							[ngModel]="detail()"
+							(ngModelChange)="detail.set($event)"
+						/>
+						<edu-button label="Justificar" icon="pi pi-check" [loading]="saving()" (click)="submit()" />
+					</div>
+				}
+				@if (current.cell.canRemoveJustification) {
+					<edu-button
+						label="Quitar justificación"
+						severity="danger"
+						[outlined]="true"
+						[loading]="saving()"
+						(click)="removeJustification.emit()"
+					/>
+				}
+			}
+		}
+	</div>
+</edu-action-bar>

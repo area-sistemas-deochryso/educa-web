@@ -21,7 +21,7 @@ import { ViewAsContextService } from '@core/services/view-as';
  *
  * Este componente actúa como un router/shell que:
  * 1. Determina el rol del usuario
- * 2. Muestra el header y leyenda compartidos
+ * 2. Muestra el header compartido
  * 3. Delega la lógica específica a componentes especializados por rol
  *
  * Taxonomía: Page/Route - Coordina subcomponentes según el contexto (rol del usuario)
@@ -63,21 +63,9 @@ export class AttendanceComponent implements AfterViewInit {
 	private readonly isViewingAs = computed(() => !!this.viewAsContext.activeContext());
 	readonly effectiveRole = computed(() => this.viewAsContext.activeContext()?.rol ?? this.userRole());
 
-	// * El pill día/mes aplica cuando el usuario mira el panel admin o sus estudiantes.
-	//   - Roles de staff (esStaff): siempre aplica (panel director) — solo fuera de "ver como",
-	//     porque un admin impersonando nunca debe ver el panel director propio.
-	//   - Profesor: solo cuando tab "Mis estudiantes" está activa.
-	//   - Estudiante / Apoderado: nunca aplica — vista propia mensual.
-	private readonly profesorShowModeSelector = signal(false);
-	readonly showModeSelector = computed(() => {
-		if (!this.isViewingAs() && this.userProfile.rol()?.esStaff) return true;
-		if (this.effectiveRole() === 'Profesor') return this.profesorShowModeSelector();
-		return false;
-	});
-
-	onProfesorShowModeSelectorChange(show: boolean): void {
-		this.profesorShowModeSelector.set(show);
-	}
+	// * El pill día/mes es solo del panel director (roles de staff), y nunca bajo "ver como":
+	//   un admin impersonando no debe ver el suyo. Profesor, estudiante y apoderado ven por mes.
+	readonly showModeSelector = computed(() => !this.isViewingAs() && !!this.userProfile.rol()?.esStaff);
 
 	ngAfterViewInit(): void {
 		// Leer salonId de query params (viene desde horarios del profesor)
@@ -93,9 +81,7 @@ export class AttendanceComponent implements AfterViewInit {
 	// * Header comun: solo algunos roles soportan cambio de modo.
 	onModeChange(mode: ViewMode): void {
 		this.selectedMode.set(mode);
-		if (this.effectiveRole() === 'Profesor') {
-			this.profesorComponent?.setViewMode(mode);
-		} else if (!this.isViewingAs() && this.userProfile.rol()?.esStaff) {
+		if (!this.isViewingAs() && this.userProfile.rol()?.esStaff) {
 			this.directorComponent?.setViewMode(mode);
 		}
 	}

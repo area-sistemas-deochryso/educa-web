@@ -1,75 +1,86 @@
-import { StorageService, UserProfileService } from '@core/services';
+// #region Imports
+import {
+	ChangeDetectionStrategy,
+	Component,
+	DestroyRef,
+	ElementRef,
+	OnInit,
+	computed,
+	inject,
+	output,
+	signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Observable, Subject, catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
+
+import { logger } from '@core/helpers';
+import { AttendanceSignalRService, StorageService, UserProfileService } from '@core/services';
+import { SwService } from '@core/services/sw';
 import { ViewAsContextService } from '@core/services/view-as';
-import { SalonProfesor } from '@data/models';
+import { EstudianteAsistencia, RevisionDiaSalon, SalonProfesor } from '@data/models';
+import { EduConfirmDialog, EduConfirmationService, EduPeriodNav, EduSelectButton, EduStateBlock } from '@edu-ui';
+import { SalonSelectorComponent } from '@features/intranet/components/attendance/salon-selector/salon-selector.component';
+import { AttendanceDataService, FECHA_INICIO_REGISTRO } from '@features/intranet/services/attendance/attendance-data.service';
+import { AttendancePdfService } from '@features/intranet/services/attendance/attendance-pdf.service';
+import { AttendanceScopeStudentNoticeComponent } from '@intranet-shared/components/attendance-scope-student-notice';
 import { AttendanceService } from '@intranet-shared/services';
 import { esGradoAsistenciaDiaria } from '@shared/constants';
-import { periodoEnMes, filtrarPorPeriodoAcademico } from '@shared/models';
-import { JustificacionEvent } from '@features/intranet/components/attendance/attendance-day-list/attendance-day-list.component';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, ViewChild, computed, inject, output, signal } from '@angular/core';
+import { filtrarPorPeriodoAcademico, periodoEnMes } from '@shared/models';
 
-import { AttendanceDayListComponent } from '@features/intranet/components/attendance/attendance-day-list/attendance-day-list.component';
-import { AttendanceLegendComponent } from '@app/features/intranet/components/attendance/attendance-legend/attendance-legend.component';
-import { AttendanceScopeStudentNoticeComponent } from '@intranet-shared/components/attendance-scope-student-notice';
-import { AttendanceHeatmapComponent, HeatmapCellClick } from '@features/intranet/components/attendance/attendance-heatmap/attendance-heatmap.component';
-import { JustificationDialogComponent, JustificationResult } from '@features/intranet/components/attendance/justification-dialog/justification-dialog.component';
-import { AttendanceTableSkeletonComponent } from '@features/intranet/components/attendance/attendance-table-skeleton/attendance-table-skeleton.component';
-import { AttendanceViewController } from '@features/intranet/services/attendance/attendance-view.service';
-import { SelectorContext } from '@features/intranet/services/attendance/attendance-view.models';
-import { AttendancePdfService } from '@features/intranet/services/attendance/attendance-pdf.service';
-import { AttendanceStatsService } from '@features/intranet/services/attendance/attendance-stats.service';
+import { DayReviewBannerComponent } from './components/day-review-banner/day-review-banner.component';
 import {
-	VIEW_MODE,
-	ViewMode,
-} from '@features/intranet/components/attendance/attendance-header/attendance-header.component';
-import { DatePipe } from '@angular/common';
-import { EmptyStateComponent } from '@features/intranet/components/attendance/empty-state/empty-state.component';
-import { FormsModule } from '@angular/forms';
-import { SalonSelectorComponent } from '@features/intranet/components/attendance/salon-selector/salon-selector.component';
-import { finalize, forkJoin } from 'rxjs';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+	RegisterSelection,
+	TeacherRegisterDetailComponent,
+} from './components/teacher-register-detail/teacher-register-detail.component';
+import { TeacherRegisterExportComponent } from './components/teacher-register-export/teacher-register-export.component';
+import { TeacherRegisterGridComponent } from './components/teacher-register-grid/teacher-register-grid.component';
+import { DayReviewFacade } from './day-review.facade';
+import { MONTH_LABEL, REGISTER_LEGEND, SORT_OPTIONS, firstOfMonth } from './teacher-register.constants';
+import { RegisterSort, buildTeacherRegister, registerTotals, sortRegisterRows } from './teacher-register.mapper';
+// #endregion
 
-import { buildPdfExcelMenuItems } from '../../attendance-director/consolidated-pdf.helper';
-import { MonthSearchState } from '../../attendance-director/month-search-state';
-import { AttendanceSalonesSummaryComponent } from './components/attendance-salones-summary/attendance-salones-summary.component';
-import { EduButton, EduInputText, EduMenu, EduSelect, EduSelectButton, EduTooltip } from '@edu-ui';
-import type { EduMenuItem } from '@edu-ui';
+type LoadState = 'loading' | 'ready' | 'error';
 
 /**
- * Vista "Mis estudiantes" del panel profesor (Plan 21 Chat 4).
- * Extraída del antiguo AttendanceProfesorComponent para permitir que el shell
- * exponga un tabView "Mi asistencia" / "Mis estudiantes".
- *
- * Maneja la selección de salón; la lógica compartida (estudiantes,
- * modo día/mes, tablas y PDF) vive en AttendanceViewController.
+ * «Cuaderno del mes» del profesor (P127 F7): estudiantes × días, porcentaje del servidor (`INV-C19`),
+ * «Justificar» con motivo (`INV-AD11`) y «Cerrar el día» (`INV-AD10`).
  */
+// #region Implementation
 @Component({
 	selector: 'app-attendance-profesor-estudiantes',
 	standalone: true,
-	imports: [AttendanceHeatmapComponent, AttendanceTableSkeletonComponent, AttendanceScopeStudentNoticeComponent, SalonSelectorComponent, AttendanceDayListComponent, EmptyStateComponent, AttendanceLegendComponent, JustificationDialogComponent, EduButton, EduTooltip, EduMenu, EduInputText, DatePipe, FormsModule, EduSelect, EduSelectButton, AttendanceSalonesSummaryComponent],
-	providers: [AttendanceViewController, AttendancePdfService, AttendanceStatsService],
+	imports: [
+		FormsModule,
+		SalonSelectorComponent,
+		AttendanceScopeStudentNoticeComponent,
+		DayReviewBannerComponent,
+		TeacherRegisterDetailComponent,
+		TeacherRegisterExportComponent,
+		TeacherRegisterGridComponent,
+		EduConfirmDialog,
+		EduPeriodNav,
+		EduSelectButton,
+		EduStateBlock,
+	],
+	providers: [AttendancePdfService, DayReviewFacade, EduConfirmationService],
 	templateUrl: './attendance-profesor-estudiantes.component.html',
 	styleUrl: './attendance-profesor-estudiantes.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceProfesorEstudiantesComponent implements OnInit {
-	@ViewChild('pdfMenu') pdfMenu!: EduMenu;
-	@ViewChild(JustificationDialogComponent) justificationDialog!: JustificationDialogComponent;
-
-	private asistenciaService = inject(AttendanceService);
-	private storage = inject(StorageService);
-	private destroyRef = inject(DestroyRef);
-	// * Shared controller handles month/day, tables, and PDF actions.
-	readonly view = inject(AttendanceViewController);
-	private userProfile = inject(UserProfileService);
-	private viewAsContext = inject(ViewAsContextService);
-	/**
-	 * Used by the selector and PDF header. Bajo "ver como" debe mostrar el nombre del
-	 * profesor impersonado, no el del admin real — mismo patrón `effectiveRole` que
-	 * `AttendanceComponent` (INV-VIEWAS01).
-	 */
-	readonly nombreProfesor = computed(
-		() => this.viewAsContext.activeContext()?.nombreCompleto ?? this.userProfile.userName(),
-	);
+	private readonly asistenciaService = inject(AttendanceService);
+	private readonly dayReview = inject(DayReviewFacade);
+	private readonly attendanceData = inject(AttendanceDataService);
+	private readonly pdf = inject(AttendancePdfService);
+	private readonly confirmation = inject(EduConfirmationService);
+	private readonly signalR = inject(AttendanceSignalRService);
+	private readonly sw = inject(SwService);
+	private readonly storage = inject(StorageService);
+	private readonly userProfile = inject(UserProfileService);
+	private readonly viewAsContext = inject(ViewAsContextService);
+	private readonly destroyRef = inject(DestroyRef);
+	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
 	/**
 	 * Emite cuando se terminó de cargar la lista de salones del profesor.
@@ -77,293 +88,287 @@ export class AttendanceProfesorEstudiantesComponent implements OnInit {
 	 */
 	readonly salonesLoaded = output<SalonProfesor[]>();
 
-	// #region Salones
+	protected readonly sortOptions = SORT_OPTIONS;
+	protected readonly legend = REGISTER_LEGEND;
 
+	/** Bajo "ver como" debe mostrar el nombre del profesor impersonado (INV-VIEWAS01). */
+	readonly nombreProfesor = computed(
+		() => this.viewAsContext.activeContext()?.nombreCompleto ?? this.userProfile.userName(),
+	);
+	/** Con «ver como» el servidor rechaza las escrituras: no se ofrecen. */
+	readonly readOnly = computed(() => !!this.viewAsContext.activeContext());
+
+	// #region Estado
+	private readonly today = signal(new Date());
+	readonly month = signal<Date>(firstOfMonth(new Date()));
+	readonly loadingSalones = signal(true);
+	readonly state = signal<LoadState>('loading');
+	readonly students = signal<EstudianteAsistencia[]>([]);
+	readonly sort = signal<RegisterSort>('name');
+	readonly selectedKey = signal<string | null>(null);
+	readonly saving = signal(false);
+	readonly closing = this.dayReview.busy;
+
+	private readonly loadRequest = new Subject<void>();
+	// #endregion
+
+	// #region Salones
 	/** Salón pendiente de selección (viene de query param antes de que carguen los salones) */
-	private _pendingSalonId: number | null = null;
+	private pendingSalonId: number | null = null;
 	private readonly allSalones = signal<SalonProfesor[]>([]);
 	readonly salones = computed(() => {
 		const all = this.allSalones().filter((s) => s.totalEstudiantes > 0 && esGradoAsistenciaDiaria(s.graOrden));
-		const month = this.view.ingresos().selectedMonth;
-		const periodo = periodoEnMes(month);
+		const periodo = periodoEnMes(this.month().getMonth() + 1);
 		return filtrarPorPeriodoAcademico(all, periodo, (s) => s.seccion);
 	});
-	/**
-	 * true si el profesor tiene salones asignados (tutoría u horario) aunque
-	 * `salones()` los filtre a cero por estar fuera de alcance biométrico.
-	 * Distingue "sin salones" de "salones fuera de alcance" en el template.
-	 */
+	/** Distingue "sin salones" de "salones fuera de alcance" en el template. */
 	readonly hasAnySalonAsignado = computed(() => this.allSalones().length > 0);
 	readonly selectedSalonId = signal<number | null>(null);
-	readonly selectedSalon = computed(() => {
-		const id = this.selectedSalonId();
-		// Buscar primero en salones filtrados, luego en todos (para query param que bypass verano filter)
-		return this.salones().find((s) => s.salonId === id)
-			|| this.allSalones().find((s) => s.salonId === id)
-			|| null;
-	});
-	/**
-	 * Plan 27 · INV-C11 — true cuando el salón seleccionado tiene `GRA_Orden < 5`
-	 * (fuera del alcance del CrossChex). El template renderiza el notice en lugar
-	 * de la tabla/día para evitar mostrar listas vacías con métricas contaminadas.
-	 */
+	/** Se busca en todos: el query param puede apuntar a un salón fuera del filtro de verano. */
+	readonly selectedSalon = computed(
+		() => this.allSalones().find((s) => s.salonId === this.selectedSalonId()) ?? null,
+	);
+	/** Plan 27 · INV-C11 — salón sin asistencia biométrica. */
 	readonly salonFueraAlcance = computed(() => {
 		const salon = this.selectedSalon();
-		if (!salon) return false;
-		return !esGradoAsistenciaDiaria(salon.graOrden);
+		return !!salon && !esGradoAsistenciaDiaria(salon.graOrden);
+	});
+	// #endregion
+
+	// #region Cuaderno
+	readonly monthNumber = computed(() => this.month().getMonth() + 1);
+	readonly year = computed(() => this.month().getFullYear());
+	readonly monthLabel = computed(() => MONTH_LABEL.format(this.month()));
+	readonly prevDisabled = computed(() => this.month().getTime() <= firstOfMonth(FECHA_INICIO_REGISTRO).getTime());
+	readonly nextDisabled = computed(() => this.month().getTime() >= firstOfMonth(this.today()).getTime());
+
+	private readonly register = computed(() =>
+		buildTeacherRegister({
+			students: this.students(),
+			month: this.monthNumber(),
+			year: this.year(),
+			today: this.today(),
+			estadoDiaSinRegistro: (date, keys) => this.attendanceData.estadoDiaSinRegistro(date, keys),
+		}),
+	);
+	readonly days = computed(() => this.register().days);
+	readonly rows = computed(() => sortRegisterRows(this.register().rows, this.sort()));
+	readonly totals = computed(() => registerTotals(this.students()));
+	readonly caption = computed(
+		() => `Asistencia de ${this.selectedSalon()?.nombreSalon ?? 'el salón'} en ${this.monthLabel()}`,
+	);
+
+	readonly selection = computed<RegisterSelection | null>(() => {
+		const key = this.selectedKey();
+		if (!key) return null;
+		for (const row of this.register().rows) {
+			const cell = row.cells.find((c) => c.key === key);
+			if (cell) return { estudianteId: row.estudianteId, studentName: row.nombre, cell };
+		}
+		return null;
 	});
 
+	/** La revisión es solo del día de hoy: no se muestra al mirar otro mes. */
+	readonly salonReview = computed<RevisionDiaSalon | null>(() => {
+		if (this.month().getTime() !== firstOfMonth(this.today()).getTime()) return null;
+		return this.dayReview.review()?.salones.find((s) => s.salonId === this.selectedSalonId()) ?? null;
+	});
 	// #endregion
-	// #region Month search (unified filter bar)
-	private readonly monthSearch = new MonthSearchState(this.view.selectedEstudiante, (id) =>
-		this.view.selectEstudiante(id),
-	);
-	readonly monthSearchTerm = this.monthSearch.monthSearchTerm;
-	readonly monthShowSuggestions = this.monthSearch.monthShowSuggestions;
 
-	readonly monthFilteredStudents = computed(() => this.monthSearch.filteredPeople(this.view.estudiantesAsHijos()));
-
-	onMonthSearchFocus(): void {
-		this.monthSearch.onMonthSearchFocus();
-	}
-
-	onMonthSearchBlur(): void {
-		this.monthSearch.onMonthSearchBlur();
-	}
-
-	selectStudentFromSearch(estudianteId: number): void {
-		this.monthSearch.selectPersonFromSearch(estudianteId);
-	}
-
-	// #endregion
-	// #region Justificación
-	readonly savingJustificacion = signal(false);
-
+	// #region Ciclo de vida
 	ngOnInit(): void {
-		// * Configure shared controller callbacks for profesor endpoints + storage.
-		this.view.init({
-			loadEstudiantes: (grado, seccion, mes, anio) =>
-				this.asistenciaService.getAsistenciasGrado(grado, seccion, mes, anio),
-			loadDia: (grado, seccion, fecha) =>
-				this.asistenciaService.getAsistenciaDia(grado, seccion, fecha),
-			getSelectorContext: () => this.getSelectorContext(),
-			onMonthChange: () => this.reselectSalonIfNeeded(),
-			getStoredEstudianteId: () => this.storage.getSelectedEstudianteId(),
-			setStoredEstudianteId: (id) => this.storage.setSelectedEstudianteId(id),
+		this.pdf.init(() => {
+			const salon = this.selectedSalon();
+			return salon ? { grado: salon.grado, gradoCodigo: salon.gradoCodigo, seccion: salon.seccion } : null;
 		});
+		this.listenLoadRequests();
+		this.listenSignalR();
 		this.loadSalones();
+		this.dayReview.load();
+	}
+	// #endregion
+
+	// #region Carga
+	private listenLoadRequests(): void {
+		// * switchMap: al cambiar rápido de mes o salón, solo vale la última respuesta.
+		this.loadRequest
+			.pipe(
+				switchMap(() => this.fetchStudents()),
+				takeUntilDestroyed(this.destroyRef),
+			)
+			.subscribe((students) => {
+				this.students.set(students ?? []);
+				this.state.set(students ? 'ready' : 'error');
+			});
 	}
 
-	// #endregion
-	// #region Carga y selección de salón
+	/** `null` = la carga falló. */
+	private fetchStudents(): Observable<EstudianteAsistencia[] | null> {
+		const salon = this.selectedSalon();
+		if (!salon) return of([]);
+		return this.asistenciaService
+			.getAsistenciasGrado(salon.grado, salon.seccion, this.monthNumber(), this.year())
+			.pipe(
+				catchError((err) => {
+					logger.warn('CuadernoProfesor: no se pudo cargar el mes', err);
+					return of(null);
+				}),
+			);
+	}
+
+	/** `silent`: refresca sin volver al estado «cargando» (tras justificar o una marcación nueva). */
+	loadMonth(silent = false): void {
+		this.today.set(new Date());
+		if (!silent) {
+			this.state.set('loading');
+			this.selectedKey.set(null);
+		}
+		this.loadRequest.next();
+	}
+
+	private refresh(): void {
+		void this.sw.invalidateCacheByPattern('/api/ConsultaAsistencia').then(() => {
+			this.loadMonth(true);
+			this.dayReview.load();
+		});
+	}
+
+	private listenSignalR(): void {
+		this.signalR.connect().catch((err) => logger.warn('CuadernoProfesor: sin conexión a AsistenciaHub', err));
+		this.signalR.asistenciaRegistrada$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+			if (this.month().getTime() === firstOfMonth(new Date()).getTime()) this.refresh();
+		});
+	}
 
 	private loadSalones(): void {
 		// * Fetch from both ProfesorSalon (tutor) and Horarios (teaching), then merge.
-		this.view.loading.set(true);
-
 		forkJoin({
 			tutoria: this.asistenciaService.getSalonesProfesor(),
 			horario: this.asistenciaService.getSalonesProfesorPorHorario(),
 		})
 			.pipe(
 				takeUntilDestroyed(this.destroyRef),
-				finalize(() => {
-					if (this.salones().length === 0) {
-						this.view.loading.set(false);
-					}
-				}),
+				finalize(() => this.loadingSalones.set(false)),
 			)
 			.subscribe({
 				next: ({ tutoria, horario }) => {
-					// Merge: tutoria takes priority (has EsTutor=true), add horario salons not already present
-					const merged = [...tutoria];
-					const existingIds = new Set(tutoria.map((s) => s.salonId));
-					for (const salon of horario) {
-						if (!existingIds.has(salon.salonId)) {
-							merged.push(salon);
-						}
-					}
+					const ids = new Set(tutoria.map((s) => s.salonId));
+					const merged = [...tutoria, ...horario.filter((s) => !ids.has(s.salonId))];
 					this.allSalones.set(merged);
 					this.salonesLoaded.emit(merged);
-
-					// Si hay un salón pendiente de query param, buscarlo en TODOS los salones
-					if (this._pendingSalonId !== null) {
-						const pending = this._pendingSalonId;
-						this._pendingSalonId = null;
-						const found = merged.some((s) => s.salonId === pending);
-						if (found) {
-							this.selectedSalonId.set(pending);
-							this.saveSelectedSalon();
-							this.view.reload();
-							return;
-						}
-					}
-
-					if (this.salones().length > 0) {
-						this.restoreSelectedSalon();
-						this.view.reload();
-					}
+					this.selectInitialSalon();
 				},
-				error: () => {
-					this.view.loading.set(false);
-					this.salonesLoaded.emit([]);
-				},
+				error: () => this.salonesLoaded.emit([]),
 			});
+	}
+	// #endregion
+
+	// #region Selección de salón, mes y celda
+	private selectInitialSalon(): void {
+		const pending = this.pendingSalonId;
+		this.pendingSalonId = null;
+		const stored = this.storage.getSelectedSalonId();
+		const id =
+			this.allSalones().find((s) => s.salonId === pending)?.salonId ??
+			this.salones().find((s) => s.salonId === stored)?.salonId ??
+			this.salones()[0]?.salonId ??
+			null;
+		if (id === null) return;
+		this.selectedSalonId.set(id);
+		this.storage.setSelectedSalonId(id);
+		this.loadMonth();
 	}
 
 	selectSalon(salonId: number): void {
-		// * Avoid reload if the same salon is re-selected.
 		if (this.selectedSalonId() === salonId) return;
-
 		this.selectedSalonId.set(salonId);
-		this.saveSelectedSalon();
-		this.view.reload();
+		this.storage.setSelectedSalonId(salonId);
+		this.loadMonth();
 	}
 
-	private restoreSelectedSalon(): void {
-		// * Persisted selection helps keep context between navigations.
-		const salonId = this.storage.getSelectedSalonId();
-		if (salonId !== null && this.salones().some((s) => s.salonId === salonId)) {
-			this.selectedSalonId.set(salonId);
-			return;
-		}
-		const firstSalon = this.salones()[0];
-		if (firstSalon) {
-			this.selectedSalonId.set(firstSalon.salonId);
-		}
-	}
-
-	private saveSelectedSalon(): void {
-		const id = this.selectedSalonId();
-		if (id) {
-			this.storage.setSelectedSalonId(id);
-		}
-	}
-
-	private reselectSalonIfNeeded(): void {
-		// * When month changes (verano filter), ensure selection is still valid.
-		const currentId = this.selectedSalonId();
-		const filtered = this.salones();
-		if (currentId && filtered.some((s) => s.salonId === currentId)) {
-			return;
-		}
-		const first = filtered[0] ?? null;
-		this.selectedSalonId.set(first?.salonId ?? null);
-		if (first) {
-			this.saveSelectedSalon();
-		}
-	}
-
-	/**
-	 * Pre-selecciona un salón desde query param (ej: navegación desde horarios).
-	 * Si los salones ya están cargados, selecciona inmediatamente.
-	 * Si no, guarda como pendiente para aplicar cuando loadSalones complete.
-	 */
+	/** Pre-selecciona un salón desde query param (ej: navegación desde horarios). */
 	selectSalonFromQueryParam(salonId: number): void {
-		if (this.salones().length > 0) {
-			this.selectSalon(salonId);
-		} else {
-			this._pendingSalonId = salonId;
+		if (this.salones().length > 0) this.selectSalon(salonId);
+		else this.pendingSalonId = salonId;
+	}
+
+	/** `-1` = mes anterior, `1` = mes siguiente. */
+	goToMonth(offset: -1 | 1): void {
+		const current = this.month();
+		this.month.set(new Date(current.getFullYear(), current.getMonth() + offset, 1));
+		// * El filtro de verano puede dejar fuera al salón elegido.
+		if (!this.salones().some((s) => s.salonId === this.selectedSalonId())) {
+			this.selectedSalonId.set(this.salones()[0]?.salonId ?? null);
 		}
+		this.loadMonth();
 	}
 
-	// #endregion
-	// #region Delegados al shell (llamados vía @ViewChild)
-
-	// * Shell component calls these via ViewChild.
-	setViewMode(mode: ViewMode): void {
-		this.view.setViewMode(mode);
+	toggleCell(key: string): void {
+		this.selectedKey.update((current) => (current === key ? null : key));
 	}
 
+	/** Cierra el detalle y devuelve el foco a la celda: si no, el teclado vuelve al inicio de la página. */
+	closeDetail(): void {
+		const cell = this.host.nativeElement.querySelector<HTMLElement>('table button[aria-pressed="true"]');
+		this.selectedKey.set(null);
+		cell?.focus();
+	}
+
+	/** Lo llama el shell (botón «Recargar» de la cabecera). */
 	reload(): void {
-		this.view.reload();
+		this.refresh();
+	}
+	// #endregion
+
+	// #region Justificar
+	justify(observacion: string): void {
+		this.sendJustification(observacion, false);
 	}
 
-	// #endregion
-	// #region PDF menu
-
-	readonly pdfMenuItems = computed<EduMenuItem[]>(() => {
-		const isMonth = this.view.viewMode() === VIEW_MODE.Mes;
-		const isPeriodo = this.view.monthSubMode() === 'periodo';
-		const { selectedMonth, selectedYear } = this.view.ingresos();
-		const fecha = this.view.pdfFecha();
-		const pdf = this.view.pdf;
-
-		const ver = () => isMonth
-			? (isPeriodo ? pdf.verPeriodoFromContext(this.view.periodoInicio(), selectedYear, this.view.periodoFin()) : pdf.verMesFromContext(selectedMonth, selectedYear))
-			: pdf.verPdfAsistenciaDia(fecha);
-		const descPdf = () => isMonth
-			? (isPeriodo ? pdf.descargarPeriodoFromContext(this.view.periodoInicio(), selectedYear, this.view.periodoFin()) : pdf.descargarMesFromContext(selectedMonth, selectedYear))
-			: pdf.descargarPdfAsistenciaDia(fecha);
-		const descExcel = () => isMonth
-			? (isPeriodo ? pdf.descargarExcelPeriodoFromContext(this.view.periodoInicio(), selectedYear, this.view.periodoFin()) : pdf.descargarExcelMesFromContext(selectedMonth, selectedYear))
-			: pdf.descargarExcelAsistenciaDia(fecha);
-
-		return buildPdfExcelMenuItems({ verPdf: ver, descargarPdf: descPdf, descargarExcel: descExcel });
-	});
-
-	togglePdfMenu(event: Event): void {
-		this.pdfMenu.toggle(event);
+	removeJustification(): void {
+		this.sendJustification('', true);
 	}
 
-	// #endregion
-	// #region Justificación
+	private sendJustification(observacion: string, quitar: boolean): void {
+		const selection = this.selection();
+		if (!selection || this.readOnly() || this.saving()) return;
 
-	onJustificar(event: JustificacionEvent): void {
-		const fecha = this.view.fechaDia();
-		this.savingJustificacion.set(true);
-
+		this.saving.set(true);
 		this.asistenciaService
-			.justificarAsistencia(event.estudianteId, fecha, event.observacion, event.quitar)
+			.justificarAsistencia(selection.estudianteId, selection.cell.day.date, observacion, quitar)
 			.pipe(
 				takeUntilDestroyed(this.destroyRef),
-				finalize(() => this.savingJustificacion.set(false)),
+				finalize(() => this.saving.set(false)),
 			)
 			.subscribe({
-				next: (response) => {
-					if (response.success) {
-						this.view.reload();
-					}
+				// * El interceptor desenvuelve la respuesta: llegar aquí ya es éxito. Los errores muestran su toast.
+				next: () => {
+					this.closeDetail();
+					this.refresh();
 				},
+				error: (err) => logger.warn('CuadernoProfesor: no se pudo justificar', err),
 			});
 	}
+	// #endregion
 
-	onHeatmapCellClick(event: HeatmapCellClick): void {
-		const estudiante = this.view.selectedEstudiante();
-		if (!estudiante) return;
-		this.justificationDialog.open({
-			personId: estudiante.estudianteId,
-			personName: estudiante.nombreCompleto,
-			personDni: estudiante.dni,
-			date: event.date,
-			isJustified: event.status === 'J',
+	// #region Cerrar el día
+	confirmCloseDay(): void {
+		const salon = this.salonReview();
+		if (!salon || this.readOnly()) return;
+		const pending = salon.sinRegistro === 1 ? '1 estudiante queda' : `${salon.sinRegistro} estudiantes quedan`;
+		this.confirmation.confirm({
+			header: 'Cerrar el día',
+			message: `${pending} sin registro en ${salon.nombreSalon}. Cerrar el día solo confirma que lo revisaste: no cambia ningún estado ni envía correos.`,
+			acceptLabel: 'Cerrar el día',
+			accept: () => this.dayReview.close(salon.salonId),
 		});
 	}
 
-	onJustifyFromHeatmap(result: JustificationResult): void {
-		this.savingJustificacion.set(true);
-		this.asistenciaService
-			.justificarAsistencia(result.personId, result.date, result.observacion, result.quitar)
-			.pipe(
-				takeUntilDestroyed(this.destroyRef),
-				finalize(() => this.savingJustificacion.set(false)),
-			)
-			.subscribe({
-				next: (response) => {
-					if (response.success) {
-						this.view.reload();
-					}
-				},
-			});
-	}
-
-	// #endregion
-	// #region Helpers privados
-
-	private getSelectorContext(): SelectorContext | null {
-		const salon = this.selectedSalon();
-		if (!salon) return null;
-		return { grado: salon.grado, gradoCodigo: salon.gradoCodigo, seccion: salon.seccion };
+	reopenDay(): void {
+		const salon = this.salonReview();
+		if (!salon || this.readOnly()) return;
+		this.dayReview.reopen(salon.salonId);
 	}
 	// #endregion
 }
+// #endregion

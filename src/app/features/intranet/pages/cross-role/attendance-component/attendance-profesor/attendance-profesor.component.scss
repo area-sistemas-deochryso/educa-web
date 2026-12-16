@@ -4,6 +4,13 @@
 	display: block;
 	padding: 0 2rem;
 }
+
+// En el móvil los márgenes de la página ya son suficientes: la matriz necesita el ancho.
+@media (max-width: 640px) {
+	:host {
+		padding: 0;
+	}
+}
 // #endregion
 
 // #region Tabs shell

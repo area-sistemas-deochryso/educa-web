@@ -1,0 +1,25 @@
+.range {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+
+.range__field {
+	display: flex;
+	flex: 1 1 8rem;
+	flex-direction: column;
+	gap: 0.25rem;
+	font-weight: 600;
+}
+
+.range__error {
+	color: var(--eduui-status-danger-fg);
+}
+
+.range__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.5rem;
+	margin-top: 1.5rem;
+}

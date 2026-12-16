@@ -115,8 +115,8 @@ export class AttendancePanelKpiTileComponent implements OnDestroy {
 	});
 
 	constructor() {
-		// * El canvas vive detrás de `@if (disponible())` — ver `attendance-salones-summary` para el
-		// * detalle de por qué `viewChild()` se lee como señal reactiva junto con los datos.
+		// * El canvas vive detrás de `@if (disponible())`: leer `viewChild()` como señal
+		// * junto con los datos hace que el effect vuelva a correr cuando aparece.
 		effect(() => {
 			const canvas = this.chartCanvas()?.nativeElement;
 			const valor = this.valor();

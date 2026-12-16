@@ -1,0 +1,103 @@
+:host {
+	display: block;
+	min-width: 0;
+}
+
+.register__scroll {
+	overflow-x: auto;
+	border: 1px solid var(--eduui-content-border-color);
+	border-radius: var(--eduui-radius-md);
+	background: var(--eduui-content-background);
+}
+
+.register {
+	min-width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	color: var(--eduui-content-color);
+	font-size: 0.875rem;
+
+	th,
+	td {
+		padding: 0.2rem 0.125rem;
+		border-bottom: 1px solid var(--eduui-content-border-color);
+		text-align: center;
+	}
+}
+
+.register__day {
+	min-width: 2.25rem;
+
+	span {
+		display: block;
+	}
+}
+
+.register__initial {
+	font-size: 0.7rem;
+	font-weight: 400;
+}
+
+.register__week {
+	border-left: 2px solid var(--eduui-content-border-color);
+}
+
+// El día de hoy se marca con borde, no solo con color de fondo.
+.register__today {
+	box-shadow:
+		inset 2px 0 0 var(--eduui-primary-strong-color),
+		inset -2px 0 0 var(--eduui-primary-strong-color);
+}
+
+.register__name,
+.register__figure {
+	position: sticky;
+	z-index: 2;
+	background: var(--eduui-content-background);
+}
+
+.register .register__name {
+	left: 0;
+	min-width: 9rem;
+	max-width: 16rem;
+	padding-inline: 0.75rem;
+	text-align: left;
+	box-shadow: 1px 0 0 var(--eduui-content-border-color);
+}
+
+.register .register__figure {
+	right: 0;
+	min-width: 7rem;
+	padding-inline: 0.75rem;
+	text-align: right;
+	white-space: nowrap;
+	box-shadow: -1px 0 0 var(--eduui-content-border-color);
+}
+
+.register__counts {
+	display: block;
+	font-size: 0.75rem;
+}
+
+.register__sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+// En el móvil la cifra deja de ser fija: con ambas fijas no quedaría espacio para los días.
+@media (max-width: 640px) {
+	.register .register__name {
+		min-width: 7rem;
+		max-width: 8rem;
+		padding-inline: 0.5rem;
+		font-size: 0.8rem;
+	}
+
+	.register .register__figure {
+		position: static;
+	}
+}

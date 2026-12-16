@@ -24,7 +24,7 @@ const COLORS: Record<string, string> = {
 	M: '#a855f7',
 };
 
-// * Anota el % al final de cada barra, derivado de la posición animada (ver `attendance-salones-summary`).
+// * Anota el % al final de cada barra, derivado de la posición animada.
 function buildBarValueLabelsPlugin(): Plugin<'bar'> {
 	return {
 		id: 'breakdownValueLabels',
@@ -67,8 +67,8 @@ export class AttendancePanelBreakdownComponent implements OnDestroy {
 	private chart: Chart | null = null;
 
 	constructor() {
-		// * El canvas puede no existir todavía en el primer tick (ver `attendance-salones-summary`
-		// * para el detalle de por qué `viewChild()` se lee como señal reactiva acá).
+		// * El canvas puede no existir todavía en el primer tick: leer `viewChild()` como
+		// * señal dentro del effect hace que vuelva a correr cuando aparece.
 		effect(() => {
 			const canvas = this.chartCanvas()?.nativeElement;
 			const items = this.items();
@@ -125,7 +125,7 @@ export class AttendancePanelBreakdownComponent implements OnDestroy {
 		// * Ver `attendance-panel-chart-dia` para el detalle del bug de `ResizeObserver`.
 		chart.resize();
 
-		// * Igual que en `attendance-salones-summary`: sembrar en 0 antes de animar el valor real
+		// * Sembrar en 0 antes de animar el valor real
 		// * evita que Chart.js pase de 0 a N barras de golpe (sin poder interpolar "desde dónde").
 		chart.data.labels = labels;
 		chart.data.datasets[0].data = data.map(() => 0);
