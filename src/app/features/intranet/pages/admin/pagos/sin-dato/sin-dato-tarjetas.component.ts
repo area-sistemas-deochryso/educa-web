@@ -1,10 +1,13 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import type { SinDatoFila } from '@data/models';
+import { EduButton } from '@edu-ui';
 import { RecordCardComponent, type RecordCardField, RecordCardListComponent } from '@shared/components';
+import { formatSoles } from '../utils/pagos-format.util';
 import { SinDatoDetalleComponent } from './sin-dato-detalle.component';
+import { resumirDetalle } from './sin-dato.logic';
 // #endregion
 
 /**
@@ -17,13 +20,18 @@ import { SinDatoDetalleComponent } from './sin-dato-detalle.component';
 @Component({
 	selector: 'app-sin-dato-tarjetas',
 	standalone: true,
-	imports: [RouterLink, RecordCardComponent, RecordCardListComponent, SinDatoDetalleComponent],
+	imports: [EduButton, RouterLink, RecordCardComponent, RecordCardListComponent, SinDatoDetalleComponent],
 	templateUrl: './sin-dato-tarjetas.component.html',
 	styleUrl: './sin-dato-tarjetas.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SinDatoTarjetasComponent {
 	readonly filas = input.required<SinDatoFila[]>();
+	readonly confirmar = output<SinDatoFila>();
+
+	protected totalBase(fila: SinDatoFila): string {
+		return formatSoles(resumirDetalle(fila.detalle).totalBase);
+	}
 
 	protected campos(fila: SinDatoFila): RecordCardField[] {
 		// Sin DNI no se agrega el campo (ni guion ni «sin DNI»).

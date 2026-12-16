@@ -1,5 +1,5 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { getPersonInitials } from '@core/helpers';
@@ -8,8 +8,12 @@ import type { EduPaginatorPageEvent } from '@edu-ui';
 import { ErrorStateComponent, injectIsMobile } from '@shared/components';
 import { TableSkeletonComponent } from '@intranet-shared/components';
 import type { SkeletonColumnDef } from '@intranet-shared/components';
+import type { SinDatoFila } from '@data/models';
 import { QuienesDebenFiltersComponent } from '../quienes-deben/quienes-deben-filters.component';
+import { formatSoles } from '../utils/pagos-format.util';
+import { ConfirmarAlumnoDialogComponent } from './confirmar-alumno-dialog.component';
 import { ConfirmarLoteDialogComponent } from './confirmar-lote-dialog.component';
+import { resumirDetalle } from './sin-dato.logic';
 import { SinDatoDetalleComponent } from './sin-dato-detalle.component';
 import { SinDatoFacade } from './sin-dato.facade';
 import { SinDatoTarjetasComponent } from './sin-dato-tarjetas.component';
@@ -26,6 +30,7 @@ const CORTE_TARJETAS = '(max-width: 640px)';
 	selector: 'app-sin-dato',
 	standalone: true,
 	imports: [
+		ConfirmarAlumnoDialogComponent,
 		ConfirmarLoteDialogComponent,
 		EduAvatar,
 		EduButton,
@@ -50,6 +55,24 @@ export class SinDatoComponent implements OnInit {
 
 	protected readonly esMovil = injectIsMobile(CORTE_TARJETAS);
 	protected readonly iniciales = getPersonInitials;
+
+	private readonly dialogoAlumno = viewChild.required(ConfirmarAlumnoDialogComponent);
+	/** Alumno con el detalle desplegado; solo uno a la vez. */
+	protected readonly abierta = signal<number | null>(null);
+
+	protected totalBase(fila: SinDatoFila): string {
+		return formatSoles(resumirDetalle(fila.detalle).totalBase);
+	}
+
+	protected alternar(estudianteId: number): void {
+		this.abierta.update((actual) => (actual === estudianteId ? null : estudianteId));
+	}
+
+	/** Las filas «sin dato» son del año de la foto que devuelve el servidor. */
+	protected abrirConfirmarAlumno(fila: SinDatoFila): void {
+		const anio = Number(this.facade.data()?.fecha.slice(0, 4));
+		if (anio) this.dialogoAlumno().open(fila, anio);
+	}
 
 	/** Recarga con datos ya en pantalla (la primera carga tiene su esqueleto): se dice y no se actúa sobre filas viejas. */
 	protected readonly actualizando = computed(() => this.facade.loading() && !!this.facade.data() && !this.facade.error());

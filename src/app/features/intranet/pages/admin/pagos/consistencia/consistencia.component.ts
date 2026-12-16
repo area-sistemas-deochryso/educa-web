@@ -13,6 +13,7 @@ import type { SkeletonColumnDef } from '@intranet-shared/components';
 import { QuienesDebenFiltersComponent } from '../quienes-deben/quienes-deben-filters.component';
 import { formatSoles } from '../utils/pagos-format.util';
 import { ConsistenciaFacade } from './consistencia.facade';
+import { ConsistenciaSalonesComponent } from './consistencia-salones.component';
 import { ConsistenciaTarjetasComponent } from './consistencia-tarjetas.component';
 import type { ConsistenciaVista } from './consistencia.facade';
 // #endregion
@@ -35,6 +36,7 @@ const VISTAS: { value: ConsistenciaVista; label: string }[] = [
 	standalone: true,
 	imports: [
 		FormsModule,
+		ConsistenciaSalonesComponent,
 		ConsistenciaTarjetasComponent,
 		EduAvatar,
 		EduButton,
@@ -73,6 +75,13 @@ export class ConsistenciaComponent implements OnInit {
 		{ width: '160px', cellType: 'text' },
 		{ width: '220px', cellType: 'text' },
 	];
+
+	/** «Sin cargo» sin búsqueda se ve por salón; al buscar un nombre, en lista. */
+	protected readonly agrupada = computed(() => this.facade.vista() === 'sin-cargo' && this.facade.buscar().trim() === '');
+	protected readonly salonesAgrupados = computed(() => {
+		const elegido = this.facade.salonId();
+		return (this.facade.sinCargo()?.salones ?? []).filter((s) => elegido === null || s.salonId === elegido);
+	});
 
 	ngOnInit(): void {
 		this.facade.reload();

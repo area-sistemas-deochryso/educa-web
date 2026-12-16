@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SinDato } from '@data/models';
 import { PagosApiService } from '../services/pagos-api.service';
+import { ConfirmarAlumnoDialogComponent } from './confirmar-alumno-dialog.component';
 import { ConfirmarLoteDialogComponent } from './confirmar-lote-dialog.component';
 import { SinDatoComponent } from './sin-dato.component';
 import { SinDatoFacade } from './sin-dato.facade';
@@ -159,7 +160,9 @@ describe('SinDatoComponent — DNI bajo el nombre (P-F12 BE-05)', () => {
 describe('SinDatoComponent — detalle resumido por concepto (A5a-P09)', () => {
 	it('muestra una línea por concepto con su base y el total base del alumno, con tilde', () => {
 		angosto(false);
-		const { el } = crear({}, vi.fn(() => of(conDetalle)));
+		const { fixture, el } = crear({}, vi.fn(() => of(conDetalle)));
+		(el.querySelector('[data-testid="alternar-detalle"]') as HTMLElement).click();
+		fixture.detectChanges();
 
 		const resumen = el.querySelector('[data-testid="resumen-detalle"]') as HTMLElement;
 		const texto = resumen.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -172,12 +175,28 @@ describe('SinDatoComponent — detalle resumido por concepto (A5a-P09)', () => {
 
 	it('las líneas una a una quedan a un toque con su vencimiento', () => {
 		angosto(false);
-		const { el } = crear({}, vi.fn(() => of(conDetalle)));
+		const { fixture, el } = crear({}, vi.fn(() => of(conDetalle)));
+		expect(el.querySelector('details.lineas')).toBeNull();
+		(el.querySelector('[data-testid="alternar-detalle"]') as HTMLElement).click();
+		fixture.detectChanges();
 
 		const lineas = el.querySelectorAll('details.lineas li');
 		expect(lineas.length).toBe(3);
 		expect(el.querySelector('details.lineas summary')?.textContent).toContain('Ver las 3 líneas');
 		expect(lineas[0].textContent).toContain('vence');
+	});
+});
+
+describe('SinDatoComponent — confirmar desde la fila (INV-PG14)', () => {
+	it('abre el diálogo del alumno con el año de la foto', () => {
+		angosto(false);
+		const { fixture, el } = crear({}, vi.fn(() => of(conDetalle)));
+		const dialogo = fixture.debugElement.query(By.directive(ConfirmarAlumnoDialogComponent)).componentInstance as ConfirmarAlumnoDialogComponent;
+		const abrir = vi.spyOn(dialogo, 'open').mockImplementation(() => undefined);
+
+		(el.querySelector('[data-testid="confirmar-alumno"] button') as HTMLElement).click();
+
+		expect(abrir).toHaveBeenCalledWith(conDetalle.filas.data[0], 2026);
 	});
 });
 

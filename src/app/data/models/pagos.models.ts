@@ -291,8 +291,8 @@ export interface MatriculadosSinCargo {
 	anio: number;
 	/** Del conjunto filtrado completo, no de la página. Coincide con `conteos.sinCargos` del panel. */
 	total: number;
-	/** Opciones del filtro de salón (antes de buscar y filtrar). */
-	salones: PagosSalonOpcion[];
+	/** Opciones del filtro de salón (antes de buscar y filtrar); `total` = alumnos sin cargo de ese salón. */
+	salones: (PagosSalonOpcion & { total?: number })[];
 	filas: { data: MatriculadoSinCargoFila[]; total: number; page: number; pageSize: number };
 }
 

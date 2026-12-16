@@ -21,3 +21,11 @@
 		outline-offset: 2px;
 	}
 }
+
+.detalle summary {
+	display: list-item;
+	min-height: 2.75rem;
+	line-height: 2.75rem;
+	cursor: pointer;
+	font-weight: 600;
+}
