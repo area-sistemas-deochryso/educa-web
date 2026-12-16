@@ -10,7 +10,7 @@
 |---|---|
 | Archivos y carpetas | `attendance.service.ts`, `schedules/` |
 | Clases y tipos | `AttendanceService`, `SchedulesStore` |
-| Selectores | `app-attendance-day-list` |
+| Selectores | `app-classroom-day-table` |
 | Variables y funciones | `loadStudents()`, `isActive` |
 | Interfaces y enums | `AttendanceStatus`, `GradeType` |
 | Barrel exports | `export { SchedulesComponent }` |

@@ -1,5 +1,7 @@
 <!-- #region Template -->
 <app-attendance-dashboard
+	[date]="dateContext.fechaDia()"
+	[dataVersion]="dateContext.dataVersion()"
 	[selectedRole]="selectedRoleTipo()"
 	[viewMode]="currentViewMode()"
 	(roleSelect)="onRoleSelect($event)"

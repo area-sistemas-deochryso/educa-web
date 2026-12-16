@@ -111,6 +111,12 @@ export interface RevisionDiaSalon {
 	nombreSalon: string;
 	totalEstudiantes: number;
 	sinRegistro: number;
+	// Reparto del día por estado; suman `totalEstudiantes`.
+	presentes: number;
+	tardanzas: number;
+	faltas: number;
+	justificados: number;
+	pendientes: number;
 	cerrado: boolean;
 	cerradoPor?: string | null;
 	cerradoEn?: string | null;
@@ -124,6 +130,8 @@ export interface RevisionDiaSalon {
 export interface RevisionDiaEstado {
 	fecha: string;
 	salonesSinCerrar: number;
+	/** Cómo se lee ese día un estudiante sin ninguna marcación: `F` o `-` (`INV-C15`). */
+	estadoSinRegistro: 'F' | '-';
 	salones: RevisionDiaSalon[];
 }
 

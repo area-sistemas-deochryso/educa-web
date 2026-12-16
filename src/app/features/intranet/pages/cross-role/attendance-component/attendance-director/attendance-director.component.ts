@@ -50,6 +50,7 @@ const SUBMENU_TO_TIPO: Record<SubMenu, TipoPersona> = {
 })
 export class AttendanceDirectorComponent {
 	private readonly asistentesAdminApi = inject(AsistenciaAsistenteAdminApiService);
+	protected readonly dateContext = inject(AttendanceDateContext);
 
 	// * AttendanceDirectorStaffComponent no consulta AsistenciaStaffApiService acá —
 	//   asistentes-admin vive en un endpoint/servicio propio (ver 683 F9, caso 3).

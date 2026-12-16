@@ -24,18 +24,17 @@ import { SalonSelectorComponent } from '@features/intranet/components/attendance
 import { AttendanceDataService, FECHA_INICIO_REGISTRO } from '@features/intranet/services/attendance/attendance-data.service';
 import { AttendancePdfService } from '@features/intranet/services/attendance/attendance-pdf.service';
 import { AttendanceScopeStudentNoticeComponent } from '@intranet-shared/components/attendance-scope-student-notice';
-import { AttendanceService } from '@intranet-shared/services';
+import { AttendanceService, DayReviewFacade } from '@intranet-shared/services';
 import { esGradoAsistenciaDiaria } from '@shared/constants';
 import { filtrarPorPeriodoAcademico, periodoEnMes } from '@shared/models';
 
-import { DayReviewBannerComponent } from './components/day-review-banner/day-review-banner.component';
+import { DayReviewBannerComponent } from '@intranet-shared/components/day-review-banner/day-review-banner.component';
 import {
 	RegisterSelection,
 	TeacherRegisterDetailComponent,
 } from './components/teacher-register-detail/teacher-register-detail.component';
 import { TeacherRegisterExportComponent } from './components/teacher-register-export/teacher-register-export.component';
 import { TeacherRegisterGridComponent } from './components/teacher-register-grid/teacher-register-grid.component';
-import { DayReviewFacade } from './day-review.facade';
 import { MONTH_LABEL, REGISTER_LEGEND, SORT_OPTIONS, firstOfMonth } from './teacher-register.constants';
 import { RegisterSort, buildTeacherRegister, registerTotals, sortRegisterRows } from './teacher-register.mapper';
 // #endregion

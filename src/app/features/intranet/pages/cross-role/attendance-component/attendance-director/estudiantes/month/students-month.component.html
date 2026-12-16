@@ -1,0 +1,122 @@
+<!-- #region Template -->
+@if (gradosSecciones().length > 0) {
+	<!-- Cowork F-004 · INV-C11 — banner cuando el grado seleccionado está fuera del alcance biométrico -->
+	@if (gradoFueraAlcance()) {
+		<app-attendance-scope-banner />
+	}
+
+	<!-- * Unified filter bar for month view -->
+	<div class="filters-bar">
+		<div class="search-box">
+			<i class="pi pi-search"></i>
+			<input
+				type="text"
+				eduInputText
+				[ngModel]="monthSearchTerm()"
+				(ngModelChange)="monthSearchTerm.set($event)"
+				(focus)="onMonthSearchFocus()"
+				(blur)="onMonthSearchBlur()"
+				placeholder="Buscar por nombre o DNI..."
+				class="search-input"
+				aria-label="Buscar estudiante por nombre o DNI"
+			/>
+			@if (monthSearchTerm()) {
+				<button
+					type="button"
+					class="clear-btn"
+					(click)="monthSearchTerm.set(''); onMonthSearchFocus()"
+					aria-label="Limpiar búsqueda"
+				>
+					<i class="pi pi-times"></i>
+				</button>
+			}
+			@if (monthShowSuggestions() && monthFilteredStudents().length > 0) {
+				<ul class="search-suggestions">
+					@for (est of monthFilteredStudents(); track est.estudianteId) {
+						<li
+							[class.active]="est.estudianteId === view.selectedEstudianteId()"
+							(mousedown)="selectStudentFromSearch(est.estudianteId)"
+						>
+							<span class="student-name">{{ est.nombreCompleto }}</span>
+							<span class="student-dni">{{ est.dni }}</span>
+						</li>
+					}
+				</ul>
+			}
+		</div>
+
+		<app-grado-seccion-selector
+			class="inline-selector"
+			[gradosSecciones]="gradosSecciones()"
+			[selectedGradoSeccion]="selectedGradoSeccion()"
+			(gradoSeccionChange)="selectGradoSeccion($event)"
+		/>
+
+		<edu-button
+			icon="pi pi-pencil"
+			label="Editar registros"
+			severity="secondary"
+			[outlined]="true"
+			(click)="onEditarEnAdminMes()"
+		/>
+		<edu-button
+			icon="pi pi-chart-bar"
+			label="Reportes"
+			severity="secondary"
+			[outlined]="true"
+			(click)="navigateToReportes()"
+		/>
+	</div>
+
+	<app-attendance-legend-stats
+		[estadisticas]="legendStats()"
+		[(activeStatus)]="activeStatus"
+	/>
+
+	@if (view.showSkeletons() && !view.tableReady()) {
+		<app-attendance-table-skeleton />
+		<app-attendance-table-skeleton />
+	} @else if (view.estudiantes().length > 0 && hasMonthData()) {
+		<app-attendance-heatmap
+			[table]="view.ingresos()"
+			icon="pi pi-sign-in"
+			[allowCellClick]="true"
+			[showSelector]="false"
+			[hidePersonName]="true"
+			[hijos]="view.estudiantesAsHijos()"
+			[selectedHijoId]="view.selectedEstudianteId()"
+			(monthChange)="view.onIngresosMonthChange($event)"
+			(hijoChange)="view.selectEstudiante($event)"
+			(cellClick)="onHeatmapCellClick($event)"
+		/>
+		<app-attendance-heatmap
+			[table]="view.salidas()"
+			icon="pi pi-sign-out"
+			[allowCellClick]="true"
+			[showSelector]="false"
+			[hidePersonName]="true"
+			[hijos]="view.estudiantesAsHijos()"
+			[selectedHijoId]="view.selectedEstudianteId()"
+			(monthChange)="view.onSalidasMonthChange($event)"
+			(hijoChange)="view.selectEstudiante($event)"
+			(cellClick)="onHeatmapCellClick($event)"
+		/>
+	} @else if (!view.loading()) {
+		<app-attendance-temporal-nav
+			mode="month"
+			[currentDate]="currentMonthDate()"
+			(previous)="onPreviousMonth()"
+			(next)="onNextMonth()"
+		/>
+		<app-empty-state message="Sin datos de asistencia en este mes." />
+	}
+} @else if (!view.loading()) {
+	<!-- ! No available grade/section data -->
+	<app-empty-state message="No hay grados/secciones disponibles." />
+}
+
+<app-justification-dialog
+	[saving]="savingJustificacion()"
+	(justify)="onJustifyFromHeatmap($event)"
+/>
+<!-- #endregion -->

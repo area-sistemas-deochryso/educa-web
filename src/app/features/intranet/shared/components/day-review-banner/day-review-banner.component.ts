@@ -15,20 +15,20 @@ import type { RevisionDiaSalon } from '@data/models';
 	imports: [DatePipe, EduButton],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	template: `
-		<div class="review" role="group" aria-label="Revisión del día de hoy" [class.review--closed]="review().cerrado">
+		<div class="review" role="group" aria-label="Revisión del día" [class.review--closed]="review().cerrado">
 			@if (review().cerrado) {
 				<p class="review__text">
-					El día de hoy está cerrado{{ review().cerradoPor ? ' por ' + review().cerradoPor : '' }}
+					{{ isToday() ? 'El día de hoy' : 'El día' }} está cerrado{{ review().cerradoPor ? ' por ' + review().cerradoPor : '' }}
 					@if (review().cerradoEn) {
 						a las {{ review().cerradoEn | date: 'HH:mm' }}
 					}
 					· {{ pendingText() }}
 				</p>
-				@if (!readOnly() && review().puedeReabrir && !review().requiereObservacion) {
+				@if (!readOnly() && review().puedeReabrir) {
 					<edu-button label="Reabrir" severity="secondary" [outlined]="true" [loading]="busy()" (click)="reopenDay.emit()" />
 				}
 			} @else {
-				<p class="review__text">{{ pendingText() }} El día sigue abierto.</p>
+				<p class="review__text">{{ pendingText() }} {{ isToday() ? 'El día sigue abierto.' : 'Este día no está cerrado.' }}</p>
 				@if (!readOnly() && review().puedeCerrar) {
 					<edu-button label="Cerrar el día" icon="pi pi-check-circle" [loading]="busy()" (click)="closeDay.emit()" />
 				} @else if (!review().puedeCerrar && review().motivoNoCierre) {
@@ -71,6 +71,7 @@ import type { RevisionDiaSalon } from '@data/models';
 })
 export class DayReviewBannerComponent {
 	readonly review = input.required<RevisionDiaSalon>();
+	readonly isToday = input(true);
 	readonly readOnly = input(false);
 	readonly busy = input(false);
 	readonly closeDay = output<void>();
@@ -78,7 +79,9 @@ export class DayReviewBannerComponent {
 
 	protected readonly pendingText = computed(() => {
 		const pending = this.review().sinRegistro;
-		if (pending === 0) return 'Hoy todos tienen registro.';
-		return pending === 1 ? 'Hoy hay 1 estudiante sin registro.' : `Hoy hay ${pending} estudiantes sin registro.`;
+		const today = this.isToday();
+		if (pending === 0) return today ? 'Hoy todos tienen registro.' : 'Todos tienen registro.';
+		const count = pending === 1 ? '1 estudiante' : `${pending} estudiantes`;
+		return `${today ? 'Hoy hay' : 'Hay'} ${count} sin registro.`;
 	});
 }

@@ -1,0 +1,57 @@
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+}
+
+.toolbar__count {
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--text-color-secondary);
+}
+
+.toolbar__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-left: auto;
+}
+
+.layout {
+	display: grid;
+	grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr);
+	align-items: start;
+	gap: 1rem;
+}
+
+.detail {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-width: 0;
+}
+
+.detail__title {
+	margin: 0;
+	font-size: 1.25rem;
+	color: var(--text-color);
+}
+
+@media (max-width: 900px) {
+	.layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+// * El selector se ancla a la derecha de su etiqueta; aquí va a la izquierda de la barra y se saldría de la pantalla.
+:host ::ng-deep app-attendance-temporal-nav .datepicker-dropdown {
+	right: auto;
+	left: 0;
+}

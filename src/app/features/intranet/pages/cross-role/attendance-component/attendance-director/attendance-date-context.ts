@@ -18,6 +18,13 @@ export class AttendanceDateContext {
 	readonly month = signal(new Date().getMonth() + 1);
 	readonly year = signal(new Date().getFullYear());
 
+	/** Sube tras cada cambio de datos (justificar, cerrar o reabrir) para que los indicadores se relean. */
+	readonly dataVersion = signal(0);
+
+	markDataChanged(): void {
+		this.dataVersion.update((v) => v + 1);
+	}
+
 	/** Devuelve la tabla con el mes/año compartidos (el resto de la tabla queda igual). */
 	withSharedMonth(table: AttendanceTable): AttendanceTable {
 		return { ...table, selectedMonth: this.month(), selectedYear: this.year() };

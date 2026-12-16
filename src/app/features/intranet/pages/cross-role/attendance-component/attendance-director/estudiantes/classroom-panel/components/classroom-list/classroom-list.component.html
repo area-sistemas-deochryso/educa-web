@@ -1,0 +1,46 @@
+<button type="button" class="toggle" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+	<span>Salón: {{ selectedName() }}</span>
+	<span class="toggle__action">{{ open() ? 'Ocultar' : 'Cambiar' }}</span>
+</button>
+
+<section class="panel" aria-label="Salones" [class.panel--open]="open()">
+	<div class="panel__head">
+		<h2 class="panel__title">Salones</h2>
+		<edu-select-button
+			[options]="sortOptions"
+			optionLabel="label"
+			optionValue="value"
+			[ngModel]="sort()"
+			(ngModelChange)="sortChange.emit($event)"
+			[allowEmpty]="false"
+			[pt]="{ root: { 'aria-label': 'Ordenar salones' } }"
+		/>
+	</div>
+
+	<ul class="list">
+		@for (item of items(); track item.salon.salonId) {
+			<li>
+				<button
+					type="button"
+					class="salon"
+					[class.salon--selected]="item.salon.salonId === selectedId()"
+					[attr.aria-current]="item.salon.salonId === selectedId() ? 'true' : null"
+					(click)="pick(item.salon.salonId)"
+				>
+					<span class="salon__head">
+						<span class="salon__name">{{ item.salon.nombreSalon }}</span>
+						@if (item.salon.sinRegistro > 0) {
+							<span class="pill pill--pending">{{ item.salon.sinRegistro }} sin registro</span>
+						} @else {
+							<span class="pill pill--complete">Completo</span>
+						}
+					</span>
+					@if (item.salon.cerrado) {
+						<span class="salon__closed"><i class="pi pi-lock" aria-hidden="true"></i> Día cerrado</span>
+					}
+					<edu-stacked-bar [segments]="item.segments" [ariaLabel]="item.salon.nombreSalon" [showLegend]="false" />
+				</button>
+			</li>
+		}
+	</ul>
+</section>
