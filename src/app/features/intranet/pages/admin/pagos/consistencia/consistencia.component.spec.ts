@@ -76,7 +76,9 @@ afterEach(() => {
 describe('ConsistenciaComponent — tabla y tarjetas (A5b-P01)', () => {
 	it('en escritorio «sin cargo» es una tabla y el enlace «Estado de cuenta» queda justo después del alumno', () => {
 		angosto(false);
-		const { el } = crear();
+		const { fixture, facade, el } = crear();
+		facade.buscar.set('PÉ');
+		fixture.detectChanges();
 
 		expect(el.querySelector('app-consistencia-tarjetas')).toBeNull();
 		const celdas = Array.from(el.querySelectorAll('tbody tr:first-child td'));
@@ -87,7 +89,9 @@ describe('ConsistenciaComponent — tabla y tarjetas (A5b-P01)', () => {
 
 	it('en pantalla angosta cada alumno es una tarjeta con su salón y su botón, y no hay tabla', () => {
 		angosto(true);
-		const { el } = crear();
+		const { fixture, facade, el } = crear();
+		facade.buscar.set('PÉ');
+		fixture.detectChanges();
 
 		expect(el.querySelector('table')).toBeNull();
 		const tarjetas = el.querySelectorAll('app-consistencia-tarjetas app-record-card');
@@ -111,6 +115,23 @@ describe('ConsistenciaComponent — tabla y tarjetas (A5b-P01)', () => {
 		expect(texto).toContain('RUIZ, LUIS');
 		expect(texto).toContain('Matrícula · base S/ 320.00');
 		expect(texto).toContain('Pensión · Marzo · base S/ 150.00 · sin dato');
+	});
+});
+
+describe('ConsistenciaComponent — «sin cargo» por salón', () => {
+	it('sin búsqueda agrupa por salón y trae los alumnos solo al desplegar', () => {
+		const conTotal = { ...sinCargo, salones: [{ salonId: 3, nombre: '5TO PRIMARIA B', total: 1 }] };
+		const { fixture, el, matriculadosSinCargo } = crear(vi.fn(() => of(conTotal)));
+
+		expect(el.querySelector('table')).toBeNull();
+		expect(el.querySelector('.grupo__total')?.textContent).toContain('1 sin cargo');
+		expect(matriculadosSinCargo).toHaveBeenCalledTimes(1);
+
+		(el.querySelector('[data-testid="grupo-salon"]') as HTMLElement).click();
+		fixture.detectChanges();
+
+		expect(matriculadosSinCargo).toHaveBeenLastCalledWith({ buscar: '', salonId: 3, page: 1, pageSize: 100 });
+		expect(el.querySelector('.grupo li')?.textContent).toContain('PÉREZ, ANA');
 	});
 });
 

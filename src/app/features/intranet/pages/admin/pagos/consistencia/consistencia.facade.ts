@@ -97,7 +97,7 @@ export class ConsistenciaFacade {
 				}
 				if (result.vista === 'sin-cargo') {
 					this.sinCargo.set(result.data);
-					if (result.data.salones.length > 0) this.salones.set(result.data.salones);
+					this.salones.set(result.data.salones);
 				} else {
 					this.sinMatricula.set(result.data);
 				}

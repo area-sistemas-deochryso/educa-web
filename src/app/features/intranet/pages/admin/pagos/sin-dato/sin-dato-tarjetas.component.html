@@ -1,7 +1,10 @@
 <app-record-card-list aria-label="Alumnos con cargos sin dato">
 	@for (fila of filas(); track fila.estudianteId) {
 		<app-record-card [title]="fila.estudiante" [fields]="campos(fila)">
-			<app-sin-dato-detalle [detalle]="fila.detalle" />
+			<details class="detalle">
+				<summary>Detalle · {{ totalBase(fila) }}</summary>
+				<app-sin-dato-detalle [detalle]="fila.detalle" />
+			</details>
 
 			<a
 				actions
@@ -11,6 +14,7 @@
 			>
 				Estado de cuenta
 			</a>
+			<edu-button actions label="Confirmar" size="small" [outlined]="true" (click)="confirmar.emit(fila)" />
 		</app-record-card>
 	}
 </app-record-card-list>

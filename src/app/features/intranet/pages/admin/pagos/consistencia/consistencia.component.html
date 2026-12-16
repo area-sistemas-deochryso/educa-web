@@ -1,18 +1,4 @@
 <section class="consistencia" aria-label="Consistencia entre matrícula y cobro">
-	<div class="consistencia__banner" role="note">
-		<i class="pi pi-info-circle" aria-hidden="true"></i>
-		<p>
-			@if (facade.vista() === 'sin-cargo') {
-				Alumnos matriculados en {{ facade.anio() ?? 'el año' }} que no tienen ningún cargo vigente: no se les cobró nada,
-				por eso el panel no los cuenta como «al día». Solo informa: no bloquea la matrícula ni el cobro.
-			} @else {
-				Cargos vigentes de {{ facade.anio() ?? 'el año' }} de alumnos que no tienen matrícula activa en un salón de ese
-				año (sin matrícula, retirados o matriculados solo en otro año). Solo informa: no bloquea la matrícula ni el
-				cobro.
-			}
-		</p>
-	</div>
-
 	<div class="consistencia__barra">
 		<edu-select-button
 			class="consistencia__vista"
@@ -34,6 +20,15 @@
 			(click)="facade.exportExcel()"
 		/>
 	</div>
+
+	<p class="consistencia__nota" role="note">
+		<i class="pi pi-info-circle" aria-hidden="true"></i>
+		@if (facade.vista() === 'sin-cargo') {
+			Matriculados en {{ facade.anio() ?? 'el año' }} sin ningún cargo vigente: no se les cobró nada.
+		} @else {
+			Cargos de {{ facade.anio() ?? 'el año' }} de alumnos sin matrícula activa en ese año.
+		}
+	</p>
 
 	<!-- Un botón deshabilitado no explica por qué: se dice al lado (A5b-P07). -->
 	@if (sinContenido()) {
@@ -89,7 +84,11 @@
 	} @else if (facade.loading() && !facade.cargada()) {
 		<app-table-skeleton [columns]="skeletonColumns" [rows]="8" />
 	} @else if (facade.cargada()) {
-		@if (facade.total() === 0) {
+		@if (agrupada() && facade.total() > 0) {
+			<div [class.consistencia__tabla--loading]="facade.loading()" [attr.aria-busy]="facade.loading()">
+				<app-consistencia-salones [salones]="salonesAgrupados()" [anio]="facade.anio()" (generado)="facade.reload()" />
+			</div>
+		} @else if (facade.total() === 0) {
 			<!-- Mientras recarga, el vacío es el anterior: no se muestra ni se ofrece salir de él (A5b-P04, A5b-P06). -->
 			@if (!facade.loading()) {
 				<div class="consistencia__vacio" data-testid="sin-resultados">

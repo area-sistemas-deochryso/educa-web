@@ -1,31 +1,30 @@
 <section class="sin-dato" aria-label="Cargos sin dato">
-	<div class="sin-dato__banner" role="note">
+	<div class="sin-dato__barra">
+		@if (facade.totales(); as totales) {
+			<dl class="sin-dato__totales" [class.sin-dato__totales--loading]="actualizando()" aria-label="Totales del conjunto filtrado completo">
+				<div>
+					<dt>Alumnos</dt>
+					<dd>{{ totales.alumnos }}</dd>
+				</div>
+				<div>
+					<dt>Cargos sin dato</dt>
+					<dd>{{ totales.cargos }}</dd>
+				</div>
+			</dl>
+		} @else if (facade.error()) {
+			<p class="sin-dato__nota" data-testid="totales-no-disponibles">Los totales no están disponibles hasta que cargue la lista.</p>
+		}
+		<div class="sin-dato__acciones">
+			<edu-button label="Confirmar en bloque…" icon="pi pi-check-square" [outlined]="true" (click)="abrirConfirmarLote()" />
+		</div>
+	</div>
+	<p class="sin-dato__nota" role="note">
 		<i class="pi pi-info-circle" aria-hidden="true"></i>
-		<p>
-			Cargos cuya deuda aún no está confirmada. No se cuentan como deuda, no tienen saldo ni recargo y no admiten pagos.
-		</p>
-	</div>
-
-	<div class="sin-dato__acciones">
-		<edu-button label="Confirmar en bloque…" icon="pi pi-check-square" [outlined]="true" (click)="abrirConfirmarLote()" />
-	</div>
+		Deuda sin confirmar: no cuenta como deuda, no tiene saldo ni recargo y no admite pagos.
+	</p>
 
 	<app-confirmar-lote-dialog [salones]="facade.salones()" (cerrado)="onLoteCerrado($event.huboCambios)" />
-
-	@if (facade.totales(); as totales) {
-		<dl class="sin-dato__totales" [class.sin-dato__totales--loading]="actualizando()" aria-label="Totales del conjunto filtrado completo">
-			<div>
-				<dt>Alumnos</dt>
-				<dd>{{ totales.alumnos }}</dd>
-			</div>
-			<div>
-				<dt>Cargos sin dato</dt>
-				<dd>{{ totales.cargos }}</dd>
-			</div>
-		</dl>
-	} @else if (facade.error()) {
-		<p class="sin-dato__nota" data-testid="totales-no-disponibles">Los totales no están disponibles hasta que cargue la lista.</p>
-	}
+	<app-confirmar-alumno-dialog (cerrado)="onLoteCerrado($event.huboCambios)" />
 
 	<app-quienes-deben-filters
 		#filtros
@@ -68,7 +67,7 @@
 			<div class="sin-dato__tabla" [class.sin-dato__tabla--loading]="facade.loading()" [attr.aria-busy]="facade.loading()">
 				@if (esMovil()) {
 					<div class="sin-dato__tarjetas">
-						<app-sin-dato-tarjetas [filas]="facade.filas()" />
+						<app-sin-dato-tarjetas [filas]="facade.filas()" (confirmar)="abrirConfirmarAlumno($event)" />
 					</div>
 				} @else {
 					<div class="sin-dato__wrap">
@@ -79,7 +78,7 @@
 									<th scope="col">Alumno</th>
 									<th scope="col">Salón</th>
 									<th scope="col" class="num">Cargos</th>
-									<th scope="col">Detalle</th>
+									<th scope="col" class="num">Total base</th>
 									<th scope="col"><span class="sr-only">Acciones</span></th>
 								</tr>
 							</thead>
@@ -99,20 +98,46 @@
 										</td>
 										<td>{{ fila.salon }}</td>
 										<td class="num">{{ fila.cargos }}</td>
+										<td class="num">{{ totalBase(fila) }}</td>
 										<td>
-											<app-sin-dato-detalle [detalle]="fila.detalle" />
-										</td>
-										<td>
-											<a
-												class="ver"
-												[routerLink]="['/intranet/admin/pagos/estado-cuenta', fila.estudianteId]"
-												[attr.aria-label]="'Ver el estado de cuenta de ' + fila.estudiante"
-											>
-												<i class="pi pi-eye" aria-hidden="true"></i>
-												Estado de cuenta
-											</a>
+											<span class="fila__acciones">
+												<button
+													type="button"
+													class="fila__boton"
+													[attr.aria-expanded]="abierta() === fila.estudianteId"
+													[attr.aria-label]="'Ver el detalle de ' + fila.estudiante"
+													title="Detalle"
+													data-testid="alternar-detalle"
+													(click)="alternar(fila.estudianteId)"
+												>
+													<i [class]="abierta() === fila.estudianteId ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-hidden="true"></i>
+												</button>
+												<edu-button
+													label="Confirmar"
+													icon="pi pi-check"
+													size="small"
+													[outlined]="true"
+													data-testid="confirmar-alumno"
+													(click)="abrirConfirmarAlumno(fila)"
+												/>
+												<a
+													class="ver"
+													[routerLink]="['/intranet/admin/pagos/estado-cuenta', fila.estudianteId]"
+													[attr.aria-label]="'Ver el estado de cuenta de ' + fila.estudiante"
+													title="Estado de cuenta"
+												>
+													<i class="pi pi-eye" aria-hidden="true"></i>
+												</a>
+											</span>
 										</td>
 									</tr>
+									@if (abierta() === fila.estudianteId) {
+										<tr class="fila__detalle">
+											<td colspan="5">
+												<app-sin-dato-detalle [detalle]="fila.detalle" />
+											</td>
+										</tr>
+									}
 								}
 							</tbody>
 						</table>
