@@ -132,6 +132,25 @@ describe('AttendanceProfesorEstudiantesComponent (cuaderno)', () => {
 		expect(root().querySelector('[data-testid="register-percent"]')?.textContent?.trim()).toBe('Sin registros');
 	});
 
+	it('dos cambios de mes seguidos: la respuesta atrasada se cancela y no pisa al mes en pantalla', async () => {
+		await render();
+		const october = new Subject<EstudianteAsistencia[]>();
+		const september = new Subject<EstudianteAsistencia[]>();
+		asistencia.getAsistenciasGrado.mockReturnValueOnce(october).mockReturnValueOnce(september);
+
+		component.goToMonth(-1);
+		component.goToMonth(-1);
+		// * Orden invertido: responde primero el último mes pedido y después el que ya no importa.
+		september.next([{ ...STUDENT, nombreCompleto: 'Respuesta vigente' }]);
+		october.next([{ ...STUDENT, nombreCompleto: 'Respuesta atrasada' }]);
+		fixture.detectChanges();
+
+		expect(october.observed).toBe(false);
+		expect(component.monthNumber()).toBe(9);
+		expect(text()).toContain('Respuesta vigente');
+		expect(text()).not.toContain('Respuesta atrasada');
+	});
+
 	it('justificar envía «[Motivo] texto» sin el prefijo del servidor y recarga el mes', async () => {
 		await render();
 		openMonday();
