@@ -1,0 +1,73 @@
+<div class="toolbar">
+	<app-attendance-temporal-nav
+		mode="day"
+		[currentDate]="panel.date()"
+		[maxDate]="today"
+		(previous)="previousDay()"
+		(next)="nextDay()"
+		(dateSelect)="panel.selectDate($event)"
+	/>
+	@if (openCount()) {
+		<span class="toolbar__count">{{ openCount() }}</span>
+	}
+	<div class="toolbar__actions">
+		<edu-button label="Reportes" icon="pi pi-chart-bar" severity="secondary" [outlined]="true" (click)="goToReports()" />
+		<edu-button label="Editar registros" icon="pi pi-pencil" severity="secondary" [outlined]="true" (click)="goToRecords()" />
+	</div>
+</div>
+
+@if (panel.reviewFailed()) {
+	<edu-state-block
+		kind="error"
+		title="No se pudieron cargar los salones"
+		message="Revisa la conexión y vuelve a intentarlo."
+		(retry)="panel.refresh()"
+	/>
+} @else if (!panel.review()) {
+	<edu-state-block kind="loading" title="Cargando salones" />
+} @else if (panel.salons().length === 0) {
+	<edu-state-block kind="empty" icon="pi pi-inbox" title="No hay salones con asistencia diaria en esta fecha" />
+} @else {
+	<div class="layout">
+		<app-classroom-list
+			[salons]="panel.salons()"
+			[selectedId]="panel.selected()?.salonId ?? null"
+			[sort]="panel.sort()"
+			(sortChange)="panel.sort.set($event)"
+			(picked)="panel.selectSalon($event)"
+		/>
+
+		@if (panel.selected(); as salon) {
+			<section class="detail" [attr.aria-label]="salon.nombreSalon">
+				<h2 class="detail__title">{{ salon.nombreSalon }}</h2>
+				<app-day-review-banner
+					[review]="salon"
+					[isToday]="panel.isToday()"
+					[readOnly]="readOnly()"
+					[busy]="panel.reviewBusy()"
+					(closeDay)="confirmCloseDay(salon)"
+					(reopenDay)="reopenDay(salon)"
+				/>
+
+				@if (panel.studentsFailed()) {
+					<edu-state-block kind="error" title="No se pudieron cargar los estudiantes" (retry)="panel.refresh()" />
+				} @else if (panel.studentsLoading() && panel.rows().length === 0) {
+					<edu-state-block kind="loading" title="Cargando estudiantes" />
+				} @else {
+					<app-classroom-day-table
+						[rows]="panel.rows()"
+						[salonId]="salon.salonId"
+						[readOnly]="readOnly()"
+						[saving]="panel.saving()"
+						(justify)="justifying.set($event)"
+						(removeJustification)="removeJustification($event)"
+					/>
+				}
+			</section>
+		}
+	</div>
+}
+
+<app-justify-dialog [row]="justifying()" (confirmed)="confirmJustification($event)" (closed)="justifying.set(null)" />
+<app-reopen-dialog [visible]="!!reopening()" (confirmed)="confirmReopen($event)" (closed)="reopening.set(null)" />
+<edu-confirm-dialog />

@@ -45,13 +45,23 @@ const REVIEW: RevisionDiaSalon = {
 	nombreSalon: '3ro Secundaria A',
 	totalEstudiantes: 1,
 	sinRegistro: 1,
+	presentes: 0,
+	tardanzas: 0,
+	faltas: 1,
+	justificados: 0,
+	pendientes: 0,
 	cerrado: false,
 	puedeCerrar: true,
 	puedeReabrir: false,
 	requiereObservacion: false,
 };
 
-const ESTADO: RevisionDiaEstado = { fecha: '2026-11-17T00:00:00', salonesSinCerrar: 1, salones: [REVIEW] };
+const ESTADO: RevisionDiaEstado = {
+	fecha: '2026-11-17T00:00:00',
+	salonesSinCerrar: 1,
+	estadoSinRegistro: 'F',
+	salones: [REVIEW],
+};
 // #endregion
 
 describe('AttendanceProfesorEstudiantesComponent (cuaderno)', () => {
@@ -64,7 +74,7 @@ describe('AttendanceProfesorEstudiantesComponent (cuaderno)', () => {
 		getAsistenciasGrado: vi.fn(),
 		justificarAsistencia: vi.fn(),
 	};
-	const dayReview = { getToday: vi.fn(), close: vi.fn(), reopen: vi.fn() };
+	const dayReview = { getStatus: vi.fn(), close: vi.fn(), reopen: vi.fn() };
 	const viewAs = { activeContext: signal<{ nombreCompleto: string } | null>(null) };
 
 	const root = () => fixture.nativeElement as HTMLElement;
@@ -86,7 +96,7 @@ describe('AttendanceProfesorEstudiantesComponent (cuaderno)', () => {
 	}
 
 	async function render(estado: RevisionDiaEstado | 'error' = ESTADO): Promise<void> {
-		dayReview.getToday.mockReturnValue(estado === 'error' ? throwError(() => new Error('404')) : of(estado));
+		dayReview.getStatus.mockReturnValue(estado === 'error' ? throwError(() => new Error('404')) : of(estado));
 		fixture = TestBed.createComponent(AttendanceProfesorEstudiantesComponent);
 		component = fixture.componentInstance;
 		fixture.detectChanges();
@@ -200,7 +210,7 @@ describe('AttendanceProfesorEstudiantesComponent (cuaderno)', () => {
 
 		click('Reabrir');
 
-		expect(dayReview.reopen).toHaveBeenCalledWith(7, ESTADO.fecha);
+		expect(dayReview.reopen).toHaveBeenCalledWith(7, ESTADO.fecha, undefined);
 		expect(button('Cerrar el día')).toBeDefined();
 	});
 

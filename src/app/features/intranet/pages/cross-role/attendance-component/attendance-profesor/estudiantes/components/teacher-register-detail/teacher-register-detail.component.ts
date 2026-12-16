@@ -2,13 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, outp
 import { FormsModule } from '@angular/forms';
 
 import { EduActionBar, EduButton, EduInputText, EduSelectButton } from '@edu-ui';
+import { JUSTIFICATION_DETAIL_MAX_LENGTH, JUSTIFICATION_REASONS, buildJustification } from '@intranet-shared/services';
 
 import type { RegisterCell } from '../../teacher-register.mapper';
-
-export const JUSTIFICATION_REASONS = ['Salud', 'Trámite', 'Otro'] as const;
-
-/** La observación admite 500 caracteres y el servidor antepone «Justificado: ». */
-const DETAIL_MAX_LENGTH = 450;
 
 export interface RegisterSelection {
 	readonly estudianteId: number;
@@ -36,7 +32,7 @@ export class TeacherRegisterDetailComponent {
 	readonly closed = output<void>();
 
 	protected readonly reasons = [...JUSTIFICATION_REASONS];
-	protected readonly maxLength = DETAIL_MAX_LENGTH;
+	protected readonly maxLength = JUSTIFICATION_DETAIL_MAX_LENGTH;
 
 	// * Motivo y texto vuelven al valor inicial al cambiar de celda.
 	private readonly cellKey = computed(() => this.selection()?.cell.key ?? null);
@@ -51,6 +47,6 @@ export class TeacherRegisterDetailComponent {
 	});
 
 	submit(): void {
-		this.justify.emit(`[${this.reason()}] ${this.detail().trim()}`.trim());
+		this.justify.emit(buildJustification(this.reason(), this.detail()));
 	}
 }

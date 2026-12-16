@@ -1,4 +1,4 @@
-// #region Unified filters bar (mirrors day-list layout)
+// #region Unified filters bar
 .filters-bar {
 	display: flex;
 	align-items: center;
@@ -109,22 +109,6 @@
 	}
 }
 
-.filters-right {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	flex-shrink: 0;
-	margin-left: auto;
-	flex-wrap: wrap;
-
-	.pdf-label {
-		font-size: 0.85rem;
-		font-weight: 500;
-		color: var(--text-color);
-		white-space: nowrap;
-	}
-}
-
 :host ::ng-deep .inline-selector .grado-seccion-selector {
 	margin: 0;
 	padding: 0;
@@ -140,27 +124,4 @@
 	}
 }
 
-// #endregion
-
-.periodo-separator {
-	font-size: 0.9rem;
-	color: var(--text-color-secondary);
-}
-
-::ng-deep .periodo-select {
-	min-width: 120px;
-	max-width: 160px;
-}
-
-// #endregion
-// #region Personalización del menú PDF
-
-.legend-date-row {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.75rem;
-	flex-wrap: wrap;
-	padding: 0.25rem 0;
-}
 // #endregion

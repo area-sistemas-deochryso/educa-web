@@ -1,0 +1,86 @@
+<div class="filters">
+	<div class="chips" role="group" aria-label="Filtrar por estado">
+		@for (chip of chips(); track chip.key) {
+			<button
+				type="button"
+				class="chip"
+				[class.chip--active]="filter() === chip.key"
+				[attr.aria-pressed]="filter() === chip.key"
+				(click)="filter.set(chip.key)"
+			>
+				{{ chip.label }} <span class="chip__count">{{ chip.count }}</span>
+			</button>
+		}
+	</div>
+	<input
+		eduInputText
+		type="search"
+		class="search"
+		aria-label="Buscar por nombre o DNI"
+		placeholder="Nombre o DNI"
+		[ngModel]="search()"
+		(ngModelChange)="search.set($event)"
+	/>
+</div>
+
+<div class="scroll">
+	<table class="table">
+		<thead>
+			<tr>
+				<th scope="col">Estudiante</th>
+				<th scope="col">Entrada</th>
+				<th scope="col">Salida</th>
+				<th scope="col">Estado</th>
+				<th scope="col" class="table__action">Acción</th>
+			</tr>
+		</thead>
+		<tbody>
+			@for (row of visibleRows(); track row.estudianteId) {
+				<tr>
+					<td class="table__student">
+						<span class="name">{{ row.nombre }}</span>
+						<span class="meta">{{ row.dni }}</span>
+						@if (row.observacion) {
+							<span class="meta">{{ row.observacion }}</span>
+						}
+					</td>
+					<td data-label="Entrada">{{ row.entrada ? (row.entrada | formatTime) : '—' }}</td>
+					<td data-label="Salida">{{ row.salida ? (row.salida | formatTime) : '—' }}</td>
+					<td>
+						<edu-status-chip
+							[label]="statuses[row.status].label"
+							[tone]="statuses[row.status].tone"
+							[dashed]="row.status === 'unregistered'"
+						/>
+					</td>
+					<td class="table__action">
+						@if (!readOnly() && row.canJustify) {
+							<edu-button
+								label="Justificar"
+								severity="secondary"
+								[outlined]="true"
+								[disabled]="saving()"
+								(click)="justify.emit(row)"
+								[pt]="{ root: { 'aria-label': 'Justificar a ' + row.nombre } }"
+							/>
+						}
+						@if (!readOnly() && row.canRemoveJustification) {
+							<edu-button
+								label="Quitar justificación"
+								severity="danger"
+								[text]="true"
+								[disabled]="saving()"
+								(click)="removeJustification.emit(row)"
+								[pt]="{ root: { 'aria-label': 'Quitar justificación a ' + row.nombre } }"
+							/>
+						}
+					</td>
+				</tr>
+			} @empty {
+				<tr>
+					<td colspan="5" class="table__empty">Ningún estudiante coincide con el filtro.</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+</div>

@@ -1,61 +1,27 @@
 @if (loading()) {
-	<div class="dashboard-skeleton">
-		<edu-skeleton width="100%" height="6rem" borderRadius="12px" />
-	</div>
-} @else if (data(); as d) {
-	<div class="dashboard">
-		@if (viewMode() === 'dia') {
-			<div class="progress-section">
-				<span class="progress-label">Asistencia del día</span>
-				<span class="progress-value" [style.color]="progressColor()">
-					{{ porcentaje() }}%
-				</span>
-				@if (alerts().length > 0) {
-					<div class="alerts">
-						@for (alert of alerts(); track alert.label) {
-							<div class="alert-badge severity-{{ alert.severity }}">
-								<i [class]="alert.icon"></i>
-								<span>{{ alert.label }}</span>
-							</div>
-						}
-					</div>
+	<edu-skeleton width="100%" height="6rem" borderRadius="12px" />
+} @else {
+	<div class="cards" role="group" aria-label="Indicadores por tipo de persona">
+		@for (card of cards(); track card.tipo) {
+			<button
+				type="button"
+				class="card"
+				[class.card--active]="selectedRole() === card.tipo"
+				[class.card--empty]="!card.hasData"
+				[attr.aria-pressed]="selectedRole() === card.tipo"
+				(click)="roleSelect.emit(card.tipo)"
+			>
+				<span class="card__label"><i [class]="card.icon" aria-hidden="true"></i> {{ card.label }}</span>
+				<span class="card__value">{{ card.value }} <span class="card__of">{{ card.of }}</span></span>
+				@if (card.width !== null) {
+					<span class="card__track" aria-hidden="true">
+						<span class="card__fill" [style.width.%]="card.width"></span>
+					</span>
 				}
-			</div>
-
-			<div class="progress-bar-container">
-				<div
-					class="progress-bar-fill"
-					[style.width.%]="porcentaje()"
-					[style.background]="progressColor()"
-				></div>
-			</div>
+			</button>
 		}
-
-		<!-- #region Role chips -->
-		<div class="role-chips">
-			@for (chip of roleChips(); track chip.tipo) {
-				<button
-					type="button"
-					class="role-chip"
-					[class.active]="selectedRole() === chip.tipo"
-					[class.no-data]="!chip.hasData"
-					(click)="onRoleSelect(chip.tipo)"
-				>
-					<i [class]="chip.icon" aria-hidden="true"></i>
-					<span class="role-chip-label">{{ chip.label }}</span>
-					<span class="role-chip-count">{{ chip.count }}</span>
-				</button>
-			}
-			@if (viewMode() === 'dia' && d.totalSalones !== null && d.salonesConRegistro !== null) {
-				<span
-					class="salones-text"
-					eduTooltip="Salones con al menos 1 registro"
-					eduTooltipPosition="top"
-				>
-					{{ d.salonesConRegistro }}/{{ d.totalSalones }} salones
-				</span>
-			}
-		</div>
-		<!-- #endregion -->
 	</div>
+	@if (viewMode() === 'dia') {
+		<p class="note">La cifra cuenta a quienes registraron entrada, con o sin tardanza.</p>
+	}
 }

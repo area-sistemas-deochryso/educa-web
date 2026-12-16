@@ -47,10 +47,10 @@ export interface MenuItemDef {
 	group?: { label: string; icon: string };
 	/**
 	 * Cadena de sub-agrupaciones dentro de `group` (niveles 2+ de anidamiento) — cada elemento
-	 * es un nivel de submenú. Ej. `[{label:'Admin'}, {label:'Asistencias'}]` anida el item dos
+	 * es un nivel de submenú. Ej. `[{label:'Admin'}, {label:'Gestión diaria'}]` anida el item dos
 	 * niveles: `group` → "Admin" → "Asistencias" → item. Usado tanto para juntar páginas
 	 * relacionadas bajo un wrapper (Admin: Asistencias + Permisos Salud) como para colapsar tabs
-	 * de una misma página en un único submenú (Asistencias: Gestión + Reportes), en vez de que
+	 * de una misma página en un único submenú (Gestión diaria: Editar registros + Reportes), en vez de que
 	 * todo aparezca como entradas sueltas al mismo nivel que páginas hermanas reales.
 	 */
 	subgroup?: { label: string; icon: string }[];
@@ -131,9 +131,9 @@ export const MENU_ITEMS: MenuItemDef[] = [
 	// (capability de datos que valida el propio endpoint), mismo patrón que
 	// `ASISTENCIA_ADMIN_PAGE_VIEW` (página) vs `ASISTENCIA`/`ASISTENCIA_ADMIN` (datos).
 	{ route: '/intranet/admin/rendimiento', label: 'Rendimiento', icon: 'pi pi-chart-line', capability: 'RENDIMIENTO_ADMIN_PAGE_VIEW', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Académico', icon: 'pi pi-graduation-cap' }, preview: 'bar-chart', description: 'Rendimiento académico institucional por curso, resaltando desvíos' },
-	{ route: '/intranet/admin/asistencias/gestion', label: 'Editar registros', icon: 'pi pi-cog', capability: 'ASISTENCIA_ADMIN_PAGE_VIEW', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Asistencia', icon: 'pi pi-clock' }, subgroup: [{ label: 'Admin', icon: 'pi pi-cog' }, { label: 'Asistencias', icon: 'pi pi-clock' }], preview: 'attendance', description: 'Editar y corregir registros de asistencia' },
-	{ route: '/intranet/admin/asistencias/reportes', label: 'Reportes', icon: 'pi pi-chart-bar', capability: 'ASISTENCIA_ADMIN_PAGE_VIEW', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Asistencia', icon: 'pi pi-clock' }, subgroup: [{ label: 'Admin', icon: 'pi pi-cog' }, { label: 'Asistencias', icon: 'pi pi-clock' }], preview: 'admin-table', description: 'Estadísticas y exportación de asistencia' },
-	{ route: '/intranet/admin/asistencias/panel', label: 'Panel', icon: 'pi pi-th-large', capability: 'ASISTENCIA_ADMIN_PAGE_VIEW', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Asistencia', icon: 'pi pi-clock' }, subgroup: [{ label: 'Admin', icon: 'pi pi-cog' }, { label: 'Asistencias', icon: 'pi pi-clock' }], preview: 'admin-table', description: 'Panel administrativo con estadísticas por sede y rango de fechas' },
+	{ route: '/intranet/admin/asistencias/gestion', label: 'Editar registros', icon: 'pi pi-cog', capability: 'ASISTENCIA_ADMIN_PAGE_VIEW', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Asistencia', icon: 'pi pi-clock' }, subgroup: [{ label: 'Admin', icon: 'pi pi-cog' }, { label: 'Gestión diaria', icon: 'pi pi-clock' }], preview: 'attendance', description: 'Editar y corregir registros de asistencia' },
+	{ route: '/intranet/admin/asistencias/reportes', label: 'Reportes', icon: 'pi pi-chart-bar', capability: 'ASISTENCIA_ADMIN_PAGE_VIEW', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Asistencia', icon: 'pi pi-clock' }, subgroup: [{ label: 'Admin', icon: 'pi pi-cog' }, { label: 'Gestión diaria', icon: 'pi pi-clock' }], preview: 'admin-table', description: 'Estadísticas y exportación de asistencia' },
+	{ route: '/intranet/admin/asistencias/panel', label: 'Panel', icon: 'pi pi-th-large', capability: 'ASISTENCIA_ADMIN_PAGE_VIEW', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Asistencia', icon: 'pi pi-clock' }, subgroup: [{ label: 'Admin', icon: 'pi pi-cog' }, { label: 'Gestión diaria', icon: 'pi pi-clock' }], preview: 'admin-table', description: 'Panel administrativo con estadísticas por sede y rango de fechas' },
 	{ route: '/intranet/admin/permisos-salud', label: 'Permisos Salud', icon: 'pi pi-heart', capability: 'PERMISOS_SALUD_PAGE_VIEW', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Asistencia', icon: 'pi pi-clock' }, subgroup: [{ label: 'Admin', icon: 'pi pi-cog' }], preview: 'admin-table', description: 'Permisos de salida y justificaciones médicas' },
 	// Plan 101 F4 — misma ruta que la entrada profesor de arriba (soloParaRol distingue).
 	{ route: '/intranet/justificacion-asistencia', label: 'Justificaciones', icon: 'pi pi-file-check', capability: 'JUSTIFICACION_ASISTENCIA_API_APPROVE', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Asistencia', icon: 'pi pi-clock' }, subgroup: [{ label: 'Admin', icon: 'pi pi-cog' }], preview: 'admin-table', description: 'Bandeja de aprobación de justificaciones de inasistencia (Secundaria)' },
