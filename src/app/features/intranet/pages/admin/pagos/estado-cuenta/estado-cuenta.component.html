@@ -76,6 +76,16 @@
 							(click)="cobrarMatricula(cuenta.estudianteId, cuenta.estudiante)"
 						/>
 					}
+					<edu-button
+						class="alumno__accion"
+						label="Agregar verano"
+						icon="pi pi-sun"
+						size="small"
+						[outlined]="true"
+						[pt]="anchoCompleto"
+						data-testid="agregar-verano"
+						(click)="abrirVerano(cuenta.estudianteId, cuenta.estudiante)"
+					/>
 				</div>
 				@if (matricula() === 'sinConfirmar') {
 					<p class="alumno__aviso" data-testid="matricula-sin-confirmar">
@@ -305,6 +315,7 @@
 		}
 	</ng-template>
 
+	<app-verano-dialog (generado)="facade.recargar()" />
 	<app-anular-dialog
 		[guardando]="acciones.guardando()"
 		[error]="acciones.error()"

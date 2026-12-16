@@ -38,7 +38,11 @@ export interface GenerarCargosAlumnoPayload {
 	anio: number;
 	estudianteId: number;
 	esNuevo: boolean;
+	/** INV-PG26: meses de verano a cobrar. Si viene, se generan solo esos (ni matrícula ni inscripción). */
+	verano?: ConceptoVerano[];
 }
+
+export type ConceptoVerano = 'VERANO_ENERO' | 'VERANO_FEBRERO';
 
 /** `GET /api/pagos/estudiantes/{id}/matricula-sin-cargo`: aviso suave, nunca bloquea (P123 F7). */
 export interface MatriculaSinCargo {

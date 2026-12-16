@@ -36,6 +36,7 @@ import {
 	separarSinDato,
 	textoSinDato,
 } from './estado-cuenta.logic';
+import { VeranoDialogComponent } from './verano-dialog.component';
 import { type ColumnaTabla, EstadoCuentaTablaComponent } from './estado-cuenta-tabla.component';
 // #endregion
 
@@ -65,7 +66,7 @@ const TIPOS_AJUSTE: Record<string, string> = {
 		FormsModule,
 		RouterLink,
 		AjusteDialogComponent,
-		AnularDialogComponent,
+		VeranoDialogComponent, AnularDialogComponent,
 		EduAutoComplete,
 		EduAvatar,
 		EduButton,
@@ -98,6 +99,7 @@ export class EstadoCuentaComponent {
 	private readonly anularDialog = viewChild.required(AnularDialogComponent);
 	private readonly ajusteDialog = viewChild.required(AjusteDialogComponent);
 	private readonly adjuntosDialog = viewChild.required(PagoAdjuntosDialogComponent);
+	private readonly veranoDialog = viewChild.required(VeranoDialogComponent);
 	/** Qué se está anulando mientras el diálogo de anulación está abierto. */
 	private pendiente: { tipo: 'pago' | 'ajuste'; id: number } | null = null;
 
@@ -181,6 +183,10 @@ export class EstadoCuentaComponent {
 	protected readonly detallePago = (p: CuentaPago): string => detalleDePago(p, this.facade.cuenta()?.cargos ?? []);
 	protected readonly detalleAjuste = (a: CuentaAjuste): string => detalleAnulacion(a);
 	protected readonly admiteAjuste = admiteAjuste;
+
+	protected abrirVerano(estudianteId: number, nombre: string): void {
+		this.veranoDialog().open(estudianteId, nombre);
+	}
 
 	constructor() {
 		this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
