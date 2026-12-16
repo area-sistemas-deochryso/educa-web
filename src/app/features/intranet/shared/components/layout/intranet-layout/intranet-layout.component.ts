@@ -264,7 +264,7 @@ export class IntranetLayoutComponent implements OnInit, AfterViewInit, OnDestroy
 	/**
 	 * Rol que gobierna el nav (brief 510): mientras un Admin usa "Ver como", el menú debe
 	 * filtrar `soloParaRol` por el rol impersonado, no por el rol real del Admin — de lo
-	 * contrario ítems como Calendario/Videoconferencias/Historial de Asistencia (soloParaRol:
+	 * contrario ítems como Calendario/Videoconferencias/Asistencia diaria (soloParaRol:
 	 * ['Estudiante'|'Profesor']) quedan invisibles porque el Admin real nunca matchea esos roles.
 	 */
 	private readonly effectiveRol = computed(() => this.viewAsContext.activeContext()?.rol ?? this.authService.currentUser?.rol);

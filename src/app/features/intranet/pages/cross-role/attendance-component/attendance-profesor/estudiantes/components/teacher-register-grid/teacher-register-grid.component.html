@@ -1,0 +1,42 @@
+<div class="register__scroll">
+	<table class="register" role="grid" eduGridNav [attr.aria-label]="caption()">
+		<thead>
+			<tr role="row">
+				<th scope="col" class="register__name">Estudiante</th>
+				@for (day of days(); track day.key) {
+					<th scope="col" class="register__day" [class.register__today]="day.isToday" [class.register__week]="day.startsWeek">
+						<span class="register__initial" aria-hidden="true">{{ day.initial }}</span>
+						<span aria-hidden="true">{{ day.dayOfMonth }}</span>
+						<span class="register__sr">{{ day.shortLabel }}{{ day.isToday ? ', hoy' : '' }}</span>
+					</th>
+				}
+				<th scope="col" class="register__figure">Asistencia</th>
+			</tr>
+		</thead>
+		<tbody>
+			@for (row of rows(); track row.estudianteId) {
+				<tr role="row">
+					<th scope="row" class="register__name">{{ row.nombre }}</th>
+					@for (cell of row.cells; track cell.key) {
+						<td class="register__cell" [class.register__today]="cell.day.isToday" [class.register__week]="cell.day.startsWeek">
+							@if (cell.status) {
+								<edu-status-cell
+									[status]="cell.status"
+									[label]="cell.label"
+									[selected]="cell.key === selectedKey()"
+									(pressed)="cellPressed.emit(cell.key)"
+								/>
+							}
+						</td>
+					}
+					<td class="register__figure">
+						<strong data-testid="register-percent">{{ row.percentLabel }}</strong>
+						@if (row.countsLabel) {
+							<span class="register__counts">{{ row.countsLabel }}</span>
+						}
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+</div>

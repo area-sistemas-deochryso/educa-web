@@ -1,181 +1,114 @@
 <!-- #region Template -->
 @if (salones().length > 0) {
-	<!-- * Resumen agregado multi-salón (excepción autorizada: 1 llamada HTTP por salón). La animación
-	     de entrada de sus gráficos solo debe arrancar cuando el usuario efectivamente los ve. -->
-	@defer (on viewport) {
-		<app-attendance-salones-summary [salones]="salones()" [viewMode]="view.viewMode()" [fechaDia]="view.fechaDia()" />
-	} @placeholder {
-		<div style="height: 260px;"></div>
-	}
-}
-
-<!-- * Shared legend for attendance codes -->
-<app-attendance-legend />
-
-@if (salones().length > 0) {
-	<div class="selector-row">
-		<!-- * Salon selector drives which group is loaded -->
+	<div class="toolbar">
 		<app-salon-selector
 			[salones]="salones()"
 			[selectedSalonId]="selectedSalonId()"
 			[nombreProfesor]="nombreProfesor()"
 			(salonChange)="selectSalon($event)"
 		/>
+		<edu-period-nav
+			[label]="monthLabel()"
+			groupLabel="Cambiar de mes"
+			prevLabel="Mes anterior"
+			nextLabel="Mes siguiente"
+			[prevDisabled]="prevDisabled()"
+			[nextDisabled]="nextDisabled()"
+			(prev)="goToMonth(-1)"
+			(next)="goToMonth(1)"
+		/>
+		<edu-select-button
+			[options]="sortOptions"
+			[ngModel]="sort()"
+			(ngModelChange)="sort.set($event)"
+			optionLabel="label"
+			optionValue="value"
+			[allowEmpty]="false"
+			[pt]="{ root: { 'aria-label': 'Ordenar estudiantes' } }"
+		/>
+		@if (!salonFueraAlcance()) {
+			<app-teacher-register-export [month]="monthNumber()" [year]="year()" />
+		}
 	</div>
 
 	@if (salonFueraAlcance()) {
-		<!-- Plan 27 · INV-C11 — Salón con GRA_Orden < 5: sin data biométrica -->
+		<!-- Plan 27 · INV-C11 — salón sin data biométrica -->
 		<app-attendance-scope-student-notice [nombre]="selectedSalon()!.nombreSalon" />
+	} @else if (state() === 'loading') {
+		<edu-state-block kind="loading" title="Cargando el cuaderno…" />
+	} @else if (state() === 'error') {
+		<edu-state-block kind="error" title="No se pudo cargar el mes." (retry)="loadMonth()" />
+	} @else if (rows().length === 0) {
+		<edu-state-block kind="empty" title="No se encontraron estudiantes en este salón." />
 	} @else {
-	@if (selectedSalon() && view.viewMode() === 'mes') {
-		<!-- * Unified filter bar for month view (mirrors day-list layout) -->
-		<div class="filters-bar">
-			<div class="search-box">
-				<i class="pi pi-search"></i>
-				<input
-					type="text"
-					eduInputText
-					[ngModel]="monthSearchTerm()"
-					(ngModelChange)="monthSearchTerm.set($event)"
-					(focus)="onMonthSearchFocus()"
-					(blur)="onMonthSearchBlur()"
-					placeholder="Buscar por nombre o DNI..."
-					class="search-input"
-					aria-label="Buscar estudiante por nombre o DNI"
-				/>
-				@if (monthSearchTerm()) {
-					<button
-						type="button"
-						class="clear-btn"
-						(click)="monthSearchTerm.set(''); onMonthSearchFocus()"
-						aria-label="Limpiar búsqueda"
-					>
-						<i class="pi pi-times"></i>
-					</button>
-				}
-				@if (monthShowSuggestions() && monthFilteredStudents().length > 0) {
-					<ul class="search-suggestions">
-						@for (est of monthFilteredStudents(); track est.estudianteId) {
-							<li
-								[class.active]="est.estudianteId === view.selectedEstudianteId()"
-								(mousedown)="selectStudentFromSearch(est.estudianteId)"
-							>
-								<span class="student-name">{{ est.nombreCompleto }}</span>
-								<span class="student-dni">{{ est.dni }}</span>
-							</li>
-						}
-					</ul>
-				}
-			</div>
+		<p class="subtitle">{{ selectedSalon()?.nombreSalon }} · {{ rows().length }} estudiantes</p>
 
-			<div class="filters-right">
-				<edu-select-button
-					[options]="view.monthSubModeOptions"
-					[ngModel]="view.monthSubMode()"
-					(ngModelChange)="view.setMonthSubMode($event)"
-					optionLabel="label"
-					optionValue="value"
-					[allowEmpty]="false"
-					styleClass="pdf-mode-toggle"
-				/>
-				@if (view.monthSubMode() === 'periodo') {
-					<edu-select
-						[options]="view.mesOptionsInicio()"
-						[ngModel]="view.periodoInicio()"
-						(ngModelChange)="view.setPeriodoInicio($event)"
-						optionLabel="label"
-						optionValue="value"
-						appendTo="body"
-						styleClass="periodo-select"
-					/>
-					<span class="periodo-separator">–</span>
-					<edu-select
-						[options]="view.mesOptionsFin()"
-						[ngModel]="view.periodoFin()"
-						(ngModelChange)="view.setPeriodoFin($event)"
-						optionLabel="label"
-						optionValue="value"
-						appendTo="body"
-						styleClass="periodo-select"
-					/>
-					<span class="pdf-label">{{ view.periodoYear() }}</span>
-				} @else {
-					<span class="pdf-label">{{ view.pdfFecha() | date: 'MMMM yyyy' }}</span>
-				}
-				<edu-button
-					icon="pi pi-file-pdf"
-					[loading]="view.pdf.downloadingPdf()"
-					[disabled]="view.monthSubMode() === 'periodo' && !view.isPeriodoValid()"
-					severity="danger"
-					[text]="true"
-					[rounded]="true"
-					(click)="togglePdfMenu($event)"
-					eduTooltip="Opciones de PDF"
-					eduTooltipPosition="top"
-					[pt]="{ root: { 'aria-label': 'Opciones de PDF' } }"
-				/>
-				<edu-menu #pdfMenu [model]="pdfMenuItems()" [popup]="true" appendTo="body" />
+		<dl class="totals" aria-label="Resumen del mes">
+			<div class="totals__item" data-tone="warn">
+				<dt>Tardanzas</dt>
+				<dd data-testid="total-late">{{ totals()?.tardanzas ?? '—' }}</dd>
 			</div>
-		</div>
-	}
+			<div class="totals__item" data-tone="danger">
+				<dt>Faltas</dt>
+				<dd data-testid="total-absent">{{ totals()?.faltas ?? '—' }}</dd>
+			</div>
+			<div class="totals__item" data-tone="violet">
+				<dt>Justificadas</dt>
+				<dd data-testid="total-justified">{{ totals()?.justificados ?? '—' }}</dd>
+			</div>
+		</dl>
 
-	@if (view.viewMode() === 'mes') {
-		@if (view.showSkeletons() && !view.tableReady()) {
-			<app-attendance-table-skeleton />
-			<app-attendance-table-skeleton />
-		} @else if (view.estudiantes().length > 0) {
-			<app-attendance-heatmap
-				[table]="view.ingresos()"
-				icon="pi pi-sign-in"
-				[allowCellClick]="true"
-				[showSelector]="false"
-				[hijos]="view.estudiantesAsHijos()"
-				[selectedHijoId]="view.selectedEstudianteId()"
-				(monthChange)="view.onIngresosMonthChange($event)"
-				(hijoChange)="view.selectEstudiante($event)"
-				(cellClick)="onHeatmapCellClick($event)"
+		<ul class="legend" aria-label="Cómo leer la matriz">
+			@for (item of legend; track item.label) {
+				<li>
+					<span class="legend__swatch" [class.legend__swatch--empty]="!item.letter" [attr.data-tone]="item.tone" aria-hidden="true">
+						{{ item.letter }}
+					</span>
+					{{ item.label }}
+				</li>
+			}
+		</ul>
+
+		@if (salonReview(); as salon) {
+			<app-day-review-banner
+				[review]="salon"
+				[readOnly]="readOnly()"
+				[busy]="closing()"
+				(closeDay)="confirmCloseDay()"
+				(reopenDay)="reopenDay()"
 			/>
-			<app-attendance-heatmap
-				[table]="view.salidas()"
-				icon="pi pi-sign-out"
-				[allowCellClick]="true"
-				[showSelector]="false"
-				[hijos]="view.estudiantesAsHijos()"
-				[selectedHijoId]="view.selectedEstudianteId()"
-				(monthChange)="view.onSalidasMonthChange($event)"
-				(hijoChange)="view.selectEstudiante($event)"
-				(cellClick)="onHeatmapCellClick($event)"
-			/>
-		} @else if (!view.loading()) {
-			<app-empty-state message="No se encontraron estudiantes en este salón." />
 		}
-	} @else {
-		<!-- * Day mode list with date picker + PDF options + estadísticas desde backend -->
-		<app-attendance-day-list
-			[estudiantes]="view.estudiantesDia()"
-			[fecha]="view.fechaDia()"
-			[estadisticas]="view.estadisticasDia()"
-			[loading]="view.loading()"
-			[showPdfButton]="selectedSalon() !== null"
-			[downloadingPdf]="view.pdf.downloadingPdf()"
-			[pdfMenuItems]="pdfMenuItems()"
-			[allowJustify]="true"
-			[savingJustificacion]="savingJustificacion()"
-			(fechaChange)="view.onFechaDiaChange($event)"
-			(justificar)="onJustificar($event)"
+
+		<app-teacher-register-grid
+			[days]="days()"
+			[rows]="rows()"
+			[selectedKey]="selectedKey()"
+			[caption]="caption()"
+			(cellPressed)="toggleCell($event)"
+		/>
+
+		<p class="hint">
+			Elige un día para ver la entrada y la salida, o para justificarlo. El porcentaje de cada estudiante lo calcula el
+			sistema: la tardanza cuenta como asistencia y la falta justificada no lo baja.
+		</p>
+
+		<app-teacher-register-detail
+			[selection]="selection()"
+			[readOnly]="readOnly()"
+			[saving]="saving()"
+			(justify)="justify($event)"
+			(removeJustification)="removeJustification()"
+			(closed)="closeDetail()"
 		/>
 	}
-	}
-} @else if (!view.loading() && hasAnySalonAsignado()) {
+} @else if (loadingSalones()) {
+	<edu-state-block kind="loading" title="Cargando tus salones…" />
+} @else if (hasAnySalonAsignado()) {
 	<!-- Plan 27 · INV-C11 — tiene salones, pero todos quedan fuera de alcance biométrico -->
 	<app-attendance-scope-student-notice />
-} @else if (!view.loading()) {
-	<!-- ! No assigned salons -->
-	<app-empty-state message="No tiene salones asignados." />
+} @else {
+	<edu-state-block kind="empty" title="No tiene salones asignados." />
 }
 
-<app-justification-dialog
-	[saving]="savingJustificacion()"
-	(justify)="onJustifyFromHeatmap($event)"
-/>
+<edu-confirm-dialog />
 <!-- #endregion -->

@@ -1,0 +1,48 @@
+<edu-button
+	label="Exportar"
+	icon="pi pi-download"
+	severity="secondary"
+	[outlined]="true"
+	[loading]="pdf.downloadingPdf()"
+	(click)="toggleMenu($event)"
+/>
+<edu-menu [model]="menuItems()" [popup]="true" appendTo="body" />
+
+<edu-dialog
+	header="Exportar un rango de meses"
+	[visible]="rangeVisible()"
+	(visibleChange)="closeRange($event)"
+	[modal]="true"
+	[style]="{ width: '24rem' }"
+>
+	<div class="range">
+		<label class="range__field">
+			Desde
+			<edu-select
+				[options]="monthOptions()"
+				[ngModel]="from()"
+				(ngModelChange)="from.set($event)"
+				optionLabel="label"
+				optionValue="value"
+			/>
+		</label>
+		<label class="range__field">
+			Hasta
+			<edu-select
+				[options]="monthOptions()"
+				[ngModel]="to()"
+				(ngModelChange)="to.set($event)"
+				optionLabel="label"
+				optionValue="value"
+			/>
+		</label>
+	</div>
+	@if (!rangeValid()) {
+		<p class="range__error" role="alert">El mes inicial no puede ser posterior al final.</p>
+	}
+	<div class="range__actions">
+		<edu-button label="Ver PDF" [text]="true" [disabled]="!rangeValid()" (click)="viewRange()" />
+		<edu-button label="Descargar PDF" [outlined]="true" [disabled]="!rangeValid()" (click)="downloadRangePdf()" />
+		<edu-button label="Descargar Excel" [disabled]="!rangeValid()" (click)="downloadRangeExcel()" />
+	</div>
+</edu-dialog>

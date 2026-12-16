@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, ViewChild, computed, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewChild, computed, inject, signal } from '@angular/core';
 import { forkJoin, finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DestroyRef } from '@angular/core';
 
 import { SalonProfesor } from '@data/models';
 import { AttendanceService } from '@intranet-shared/services';
-import { ViewMode } from '@features/intranet/components/attendance/attendance-header/attendance-header.component';
 
 import { AttendanceProfesorPropiaComponent } from './propia/attendance-profesor-propia.component';
 import { AttendanceProfesorEstudiantesComponent } from './estudiantes/attendance-profesor-estudiantes.component';
@@ -19,9 +18,8 @@ import { EduTab, EduTabPanel, EduTabs } from '@edu-ui';
  * - "Mis estudiantes" (tutor/docente): visible solo si el profesor tiene
  *   salones asignados (como tutor o vía horario).
  *
- * El shell mantiene el contrato `setViewMode` / `reload` usado por el
- * componente padre `AttendanceComponent` vía ViewChild. La delegación se
- * hace al tab activo.
+ * El shell mantiene el contrato `reload` usado por el componente padre
+ * `AttendanceComponent` vía ViewChild. La delegación se hace al tab activo.
  */
 @Component({
 	selector: 'app-attendance-profesor',
@@ -31,7 +29,7 @@ import { EduTab, EduTabPanel, EduTabs } from '@edu-ui';
 	styleUrl: './attendance-profesor.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AttendanceProfesorComponent implements OnInit {
+export class AttendanceProfesorComponent {
 	private readonly asistenciaService = inject(AttendanceService);
 	private readonly destroyRef = inject(DestroyRef);
 
@@ -70,17 +68,9 @@ export class AttendanceProfesorComponent implements OnInit {
 	 */
 	readonly activeTab = signal<'propia' | 'estudiantes'>('propia');
 
-	/**
-	 * Emite true cuando la tab activa requiere el pill día/mes del header
-	 * cross-role (tab "Mis estudiantes"), false cuando no aplica (tab
-	 * "Mi asistencia" — vista mensual pura idéntica a la del estudiante).
-	 */
-	readonly showModeSelectorChange = output<boolean>();
-
 	onTabChange(value: string): void {
 		if (value === 'propia' || value === 'estudiantes') {
 			this.activeTab.set(value);
-			this.showModeSelectorChange.emit(value === 'estudiantes');
 		}
 	}
 
@@ -89,11 +79,6 @@ export class AttendanceProfesorComponent implements OnInit {
 
 	constructor() {
 		this.loadSalonesProfesor();
-	}
-
-	ngOnInit(): void {
-		// * Emitir el estado inicial del pill: tab default es 'propia' → no aplica.
-		this.showModeSelectorChange.emit(false);
 	}
 
 	/**
@@ -131,18 +116,6 @@ export class AttendanceProfesorComponent implements OnInit {
 
 	// #endregion
 	// #region Delegados al padre (AttendanceComponent via @ViewChild)
-
-	/**
-	 * Delega el cambio de modo día/mes al tab activo.
-	 * - EduTab "Mi asistencia" NO responde al pill (vista mensual pura, igual que
-	 *   la vista del estudiante viendo su propia asistencia).
-	 * - EduTab "Mis estudiantes" delega al sub-componente.
-	 */
-	setViewMode(mode: ViewMode): void {
-		if (this.activeTab() === 'estudiantes') {
-			this.estudiantesComponent?.setViewMode(mode);
-		}
-	}
 
 	/**
 	 * Delega el reload al tab activo.

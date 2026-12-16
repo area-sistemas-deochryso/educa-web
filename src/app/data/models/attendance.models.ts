@@ -101,6 +101,30 @@ export interface EstudianteAsistencia {
 	asistencias: AsistenciaDetalle[];
 	// Feriados del rango consultado (fechas ISO).
 	feriados?: string[];
+	/** Cifra del mes (INV-C19). Ausente si el BE desplegado es anterior. */
+	resumen?: ResumenAsistenciaDiaria | null;
+}
+
+/** Revisión del día de un salón (`INV-AD10`). El FE pinta estos campos, no recalcula la regla. */
+export interface RevisionDiaSalon {
+	salonId: number;
+	nombreSalon: string;
+	totalEstudiantes: number;
+	sinRegistro: number;
+	cerrado: boolean;
+	cerradoPor?: string | null;
+	cerradoEn?: string | null;
+	puedeCerrar: boolean;
+	codigoNoCierre?: string | null;
+	motivoNoCierre?: string | null;
+	puedeReabrir: boolean;
+	requiereObservacion: boolean;
+}
+
+export interface RevisionDiaEstado {
+	fecha: string;
+	salonesSinCerrar: number;
+	salones: RevisionDiaSalon[];
 }
 
 // Estudiante en lista de asistencia (EstudianteSalonDto)

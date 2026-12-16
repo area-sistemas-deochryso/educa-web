@@ -1,0 +1,35 @@
+// Sin caja propia: la barra pegada al pie necesita como contenedor toda la vista.
+:host {
+	display: contents;
+}
+
+.detail {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+}
+
+.detail__form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.detail__input {
+	flex: 0 1 16rem;
+	width: 16rem;
+	min-width: 0;
+	max-width: 100%;
+}
+
+// Móvil: la barra no debe tapar la matriz entera.
+@media (max-width: 640px) {
+	:host ::ng-deep .edu-action-bar {
+		gap: 0.5rem;
+		max-height: 60dvh;
+		overflow-y: auto;
+		font-size: 0.875rem;
+	}
+}

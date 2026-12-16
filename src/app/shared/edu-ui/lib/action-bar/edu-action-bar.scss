@@ -1,5 +1,6 @@
+// `contents`: con un host propio (del mismo alto que la barra) `sticky` no tendría recorrido.
 :host {
-	display: block;
+	display: contents;
 }
 
 .edu-action-bar__live {

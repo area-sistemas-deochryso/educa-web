@@ -93,12 +93,5 @@ describe('AttendanceProfesorComponent (shell)', () => {
 		expect(component.activeTab()).toBe('propia');
 	});
 
-	it('setViewMode no lanza cuando la tab "propia" está activa (no aplica)', () => {
-		fixture.detectChanges();
-		expect(component.activeTab()).toBe('propia');
-		// * La vista propia es calendario mensual puro (igual que el estudiante) —
-		//   el pill día/mes del header cross-role no aplica en esta tab.
-		expect(() => component.setViewMode('dia')).not.toThrow();
-	});
 });
 // #endregion
