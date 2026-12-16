@@ -1,8 +1,6 @@
----
-description: Modo Validar — verificar que el cambio funciona o auditar código existente.
----
+# `/validate` — override de `educa-web`
 
-# /validate (override de educa-web)
+> Override de `~/.claude/commands/validate.md`. Solo deltas: cada sección de abajo reemplaza a la del mismo nombre en el global (o se suma si no existe). Todo lo no listado sale del global.
 
 > Política universal: ver `~/.claude/commands/validate.md`.
 

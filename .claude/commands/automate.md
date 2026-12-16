@@ -1,31 +1,6 @@
----
-description: Modo Automatizar — detectar proceso repetitivo y automatizarlo vía PowerShell $PROFILE + SendKeys.
----
+# `/automate` — override de `educa-coord`
 
-# Modo: Automatizar
-
-**Objetivo**: identificar un proceso manual repetitivo del workflow del usuario y convertirlo en automatización persistente.
-
-## Qué hago
-
-- Escuchar el proceso que el usuario describe como repetitivo.
-- Clasificar la solución en una de dos vías (o combinación):
-
-| Vía | Cuándo aplica | Mecanismo |
-|---|---|---|
-| **$PROFILE function** | El proceso ocurre al abrir una herramienta, correr un comando, o setear estado del shell. | Función en `$PROFILE` de PowerShell que wrappea el comando original. |
-| **SendKeys injection** | El proceso requiere simular input de teclado dentro de una app interactiva (Claude Code slash commands, dialogs de confirmación, etc.). | `Start-Job` + `System.Windows.Forms.SendKeys::SendWait()` con delay calibrado. |
-
-- Detectar señales del entorno (archivos en el repo, rama git, variables de entorno) para decidir qué automatizar.
-- Calibrar timings de SendKeys con el usuario (empezar conservador, bajar iterativamente).
-- Dejar la automatización funcional y testeada antes de cerrar.
-
-## Qué NO hago
-
-- Automatizar procesos que el usuario no describió como repetitivos.
-- Tocar código de producto — solo archivos de configuración del shell/entorno.
-- Crear scripts sueltos — preferir funciones en `$PROFILE` para que estén siempre disponibles.
-- Asumir timings de SendKeys — siempre pedir al usuario que testee y ajuste.
+> Override de `~/.claude/commands/automate.md`. Solo deltas: cada sección de abajo reemplaza a la del mismo nombre en el global (o se suma si no existe). Todo lo no listado sale del global.
 
 ## Herramientas clave
 
@@ -75,24 +50,3 @@ Señales comunes para decisiones automáticas:
 | Stack/tecnología | `Test-Path` de archivos señal (`*.sln`, `angular.json`, `package.json`, etc.) | Color de sesión |
 | Variables de entorno | `$env:VAR` | Ambiente (dev/staging/prod) |
 | Directorio actual | `$PWD` | Contexto de trabajo |
-
-## Formato de salida
-
-1. **Proceso identificado** — qué hace el usuario manualmente hoy.
-2. **Solución propuesta** — qué vía (Profile/SendKeys/ambas), qué detecta, qué automatiza.
-3. **Implementación** — código directo en `$PROFILE` o donde corresponda.
-4. **Test** — pedir al usuario que pruebe y ajustar timings/lógica.
-
-## Ejemplo real: `cc` (Claude Code auto-name + auto-color)
-
-Proceso manual: abrir Claude Code, `/rename repo/branch`, `/color <color>`.
-
-Solución: función `cc` en `$PROFILE` que detecta repo+rama vía git, stack vía archivos señal, abre con `--name`, e inyecta `/color` vía SendKeys a 1s.
-
-## Override por proyecto
-
-`<repo>/.claude/commands/automate.md` puede:
-
-- Listar procesos repetitivos específicos del proyecto como candidatos.
-- Definir señales de detección propias del repo.
-- Ajustar timings base según la velocidad de carga del proyecto.

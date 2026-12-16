@@ -1,8 +1,6 @@
----
-description: Modo Investigar — explorar y juntar hechos del código sin modificar nada.
----
+# `/investigate` — override de `educa-web`
 
-# /investigate (override de educa-web)
+> Override de `~/.claude/commands/investigate.md`. Solo deltas: cada sección de abajo reemplaza a la del mismo nombre en el global (o se suma si no existe). Todo lo no listado sale del global.
 
 > Política universal: ver `~/.claude/commands/investigate.md`.
 

@@ -1,16 +1,6 @@
----
-description: Modo Worktree New — crear worktree + branch + registrar en manifest + lockear brief.
----
+# `/wt-new` — override de `educa-web`
 
-# Modo: Worktree New
-
-**Objetivo**: crear un worktree aislado para una fase de plan, registrarlo en el manifest y lockear el brief correspondiente para que ningún otro chat lo agarre.
-
-## Argumentos
-
-- `/wt-new <NNN>-<slug>` — crear worktree con ese ID y slug (ej: `/wt-new 045-login-refactor`).
-- `/wt-new <NNN>` — si hay un brief `chats/open/<NNN>-*.md`, inferir slug del nombre del archivo.
-- Sin argumento → pedir NNN-slug.
+> Override de `~/.claude/commands/wt-new.md`. Solo deltas: cada sección de abajo reemplaza a la del mismo nombre en el global (o se suma si no existe). Todo lo no listado sale del global.
 
 ## Qué hago
 
@@ -87,51 +77,3 @@ Si el brief existe y tiene frontmatter con `Plan:`, `Fase:`, `touches:`, `exclus
 
 **Siguiente paso**: abrí Claude Code en `<wtPath>` y tipeá `/go`.
 ```
-
-## Qué NO hago
-
-- Cambiar de directorio (Claude Code no persiste `cd`).
-- Mover el brief a `running/` — eso lo hace `/start-chat` o `/go` dentro del worktree.
-- Commitear nada — el manifest es un archivo de coordinación local.
-- Crear worktrees si ya existe uno con ese chatId en el manifest.
-- Pushear la branch `chat/*` al remoto.
-
-## Relación con el flujo de locking
-
-```
-wt-new <NNN>-<slug>        ← registra en manifest, lockea brief
-  └── En el worktree:
-      └── /go              ← lee manifest, sabe qué brief le toca
-          └── /start-chat  ← mueve brief a running/ dentro del worktree
-              └── trabajo
-                  └── /end ← cierra brief, commitea
-                      └── wt-merge   ← integra a trunk
-                          └── wt-clean ← deregistra, limpia
-```
-
-## Dependency gate
-
-Antes de crear el worktree, verificar dependencias de la fase en el plan:
-
-1. Leer el plan asociado al brief. Identificar la fase que este brief implementa.
-2. Si la fase tiene `depends_on` (lista de fases previas):
-   - Para cada fase dependiente, verificar que su brief está en `closed/` **en trunk** (no solo en una branch de worktree).
-   - Si alguna dependencia no está cerrada/mergeada → **bloquear**:
-
-```text
-⛔ Fase "<nombre>" depende de fase(s) no completadas:
-- <fase-X>: brief en running/ (worktree chat/NNN-slug)
-- <fase-Y>: brief en open/ (no iniciada)
-
-Completá y mergeá las fases dependientes antes de arrancar esta.
-```
-
-3. Si la fase no tiene `depends_on` o todas las dependencias están cerradas → proceder normalmente.
-
-**Heurística**: fases con el mismo `depends_on` (hermanas) son paralelas entre sí — no se bloquean mutuamente. Solo se bloquean por fases ancestras.
-
-## Ver también
-
-- `/wt-merge` — integrar branch de worktree vía rama de integración.
-- `/wt-clean` — deregistrar del manifest + eliminar worktree + branches.
-- `~/.claude/reference/worktrees.md` — política completa de worktrees.

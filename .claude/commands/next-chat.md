@@ -1,8 +1,6 @@
----
-description: Modo Handoff — cerrar un chat con trabajo real empaquetando decisiones y contexto en un brief para el chat siguiente.
----
+# `/next-chat` — override de `educa-web`
 
-# /next-chat (override de educa-web)
+> Override de `~/.claude/commands/next-chat.md`. Solo deltas: cada sección de abajo reemplaza a la del mismo nombre en el global (o se suma si no existe). Todo lo no listado sale del global.
 
 > Política universal: ver `~/.claude/commands/next-chat.md`.
 

@@ -6,15 +6,9 @@ description: Modo End — cerrar el chat. Detecta estado (brief en running/ con 
 
 > Override de `~/.claude/commands/end.md` global. Solo deltas por paso.
 
-## Paso 2 — Modelo/esfuerzo
+## Paso 2 — Esfuerzo
 
-Ajustar por **UI**: panel de **Modes** + slider de **Effort** en la barra inferior de Claude Code.
-
-```text
-## Modelo recomendado: opus · Esfuerzo: low
-Razón: /end es mecánico (validate dispatch + text edits + commits).
-Acción: ajustá modo/esfuerzo por UI si querés cambiarlo, después respondé `y`, `n` o `seguir`.
-```
+Se ajusta por **UI** (slider de **Effort**). Informativo, sin espera.
 
 ## Paso 4 — Validación (comandos)
 

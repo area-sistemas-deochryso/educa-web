@@ -1,8 +1,6 @@
----
-description: Modo Pickup — arrancar un brief de chats/open/ moviéndolo a running/ y aplicando el modo sugerido.
----
+# `/start-chat` — override de `educa-web`
 
-# /start-chat (override de educa-web)
+> Override de `~/.claude/commands/start-chat.md`. Solo deltas: cada sección de abajo reemplaza a la del mismo nombre en el global (o se suma si no existe). Todo lo no listado sale del global.
 
 > Política universal: ver `~/.claude/commands/start-chat.md`.
 

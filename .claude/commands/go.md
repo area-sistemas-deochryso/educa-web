@@ -8,21 +8,9 @@ description: Modo Go — arrancar/continuar trabajo autónomo. Detecta estado (r
 
 ## Específico de educa-web
 
-### Aplicar modelo / esfuerzo
+### Esfuerzo
 
-Por **UI**: panel de **Modes** + slider de **Effort** en la barra inferior de Claude Code. El asistente no swappea modelo ni esfuerzo desde la skill.
-
-Niveles de esfuerzo: `low` · `medium` · `high` · `xhigh` (default Opus 4.7) · `max`.
-
-### Reportar recomendación
-
-```text
-## Modelo recomendado: opus · Esfuerzo: <low|medium|high>
-Razón: <una línea — tipo del trabajo + señal dominante del brief>.
-Acción: ajustá modo/esfuerzo por UI si querés cambiarlo, después respondé `y` (acepto), `n` (uso otro) o `seguir` (uso el actual sin tocar nada).
-```
-
-Esperar respuesta una sola vez. `y`/`seguir` → arrancar. `n` → no avanzar; esperar a que el usuario ajuste por UI y vuelva a tipear `/go`.
+Se ajusta por **UI** (slider de **Effort**). Informativo, sin espera.
 
 ### Bucket excluido de la detección
 

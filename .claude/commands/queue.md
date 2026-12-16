@@ -1,12 +1,6 @@
----
-description: Modo Queue — vista priorizada read-only de planes pendientes del repo actual (cross-project).
----
+# `/queue` — override de `educa-web`
 
-# Modo: Queue
-
-**Objetivo**: emitir una cola priorizada de **qué arrancar ahora y qué viene después**, parseando lo que el repo tenga disponible. Read-only.
-
-Complementa a [`/progress`](progress.md) (tendencia por flujo) y [`/triage`](triage.md) (health por bucket). `/queue` responde **qué sigue, en qué orden**.
+> Override de `~/.claude/commands/queue.md`. Solo deltas: cada sección de abajo reemplaza a la del mismo nombre en el global (o se suma si no existe). Todo lo no listado sale del global.
 
 ## Qué hago
 
@@ -76,13 +70,6 @@ Sección vacía → omitirla (no listar "Ninguno"). Si el repo no tiene ninguna 
 - `/queue --top N` — primeros N pullables (default 5).
 - `/queue --kind <waiting|pullable|future|running>` — filtra a un kind.
 - `/queue info <KEY>` — detalle de un plan por key (ej: `/queue info F1`, `/queue info xP45`). Muestra INDEX, INV, posición en cola, y briefs relacionados.
-
-## Cuándo correrlo
-
-- Al arrancar el día — ver qué arrancar primero.
-- Antes de `/next-chat` — confirmar el top de la cola.
-- Después de cerrar varios chats — chequear que el orden sigue teniendo sentido.
-- Saltando entre repos — reconstruir el contexto rápido.
 
 ## Override por proyecto
 

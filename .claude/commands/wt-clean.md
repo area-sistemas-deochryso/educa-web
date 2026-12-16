@@ -1,21 +1,6 @@
----
-description: Modo Worktree Clean — deregistrar del manifest + eliminar worktree + branch + integration branch.
----
+# `/wt-clean` — override de `educa-web`
 
-# Modo: Worktree Clean
-
-**Objetivo**: limpiar un worktree completamente — deregistrar del manifest, eliminar el directorio del worktree y borrar las branches asociadas (`chat/<NNN>-<slug>` e `integration/<NNN>-<slug>`).
-
-## Argumentos
-
-- `/wt-clean <NNN>-<slug>` — limpiar ese worktree.
-- `/wt-clean <NNN>` — inferir slug del manifest.
-- Sin argumento → si hay una sola entry en manifest, usarla. Si hay varias, listar y pedir.
-
-## Precondiciones
-
-- Estar en el **repo principal** (main worktree), **no** dentro del worktree que se va a borrar.
-- Si estamos dentro del worktree target → rechazar con mensaje claro.
+> Override de `~/.claude/commands/wt-clean.md`. Solo deltas: cada sección de abajo reemplaza a la del mismo nombre en el global (o se suma si no existe). Todo lo no listado sale del global.
 
 ## Qué hago
 
@@ -77,29 +62,3 @@ Si `-d` falla por no-merged → preguntar antes de `-D`.
 ### 6. Pregunta de comprensión (growth-mode)
 
 Cierra la cadena `/end` → `/wt-merge` → `/wt-clean`. Después de reportar, hacer la pregunta del elemento elegido en 3c, contrastando contra la evidencia guardada. Registrar en `growth/gaps.md`. `//directo` la omite. Si el chat no cerró trabajo en este worktree (limpieza de un worktree ajeno o huérfano), no hay nada que preguntar.
-
-## Qué NO hago
-
-- Force delete sin confirmación del usuario.
-- Borrar worktrees si estoy parado dentro de él.
-- Tocar branches que no sigan el naming convention (`chat/<NNN>-*` / `integration/<NNN>-*`).
-- Limpiar briefs — el brief ya debería estar en `closed/` vía `/end`.
-
-## Orphan detection
-
-Antes de intentar `git worktree remove`, verificar que el `path` de la entry existe en disco:
-
-- **Path existe**: flujo normal — verificar uncommitted changes, deregistrar, remover worktree, borrar branches.
-- **Path no existe** (directorio borrado manualmente o por otro proceso):
-
-```text
-⚠️ Entry huérfana: chat/NNN-slug apunta a path que no existe.
-Deregistrando del manifest sin intentar git worktree remove.
-```
-
-  Deregistrar la entry del manifest. Intentar borrar las branches (`chat/*`, `integration/*`) si existen. No fallar si las branches tampoco existen.
-
-## Ver también
-
-- `/wt-new` — crear worktree.
-- `/wt-merge` — integrar branch antes de limpiar.

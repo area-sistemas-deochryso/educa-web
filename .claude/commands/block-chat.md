@@ -1,4 +1,6 @@
-# block-chat (override de educa-web)
+# `/block-chat` — override de `educa-web`
+
+> Override de `~/.claude/commands/block-chat.md`. Solo deltas: cada sección de abajo reemplaza a la del mismo nombre en el global (o se suma si no existe). Todo lo no listado sale del global.
 
 > Política universal: ver `~/.claude/commands/block-chat.md`.
 
