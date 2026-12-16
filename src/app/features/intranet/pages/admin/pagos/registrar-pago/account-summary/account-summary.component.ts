@@ -48,7 +48,7 @@ import { summarizeAccount } from '../student-account.logic';
 			<a
 				[routerLink]="['/intranet/admin/pagos/estado-cuenta', studentId()]"
 				target="_blank"
-				rel="noopener"
+				rel="opener"
 				data-testid="ver-estado-cuenta-resumen"
 			>
 				Ver estado de cuenta (se abre en otra pestaña)

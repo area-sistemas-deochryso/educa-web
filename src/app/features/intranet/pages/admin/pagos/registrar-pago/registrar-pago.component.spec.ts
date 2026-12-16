@@ -1012,7 +1012,7 @@ describe('RegistrarPagoComponent — lo que debe el alumno (A1-P01)', () => {
 		expect(enlace, 'falta el enlace al estado de cuenta').toBeTruthy();
 		expect(enlace?.getAttribute('href')).toBe('/intranet/admin/pagos/estado-cuenta/280');
 		expect(enlace?.getAttribute('target')).toBe('_blank');
-		expect(enlace?.getAttribute('rel')).toBe('noopener');
+		expect(enlace?.getAttribute('rel')).toBe('opener');
 		expect(enlace?.textContent).toContain('(se abre en otra pestaña)');
 	});
 
