@@ -367,7 +367,9 @@ export function motivoNoRevisarMontos(errores: number, baseIncierta: boolean): s
 // #region Cobertura de lo guardado
 /** Por concepto sin monto general, los niveles sin monto propio: «Pensión (Primaria y Secundaria)». */
 export function coberturaMontos(conceptos: readonly ConceptoConMontos[]): CoberturaMontos {
-	const faltantes = conceptos.flatMap((c) => {
+	// INV-PG26: el verano es opcional; un año sin montos de verano está completo.
+	const obligatorios = conceptos.filter((c) => !c.codigo.startsWith('VERANO_'));
+	const faltantes = obligatorios.flatMap((c) => {
 		if (c.montos.some((m) => m.nivel == null)) return [];
 		const niveles = NIVELES.filter((n) => !c.montos.some((m) => m.nivel === n));
 		if (niveles.length === 0) return [];
@@ -378,7 +380,7 @@ export function coberturaMontos(conceptos: readonly ConceptoConMontos[]): Cobert
 	});
 	return {
 		vacia: conceptos.every((c) => c.montos.length === 0),
-		completa: conceptos.length > 0 && faltantes.length === 0,
+		completa: obligatorios.length > 0 && faltantes.length === 0,
 		faltantes,
 	};
 }

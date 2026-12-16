@@ -9,6 +9,8 @@ const CONCEPTOS: Record<string, string> = {
 	INSCRIPCION: 'Inscripción',
 	PENSION: 'Pensión',
 	UTILES: 'Útiles',
+	VERANO_ENERO: 'Verano - Enero',
+	VERANO_FEBRERO: 'Verano - Febrero',
 };
 
 /** Sin tildes y en mayúsculas: `Matrícula` → `MATRICULA`. Sirve para comparar el concepto venga como venga. */
