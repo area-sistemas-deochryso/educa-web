@@ -14,6 +14,7 @@ import {
 	getRotuloParcial,
 } from '@intranet-shared/services/calificacion-config';
 import { EduAccordion, EduAccordionHeader, EduAccordionPanel, EduTag } from '@edu-ui';
+import { notaEfectiva } from '../../services/estudiante-notas.models';
 import { describirDistancia, findProximaEvaluacion } from './proxima-evaluacion';
 
 /** Texto de un vacío de calificaciones: nunca "-" ni una cifra que se lea como desempeño (INV-C12). */
@@ -147,7 +148,7 @@ export class NotasCursoCardComponent {
 
 	/** Nota a presentar: la del estudiante, o 0 si la evaluación está vencida sin nota (INV-C12). `null` = vacío. */
 	notaPresentada(e: CalificacionConMiNotaDto): number | null {
-		return e.nota ?? (e.vencida ? 0 : null);
+		return notaEfectiva(e);
 	}
 
 	/** Evaluación sin nota antes del plazo: "Sin calificar aún"; vencida: 0 con la escala del curso (INV-C12, INV-U06). */

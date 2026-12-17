@@ -9,18 +9,7 @@
 		<app-skeleton-loader variant="card" height="220px" />
 	</div>
 } @else if (vm().error) {
-	<div class="flex flex-column align-items-center p-5 text-color-secondary">
-		<i class="pi pi-exclamation-triangle text-4xl mb-3 text-yellow-600"></i>
-		<p class="font-semibold">{{ vm().error }}</p>
-		<edu-button
-			label="Reintentar"
-			icon="pi pi-refresh"
-			[outlined]="true"
-			class="mt-2"
-			data-info-anchor="reintentar"
-			(click)="onRetry()"
-		/>
-	</div>
+	<edu-state-block kind="error" title="No pudimos cargar tus calificaciones" [message]="vm().error ?? undefined" data-info-anchor="reintentar" (retry)="onRetry()" />
 } @else if (vm().isEmpty) {
 	@if (embedded()) {
 		<div class="flex flex-column align-items-center p-5 text-color-secondary">

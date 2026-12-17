@@ -6,12 +6,12 @@ import { SkeletonLoaderComponent } from '@shared/components';
 import { EstudianteNotasFacade } from './services/estudiante-notas.facade';
 import { NotasCursoCardComponent } from './components/notas-curso-card/notas-curso-card.component';
 import { SimuladorNotasComponent } from './components/simulador-notas/simulador-notas.component';
-import { EduButton, EduCard, EduTag, EduTooltip } from '@edu-ui';
+import { EduButton, EduStateBlock, EduTooltip } from '@edu-ui';
 
 @Component({
 	selector: 'app-estudiante-notas',
 	standalone: true,
-	imports: [FormsModule, EduButton, EduTag, EduCard, EduTooltip, PageHeaderComponent, PickerGridComponent, EmptyStateComponent, SkeletonLoaderComponent, NotasCursoCardComponent, SimuladorNotasComponent],
+	imports: [FormsModule, EduStateBlock, EduButton, EduTooltip, PageHeaderComponent, PickerGridComponent, EmptyStateComponent, SkeletonLoaderComponent, NotasCursoCardComponent, SimuladorNotasComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './estudiante-notas.component.html',
 	styleUrl: './estudiante-notas.component.scss',

@@ -30,6 +30,16 @@ function render(simulaciones: NotaSimulada[], promedio: number | null): void {
 	fixture.detectChanges();
 }
 
+const escalaLiteral = {
+	tipoCalificacion: 'LITERAL',
+	literales: [
+		{ id: 1, letra: 'AD', descripcion: 'Logro destacado', notaMinima: 18, notaMaxima: 20, orden: 1, esAprobatoria: true },
+		{ id: 2, letra: 'A', descripcion: 'Logro esperado', notaMinima: 14, notaMaxima: 17, orden: 2, esAprobatoria: true },
+		{ id: 3, letra: 'B', descripcion: 'En proceso', notaMinima: 11, notaMaxima: 13, orden: 3, esAprobatoria: false },
+		{ id: 4, letra: 'C', descripcion: 'En inicio', notaMinima: 0, notaMaxima: 10, orden: 4, esAprobatoria: false },
+	],
+};
+
 // El drawer se monta en <body> (appendTo="body").
 function renderedText(): string {
 	return document.body.textContent ?? '';
@@ -58,5 +68,40 @@ describe('SimuladorNotasComponent', () => {
 
 		expect(renderedText()).not.toContain('NaN');
 		expect(renderedText()).not.toContain('undefined');
+	});
+
+	describe('letras (escala literal)', () => {
+		function renderLiteral(): SimuladorNotasComponent {
+			const fixture = TestBed.createComponent(SimuladorNotasComponent);
+			fixture.componentRef.setInput('visible', true);
+			fixture.componentRef.setInput('curso', { ...curso, escalaCalificacion: escalaLiteral });
+			fixture.componentRef.setInput('simulaciones', [
+				{ calificacionId: 2, notaOriginal: null, notaSimulada: 15.5, peso: 0.5 },
+			]);
+			fixture.componentRef.setInput('promedioSimulado', 15.5);
+			fixture.detectChanges();
+			return fixture.componentInstance;
+		}
+
+		it('emite el punto medio del rango de la letra elegida', () => {
+			const cmp = renderLiteral();
+			const emitidas: { calificacionId: number; nota: number | null }[] = [];
+			cmp.notaChange.subscribe((e) => emitidas.push(e));
+			cmp.onLetra(2, escalaLiteral.literales[1]);
+			cmp.onLetra(2, escalaLiteral.literales[0]);
+			expect(emitidas.map((e) => e.nota)).toEqual([15.5, 19]);
+		});
+
+		it('marca la letra vigente con aria-pressed y muestra el texto de cada letra', () => {
+			renderLiteral();
+			const botones = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.sim-letra'));
+			expect(botones.map((b) => b.textContent?.trim())).toEqual(['AD', 'A', 'B', 'C']);
+			expect(botones.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent?.trim())).toEqual(['A']);
+		});
+
+		it('sin escala literal no muestra botones de letra', () => {
+			render([{ calificacionId: 2, notaOriginal: null, notaSimulada: null, peso: 0.5 }], null);
+			expect(document.body.querySelectorAll('.sim-letra').length).toBe(0);
+		});
 	});
 });

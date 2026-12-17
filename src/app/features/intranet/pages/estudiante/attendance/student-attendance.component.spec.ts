@@ -202,14 +202,15 @@ describe('StudentAttendanceComponent', () => {
 		expect(component.solicitudSaving()).toBe(false);
 	});
 
-	it('debe calcular porcentaje de asistencia', () => {
+	it('debe mostrar el porcentaje del servidor sin recalcularlo (INV-AC11)', () => {
+		// Con J en el denominador el servidor entrega 92; el cálculo local daría 100.
 		(component as unknown as ComponentInternals).asistencia = vi.fn(() => ({
 			totalPresente: 10,
 			totalTarde: 3,
 			totalClases: 13,
+			porcentaje: 92,
 		}));
-		const porcentaje = component.porcentaje();
-		expect(porcentaje).toBe(100);
+		expect(component.porcentaje()).toBe(92);
 	});
 
 	it('debe retornar null de porcentaje cuando no hay clases', () => {
@@ -217,6 +218,7 @@ describe('StudentAttendanceComponent', () => {
 			totalPresente: 0,
 			totalTarde: 0,
 			totalClases: 0,
+			porcentaje: null,
 		}));
 		const porcentaje = component.porcentaje();
 		expect(porcentaje).toBeNull();
