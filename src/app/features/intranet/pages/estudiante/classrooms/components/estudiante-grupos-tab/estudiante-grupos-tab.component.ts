@@ -4,12 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { GruposResumenDto, GrupoContenidoDto } from '@features/intranet/pages/estudiante/models';
 import { AuthStore } from '@core/store';
 import { PluralizePipe } from '@intranet-shared/pipes';
-import { EduSelect, EduTag } from '@edu-ui';
+import { EduSelect, EduStateBlock, EduTag } from '@edu-ui';
 
 @Component({
 	selector: 'app-estudiante-grupos-tab',
 	standalone: true,
-	imports: [FormsModule, EduSelect, EduTag, PluralizePipe],
+	imports: [FormsModule, EduSelect, EduStateBlock, EduTag, PluralizePipe],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './estudiante-grupos-tab.component.html',
 	styleUrl: './estudiante-grupos-tab.component.scss',
@@ -19,9 +19,12 @@ export class EstudianteGruposTabComponent {
 
 	readonly gruposData = input<GruposResumenDto | null>(null);
 	readonly loading = input<boolean>(false);
+	/** La carga falló: no se confunde con «sin grupos». */
+	readonly error = input<boolean>(false);
 	readonly cursoOptions = input<{ label: string; value: number }[]>([]);
 	readonly selectedCurso = input<number | null>(null);
 	readonly cursoChange = output<number>();
+	readonly retry = output<void>();
 
 	selectedCursoLocal: number | null = null;
 

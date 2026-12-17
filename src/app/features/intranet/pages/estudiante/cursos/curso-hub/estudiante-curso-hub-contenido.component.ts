@@ -7,14 +7,13 @@ import {
 	signal,
 	untracked,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ErrorHandlerService, StorageService, type ContenidoSemanasLayout } from '@core/services';
 import { FileRowComponent, UPLOAD_ACCEPT, UPLOAD_LIMITS, describeUploadLimits, validateUploadFile, FileViewerService, ViewableArchivo } from '@shared/components';
 import { CursoHubContextService, EmptyStateComponent, SemanaNavComponent, resolverSemanaActiva, type SemanaNavItem } from '@intranet-shared/components';
 import { TareasPendientesService } from '@intranet-shared/services';
 import { EstudianteCursosFacade } from '@features/intranet/pages/estudiante/services/estudiante-cursos.facade';
-import type { EstudianteArchivoDto, EstudianteTareaArchivoDto } from '@features/intranet/pages/estudiante/models';
+import type { CalificacionConMiNotaDto, EstudianteArchivoDto, EstudianteTareaArchivoDto } from '@features/intranet/pages/estudiante/models';
 import {
 	EduButton,
 	EduConfirmDialog,
@@ -25,27 +24,8 @@ import {
 	EduTooltip,
 } from '@edu-ui';
 
-import { contarExamenes, fechaLimiteEstado, proximaFechaLimite, tareaEtiqueta } from './contenido-tarea.helpers';
-
-type TareaEstadoKind = 'entregada' | 'borrador' | 'pendiente' | 'vencida';
-
-interface TareaEstado {
-	kind: TareaEstadoKind;
-	label: string;
-	icon: string;
-}
-
-const TAREA_ESTADO: Record<TareaEstadoKind, TareaEstado> = {
-	entregada: { kind: 'entregada', label: 'Entregada', icon: 'pi pi-check-circle' },
-	borrador: { kind: 'borrador', label: 'Borrador sin publicar', icon: 'pi pi-eye-slash' },
-	pendiente: { kind: 'pendiente', label: 'Pendiente de entrega', icon: 'pi pi-clock' },
-	vencida: { kind: 'vencida', label: 'Vencida sin entrega', icon: 'pi pi-exclamation-circle' },
-};
-
-/** Fecha local de hoy como `YYYY-MM-DD`, comparable con el prefijo de `fechaLimite`. */
-function todayIso(): string {
-	return new Date().toLocaleDateString('en-CA');
-}
+import { contarExamenes, proximaFechaLimite } from './contenido-tarea.helpers';
+import { EstudianteTareaCardComponent } from './tarea-card/estudiante-tarea-card.component';
 
 /**
  * Pestaña Contenido del hub de curso del estudiante (`…/contenido`): consulta
@@ -61,7 +41,6 @@ function todayIso(): string {
 	selector: 'app-estudiante-curso-hub-contenido',
 	standalone: true,
 	imports: [
-		DatePipe,
 		FormsModule,
 		EduButton,
 		EduConfirmDialog,
@@ -69,6 +48,7 @@ function todayIso(): string {
 		EduSpinner,
 		EduTooltip,
 		EmptyStateComponent,
+		EstudianteTareaCardComponent,
 		FileRowComponent,
 		SemanaNavComponent,
 	],
@@ -89,9 +69,7 @@ export class EstudianteCursoHubContenidoComponent {
 	protected readonly uploadAccept = UPLOAD_ACCEPT;
 	protected readonly uploadMaxBytes = UPLOAD_LIMITS.maxFileSizeBytes;
 	protected readonly uploadHint = describeUploadLimits();
-	// Presentación de tareas (funciones puras, ver contenido-tarea.helpers.ts)
-	protected readonly tareaEtiqueta = tareaEtiqueta;
-	protected readonly fechaLimiteEstado = fechaLimiteEstado;
+	// Presentación de semanas (funciones puras, ver contenido-tarea.helpers.ts)
 	protected readonly proximaFechaLimite = proximaFechaLimite;
 	protected readonly contarExamenes = contarExamenes;
 	// #endregion
@@ -104,6 +82,7 @@ export class EstudianteCursoHubContenidoComponent {
 	protected readonly layout = signal<ContenidoSemanasLayout>(this.storage.getContenidoSemanasLayout());
 
 	private readonly slotId = computed(() => this.hubContext.slot()?.id ?? null);
+	private readonly contenidoId = computed(() => this.vm().contenido?.id ?? null);
 
 	/** Id de la semana vigente (P110-F14); `null` si el BE no pudo derivarla o no existe esa semana. */
 	protected readonly semanaVigenteId = computed(() => {
@@ -134,6 +113,15 @@ export class EstudianteCursoHubContenidoComponent {
 	// #endregion
 
 	constructor() {
+		// «Calificada» sale de las notas del servidor: se piden junto al contenido, sin repetir si ya están.
+		effect(() => {
+			if (this.contenidoId() === null) return;
+			untracked(() => {
+				const { misNotasCurso, misNotasLoading, misNotasFallo } = this.vm();
+				if (!misNotasCurso && !misNotasLoading && !misNotasFallo) this.facade.loadMisNotasCurso();
+			});
+		});
+
 		// El shell carga el contenido; acá solo se reinicia la UI local de la franja anterior.
 		effect(() => {
 			if (this.slotId() === null) return;
@@ -261,8 +249,22 @@ export class EstudianteCursoHubContenidoComponent {
 		this.confirmDelete(archivo.nombreArchivo, () => this.facade.eliminarTareaArchivo(tareaId, archivo.id));
 	}
 
-	protected onTogglePublicacionMiTareaArchivo(tareaId: number, archivo: EstudianteTareaArchivoDto): void {
-		this.facade.cambiarPublicacionTareaArchivo(tareaId, archivo.id, !archivo.publicado);
+	/** «Entregar tarea» = publicar los borradores de la tarea. */
+	protected onEntregarTarea(tareaId: number): void {
+		this.getMisTareaArchivos(tareaId)
+			.filter((a) => !a.publicado)
+			.forEach((a) => this.facade.cambiarPublicacionTareaArchivo(tareaId, a.id, true));
+	}
+
+	/** «Retirar entrega» = devolver a borrador lo publicado. */
+	protected onRetirarTarea(tareaId: number): void {
+		this.getMisTareaArchivos(tareaId)
+			.filter((a) => a.publicado)
+			.forEach((a) => this.facade.cambiarPublicacionTareaArchivo(tareaId, a.id, false));
+	}
+
+	protected onReintentarEntrega(tareaId: number): void {
+		this.facade.loadMisTareaArchivos(tareaId);
 	}
 	// #endregion
 
@@ -289,19 +291,9 @@ export class EstudianteCursoHubContenidoComponent {
 		return this.vm().archivosGrupoTarea[tareaId] ?? [];
 	}
 
-	/**
-	 * El contrato no trae un estado de entrega: se deriva de los archivos que el
-	 * estudiante subió en «Mi entrega». Solo cuenta lo **publicado**: un borrador no lo
-	 * ve el profesor, así que no es una entrega. `null` mientras esos archivos no cargan
-	 * (evita mostrar «Pendiente» por un instante a quien ya entregó).
-	 */
-	protected estadoTarea(tarea: { id: number; fechaLimite: string | null }): TareaEstado | null {
-		const entregas = this.vm().misTareaArchivos[tarea.id];
-		if (!entregas) return null;
-		if (entregas.some((a) => a.publicado)) return TAREA_ESTADO.entregada;
-		if (entregas.length > 0) return TAREA_ESTADO.borrador;
-		const venceAntesDeHoy = !!tarea.fechaLimite && tarea.fechaLimite.slice(0, 10) < todayIso();
-		return venceAntesDeHoy ? TAREA_ESTADO.vencida : TAREA_ESTADO.pendiente;
+	/** Evaluación enlazada a la tarea (`tareaId`); sale de `mis-notas`, con la nota que fijó el servidor. */
+	protected evaluacionDeTarea(tareaId: number): CalificacionConMiNotaDto | null {
+		return this.vm().misNotasCurso?.evaluaciones.find((e) => e.tareaId === tareaId) ?? null;
 	}
 
 	protected openArchivo(archivo: ViewableArchivo): void {

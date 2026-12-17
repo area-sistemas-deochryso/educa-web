@@ -24,9 +24,10 @@ const SEMANAS = [
 describe('EstudianteCursoHubContenidoComponent — aviso de formatos de subida', () => {
 	beforeEach(() => {
 		const facade = {
-			vm: signal({ contentLoading: false, contenido: { id: 8 }, semanas: SEMANAS, misArchivos: {}, misTareaArchivos: {}, archivosGrupoSemana: {}, archivosGrupoTarea: {} }),
+			vm: signal({ contentLoading: false, contenido: { id: 8 }, semanas: SEMANAS, misArchivos: {}, misTareaArchivos: { 100: [] }, misTareaArchivosFallo: [], misNotasCurso: null, misNotasLoading: false, misNotasFallo: false, archivosGrupoSemana: {}, archivosGrupoTarea: {} }),
 			loadMisArchivos: vi.fn(),
 			loadMisTareaArchivos: vi.fn(),
+			loadMisNotasCurso: vi.fn(),
 			loadArchivosGrupoSemana: vi.fn(),
 			loadArchivosGrupoTarea: vi.fn(),
 			uploadArchivo: vi.fn(),

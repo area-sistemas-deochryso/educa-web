@@ -39,6 +39,7 @@ describe('EstudianteCursoHubContenidoComponent — borrador y publicación (P113
 		vm,
 		loadMisArchivos: vi.fn(),
 		loadMisTareaArchivos: vi.fn(),
+		loadMisNotasCurso: vi.fn(),
 		loadArchivosGrupoSemana: vi.fn(),
 		loadArchivosGrupoTarea: vi.fn(),
 		cambiarPublicacionArchivo: vi.fn(),
@@ -51,7 +52,11 @@ describe('EstudianteCursoHubContenidoComponent — borrador y publicación (P113
 			contenido: { id: 8 },
 			semanas: SEMANAS,
 			misArchivos: {},
-			misTareaArchivos: {},
+			misTareaArchivos: { 100: [], 101: [] },
+			misTareaArchivosFallo: [],
+			misNotasCurso: null,
+			misNotasLoading: false,
+			misNotasFallo: false,
 			archivosGrupoSemana: {},
 			archivosGrupoTarea: {},
 			...extra,
@@ -118,36 +123,70 @@ describe('EstudianteCursoHubContenidoComponent — borrador y publicación (P113
 	});
 
 	describe('Mi entrega', () => {
-		it('un borrador de entrega lleva marca y «Publicar la entrega»; publicarlo delega en la facade', () => {
-			const root = render({ misTareaArchivos: { 100: [archivo(5, 'entrega.pdf', false)] } });
+		const buttonByText = (root: HTMLElement, label: string) => Array.from(root.querySelectorAll<HTMLElement>('button')).find((b) => text(b) === label);
 
-			expect(text(root.querySelector('.draft-tag') as HTMLElement)).toBe('Borrador');
-			publishButton(root, 'Publicar la entrega')?.click();
+		it('un borrador lleva marca con texto y ofrece «Entregar tarea», que delega en la facade', () => {
+			const root = render({ misTareaArchivos: { 100: [archivo(5, 'entrega.pdf', false)], 101: [] } });
+
+			expect(text(root.querySelector('.tarea-card__borrador') as HTMLElement)).toBe('Borrador');
+			buttonByText(root, 'Entregar tarea')?.click();
 
 			expect(facade.cambiarPublicacionTareaArchivo).toHaveBeenCalledExactlyOnceWith(100, 5, true);
 		});
 
-		it('una entrega publicada ofrece volver a borrador', () => {
-			const root = render({ misTareaArchivos: { 100: [archivo(5, 'entrega.pdf', true)] } });
+		it('una entrega publicada ofrece «Retirar entrega» y no «Entregar tarea»', () => {
+			const root = render({ misTareaArchivos: { 100: [archivo(5, 'entrega.pdf', true)], 101: [] } });
 
-			expect(root.querySelector('.draft-tag')).toBeNull();
-			expect(publishButton(root, 'Volver a borrador la entrega')).not.toBeNull();
+			expect(buttonByText(root, 'Entregar tarea')).toBeUndefined();
+			buttonByText(root, 'Retirar entrega')?.click();
+
+			expect(facade.cambiarPublicacionTareaArchivo).toHaveBeenCalledExactlyOnceWith(100, 5, false);
 		});
 
-		it('muestra «Borrador sin publicar» y no «Entregada» mientras todo es borrador', () => {
+		it('el estado dice la palabra: Borrador mientras todo es borrador, nunca Entregada', () => {
 			const root = render({ misTareaArchivos: { 100: [archivo(5, 'entrega.pdf', false)], 101: [] } });
 
 			const estados = byAnchor(root, 'estudiante-curso-dialog-tarea-estado').map(text);
-			expect(estados[0]).toContain('Borrador sin publicar');
+			expect(estados[0]).toBe('Borrador');
+			expect(estados[1]).toBe('Pendiente');
 			expect(estados.join(' ')).not.toContain('Entregada');
 		});
 
-		it('la ayuda de una tarea grupal menciona al grupo y la de una individual no', () => {
+		it('con nota del servidor la tarea es Calificada y muestra la nota con su observación', () => {
+			const root = render({
+				misTareaArchivos: { 100: [archivo(5, 'entrega.pdf', true)], 101: [] },
+				misNotasCurso: { evaluaciones: [{ id: 1, tareaId: 100, nota: 17, observacion: 'Buen trabajo', peso: 0.2 }], escalaCalificacion: null },
+			});
+
+			expect(byAnchor(root, 'estudiante-curso-dialog-tarea-estado').map(text)[0]).toBe('Calificada');
+			expect(text(root)).toContain('Buen trabajo');
+			expect(text(root)).toContain('Vale 20 % de la nota');
+			expect(buttonByText(root, 'Retirar entrega')).toBeUndefined();
+		});
+
+		it('un fallo al cargar la entrega no se ve como «sin archivos»: ofrece reintentar', () => {
+			const root = render({ misTareaArchivos: { 101: [] }, misTareaArchivosFallo: [100] });
+
+			expect(text(root)).toContain('No pudimos cargar tu entrega');
+			byAnchor(root, 'estudiante-curso-dialog-tarea-estado');
+			buttonByText(root, 'Reintentar')?.click();
+
+			expect(facade.loadMisTareaArchivos).toHaveBeenCalledWith(100);
+		});
+
+		it('mientras cargan los archivos propios no hay estado ni botón de subir', () => {
+			const root = render({ misTareaArchivos: { 101: [] } });
+
+			expect(byAnchor(root, 'estudiante-curso-dialog-tarea-estado')).toHaveLength(1);
+			expect(text(root)).toContain('Cargando tu entrega');
+		});
+
+		it('la tarea grupal avisa que lo publicado lo ve el grupo y la individual no', () => {
 			const root = render();
 
-			const ayudas = byAnchor(root, 'estudiante-curso-dialog-mi-entrega-ayuda').map(text);
-			expect(ayudas[0]).not.toContain('grupo');
-			expect(ayudas[1]).toContain('tu grupo');
+			const avisos = Array.from(root.querySelectorAll('.tarea-card__grupo')).map((e) => text(e as HTMLElement));
+			expect(avisos).toHaveLength(1);
+			expect(avisos[0]).toContain('tu grupo');
 		});
 	});
 

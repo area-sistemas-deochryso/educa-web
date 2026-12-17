@@ -1,0 +1,67 @@
+@if (vm().loading) {
+	<div class="salones__carga" aria-busy="true">
+		<app-skeleton-loader variant="card" height="90px" />
+		<app-skeleton-loader variant="card" height="260px" />
+	</div>
+} @else if (vm().error) {
+	<edu-state-block kind="error" title="No pudimos cargar tu salón" [message]="vm().error ?? undefined" (retry)="onReintentar()" />
+} @else if (vm().isEmpty) {
+	<edu-state-block kind="empty" icon="pi pi-building" title="Mi salón" message="No tienes salones asignados." />
+} @else {
+	<app-page-header icon="pi pi-building" title="Mi salón">
+		<app-period-toggle [value]="vm().esVerano" (valueChange)="onPeriodoChange($event)" />
+	</app-page-header>
+
+	<div class="salones">
+		@if (vm().salones.length === 0) {
+			<edu-state-block
+				kind="empty"
+				icon="pi pi-sun"
+				[title]="vm().esVerano ? 'Sin salón de verano' : 'Sin salón regular'"
+				[message]="vm().esVerano ? 'No tienes un salón de verano este año.' : 'No tienes un salón regular este año.'"
+			/>
+		} @else {
+			@if (vm().salones.length > 1) {
+				<div class="salones__selector" role="group" aria-label="Elegir salón">
+					@for (salon of vm().salones; track salon.salonId) {
+						<edu-button
+							[label]="salon.salonDescripcion"
+							size="small"
+							severity="secondary"
+							[outlined]="vm().selectedSalon?.salonId !== salon.salonId"
+							[attr.aria-pressed]="vm().selectedSalon?.salonId === salon.salonId"
+							data-info-anchor="estudiante-salones-card"
+							(click)="onSeleccionarSalon(salon)"
+						/>
+					}
+				</div>
+			}
+
+			<app-estudiante-salon-detalle
+				[salon]="vm().selectedSalon"
+				[cursosOptions]="vm().cursosForSelectedSalon"
+				[gruposData]="vm().gruposData"
+				[gruposLoading]="vm().gruposLoading"
+				[gruposError]="vm().gruposError"
+				[gruposCursoId]="vm().gruposCursoId"
+				[asistenciaData]="vm().asistenciaData"
+				[asistenciaLoading]="vm().asistenciaLoading"
+				[asistenciaError]="vm().asistenciaError"
+				[asistenciaCursoId]="vm().asistenciaCursoId"
+				[asistenciaResumenes]="vm().asistenciaResumenes"
+				[solicitudes]="vm().solicitudes"
+				[justificarDialogVisible]="vm().justificarDialogVisible"
+				[justificarContext]="vm().justificarContext"
+				[solicitudSaving]="vm().solicitudSaving"
+				(verCurso)="onVerCurso($event)"
+				(gruposChange)="onGruposChange($event)"
+				(asistenciaChange)="onAsistenciaChange($event)"
+				(asistenciaAbierta)="onAsistenciaAbierta($event)"
+				(asistenciaResumenReintentar)="onAsistenciaResumenReintentar($event)"
+				(abrirJustificar)="onAbrirJustificar($event)"
+				(justificarDialogVisibleChange)="onJustificarDialogVisibleChange($event)"
+				(guardarJustificacion)="onGuardarJustificacion($event)"
+			/>
+		}
+	</div>
+}

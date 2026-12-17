@@ -1,4 +1,5 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { environment } from '@config';
 import { StudentClassroomsStore } from './estudiante-salones.store';
@@ -96,7 +97,34 @@ export class StudentClassroomsFacade {
 	// #endregion
 
 	// #region Asistencia
+	/** Pide la asistencia de cada curso del salón: cada pedido tiene su propio cargando/error/reintento. */
+	loadAsistenciaResumenes(horarioIds: readonly number[]): void {
+		for (const horarioId of horarioIds) this.loadAsistenciaResumen(horarioId);
+	}
+
+	loadAsistenciaResumen(horarioId: number): void {
+		const actual = this.store.asistenciaResumenes()[horarioId];
+		if (actual?.status === 'loading' || actual?.status === 'ok') return;
+		this.store.setAsistenciaResumen(horarioId, { status: 'loading', data: null });
+
+		this.api
+			.getMiAsistencia(horarioId)
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: (data) => this.store.setAsistenciaResumen(horarioId, { status: 'ok', data }),
+				error: () => this.store.setAsistenciaResumen(horarioId, { status: 'error', data: null }),
+			});
+	}
+
 	loadAsistencia(horarioId: number): void {
+		const resumen = this.store.asistenciaResumenes()[horarioId];
+		if (resumen?.status === 'ok') {
+			// Ya está en el resumen del curso: no se repite el pedido.
+			this.store.setAsistenciaCursoId(horarioId);
+			this.store.setAsistenciaError(null);
+			this.store.setAsistenciaData(resumen.data);
+			return;
+		}
 		if (this.store.asistenciaLoading()) return;
 		this.store.setAsistenciaCursoId(horarioId);
 		this.store.setAsistenciaError(null);
@@ -150,10 +178,15 @@ export class StudentClassroomsFacade {
 	loadGrupos(horarioId: number): void {
 		if (this.store.gruposLoading()) return;
 		this.store.setGruposCursoId(horarioId);
+		this.store.setGruposError(false);
 
 		this.gruposLoader.run(this.api.getGruposHorario(horarioId), {
 			action: 'cargar grupos',
 			onData: (data) => this.store.setGruposData(data),
+			onError: () => {
+				this.store.setGruposData(null);
+				this.store.setGruposError(true);
+			},
 			notify: false,
 		});
 	}

@@ -57,7 +57,7 @@ export class EstudianteCursosFacade {
 	loadHorarios(): void {
 		this.store.setError(null);
 
-		const source$ = this.api.getMisHorarios().pipe(withRetry({ tag: 'EstudianteCursosFacade:loadHorarios' }));
+		const source$ = this.api.getMisHorariosActuales().pipe(withRetry({ tag: 'EstudianteCursosFacade:loadHorarios' }));
 
 		this.horariosLoader.run(source$, {
 			action: 'cargar horarios',
@@ -130,7 +130,7 @@ export class EstudianteCursosFacade {
 			action: 'cargar notas del curso',
 			notify: false,
 			onData: (notas) => this.store.setMisNotasCurso(notas),
-			onError: () => this.store.setMisNotasCurso(null),
+			onError: () => this.store.setMisNotasFallo(),
 		});
 	}
 
@@ -181,7 +181,7 @@ export class EstudianteCursosFacade {
 				this.asistenciaHorarioId = null;
 			},
 			onError: () => {
-				this.store.setMiAsistencia(null);
+				this.store.setMiAsistenciaFallo();
 				this.asistenciaHorarioId = null;
 			},
 		});
@@ -360,7 +360,7 @@ export class EstudianteCursosFacade {
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
 				next: (archivos) => this.store.setMisTareaArchivos(tareaId, archivos),
-				error: () => this.store.setMisTareaArchivos(tareaId, []),
+				error: () => this.store.setMisTareaArchivosFallo(tareaId),
 			});
 	}
 

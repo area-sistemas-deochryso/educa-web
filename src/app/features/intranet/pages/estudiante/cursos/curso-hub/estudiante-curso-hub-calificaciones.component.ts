@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { EduButton, EduSpinner, EduTooltip } from '@edu-ui';
+import { EduButton, EduSpinner, EduStateBlock, EduTooltip } from '@edu-ui';
 import { EmptyStateComponent } from '@intranet-shared/components';
 import { NotasCursoCardComponent } from '@features/intranet/pages/estudiante/notas/components/notas-curso-card/notas-curso-card.component';
 import { EstudianteCursosFacade } from '../../services/estudiante-cursos.facade';
@@ -15,7 +15,7 @@ import { EstudianteCursosFacade } from '../../services/estudiante-cursos.facade'
 @Component({
 	selector: 'app-estudiante-curso-hub-calificaciones',
 	standalone: true,
-	imports: [RouterLink, EduButton, EduSpinner, EduTooltip, EmptyStateComponent, NotasCursoCardComponent],
+	imports: [RouterLink, EduButton, EduSpinner, EduStateBlock, EduTooltip, EmptyStateComponent, NotasCursoCardComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	styles: `
 		.hub-calificaciones {
@@ -54,6 +54,8 @@ import { EstudianteCursosFacade } from '../../services/estudiante-cursos.facade'
 					</div>
 				} @else if (vm().misNotasCurso; as notas) {
 					<app-notas-curso-card [curso]="notas" />
+				} @else if (vm().misNotasFallo) {
+					<edu-state-block kind="error" title="No pudimos cargar tus calificaciones" message="Revisa tu conexión e inténtalo de nuevo." (retry)="onRefreshNotas()" />
 				} @else {
 					<app-empty-state
 						icon="pi pi-chart-bar"

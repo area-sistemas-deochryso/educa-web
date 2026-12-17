@@ -26,7 +26,7 @@ const mockContenido = {
 
 function createMockApi() {
 	return {
-		getMisHorarios: vi.fn().mockReturnValue(of(mockHorarios)),
+		getMisHorariosActuales: vi.fn().mockReturnValue(of(mockHorarios)),
 		getContenido: vi.fn().mockReturnValue(of(mockContenido)),
 		getMisArchivos: vi.fn().mockReturnValue(of([])),
 		getMisTareaArchivos: vi.fn().mockReturnValue(of([])),
@@ -80,7 +80,7 @@ describe('EstudianteCursosFacade', () => {
 
 		it('should call API on load', () => {
 			facade.loadHorarios();
-			expect(api.getMisHorarios).toHaveBeenCalled();
+			expect(api.getMisHorariosActuales).toHaveBeenCalled();
 		});
 	});
 	// #endregion

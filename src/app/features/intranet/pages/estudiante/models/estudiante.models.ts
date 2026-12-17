@@ -97,8 +97,18 @@ export interface MiAsistenciaCursoResumenDto {
 	totalPresente: number;
 	totalTarde: number;
 	totalFalto: number;
+	/** Faltas con justificación aprobada (INV-AC11); salen del denominador del porcentaje. */
+	totalJustificadas?: number;
+	/** Porcentaje del servidor (INV-AC11), entero 0-100; `null` = sin registros. No se recalcula en el cliente. */
+	porcentaje?: number | null;
 	totalClases: number;
 	detalle: MiAsistenciaCursoItemDto[];
+}
+
+/** Estado de la asistencia de un curso del salón: cada curso carga y falla por su cuenta. */
+export interface AsistenciaResumenEstado {
+	status: 'loading' | 'error' | 'ok';
+	data: MiAsistenciaCursoResumenDto | null;
 }
 
 // Respuesta discriminada de la resolución de curso activo: con un único horario
