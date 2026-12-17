@@ -24,6 +24,10 @@ export interface MiCargo {
 	mensaje: string | null;
 	/** `null` cuando el estado es `EnRevision`: sin monto, saldo, recargo ni vencimiento. */
 	detalle: MiCargoDetalle | null;
+	/** Id de su propio cargo (el que exige `POST /intentos`). Solo viene en cuotas pagables (xrepo-126 F5b). */
+	cargoId?: number | null;
+	/** Rango denso por vencimiento: la cuota de orden k exige tener elegidas las de orden menor. Mismo vencimiento = mismo orden. */
+	ordenPago?: number | null;
 }
 
 export interface MiAplicacion {
@@ -55,5 +59,45 @@ export interface MisPagos {
 	pendienteTotal: number;
 	cargos: MiCargo[];
 	pagos: MiPago[];
+	pagoEnLinea: PagoEnLinea;
+}
+// #endregion
+
+// #region Pago en línea — xrepo-126 F5, INV-PG24 / INV-PG25
+export type MedioPago = 'TARJETA' | 'YAPE' | 'PLIN';
+
+/** Uno de cuatro: el BE decide; lo que diga el cliente de la pasarela nunca es fuente de verdad (INV-PG24). */
+export type EstadoIntento = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'REVISION';
+
+export interface TopeYapePlin {
+	anio: number;
+	monto: number;
+}
+
+export interface PagoEnLinea {
+	/** `false` = pasarela fake en producción: no se ofrece pagar. */
+	disponible: boolean;
+	/** Un tope por año de las cuotas pagables. El FE no hardcodea el monto. */
+	topesYapePlin: TopeYapePlin[];
+}
+
+export interface IntentoPago {
+	intentoId: number;
+	estado: EstadoIntento;
+	medio: MedioPago;
+	/** Lo calcula el servidor: manda sobre el total que ve el cliente. */
+	monto: number;
+	moneda: string;
+	cargoPasarelaId: string;
+	cargoIds: number[];
+}
+
+export interface IntentoPagoEstado extends IntentoPago {
+	mensaje?: string | null;
+}
+
+export interface IniciarIntentoRequest {
+	cargoIds: number[];
+	medio: MedioPago;
 }
 // #endregion

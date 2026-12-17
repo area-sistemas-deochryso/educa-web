@@ -1,0 +1,110 @@
+.pl-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	// El drawer se monta en un overlay fuera del componente: el color no se hereda y en modo oscuro quedaba negro sobre oscuro.
+	color: var(--text-color);
+	padding: 0.25rem 0 calc(0.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.pl-titulo {
+	margin: 0;
+	font-size: 1.125rem;
+	// Una regla global de `h2` lo pinta negro: sobre el drawer oscuro no se leía.
+	color: var(--text-color);
+	outline: none;
+}
+
+.pl-estado {
+	margin: 0;
+	min-height: 1.25rem;
+	font-size: 0.875rem;
+	color: var(--text-color-secondary);
+}
+
+.pl-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	min-height: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.pl-bloque {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+
+	p {
+		margin: 0;
+	}
+}
+
+.pl-bloque--ok {
+	color: var(--green-400);
+}
+
+.pl-total {
+	font-size: 1.25rem;
+}
+
+.pl-medios {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+
+	legend {
+		margin-bottom: 0.5rem;
+		padding: 0;
+		font-size: 1rem;
+		font-weight: 600;
+	}
+}
+
+.pl-medio {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	// Área táctil de 44 px.
+	min-height: 2.75rem;
+	padding: 0 0.75rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 0.5rem;
+	background: var(--surface-card);
+	cursor: pointer;
+}
+
+.pl-medio--off {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+.pl-nota {
+	font-size: 0.875rem;
+	color: var(--text-color-secondary);
+}
+
+.pl-aviso {
+	margin: 0;
+	padding: 0.75rem;
+	border-radius: 0.5rem;
+	background: var(--red-50);
+	color: var(--red-700);
+}
+
+.pl-acciones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pi-spin {
+		animation: none;
+	}
+}
