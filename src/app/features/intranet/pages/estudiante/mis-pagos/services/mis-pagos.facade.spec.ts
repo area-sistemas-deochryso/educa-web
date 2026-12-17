@@ -15,6 +15,7 @@ const CUENTA: MisPagos = {
 	pendienteTotal: 300,
 	cargos: [],
 	pagos: [],
+	pagoEnLinea: { disponible: true, topesYapePlin: [] },
 };
 
 describe('MisPagosFacade', () => {
@@ -42,7 +43,12 @@ describe('MisPagosFacade', () => {
 	});
 
 	it('el 403 de «ver como» se explica en pantalla y no deja datos viejos', () => {
-		crear(throwError(() => ({ status: 403, error: { errorCode: 'PAGO_MIS_PAGOS_SIN_VER_COMO' } })));
+		crear(
+			throwError(() => ({
+				status: 403,
+				error: { errorCode: 'PAGO_MIS_PAGOS_SIN_VER_COMO' },
+			})),
+		);
 		facade.cargar();
 
 		expect(facade.cuenta()).toBeNull();
@@ -54,7 +60,12 @@ describe('MisPagosFacade', () => {
 	});
 
 	it('un rol que no es Estudiante (403) no reintenta', () => {
-		crear(throwError(() => ({ status: 403, error: { errorCode: 'PAGO_MIS_PAGOS_SOLO_ESTUDIANTE' } })));
+		crear(
+			throwError(() => ({
+				status: 403,
+				error: { errorCode: 'PAGO_MIS_PAGOS_SOLO_ESTUDIANTE' },
+			})),
+		);
 		facade.cargar();
 
 		expect(facade.error()?.titulo).toBe('Esta pantalla es solo para estudiantes');

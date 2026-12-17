@@ -21,6 +21,7 @@ const cuenta = (parcial: Partial<MisPagos> = {}): MisPagos => ({
 	pendienteTotal: 470,
 	cargos: [],
 	pagos: [],
+	pagoEnLinea: { disponible: true, topesYapePlin: [] },
 	...parcial,
 });
 

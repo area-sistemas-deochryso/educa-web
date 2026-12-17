@@ -13,7 +13,12 @@
 		<p class="mp-estado-titulo">{{ err.titulo }}</p>
 		<p class="mp-estado-detalle">{{ err.detalle }}</p>
 		@if (err.reintentable) {
-			<edu-button label="Reintentar" icon="pi pi-refresh" [outlined]="true" (click)="onRetry()" />
+			<edu-button
+				label="Reintentar"
+				icon="pi pi-refresh"
+				[outlined]="true"
+				(click)="onRetry()"
+			/>
 		}
 	</div>
 } @else if (facade.cuenta(); as cuenta) {
@@ -21,7 +26,9 @@
 		<div class="mp-estado" role="status">
 			<i class="pi pi-wallet mp-estado-icono" aria-hidden="true"></i>
 			<p class="mp-estado-titulo">Aún no hay información de pagos</p>
-			<p class="mp-estado-detalle">Cuando el colegio registre tus cuotas y pagos, los verás aquí.</p>
+			<p class="mp-estado-detalle">
+				Cuando el colegio registre tus cuotas y pagos, los verás aquí.
+			</p>
 		</div>
 	} @else {
 		<!-- #endregion -->
@@ -64,22 +71,62 @@
 					@for (cargo of cuenta.cargos; track $index) {
 						<li class="mp-tarjeta">
 							<div class="mp-tarjeta-cabecera">
-								<span class="mp-tarjeta-titulo">{{ titulo(cargo) }}</span>
-								<edu-tag [value]="estado(cargo).label" [severity]="estado(cargo).severity" />
+								@if (puedePagar() && pagable(cargo)) {
+									<label class="mp-casilla">
+										<input
+											type="checkbox"
+											[checked]="marcada(cargo)"
+											[disabled]="bloqueada(cargo)"
+											[attr.aria-describedby]="
+												bloqueada(cargo)
+													? 'mp-motivo-' + cargo.cargoId
+													: null
+											"
+											(change)="alternar(cargo)"
+										/>
+										<span class="mp-tarjeta-titulo">{{ titulo(cargo) }}</span>
+									</label>
+								} @else {
+									<span class="mp-tarjeta-titulo">{{ titulo(cargo) }}</span>
+								}
+								<edu-tag
+									[value]="estado(cargo).label"
+									[severity]="estado(cargo).severity"
+								/>
 							</div>
+							@if (bloqueada(cargo)) {
+								<p class="mp-motivo" [id]="'mp-motivo-' + cargo.cargoId">
+									Paga primero la cuota anterior.
+								</p>
+							}
 							@if (enRevision(cargo)) {
 								<p class="mp-revision">{{ textoRevision(cargo) }}</p>
 							} @else if (cargo.detalle; as d) {
 								<dl class="mp-detalle">
 									@if (d.vencimiento) {
-										<div><dt>Vence</dt><dd>{{ fecha(d.vencimiento) }}</dd></div>
+										<div>
+											<dt>Vence</dt>
+											<dd>{{ fecha(d.vencimiento) }}</dd>
+										</div>
 									}
-									<div><dt>Monto a pagar</dt><dd>{{ soles(d.montoAPagar) }}</dd></div>
-									<div><dt>Pagado</dt><dd>{{ soles(d.pagado) }}</dd></div>
+									<div>
+										<dt>Monto a pagar</dt>
+										<dd>{{ soles(d.montoAPagar) }}</dd>
+									</div>
+									<div>
+										<dt>Pagado</dt>
+										<dd>{{ soles(d.pagado) }}</dd>
+									</div>
 									@if (d.recargo > 0) {
-										<div><dt>Recargo por mora</dt><dd>{{ soles(d.recargo) }}</dd></div>
+										<div>
+											<dt>Recargo por mora</dt>
+											<dd>{{ soles(d.recargo) }}</dd>
+										</div>
 									}
-									<div class="mp-detalle-saldo"><dt>Saldo</dt><dd>{{ soles(d.saldo) }}</dd></div>
+									<div class="mp-detalle-saldo">
+										<dt>Saldo</dt>
+										<dd>{{ soles(d.saldo) }}</dd>
+									</div>
 								</dl>
 							}
 						</li>
@@ -105,11 +152,16 @@
 										<span class="mp-hora">{{ h }}</span>
 									}
 								</span>
-								<edu-tag [value]="vigencia(pago).label" [severity]="vigencia(pago).severity" />
+								<edu-tag
+									[value]="vigencia(pago).label"
+									[severity]="vigencia(pago).severity"
+								/>
 							</div>
 							<p class="mp-pago-linea">
 								<span class="mp-pago-medio">{{ detallePago(pago) }}</span>
-								<strong class="mp-pago-monto">{{ soles(pago.montoAplicado) }}</strong>
+								<strong class="mp-pago-monto">{{
+									soles(pago.montoAplicado)
+								}}</strong>
 							</p>
 							@if (pago.aplicaciones.length > 0) {
 								<ul class="mp-aplicaciones">
@@ -129,3 +181,25 @@
 		<!-- #endregion -->
 	}
 }
+
+<!-- Barra fija de pago: solo con al menos una cuota marcada -->
+@if (cargoIds().length > 0) {
+	<div class="mp-barra" role="region" aria-label="Pagar cuotas elegidas">
+		<p class="mp-barra-total" aria-live="polite">
+			{{ cargoIds().length }} {{ cargoIds().length === 1 ? 'cuota' : 'cuotas' }} · Total
+			<strong>{{ soles(total()) }}</strong>
+		</p>
+		<edu-button label="Pagar" [disabled]="sinConexion()" (click)="abrirPanel()" />
+		@if (sinConexion()) {
+			<p class="mp-barra-aviso">Necesitas internet para pagar.</p>
+		}
+	</div>
+}
+
+<!-- Fuera de cualquier @if de la vista: el drawer no se destruye al recargar la cuenta -->
+<app-pago-en-linea-panel
+	[(visible)]="panelAbierto"
+	[cargoIds]="cargoIds()"
+	[total]="total()"
+	[tope]="tope()"
+/>

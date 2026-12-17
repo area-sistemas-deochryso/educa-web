@@ -1,0 +1,146 @@
+<edu-drawer
+	[(visible)]="visible"
+	position="bottom"
+	header="Pagar en línea"
+	[closeOnEscape]="true"
+	[style]="{ 'max-height': '90vh' }"
+>
+	<div class="pl-panel">
+		<h2 #tituloRef class="pl-titulo" tabindex="-1">
+			{{ titulo() }}
+		</h2>
+
+		<!-- Anuncio de estado para lectores de pantalla -->
+		<p
+			class="pl-estado"
+			[class.pl-sr-only]="!mostrandoSeleccion()"
+			aria-live="polite"
+			role="status"
+		>
+			{{ estadoTexto() }}
+		</p>
+
+		@switch (facade.fase()) {
+			@case ('confirmarTotal') {
+				<div class="pl-bloque">
+					<p>
+						El total cambió a
+						<strong>{{ soles(facade.totalDelServidor() ?? 0) }}</strong
+						>. ¿Quieres continuar con este monto?
+					</p>
+					<div class="pl-acciones">
+						<edu-button label="Continuar" (click)="facade.confirmarTotal()" />
+						<edu-button label="Cancelar" [outlined]="true" (click)="cerrar()" />
+					</div>
+				</div>
+			}
+			@case ('pendiente') {
+				<div class="pl-bloque">
+					<p class="pl-total">
+						Total <strong>{{ soles(total()) }}</strong>
+					</p>
+					@if (facade.detenido()) {
+						<p>
+							Sigue pendiente. Cuando se confirme lo verás en tus pagos registrados.
+						</p>
+						<edu-button
+							label="Actualizar"
+							icon="pi pi-refresh"
+							[outlined]="true"
+							[loading]="facade.consultando()"
+							(click)="facade.actualizar()"
+						/>
+					} @else {
+						<p>
+							<i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Estamos
+							esperando la confirmación. No hace falta que pagues de nuevo.
+						</p>
+					}
+					@if (facade.aviso(); as aviso) {
+						<p class="pl-nota">{{ aviso }}</p>
+					}
+					<edu-button label="Cerrar" [outlined]="true" (click)="cerrar()" />
+				</div>
+			}
+			@case ('aprobado') {
+				<div class="pl-bloque pl-bloque--ok">
+					<p>
+						<i class="pi pi-check-circle" aria-hidden="true"></i>
+						<strong>Pago recibido</strong>
+					</p>
+					<p>Ya lo verás en tus pagos registrados.</p>
+					<edu-button label="Listo" (click)="cerrar()" />
+				</div>
+			}
+			@case ('rechazado') {
+				<div class="pl-bloque">
+					<p>El pago no se realizó. Puedes intentarlo con otro medio.</p>
+					<div class="pl-acciones">
+						<edu-button label="Volver a intentar" (click)="facade.volverAIntentar()" />
+						<edu-button label="Cerrar" [outlined]="true" (click)="cerrar()" />
+					</div>
+				</div>
+			}
+			@case ('revision') {
+				<div class="pl-bloque">
+					<p>El colegio está revisando tu pago. No hace falta que pagues de nuevo.</p>
+					<edu-button label="Cerrar" (click)="cerrar()" />
+				</div>
+			}
+			@default {
+				<div class="pl-bloque">
+					<p class="pl-total">
+						Total <strong>{{ soles(total()) }}</strong>
+					</p>
+
+					<fieldset class="pl-medios" [disabled]="facade.fase() !== 'seleccion'">
+						<legend>Elige cómo pagar</legend>
+						@for (op of opciones(); track op.medio) {
+							<label class="pl-medio" [class.pl-medio--off]="!op.habilitado">
+								<input
+									type="radio"
+									name="medio"
+									[value]="op.medio"
+									[checked]="medio() === op.medio"
+									[disabled]="!op.habilitado"
+									(change)="elegirMedio(op.medio)"
+								/>
+								<span>{{ op.etiqueta }}</span>
+							</label>
+						}
+					</fieldset>
+					@if (textoMedios(); as texto) {
+						<p class="pl-nota">{{ texto }}</p>
+					}
+
+					@if (facade.aviso(); as aviso) {
+						<p class="pl-aviso" role="alert">{{ aviso }}</p>
+					}
+
+					<div class="pl-acciones">
+						@if (facade.fase() === 'errorRed') {
+							<edu-button
+								label="Reintentar"
+								icon="pi pi-refresh"
+								(click)="facade.reintentarInicio()"
+							/>
+						} @else {
+							<edu-button
+								label="Pagar {{ soles(total()) }}"
+								[loading]="facade.fase() === 'iniciando'"
+								[disabled]="facade.fase() === 'iniciando'"
+								(click)="pagar()"
+							/>
+						}
+						<edu-button
+							label="Cancelar"
+							[outlined]="true"
+							[disabled]="facade.fase() === 'iniciando'"
+							(click)="cerrar()"
+						/>
+					</div>
+				</div>
+			}
+		}
+	</div>
+</edu-drawer>
