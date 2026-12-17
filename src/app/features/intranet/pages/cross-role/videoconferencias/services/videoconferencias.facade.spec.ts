@@ -30,6 +30,8 @@ const mockItem: VideoconferenciaItem = {
 	aperturaFueraDeHorario: false,
 	aperturaDesde: null,
 	aperturaHasta: null,
+	momentoHoy: null,
+	salaAbierta: false,
 };
 
 function createMockUserProfile() {
@@ -112,6 +114,47 @@ describe('VideoconferenciasFacade', () => {
 			facade.loadCursos();
 			// Should not throw or double-load
 			expect(store.loading()).toBe(true);
+		});
+	});
+	// #endregion
+
+	// #region loadCursos — fallo de carga
+	describe('loadCursos failure', () => {
+		const horariosUrl = '/api/Horario/profesor/1';
+
+		it('strict: should surface the error instead of an empty list', () => {
+			const http = TestBed.inject(HttpTestingController);
+
+			facade.loadCursos({ strict: true });
+			http.expectOne(horariosUrl).flush({ message: 'boom' }, { status: 400, statusText: 'Bad Request' });
+
+			expect(store.error()).not.toBeNull();
+			expect(store.items()).toEqual([]);
+		});
+
+		it('default: keeps the legacy behavior (failure becomes an empty list, no error)', () => {
+			const http = TestBed.inject(HttpTestingController);
+
+			facade.loadCursos();
+			http.expectOne(horariosUrl).flush({ message: 'boom' }, { status: 400, statusText: 'Bad Request' });
+
+			expect(store.error()).toBeNull();
+			expect(store.items()).toEqual([]);
+		});
+
+		it('should map the server-decided momentoHoy and salaAbierta', () => {
+			const http = TestBed.inject(HttpTestingController);
+
+			facade.loadCursos();
+			http.expectOne(horariosUrl).flush([
+				{ id: 1, cursoId: 10, cursoNombre: 'Matemática', salonDescripcion: '1A', diaSemana: 1, diaSemanaDescripcion: 'Lunes', horaInicio: '08:00', horaFin: '09:30', profesorNombreCompleto: null, cantidadEstudiantes: 3, habilitada: true, aperturaFueraDeHorario: false, aperturaDesde: null, aperturaHasta: null, momentoHoy: 'en_curso', salaAbierta: true },
+				{ id: 2, cursoId: 11, cursoNombre: 'Arte', salonDescripcion: '1A', diaSemana: 2, diaSemanaDescripcion: 'Martes', horaInicio: '10:00', horaFin: '11:00', profesorNombreCompleto: null, cantidadEstudiantes: 3, habilitada: false, aperturaFueraDeHorario: false, aperturaDesde: null, aperturaHasta: null },
+			]);
+
+			expect(store.items().map((i) => [i.momentoHoy, i.salaAbierta])).toEqual([
+				['en_curso', true],
+				[null, false],
+			]);
 		});
 	});
 	// #endregion

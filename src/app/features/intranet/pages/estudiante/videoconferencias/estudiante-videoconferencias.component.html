@@ -1,0 +1,36 @@
+@if (vm().inSala && vm().activeSala; as sala) {
+	<app-videoconferencia-sala
+		[roomName]="activeRoomName()"
+		[cursoNombre]="sala.cursoNombre"
+		[profesorNombreCompleto]="sala.profesorNombreCompleto"
+		[horarioId]="sala.horarioId"
+		[inicio]="seleccion()"
+	/>
+} @else {
+	<app-page-header icon="pi pi-video" title="Videoconferencias" subtitle="Cada sala se abre cuando empieza la clase y tu profesor la habilita" />
+
+	<div class="vc">
+		@if (vm().loading) {
+			<edu-state-block kind="loading" loadingStyle="card" title="Cargando tus clases…" />
+		} @else if (vm().error) {
+			<edu-state-block kind="error" title="No pudimos cargar tus videoconferencias" [message]="vm().error ?? undefined" (retry)="onRetry()" />
+		} @else if (vm().isEmpty) {
+			<edu-state-block
+				kind="empty"
+				icon="pi pi-video"
+				title="Aún no tienes clases asignadas"
+				message="Cuando tu salón tenga horario, aquí verás la sala de cada curso."
+			/>
+		} @else {
+			@if (previa(); as elegida) {
+				<app-prejoin-panel [sala]="elegida" (entrar)="onEntrar(elegida, $event)" (cancelar)="onCancelar()" />
+			}
+
+			<section class="vc__grilla" aria-label="Salas por curso">
+				@for (sala of salas(); track sala.horarioId) {
+					<app-sala-card [sala]="sala" (unirse)="onUnirse($event)" />
+				}
+			</section>
+		}
+	</div>
+}

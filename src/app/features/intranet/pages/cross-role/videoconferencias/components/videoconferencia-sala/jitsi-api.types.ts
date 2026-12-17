@@ -93,6 +93,8 @@ export function buildJitsiOptions(params: {
 	displayName: string;
 	cursoNombre: string;
 	toolbarButtons: string[];
+	/** Estado inicial elegido en la pantalla previa; sin ella entra con ambos apagados. */
+	inicio?: { audioMuted: boolean; videoMuted: boolean };
 }): Record<string, unknown> {
 	return {
 		// JaaS requiere roomName con formato: appId/roomName
@@ -104,8 +106,8 @@ export function buildJitsiOptions(params: {
 		lang: 'es',
 		userInfo: { displayName: params.displayName || 'Participante' },
 		configOverwrite: {
-			startWithAudioMuted: true,
-			startWithVideoMuted: true,
+			startWithAudioMuted: params.inicio?.audioMuted ?? true,
+			startWithVideoMuted: params.inicio?.videoMuted ?? true,
 			// JaaS actual ignora `prejoinPageEnabled` (deprecado) y muestra "Entrar a la reunión": sin `prejoinConfig`
 			// no hay `videoConferenceJoined` y el fallback de la sala tapa el botón. Se mantiene el viejo por compatibilidad.
 			prejoinConfig: { enabled: false },

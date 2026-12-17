@@ -19,6 +19,8 @@ const baseItem: VideoconferenciaItem = {
 	aperturaFueraDeHorario: false,
 	aperturaDesde: null,
 	aperturaHasta: null,
+	momentoHoy: null,
+	salaAbierta: false,
 };
 
 // Lunes 2026-01-05 (getDay() === 1)

@@ -323,7 +323,7 @@ const experimentalRoutes: Route[] = [
 					path: 'videoconferencias',
 					loadComponent: () =>
 						import('./pages/cross-role/videoconferencias').then(
-							(m) => m.VideoconferenciasComponent,
+							(m) => m.VideoconferenciasRolComponent,
 						),
 					title: 'Intranet - Videoconferencias',
 				},
