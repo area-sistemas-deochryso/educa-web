@@ -25,6 +25,7 @@ const cuentaVacia = (parcial: Partial<MisPagos> = {}): MisPagos => ({
 	pendienteTotal: 0,
 	cargos: [],
 	pagos: [],
+	pagoEnLinea: { disponible: true, topesYapePlin: [] },
 	...parcial,
 });
 
@@ -34,7 +35,13 @@ const cargo = (parcial: Partial<MiCargo> = {}): MiCargo => ({
 	anio: 2026,
 	estado: 'Pendiente',
 	mensaje: null,
-	detalle: { vencimiento: '2026-03-31T00:00:00', montoAPagar: 300, pagado: 0, recargo: 0, saldo: 300 },
+	detalle: {
+		vencimiento: '2026-03-31T00:00:00',
+		montoAPagar: 300,
+		pagado: 0,
+		recargo: 0,
+		saldo: 300,
+	},
 	...parcial,
 });
 
@@ -53,7 +60,11 @@ describe('mis-pagos.logic', () => {
 
 	describe('etiquetas', () => {
 		it('un cargo en revisión usa el texto del colegio y no la palabra «sin dato»', () => {
-			const enRevision = cargo({ estado: 'EnRevision', detalle: null, mensaje: TEXTO_EN_REVISION });
+			const enRevision = cargo({
+				estado: 'EnRevision',
+				detalle: null,
+				mensaje: TEXTO_EN_REVISION,
+			});
 			expect(etiquetaEstado(enRevision).label).toBe('En revisión');
 			expect(textoEnRevision(enRevision)).toBe('En revisión por el colegio');
 			expect(etiquetaEstado(enRevision).label.toLowerCase()).not.toContain('sin dato');
@@ -81,19 +92,29 @@ describe('mis-pagos.logic', () => {
 		});
 
 		it('muestra el comprobante solo cuando hay número (nunca la palabra suelta)', () => {
-			expect(detalleDePago({ medio: 'EFECTIVO', comprobante: 'B001-23' })).toBe('Efectivo · Comprobante B001-23');
+			expect(detalleDePago({ medio: 'EFECTIVO', comprobante: 'B001-23' })).toBe(
+				'Efectivo · Comprobante B001-23',
+			);
 			expect(detalleDePago({ medio: 'EFECTIVO', comprobante: '' })).toBe('Efectivo');
 			expect(detalleDePago({ medio: 'YAPE', comprobante: '   ' })).toBe('Yape');
 		});
 
 		it('arma el título con la cuota o solo con el año', () => {
-			expect(tituloCargo({ concepto: 'Pensión', cuota: 'Marzo', anio: 2026 })).toBe('Pensión · Marzo 2026');
-			expect(tituloCargo({ concepto: 'Matrícula', cuota: null, anio: 2027 })).toBe('Matrícula 2027');
+			expect(tituloCargo({ concepto: 'Pensión', cuota: 'Marzo', anio: 2026 })).toBe(
+				'Pensión · Marzo 2026',
+			);
+			expect(tituloCargo({ concepto: 'Matrícula', cuota: null, anio: 2027 })).toBe(
+				'Matrícula 2027',
+			);
 		});
 
 		it('escribe con tilde el concepto que el servidor entrega sin ella', () => {
-			expect(tituloCargo({ concepto: 'Pension', cuota: 'Marzo', anio: 2026 })).toBe('Pensión · Marzo 2026');
-			expect(tituloCargo({ concepto: 'Inscripcion', cuota: null, anio: 2027 })).toBe('Inscripción 2027');
+			expect(tituloCargo({ concepto: 'Pension', cuota: 'Marzo', anio: 2026 })).toBe(
+				'Pensión · Marzo 2026',
+			);
+			expect(tituloCargo({ concepto: 'Inscripcion', cuota: null, anio: 2027 })).toBe(
+				'Inscripción 2027',
+			);
 		});
 	});
 
@@ -106,13 +127,19 @@ describe('mis-pagos.logic', () => {
 
 	describe('errorVista', () => {
 		it('explica «ver como» sin ofrecer reintentar', () => {
-			const e = errorVista({ status: 403, error: { errorCode: 'PAGO_MIS_PAGOS_SIN_VER_COMO' } });
+			const e = errorVista({
+				status: 403,
+				error: { errorCode: 'PAGO_MIS_PAGOS_SIN_VER_COMO' },
+			});
 			expect(e.titulo).toContain('Ver como');
 			expect(e.reintentable).toBe(false);
 		});
 
 		it('un rol que no es Estudiante (403) no puede reintentar', () => {
-			const porCodigo = errorVista({ status: 403, error: { errorCode: 'PAGO_MIS_PAGOS_SOLO_ESTUDIANTE' } });
+			const porCodigo = errorVista({
+				status: 403,
+				error: { errorCode: 'PAGO_MIS_PAGOS_SOLO_ESTUDIANTE' },
+			});
 			const porStatus = errorVista({ status: 403 });
 			expect(porCodigo.titulo).toBe('Esta pantalla es solo para estudiantes');
 			expect(porStatus.reintentable).toBe(false);
