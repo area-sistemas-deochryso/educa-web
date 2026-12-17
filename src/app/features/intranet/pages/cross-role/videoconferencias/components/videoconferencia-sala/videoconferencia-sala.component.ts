@@ -65,6 +65,8 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 	readonly preFetchedToken = input<{ jwt: string; appId: string } | null>(null);
 	/** Horario de la sala: el moderador reporta su presencia contra este id mientras está dentro. */
 	readonly horarioId = input.required<number>();
+	/** Estado inicial elegido en la pantalla previa del estudiante; por defecto entra con ambos apagados. */
+	readonly inicio = input({ audioMuted: true, videoMuted: true });
 	// #endregion
 
 	// #region Estado local
@@ -278,6 +280,7 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 				displayName: this.facade.displayName() || '',
 				cursoNombre: this.cursoNombre(),
 				toolbarButtons,
+				inicio: this.inicio(),
 			}));
 
 			this.setupJitsiEvents();

@@ -15,7 +15,13 @@ export interface VideoconferenciaItem {
 	/** Intervalo de apertura fijado por el profesor, en hora Perú sin offset (`yyyy-MM-ddTHH:mm:ss`). */
 	aperturaDesde: string | null;
 	aperturaHasta: string | null;
+	/** Momento de la clase de hoy según la hora del servidor; `null` si la clase no es hoy. */
+	momentoHoy: MomentoClase | null;
+	/** El servidor admite ahora a un estudiante en la sala (habilitada y clase en curso o apertura vigente). */
+	salaAbierta: boolean;
 }
+
+export type MomentoClase = 'proxima' | 'en_curso' | 'terminada';
 
 /** Datos con los que el profesor abre la sala fuera del horario de clase (`PUT habilitacion`). */
 export interface AperturaSalaRequest {

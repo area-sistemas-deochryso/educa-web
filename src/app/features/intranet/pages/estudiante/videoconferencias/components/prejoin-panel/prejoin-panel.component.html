@@ -1,0 +1,49 @@
+<section class="prejoin" aria-labelledby="prejoin-titulo" (keydown.escape)="onCancelar()">
+	<div class="prejoin__vista" [class.prejoin__vista--apagada]="!camOn()">
+		<video #vista class="prejoin__video" autoplay playsinline muted [hidden]="!camOn()" aria-label="Vista previa de tu cámara"></video>
+		@if (!camOn()) {
+			<i class="pi pi-eye-slash prejoin__vacio" aria-hidden="true"></i>
+		}
+		<span class="prejoin__estado">{{ estadoCamara() }}</span>
+	</div>
+
+	<div class="prejoin__cuerpo">
+		<div>
+			<p class="prejoin__antetitulo">Antes de entrar</p>
+			<h2 id="prejoin-titulo" #titulo tabindex="-1">{{ sala().cursoNombre }}</h2>
+			@if (sala().profesorNombreCompleto) {
+				<p class="prejoin__sub">{{ sala().profesorNombreCompleto }} · Sala de {{ sala().salonDescripcion }}</p>
+			}
+		</div>
+
+		<div class="prejoin__medios">
+			<button type="button" class="prejoin__medio" [attr.aria-pressed]="micOn()" [disabled]="probando() !== null" (click)="onToggleMic()">
+				<i class="pi pi-microphone" aria-hidden="true"></i>
+				{{ micOn() ? 'Micrófono activado' : 'Micrófono apagado' }}
+			</button>
+			<button type="button" class="prejoin__medio" [attr.aria-pressed]="camOn()" [disabled]="probando() !== null" (click)="onToggleCam()">
+				<i class="pi pi-video" aria-hidden="true"></i>
+				{{ camOn() ? 'Cámara activada' : 'Cámara apagada' }}
+			</button>
+		</div>
+
+		<div class="prejoin__avisos" role="status" aria-live="polite">
+			@if (probando(); as kind) {
+				<p>{{ kind === 'audio' ? 'Pidiendo permiso para el micrófono…' : 'Pidiendo permiso para la cámara…' }}</p>
+			}
+			@if (micAviso(); as aviso) {
+				<p class="prejoin__aviso"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ aviso }}</p>
+			}
+			@if (camAviso(); as aviso) {
+				<p class="prejoin__aviso"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ aviso }}</p>
+			}
+		</div>
+
+		<p class="prejoin__nota">Puedes cambiar el micrófono y la cámara también dentro de la sala. Tu profesor puede ver y escuchar a quienes los activen.</p>
+
+		<div class="prejoin__acciones">
+			<edu-button label="Entrar a la sala" icon="pi pi-video" (click)="onEntrar()" />
+			<edu-button label="Cancelar" severity="secondary" [outlined]="true" (click)="onCancelar()" />
+		</div>
+	</div>
+</section>

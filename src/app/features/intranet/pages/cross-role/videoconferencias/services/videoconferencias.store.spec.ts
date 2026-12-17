@@ -25,6 +25,8 @@ const mockItems: VideoconferenciaItem[] = [
 		aperturaFueraDeHorario: false,
 		aperturaDesde: null,
 		aperturaHasta: null,
+		momentoHoy: null,
+		salaAbierta: false,
 	},
 	{
 		horarioId: 2,
@@ -41,6 +43,8 @@ const mockItems: VideoconferenciaItem[] = [
 		aperturaFueraDeHorario: false,
 		aperturaDesde: null,
 		aperturaHasta: null,
+		momentoHoy: null,
+		salaAbierta: false,
 	},
 ];
 // #endregion
