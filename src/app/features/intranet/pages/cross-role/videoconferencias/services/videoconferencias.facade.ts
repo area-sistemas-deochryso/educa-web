@@ -2,7 +2,7 @@
 import { Injectable, inject, DestroyRef, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { createLoader, facadeErrorHandler, logger, resolveErrorMessage, withRetry } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services';
@@ -10,7 +10,7 @@ import { UserProfileService } from '@core/services/user';
 import { environment } from '@config/environment';
 import { canModerateVideoconference, getHorarioEndpoint } from '@shared/models';
 import { VideoconferenciasStore } from './videoconferencias.store';
-import { AperturaSalaRequest, VideoconferenciaItem } from './videoconferencias.models';
+import { AperturaSalaRequest, MomentoClase, VideoconferenciaItem } from './videoconferencias.models';
 
 // #endregion
 
@@ -34,6 +34,8 @@ interface HorarioDto {
 	aperturaFueraDeHorario: boolean;
 	aperturaDesde: string | null;
 	aperturaHasta: string | null;
+	momentoHoy?: MomentoClase | null;
+	salaAbierta?: boolean;
 }
 
 // #region Implementation
@@ -63,12 +65,16 @@ export class VideoconferenciasFacade {
 	// #endregion
 
 	// #region Comandos de carga
-	loadCursos(): void {
+	/**
+	 * `strict`: un fallo de carga llega al estado de error en vez de convertirse en lista vacía.
+	 * Opt-in: la pantalla del profesor conserva su comportamiento actual (la rediseña F17).
+	 */
+	loadCursos(options?: { strict?: boolean }): void {
 		if (this.store.loading()) return;
 		this.store.setError(null);
 
 		// El mismo texto va al toast y al estado de error: se arma acá, no en `facadeErrorHandler`.
-		this.loader.run(this.getHorariosByRole().pipe(withRetry({ tag: 'VideoconferenciasFacade:loadCursos' })), {
+		this.loader.run(this.getHorariosByRole(options?.strict ?? false).pipe(withRetry({ tag: 'VideoconferenciasFacade:loadCursos' })), {
 			action: 'cargar cursos',
 			onData: (horarios) => this.store.setItems(this.mapToItems(horarios)),
 			onError: (err) => {
@@ -169,7 +175,7 @@ export class VideoconferenciasFacade {
 
 	// #region Helpers privados
 	/** Resuelve el endpoint de horarios consultando la policy del rol. */
-	private getHorariosByRole(): Observable<HorarioDto[]> {
+	private getHorariosByRole(strict = false): Observable<HorarioDto[]> {
 		const endpoint = getHorarioEndpoint(this.userProfile.userRole());
 		const entityId = this.userProfile.entityId();
 
@@ -181,10 +187,12 @@ export class VideoconferenciasFacade {
 
 		return this.http
 			.get<HorarioDto[]>(HORARIO_ENDPOINTS[endpoint])
-			.pipe(catchError((err) => {
-				logger.warn('[Videoconferencias] getHorarios failed:', err);
-				return of([]);
-			}));
+			.pipe(
+				catchError((err) => {
+					logger.warn('[Videoconferencias] getHorarios failed:', err);
+					return strict ? throwError(() => err) : of([]);
+				}),
+			);
 	}
 
 	private mapToItems(horarios: HorarioDto[]): VideoconferenciaItem[] {
@@ -203,6 +211,8 @@ export class VideoconferenciasFacade {
 			aperturaFueraDeHorario: h.aperturaFueraDeHorario ?? false,
 			aperturaDesde: h.aperturaDesde ?? null,
 			aperturaHasta: h.aperturaHasta ?? null,
+			momentoHoy: h.momentoHoy ?? null,
+			salaAbierta: h.salaAbierta ?? false,
 		}));
 	}
 	// #endregion

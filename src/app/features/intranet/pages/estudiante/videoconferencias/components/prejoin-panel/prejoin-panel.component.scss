@@ -1,0 +1,167 @@
+.prejoin {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.5rem;
+	padding: 1.25rem;
+	border: 2px solid var(--eduui-status-success-solid, #3b7a14);
+	border-radius: 18px;
+	background: var(--surface-card, #fff);
+	color: var(--text-color);
+}
+
+.prejoin__vista {
+	position: relative;
+	flex: 1 1 18rem;
+	max-width: 26rem;
+	aspect-ratio: 16 / 10;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.6rem;
+	overflow: hidden;
+	border-radius: 14px;
+	background: #1d2347;
+	color: #fff;
+}
+
+.prejoin__video {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transform: scaleX(-1);
+}
+
+.prejoin__vacio {
+	font-size: 2.5rem;
+	opacity: 0.7;
+}
+
+.prejoin__estado {
+	position: relative;
+	padding: 0.2rem 0.6rem;
+	border-radius: 8px;
+	background: rgb(0 0 0 / 55%);
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+
+.prejoin__vista:not(.prejoin__vista--apagada) .prejoin__estado {
+	position: absolute;
+	bottom: 0.6rem;
+}
+
+.prejoin__cuerpo {
+	flex: 1 1 18rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	justify-content: center;
+	min-width: 0;
+
+	h2 {
+		margin: 0.25rem 0 0;
+		font-size: 1.4rem;
+		overflow-wrap: anywhere;
+
+		&:focus-visible {
+			outline: 2px solid var(--primary-color);
+			outline-offset: 3px;
+		}
+	}
+}
+
+.prejoin__antetitulo {
+	margin: 0;
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--text-color-secondary);
+}
+
+.prejoin__sub,
+.prejoin__nota {
+	margin: 0.25rem 0 0;
+	font-size: 0.85rem;
+	line-height: 1.45;
+	color: var(--text-color-secondary);
+}
+
+.prejoin__medios,
+.prejoin__acciones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.65rem;
+}
+
+.prejoin__medio {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 3rem;
+	padding: 0 1.1rem;
+	border: 1.5px solid var(--surface-border, #b9bfd6);
+	border-radius: 12px;
+	background: var(--surface-card, #fff);
+	color: var(--text-color);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+
+	&[aria-pressed='true'] {
+		border-color: var(--eduui-status-success-solid, #3b7a14);
+		background: var(--eduui-status-success-bg, #eaf5e0);
+		color: var(--eduui-status-success-fg, #1f4a08);
+	}
+
+	&:disabled {
+		cursor: progress;
+		opacity: 0.7;
+	}
+
+	&:focus-visible {
+		outline: 3px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+}
+
+.prejoin__avisos {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+
+	p {
+		margin: 0;
+		font-size: 0.85rem;
+	}
+}
+
+.prejoin__aviso {
+	padding: 0.6rem 0.8rem;
+	border-radius: 10px;
+	background: var(--eduui-status-warn-bg, #fff4d6);
+	color: var(--eduui-status-warn-fg, #5c3b00);
+}
+
+.prejoin__acciones ::ng-deep button {
+	min-height: 3rem;
+}
+
+@media (max-width: 480px) {
+	.prejoin {
+		padding: 0.9rem;
+		gap: 1rem;
+	}
+
+	.prejoin__medio,
+	.prejoin__acciones > * {
+		flex: 1 1 100%;
+	}
+
+	.prejoin__acciones ::ng-deep button {
+		width: 100%;
+	}
+}

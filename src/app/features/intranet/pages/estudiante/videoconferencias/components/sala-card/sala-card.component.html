@@ -1,0 +1,32 @@
+<article class="sala-card" [class.sala-card--abierta]="estado().puedeUnirse" [attr.aria-labelledby]="'sala-titulo-' + sala().horarioId">
+	<header class="sala-card__head">
+		<span class="sala-card__icono" aria-hidden="true"><i class="pi pi-video"></i></span>
+		<div class="sala-card__titulo">
+			<h3 [id]="'sala-titulo-' + sala().horarioId">{{ sala().cursoNombre }}</h3>
+			@if (sala().profesorNombreCompleto) {
+				<p>{{ sala().profesorNombreCompleto }}</p>
+			}
+		</div>
+		<edu-status-chip [label]="estado().label" [tone]="estado().tone" size="sm" />
+	</header>
+
+	<ul class="sala-card__datos">
+		<li>{{ horario() }}</li>
+		<li>{{ sala().salonDescripcion }} · {{ inscritos() }}</li>
+	</ul>
+
+	@if (estado().puedeUnirse) {
+		<edu-button
+			class="sala-card__accion"
+			[id]="'unirme-' + sala().horarioId"
+			label="Unirme a la sala"
+			icon="pi pi-video"
+			(click)="unirse.emit(sala())"
+		/>
+	} @else {
+		<p class="sala-card__motivo">
+			<i [class]="estado().icon" aria-hidden="true"></i>
+			<span>{{ estado().motivo }}</span>
+		</p>
+	}
+</article>
