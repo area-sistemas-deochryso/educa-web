@@ -33,6 +33,10 @@ const baseVm = {
 	semanas: [] as typeof SEMANAS,
 	misArchivos: {} as Record<number, unknown[]>,
 	misTareaArchivos: {} as Record<number, unknown[]>,
+	misTareaArchivosFallo: [] as number[],
+	misNotasCurso: null as { evaluaciones: unknown[] } | null,
+	misNotasLoading: false,
+	misNotasFallo: false,
 	archivosGrupoSemana: {} as Record<number, unknown[]>,
 	archivosGrupoTarea: {} as Record<number, unknown[]>,
 };
@@ -48,6 +52,7 @@ describe('EstudianteCursoHubContenidoComponent', () => {
 		refreshContenido: vi.fn(),
 		loadMisArchivos: vi.fn(),
 		loadMisTareaArchivos: vi.fn(),
+		loadMisNotasCurso: vi.fn(),
 		loadArchivosGrupoSemana: vi.fn(),
 		loadArchivosGrupoTarea: vi.fn(),
 		cambiarPublicacionArchivo: vi.fn(),
@@ -66,7 +71,10 @@ describe('EstudianteCursoHubContenidoComponent', () => {
 		filteredSemanas: () => typeof SEMANAS;
 		onAccordionChangeStr(values: string[]): void;
 		onRefreshContenido(): void;
-		estadoTarea(tarea: { id: number; fechaLimite: string | null }): { kind: string; label: string } | null;
+		onEntregarTarea(tareaId: number): void;
+		onRetirarTarea(tareaId: number): void;
+		onReintentarEntrega(tareaId: number): void;
+		evaluacionDeTarea(tareaId: number): unknown;
 		openArchivo(archivo: { nombreArchivo: string; urlArchivo: string; tipoArchivo: string | null }): void;
 	}
 
@@ -278,52 +286,56 @@ describe('EstudianteCursoHubContenidoComponent', () => {
 		});
 	});
 
-	describe('estado de la tarea', () => {
+	describe('entrega de la tarea', () => {
 		const archivo = { id: 1, nombreArchivo: 'tarea.pdf' };
 
-		it('has no estado until the student files of the tarea are loaded', () => {
+		it('«Entregar tarea» publica solo los borradores', () => {
+			vm.set({ ...baseVm, misTareaArchivos: { 100: [{ ...archivo, publicado: false }, { ...archivo, id: 2, publicado: true }, { ...archivo, id: 3, publicado: false }] } });
 			const { component } = create();
 
-			expect(component.estadoTarea({ id: 100, fechaLimite: '2000-01-01' })).toBeNull();
+			component.onEntregarTarea(100);
+
+			expect(facade.cambiarPublicacionTareaArchivo.mock.calls).toEqual([[100, 1, true], [100, 3, true]]);
 		});
 
-		it('is entregada when the student published a file, even past the due date', () => {
-			vm.set({ ...baseVm, misTareaArchivos: { 100: [{ ...archivo, publicado: true }] } });
+		it('«Retirar entrega» devuelve a borrador solo lo publicado', () => {
+			vm.set({ ...baseVm, misTareaArchivos: { 100: [{ ...archivo, publicado: false }, { ...archivo, id: 2, publicado: true }] } });
 			const { component } = create();
 
-			expect(component.estadoTarea({ id: 100, fechaLimite: '2000-01-01' })?.kind).toBe('entregada');
+			component.onRetirarTarea(100);
+
+			expect(facade.cambiarPublicacionTareaArchivo.mock.calls).toEqual([[100, 2, false]]);
 		});
 
-		it('is entregada when at least one file is published, even if others are still draft', () => {
-			vm.set({
-				...baseVm,
-				misTareaArchivos: { 100: [{ ...archivo, publicado: false }, { ...archivo, id: 2, publicado: true }] },
-			});
+		it('reintentar vuelve a pedir los archivos de la tarea', () => {
 			const { component } = create();
 
-			expect(component.estadoTarea({ id: 100, fechaLimite: null })?.kind).toBe('entregada');
+			component.onReintentarEntrega(100);
+
+			expect(facade.loadMisTareaArchivos).toHaveBeenCalledWith(100);
 		});
 
-		it('is borrador, not entregada, when every uploaded file is still draft', () => {
-			vm.set({ ...baseVm, misTareaArchivos: { 100: [{ ...archivo, publicado: false }] } });
+		it('la evaluación de la tarea se busca por tareaId en las notas del servidor', () => {
+			const evaluacion = { id: 5, tareaId: 100, nota: 15 };
+			vm.set({ ...baseVm, misNotasCurso: { evaluaciones: [{ id: 6, tareaId: null, nota: 10 }, evaluacion] } });
 			const { component } = create();
 
-			expect(component.estadoTarea({ id: 100, fechaLimite: '2000-01-01' })?.kind).toBe('borrador');
+			expect(component.evaluacionDeTarea(100)).toBe(evaluacion);
+			expect(component.evaluacionDeTarea(999)).toBeNull();
 		});
 
-		it('is pendiente with no files and a future or missing due date', () => {
-			vm.set({ ...baseVm, misTareaArchivos: { 100: [] } });
-			const { component } = create();
+		it('pide las notas del curso al tener contenido, una sola vez', () => {
+			vm.set({ ...baseVm, contenido: { id: 8 } });
+			create();
 
-			expect(component.estadoTarea({ id: 100, fechaLimite: '2999-12-31T00:00:00' })?.kind).toBe('pendiente');
-			expect(component.estadoTarea({ id: 100, fechaLimite: null })?.kind).toBe('pendiente');
+			expect(facade.loadMisNotasCurso).toHaveBeenCalledOnce();
 		});
 
-		it('is vencida with no files once the due date has passed', () => {
-			vm.set({ ...baseVm, misTareaArchivos: { 100: [] } });
-			const { component } = create();
+		it('no repite el pedido de notas si ya fallaron', () => {
+			vm.set({ ...baseVm, contenido: { id: 8 }, misNotasFallo: true });
+			create();
 
-			expect(component.estadoTarea({ id: 100, fechaLimite: '2000-01-01T00:00:00' })?.kind).toBe('vencida');
+			expect(facade.loadMisNotasCurso).not.toHaveBeenCalled();
 		});
 	});
 });

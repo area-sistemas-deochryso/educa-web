@@ -23,6 +23,8 @@ interface EstudianteCursosState {
 	misTareaArchivos: Record<number, EstudianteTareaArchivoDto[]>;
 	/** Tarea IDs already loaded. */
 	loadedTareas: number[];
+	/** Tarea IDs whose own files failed to load: an error must not read as «no files». */
+	misTareaArchivosFallo: number[];
 	/** Published files of other group members in a week, keyed by semanaId. Key present = already loaded. */
 	archivosGrupoSemana: Record<number, EstudianteArchivoDto[]>;
 	/** Published deliveries of other group members in a task, keyed by tareaId. Key present = already loaded. */
@@ -34,8 +36,12 @@ interface EstudianteCursosState {
 	// #region Grades & attendance (tab data)
 	misNotasCurso: EstudianteMisNotasDto | null;
 	misNotasLoading: boolean;
+	/** The course grades failed to load: an error must not read as «no grades». */
+	misNotasFallo: boolean;
 	miAsistencia: MiAsistenciaCursoResumenDto | null;
 	miAsistenciaLoading: boolean;
+	/** La asistencia del curso falló al cargar: no se lee como «sin registros». */
+	miAsistenciaFallo: boolean;
 	// #endregion
 }
 
@@ -50,14 +56,17 @@ const initialState: EstudianteCursosState = {
 	loadedSemanas: [],
 	misTareaArchivos: {},
 	loadedTareas: [],
+	misTareaArchivosFallo: [],
 	archivosGrupoSemana: {},
 	archivosGrupoTarea: {},
 	archivosSummaryDialogVisible: false,
 	tareasSummaryDialogVisible: false,
 	misNotasCurso: null,
 	misNotasLoading: false,
+	misNotasFallo: false,
 	miAsistencia: null,
 	miAsistenciaLoading: false,
+	miAsistenciaFallo: false,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -79,12 +88,15 @@ export class EstudianteCursosStore {
 	readonly loadedSemanas = computed(() => this._state().loadedSemanas);
 	readonly misTareaArchivos = computed(() => this._state().misTareaArchivos);
 	readonly loadedTareas = computed(() => this._state().loadedTareas);
+	readonly misTareaArchivosFallo = computed(() => this._state().misTareaArchivosFallo);
 	readonly archivosSummaryDialogVisible = computed(() => this._state().archivosSummaryDialogVisible);
 	readonly tareasSummaryDialogVisible = computed(() => this._state().tareasSummaryDialogVisible);
 	readonly misNotasCurso = computed(() => this._state().misNotasCurso);
 	readonly misNotasLoading = computed(() => this._state().misNotasLoading);
+	readonly misNotasFallo = computed(() => this._state().misNotasFallo);
 	readonly miAsistencia = computed(() => this._state().miAsistencia);
 	readonly miAsistenciaLoading = computed(() => this._state().miAsistenciaLoading);
+	readonly miAsistenciaFallo = computed(() => this._state().miAsistenciaFallo);
 
 	// #endregion
 	// #region Computed derivados
@@ -112,12 +124,15 @@ export class EstudianteCursosStore {
 		archivosGrupoSemana: this.archivosGrupoSemana(),
 		archivosGrupoTarea: this.archivosGrupoTarea(),
 		misTareaArchivos: this.misTareaArchivos(),
+		misTareaArchivosFallo: this.misTareaArchivosFallo(),
 		archivosSummaryDialogVisible: this.archivosSummaryDialogVisible(),
 		tareasSummaryDialogVisible: this.tareasSummaryDialogVisible(),
 		misNotasCurso: this.misNotasCurso(),
 		misNotasLoading: this.misNotasLoading(),
+		misNotasFallo: this.misNotasFallo(),
 		miAsistencia: this.miAsistencia(),
 		miAsistenciaLoading: this.miAsistenciaLoading(),
+		miAsistenciaFallo: this.miAsistenciaFallo(),
 	}));
 
 	// #endregion
@@ -147,7 +162,11 @@ export class EstudianteCursosStore {
 	}
 
 	setMisNotasCurso(misNotasCurso: EstudianteMisNotasDto | null): void {
-		this._state.update((s) => ({ ...s, misNotasCurso }));
+		this._state.update((s) => ({ ...s, misNotasCurso, misNotasFallo: false }));
+	}
+
+	setMisNotasFallo(): void {
+		this._state.update((s) => ({ ...s, misNotasCurso: null, misNotasFallo: true }));
 	}
 
 	setMisNotasLoading(misNotasLoading: boolean): void {
@@ -155,7 +174,11 @@ export class EstudianteCursosStore {
 	}
 
 	setMiAsistencia(miAsistencia: MiAsistenciaCursoResumenDto | null): void {
-		this._state.update((s) => ({ ...s, miAsistencia }));
+		this._state.update((s) => ({ ...s, miAsistencia, miAsistenciaFallo: false }));
+	}
+
+	setMiAsistenciaFallo(): void {
+		this._state.update((s) => ({ ...s, miAsistencia: null, miAsistenciaFallo: true }));
 	}
 
 	setMiAsistenciaLoading(miAsistenciaLoading: boolean): void {
@@ -218,6 +241,14 @@ export class EstudianteCursosStore {
 			loadedTareas: s.loadedTareas.includes(tareaId)
 				? s.loadedTareas
 				: [...s.loadedTareas, tareaId],
+			misTareaArchivosFallo: s.misTareaArchivosFallo.filter((id) => id !== tareaId),
+		}));
+	}
+
+	setMisTareaArchivosFallo(tareaId: number): void {
+		this._state.update((s) => ({
+			...s,
+			misTareaArchivosFallo: s.misTareaArchivosFallo.includes(tareaId) ? s.misTareaArchivosFallo : [...s.misTareaArchivosFallo, tareaId],
 		}));
 	}
 
@@ -265,12 +296,15 @@ export class EstudianteCursosStore {
 			loadedSemanas: [],
 			misTareaArchivos: {},
 			loadedTareas: [],
+			misTareaArchivosFallo: [],
 			archivosGrupoSemana: {},
 			archivosGrupoTarea: {},
 			misNotasCurso: null,
 			misNotasLoading: false,
+			misNotasFallo: false,
 			miAsistencia: null,
 			miAsistenciaLoading: false,
+			miAsistenciaFallo: false,
 		}));
 	}
 
@@ -292,7 +326,7 @@ export class EstudianteCursosStore {
 
 	/** Descarta las notas del curso (cambio de franja o salida del hub). */
 	clearMisNotas(): void {
-		this._state.update((s) => ({ ...s, misNotasCurso: null, misNotasLoading: false }));
+		this._state.update((s) => ({ ...s, misNotasCurso: null, misNotasLoading: false, misNotasFallo: false }));
 	}
 
 	/** Clear loaded caches so content can be re-fetched on refresh. */
@@ -303,6 +337,7 @@ export class EstudianteCursosStore {
 			loadedSemanas: [],
 			misTareaArchivos: {},
 			loadedTareas: [],
+			misTareaArchivosFallo: [],
 			archivosGrupoSemana: {},
 			archivosGrupoTarea: {},
 		}));

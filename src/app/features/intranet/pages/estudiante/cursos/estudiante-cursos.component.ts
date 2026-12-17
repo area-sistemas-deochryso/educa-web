@@ -1,112 +1,94 @@
-import { Component, ChangeDetectionStrategy, inject, OnInit, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, inject, OnInit, computed, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
-import { PageHeaderComponent, EmptyStateComponent, CursoPairCardComponent } from '@intranet-shared/components';
+import { PageHeaderComponent, CursoPairCardComponent } from '@intranet-shared/components';
 import { buildCursoColorMap } from '@intranet-shared/config/curso-colors';
-import { groupHorariosByPair, setupCursoHubLegacyRedirect } from '@intranet-shared/helpers';
+import { buildCursoHubLink, groupHorariosByPair, setupCursoHubLegacyRedirect } from '@intranet-shared/helpers';
+import { TareasPendientesService } from '@intranet-shared/services';
 import { ThemeService } from '@core/services/theme';
-import { EstudianteCursosFacade } from '../services/estudiante-cursos.facade';
 import { SkeletonLoaderComponent } from '@shared/components';
-import { EduButton } from '@edu-ui';
+import { EduButton, EduStateBlock, EduStatusChip, type EduStatusTone } from '@edu-ui';
+import type { HorarioProfesorDto } from '@features/intranet/pages/estudiante/models';
+import { EstudianteCursosFacade } from '../services/estudiante-cursos.facade';
+import { EstudianteFacade } from '../services/estudiante.facade';
+import { ahoraEscolar } from './cursos-ahora';
+import { EstudianteSemanaGridComponent } from './semana-grid/estudiante-semana-grid.component';
 
-const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+type Vista = 'tarjetas' | 'semana';
 
+const DIAS = [
+	{ valor: 1, etiqueta: 'Lun' },
+	{ valor: 2, etiqueta: 'Mar' },
+	{ valor: 3, etiqueta: 'Mié' },
+	{ valor: 4, etiqueta: 'Jue' },
+	{ valor: 5, etiqueta: 'Vie' },
+];
+const TICK_MS = 30_000;
+
+/**
+ * Mis cursos: tarjetas por curso y horario semanal. «Hoy», «en curso» y la línea de «ahora»
+ * salen del servidor (`momentoHoy` y `GET /api/ServerTime`); el navegador solo hace avanzar el reloj.
+ */
 @Component({
 	selector: 'app-estudiante-cursos',
 	standalone: true,
 	imports: [
 		EduButton,
+		EduStateBlock,
+		EduStatusChip,
 		SkeletonLoaderComponent,
 		PageHeaderComponent,
-		EmptyStateComponent,
 		CursoPairCardComponent,
+		EstudianteSemanaGridComponent,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	styles: `
-		.card-meta { display: flex; align-items: center; gap: 0.5rem; }
-		.card-meta i { font-size: 0.875rem; }
-		.course-grid {
-			// Flexbox, no CSS Grid: con pocos cursos, un grid (auto-fill o
-			// auto-fit) deja las columnas sobrantes en blanco en vez de
-			// estirar las tarjetas existentes (mismo hallazgo que app-kpi-stats,
-			// Caso 1 — verificado en navegador, no solo en teoría de spec).
-			display: flex;
-			flex-wrap: wrap;
-			gap: 1rem;
-		}
-		app-curso-pair-card {
-			flex: 1 1 320px;
-			max-width: 100%;
-		}
-		.hoy-strip {
-			background: var(--surface-50);
-			border-radius: 8px;
-			padding: 0.5rem 1rem;
-			margin-bottom: 1rem;
-		}
-	`,
-	template: `
-		@if (vm().loading || legacyRedirect.pending()) {
-			<div class="course-grid" style="min-height: 240px;">
-				@for (i of [1, 2, 3, 4, 5, 6]; track i) {
-					<app-skeleton-loader variant="card" height="140px" />
-				}
-			</div>
-		} @else if (vm().horarios.length === 0) {
-			<app-empty-state icon="pi pi-book" title="Mis Cursos" message="No tienes cursos asignados" />
-		} @else {
-			<app-page-header icon="pi pi-book" title="Mis Cursos">
-				<edu-button label="Ver horario" icon="pi pi-calendar" size="small" [outlined]="true" data-info-anchor="estudiante-cursos-ver-horario" (click)="onVerHorario()" />
-			</app-page-header>
-
-			<div class="p-4 pt-0">
-				@if (todayCourses().length > 0) {
-					<div class="hoy-strip flex align-items-center gap-2 text-sm">
-						<i class="pi pi-sun text-orange-500"></i>
-						<span class="font-medium">Hoy:</span>
-						@for (c of todayCourses(); track c.id) {
-							<span>{{ c.cursoNombre }} ({{ c.horaInicio }} - {{ c.horaFin }})</span>
-							@if (!$last) { <span class="text-color-secondary">·</span> }
-						}
-					</div>
-				}
-
-				<div class="course-grid">
-					@for (group of groups(); track group.key) {
-						<app-curso-pair-card
-							rol="estudiante"
-							anchorPrefix="estudiante-cursos"
-							salonLink="/intranet/estudiante/salones"
-							[group]="group"
-							[accent]="colorMap().get(group.cursoId)"
-						>
-							@if (group.profesores.length > 0) {
-								<div class="card-meta">
-									<i class="pi pi-user"></i>
-									<span>{{ group.profesores.join(', ') }}</span>
-								</div>
-							}
-						</app-curso-pair-card>
-					}
-				</div>
-			</div>
-		}
-	`,
+	templateUrl: './estudiante-cursos.component.html',
+	styleUrl: './estudiante-cursos.component.scss',
 })
 export class EstudianteCursosComponent implements OnInit {
 	private readonly facade = inject(EstudianteCursosFacade);
+	private readonly estudianteFacade = inject(EstudianteFacade);
+	private readonly tareasPendientes = inject(TareasPendientesService);
 	private readonly router = inject(Router);
 	private readonly theme = inject(ThemeService);
+	private readonly destroyRef = inject(DestroyRef);
 
 	readonly vm = this.facade.vm;
+	protected readonly dias = DIAS;
+	protected readonly vista = signal<Vista>('tarjetas');
+	protected readonly diaFiltro = signal<number | null>(null);
+
+	/** Diferencia servidor − navegador, fijada al consultar `ServerTime`; `null` = sin hora del servidor. */
+	private readonly offsetMs = signal<number | null>(null);
+	private readonly tick = signal(Date.now());
+
+	protected readonly ahora = computed(() => {
+		const offset = this.offsetMs();
+		return offset === null ? null : ahoraEscolar(this.tick() + offset);
+	});
 
 	readonly groups = computed(() => groupHorariosByPair(this.vm().horarios));
 	readonly colorMap = computed(() => buildCursoColorMap(this.vm().horarios, this.theme.isDarkMode()));
 
-	readonly todayCourses = computed(() => {
-		const todayName = DAY_NAMES[new Date().getDay()];
-		return this.vm().horarios.filter(h => h.diaSemanaDescripcion === todayName);
+	/** Día de hoy: el del reloj del servidor; si no llegó, el de las franjas que el servidor marcó como de hoy. */
+	protected readonly hoyDia = computed(() => this.ahora()?.dia ?? this.vm().horarios.find((h) => h.momentoHoy)?.diaSemana ?? null);
+
+	protected readonly gruposVisibles = computed(() => {
+		const dia = this.diaFiltro();
+		return dia === null ? this.groups() : this.groups().filter((g) => g.slots.some((s) => s.diaSemana === dia));
 	});
+	protected readonly cursosPorDia = computed(() => {
+		const porDia = new Map<number, number>();
+		for (const dia of DIAS) porDia.set(dia.valor, this.groups().filter((g) => g.slots.some((s) => s.diaSemana === dia.valor)).length);
+		return porDia;
+	});
+
+	protected readonly clasesHoy = computed(() => this.vm().horarios.filter((h) => !!h.momentoHoy).length);
+	/** «—» si el servidor aún no entregó las tareas o falló: un fallo no se lee como «0». */
+	protected readonly tareasPorEntregar = computed(() =>
+		this.tareasPendientes.loaded() && !this.tareasPendientes.failed() ? String(this.tareasPendientes.tareas().length) : '—',
+	);
 
 	/** Los enlaces viejos `?horarioId=N` (antes abrían el modal) ahora redirigen al hub del par. */
 	protected readonly legacyRedirect = setupCursoHubLegacyRedirect({
@@ -118,9 +100,41 @@ export class EstudianteCursosComponent implements OnInit {
 
 	ngOnInit(): void {
 		this.facade.loadHorarios();
+		this.sincronizarHoraServidor();
+		const interval = setInterval(() => this.tick.set(Date.now()), TICK_MS);
+		this.destroyRef.onDestroy(() => clearInterval(interval));
 	}
 
-	onVerHorario(): void {
-		this.router.navigate(['/intranet/estudiante/horarios']);
+	protected onReintentar(): void {
+		this.facade.loadHorarios();
+		this.sincronizarHoraServidor();
+	}
+
+	protected onVerHorario(horario: HorarioProfesorDto): void {
+		const { commands, queryParams } = buildCursoHubLink('estudiante', horario);
+		void this.router.navigate(commands, { queryParams });
+	}
+
+	protected momentoDe(slots: readonly HorarioProfesorDto[]): { label: string; tone: EduStatusTone }[] {
+		return slots
+			.filter((s) => !!s.momentoHoy)
+			.map((s) => {
+				if (s.momentoHoy === 'en_curso') return { label: `En curso · ${s.horaInicio} – ${s.horaFin}`, tone: 'success' as const };
+				if (s.momentoHoy === 'proxima') return { label: `Hoy a las ${s.horaInicio}`, tone: 'info' as const };
+				return { label: `Hoy ${s.horaInicio}: terminó`, tone: 'neutral' as const };
+			});
+	}
+
+	private sincronizarHoraServidor(): void {
+		this.estudianteFacade
+			.getServerTime()
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: (iso) => {
+					const ms = iso ? new Date(iso).getTime() : Number.NaN;
+					if (Number.isFinite(ms)) this.offsetMs.set(ms - Date.now());
+				},
+				error: () => this.offsetMs.set(null),
+			});
 	}
 }

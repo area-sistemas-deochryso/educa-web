@@ -1,0 +1,50 @@
+<div class="semana" role="region" aria-label="Horario semanal">
+	<div class="semana__scroll">
+		<div class="semana__rejilla">
+			<div class="semana__esquina"></div>
+			@for (dia of columnas(); track dia.valor) {
+				<div class="semana__dia" [class.semana__dia--hoy]="ahora()?.dia === dia.valor">
+					<span class="semana__dia-largo">{{ dia.etiqueta }}</span>
+					<span class="semana__dia-corto">{{ dia.corta }}</span>
+					@if (ahora()?.dia === dia.valor) {
+						<span class="semana__hoy">Hoy</span>
+					}
+				</div>
+			}
+
+			<div class="semana__horas" [style.height.px]="alto()" aria-hidden="true">
+				@for (hora of horas(); track hora) {
+					<span [style.top.px]="($index) * pxPorHora">{{ etiquetaHora(hora) }}</span>
+				}
+			</div>
+
+			@for (dia of columnas(); track dia.valor) {
+				<div class="semana__col" [style.height.px]="alto()" [class.semana__col--hoy]="ahora()?.dia === dia.valor">
+					@for (bloque of dia.bloques; track bloque.horario.id) {
+						<button
+							type="button"
+							class="semana__bloque"
+							[class.semana__bloque--en-curso]="bloque.horario.momentoHoy === 'en_curso'"
+							[style.top.px]="bloque.top"
+							[style.height.px]="bloque.alto"
+							[style.--bloque-color]="bloque.color"
+							[attr.aria-label]="bloque.horario.cursoNombre + ', ' + bloque.horario.horaInicio + ' a ' + bloque.horario.horaFin + (bloque.horario.momentoHoy === 'en_curso' ? ', en curso' : '')"
+							(click)="abrir.emit(bloque.horario)"
+						>
+							<strong>{{ bloque.horario.cursoNombre }}</strong>
+							<span>{{ bloque.horario.horaInicio }} – {{ bloque.horario.horaFin }}</span>
+							@if (bloque.horario.momentoHoy === 'en_curso') {
+								<span class="semana__badge">En curso</span>
+							}
+						</button>
+					}
+					@if (lineaAhora(); as linea) {
+						@if (linea.dia === dia.valor) {
+							<div class="semana__ahora" [style.top.px]="linea.top" role="img" aria-label="Hora actual"></div>
+						}
+					}
+				</div>
+			}
+		</div>
+	</div>
+</div>

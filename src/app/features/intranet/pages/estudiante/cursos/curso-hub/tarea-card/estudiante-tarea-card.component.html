@@ -1,0 +1,125 @@
+<article class="tarea-card" [attr.data-estado]="estadoKey()">
+	<header class="tarea-card__head">
+		<div class="tarea-card__title">
+			<h4>
+				{{ tarea().titulo }}
+				@if (esNueva()) {
+					<span class="tarea-card__nueva" data-info-anchor="estudiante-curso-dialog-tarea-nueva">Nueva</span>
+				}
+			</h4>
+			@if (tarea().descripcion) {
+				<p>{{ tarea().descripcion }}</p>
+			}
+		</div>
+		@if (estado(); as e) {
+			<edu-status-chip [label]="e.label" [tone]="e.tone" data-info-anchor="estudiante-curso-dialog-tarea-estado" />
+		}
+	</header>
+
+	<div class="tarea-card__meta">
+		<span>{{ etiqueta() }}</span>
+		@if (tarea().tipo === 'EXAMEN' && tarea().duracionMinutos) {
+			<span>{{ tarea().duracionMinutos }} min</span>
+		}
+		<span [class.tarea-card__due--pronto]="urgencia() === 'pronto'" [class.tarea-card__due--vencida]="urgencia() === 'vencida'" data-info-anchor="estudiante-curso-dialog-tarea-fecha">
+			@if (tarea().fechaLimite) {
+				Entrega hasta <strong>{{ tarea().fechaLimite | date: 'dd/MM/yyyy' }}</strong>
+			} @else {
+				Sin fecha límite
+			}
+		</span>
+		@if (pesoPct() !== null) {
+			<span>Vale {{ pesoPct() }} % de la nota</span>
+		}
+	</div>
+
+	@if (tarea().esGrupal) {
+		<p class="tarea-card__grupo">Trabajo en grupo: lo que publiques lo ven los miembros de tu grupo.</p>
+	}
+
+	@if (calificada()) {
+		<div class="tarea-card__nota" role="status">
+			<span class="tarea-card__nota-valor">{{ notaTexto() }}</span>
+			<div>
+				<p><strong>Tu profesor calificó esta tarea</strong></p>
+				@if (evaluacion()?.observacion; as obs) {
+					<p>{{ obs }}</p>
+				}
+			</div>
+		</div>
+	} @else if (vencida()) {
+		<p class="tarea-card__plazo" role="status"><strong>El plazo ya terminó.</strong> Si todavía puedes entregarla, tu profesor te lo dirá.</p>
+	}
+
+	@if (tarea().archivos && tarea().archivos.length > 0) {
+		<section class="tarea-card__bloque" aria-label="Material adjunto">
+			<h5>Material adjunto</h5>
+			@for (archivo of tarea().archivos; track archivo.id) {
+				<app-file-row data-info-anchor="estudiante-curso-dialog-archivo-profesor" [name]="archivo.nombreArchivo" [mimeType]="archivo.tipoArchivo" [sizeBytes]="archivo.tamanoBytes" [small]="true" (open)="abrir.emit(archivo)" />
+			}
+		</section>
+	}
+
+	<section class="tarea-card__bloque" aria-label="Mi entrega">
+		<h5>Mi entrega</h5>
+		@if (entregasFallo()) {
+			<edu-state-block kind="error" title="No pudimos cargar tu entrega" message="Revisa tu conexión e inténtalo de nuevo." (retry)="reintentar.emit()" />
+		} @else if (entregas(); as lista) {
+			@if (!calificada()) {
+				<ol class="tarea-card__pasos" aria-label="Pasos de la entrega">
+					<li [class.tarea-card__paso--hecho]="lista.length > 0"><span>1</span> Sube tu archivo</li>
+					<li [class.tarea-card__paso--hecho]="hayPublicados() && !hayBorradores()"><span>2</span> Entrégalo a tu profesor</li>
+				</ol>
+			}
+			@for (archivo of lista; track archivo.id) {
+				<app-file-row data-info-anchor="estudiante-curso-dialog-mi-entrega" [name]="archivo.nombreArchivo" [mimeType]="archivo.tipoArchivo" [sizeBytes]="archivo.tamanoBytes" [small]="true" (open)="abrir.emit(archivo)">
+					<span actions>
+						@if (!archivo.publicado) {
+							<span class="tarea-card__borrador" eduTooltip="Borrador: solo tú lo ves" eduTooltipPosition="top">Borrador</span>
+							<edu-button icon="pi pi-trash" [text]="true" [rounded]="true" size="small" severity="danger" eduTooltip="Quitar" eduTooltipPosition="top" data-info-anchor="estudiante-curso-dialog-mi-entrega-eliminar" (click)="archivoEliminado.emit(archivo)" [pt]="{ root: { 'aria-label': 'Quitar el archivo ' + archivo.nombreArchivo } }" />
+						} @else {
+							<span class="tarea-card__publicado">Entregado</span>
+						}
+					</span>
+				</app-file-row>
+			}
+			@if (!calificada()) {
+				<edu-file-upload
+					data-info-anchor="estudiante-curso-dialog-mi-entrega-upload"
+					mode="basic"
+					chooseLabel="Subir mi archivo"
+					[customUpload]="true"
+					[accept]="uploadAccept"
+					[maxFileSize]="uploadMaxBytes"
+					[hint]="uploadHint"
+					(uploadHandler)="archivoSeleccionado.emit($event)"
+				/>
+				@if (hayBorradores()) {
+					<div class="tarea-card__accion">
+						<p><strong>Borrador:</strong> solo tú lo ves. Tu profesor no lo recibe hasta que lo entregues.</p>
+						<edu-button label="Entregar tarea" severity="secondary" data-info-anchor="estudiante-curso-dialog-mi-entrega-publicar" (click)="entregar.emit()" />
+					</div>
+				}
+				@if (hayPublicados() && !hayBorradores()) {
+					<div class="tarea-card__accion">
+						<p><strong>Entregada.</strong> Tu profesor ya puede verla.</p>
+						<edu-button label="Retirar entrega" severity="secondary" [outlined]="true" (click)="retirar.emit()" />
+					</div>
+				}
+			}
+		} @else {
+			<edu-state-block kind="loading" loadingStyle="card" title="Cargando tu entrega" />
+		}
+	</section>
+
+	@if (tarea().esGrupal && archivosGrupo().length > 0) {
+		<section class="tarea-card__bloque" aria-label="Publicado por mi grupo" data-info-anchor="estudiante-curso-dialog-entrega-grupo">
+			<h5>Publicado por mi grupo</h5>
+			@for (archivo of archivosGrupo(); track archivo.id) {
+				<app-file-row [name]="archivo.nombreArchivo" [mimeType]="archivo.tipoArchivo" [sizeBytes]="archivo.tamanoBytes" [small]="true" (open)="abrir.emit(archivo)">
+					<span actions><span class="tarea-card__autor">{{ archivo.estudianteNombre }}</span></span>
+				</app-file-row>
+			}
+		</section>
+	}
+</article>

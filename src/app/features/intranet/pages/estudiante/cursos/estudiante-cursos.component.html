@@ -1,0 +1,79 @@
+@if (vm().loading || legacyRedirect.pending()) {
+	<div class="cursos__grid" style="min-height: 240px">
+		@for (i of [1, 2, 3, 4, 5, 6]; track i) {
+			<app-skeleton-loader variant="card" height="140px" />
+		}
+	</div>
+} @else if (vm().error && vm().horarios.length === 0) {
+	<edu-state-block kind="error" title="No pudimos cargar tus cursos" [message]="vm().error ?? undefined" (retry)="onReintentar()" />
+} @else if (vm().horarios.length === 0) {
+	<edu-state-block kind="empty" icon="pi pi-book" title="Mis cursos" message="No tienes cursos asignados." />
+} @else {
+	<app-page-header icon="pi pi-book" title="Mis cursos" />
+
+	<div class="cursos">
+		<ul class="cursos__kpis" aria-label="Resumen">
+			<li>
+				<strong>{{ groups().length }}</strong>
+				<span>Cursos este año</span>
+			</li>
+			<li>
+				<strong>{{ clasesHoy() }}</strong>
+				<span>Clases hoy</span>
+			</li>
+			<li>
+				<strong>{{ tareasPorEntregar() }}</strong>
+				<span>Tareas por entregar</span>
+			</li>
+		</ul>
+
+		<div class="cursos__barra">
+			<div class="cursos__vistas" role="group" aria-label="Vista">
+				<edu-button label="Tarjetas" icon="pi pi-th-large" size="small" severity="secondary" [outlined]="vista() !== 'tarjetas'" [attr.aria-pressed]="vista() === 'tarjetas'" data-info-anchor="estudiante-cursos-vista-tarjetas" (click)="vista.set('tarjetas')" />
+				<edu-button label="Horario semanal" icon="pi pi-calendar" size="small" severity="secondary" [outlined]="vista() !== 'semana'" [attr.aria-pressed]="vista() === 'semana'" data-info-anchor="estudiante-cursos-vista-semana" (click)="vista.set('semana')" />
+			</div>
+
+			@if (vista() === 'tarjetas') {
+				<div class="cursos__dias" role="group" aria-label="Ver por día">
+					<button type="button" class="cursos__dia" [class.cursos__dia--activo]="diaFiltro() === null" [attr.aria-pressed]="diaFiltro() === null" (click)="diaFiltro.set(null)">Todos</button>
+					@for (dia of dias; track dia.valor) {
+						<button type="button" class="cursos__dia" [class.cursos__dia--activo]="diaFiltro() === dia.valor" [attr.aria-pressed]="diaFiltro() === dia.valor" (click)="diaFiltro.set(dia.valor)">
+							{{ dia.etiqueta }}
+							@if (hoyDia() === dia.valor) {
+								<span class="cursos__hoy">Hoy</span>
+							}
+							<span class="cursos__cuenta">{{ cursosPorDia().get(dia.valor) }}</span>
+						</button>
+					}
+				</div>
+			}
+		</div>
+
+		@if (vista() === 'semana') {
+			<app-estudiante-semana-grid [horarios]="vm().horarios" [colores]="colorMap()" [ahora]="ahora()" (abrir)="onVerHorario($event)" />
+		} @else if (gruposVisibles().length === 0) {
+			<edu-state-block kind="empty" icon="pi pi-calendar" title="Sin clases este día" message="Ningún curso tiene clase el día elegido." />
+		} @else {
+			<div class="cursos__grid">
+				@for (group of gruposVisibles(); track group.key) {
+					<app-curso-pair-card
+						rol="estudiante"
+						anchorPrefix="estudiante-cursos"
+						salonLink="/intranet/estudiante/salones"
+						[group]="group"
+						[accent]="colorMap().get(group.cursoId)"
+					>
+						<div class="cursos__meta">
+							@for (momento of momentoDe(group.slots); track $index) {
+								<edu-status-chip [label]="momento.label" [tone]="momento.tone" size="sm" />
+							}
+							@if (group.profesores.length > 0) {
+								<span class="cursos__profesor"><i class="pi pi-user" aria-hidden="true"></i> {{ group.profesores.join(', ') }}</span>
+							}
+						</div>
+					</app-curso-pair-card>
+				}
+			</div>
+		}
+	</div>
+}
