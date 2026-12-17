@@ -22,7 +22,11 @@ export class TareasPendientesService {
 	private readonly _tareas = signal<TareaPendienteDto[]>([]);
 	private readonly _loaded = signal(false);
 
+	private readonly _failed = signal(false);
+
 	readonly tareas = this._tareas.asReadonly();
+	/** La última consulta falló: el Inicio muestra error en vez de «sin tareas». */
+	readonly failed = this._failed.asReadonly();
 	readonly loaded = this._loaded.asReadonly();
 	readonly nuevasCount = computed(() => this._tareas().filter((t) => t.esNueva).length);
 	readonly nuevasIds = computed(() => new Set(this._tareas().filter((t) => t.esNueva).map((t) => t.tareaId)));
@@ -31,12 +35,14 @@ export class TareasPendientesService {
 		this.http.get<TareaPendienteDto[]>(`${this.baseUrl}/mis-tareas-pendientes`).subscribe({
 			next: (tareas) => {
 				this._tareas.set(tareas);
+				this._failed.set(false);
 				this._loaded.set(true);
 			},
 			error: (err: { status?: number }) => {
 				// Best-effort: un aviso que no carga no debe romper la navegación ni el Inicio.
 				logger.warn('[TareasPendientes] refresh failed — fallback empty', err?.status);
 				this._tareas.set([]);
+				this._failed.set(true);
 				this._loaded.set(true);
 			},
 		});

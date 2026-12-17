@@ -33,6 +33,10 @@ export interface HorarioProfesorDto {
 	profesorNombreCompleto: string | null;
 	/** Student count. */
 	cantidadEstudiantes: number;
+	/** Server clock: where today's class stands. Absent when the class is not today. */
+	momentoHoy?: 'proxima' | 'en_curso' | 'terminada';
+	/** Server rule: a participant without moderator rights can join right now. */
+	salaAbierta?: boolean;
 	/**
 	 * Content progress of this slot. Absent when the slot has no active content
 	 * (shown as «sin contenido», not «0/0»). Only `mis-horarios` and `horario/profesor/{id}` send it.

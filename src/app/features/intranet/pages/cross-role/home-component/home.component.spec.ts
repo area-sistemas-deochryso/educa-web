@@ -162,6 +162,28 @@ describe('HomeComponent (Intranet)', () => {
 		});
 	});
 
+	describe('bloques de horario y tareas por rol (P127 F8)', () => {
+		const recrear = () => {
+			component = TestBed.runInInjectionContext(() => new HomeComponent());
+		};
+
+		it('el profesor conserva los widgets de horario y pendientes', () => {
+			userProfileMock.isProfesor.set(true);
+			recrear();
+
+			expect(component.showHorarioHoyWidget()).toBe(true);
+			expect(component.showEstudianteWidgets()).toBe(false);
+		});
+
+		it('el estudiante usa su propio inicio, sin los widgets del profesor', () => {
+			userProfileMock.isEstudiante.set(true);
+			recrear();
+
+			expect(component.showEstudianteWidgets()).toBe(true);
+			expect(component.showHorarioHoyWidget()).toBe(false);
+		});
+	});
+
 	describe('showPagosWidget gate (E1-P01)', () => {
 		// Sin renderizar: los widgets reales piden servicios que este spec no simula; solo importa el gate.
 		const recrear = async () => {

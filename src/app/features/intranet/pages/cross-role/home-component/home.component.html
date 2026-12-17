@@ -1,6 +1,10 @@
 <!-- #region Template -->
 <div class="home-container">
-	<app-welcome-section [title]="welcomeTitle()" />
+	@if (showEstudianteWidgets()) {
+		<app-estudiante-home [title]="welcomeTitle()" [showPagos]="showPagosWidget()" />
+	} @else {
+		<app-welcome-section [title]="welcomeTitle()" />
+	}
 
 	@if (showAttendanceWidget()) {
 		<app-attendance-summary-widget />
@@ -8,15 +12,6 @@
 
 	@if (showProfesorWidget()) {
 		<app-profesor-attendance-widget />
-	}
-
-	@if (showEstudianteWidgets()) {
-		<app-estudiante-attendance-widget />
-		<app-estudiante-resumen-widget />
-	}
-
-	@if (showPagosWidget()) {
-		<app-estudiante-pagos-widget />
 	}
 
 	@if (showHorarioHoyWidget()) {

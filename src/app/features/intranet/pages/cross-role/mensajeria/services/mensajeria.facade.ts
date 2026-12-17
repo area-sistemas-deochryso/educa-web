@@ -1,6 +1,5 @@
 import { Injectable, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { switchMap, tap } from 'rxjs/operators';
 import { logger, createLoader, facadeErrorHandler } from '@core/helpers';
 import { AuthService, ErrorHandlerService, WalFacadeHelper } from '@core/services';
 import { SignalRService } from '@core/services/signalr';
@@ -168,8 +167,10 @@ export class SalonMensajeriaFacade {
 
 		this.store.setCurrentHorarioId(horarioId ?? null);
 
+		this.store.setErrores({ conversacionesError: false });
 		this.conversacionesLoader.run(this.api.listarConversaciones(horarioId), {
 			action: 'cargar conversaciones',
+			onError: () => this.store.setErrores({ conversacionesError: true }),
 			onData: (conversaciones) => {
 				this.store.setConversaciones(conversaciones);
 				this.lastConversacionesFetchMs = Date.now();
@@ -181,6 +182,7 @@ export class SalonMensajeriaFacade {
 
 	loadDestinatarios(): void {
 		if (this.store.destinatarios().length > 0) return;
+		this.store.setErrores({ destinatariosError: false });
 
 		this.api
 			.getDestinatarios()
@@ -193,6 +195,7 @@ export class SalonMensajeriaFacade {
 				},
 				error: (err) => {
 					logger.error('SalonMensajeriaFacade: Error al cargar destinatarios', err);
+					this.store.setErrores({ destinatariosError: true });
 				},
 			});
 	}
@@ -203,7 +206,7 @@ export class SalonMensajeriaFacade {
 		this.api
 			.marcarLeido(id)
 			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe();
+			.subscribe(() => this.store.marcarConversacionLeida(id));
 	}
 
 	backToList(): void {
@@ -215,7 +218,7 @@ export class SalonMensajeriaFacade {
 	}
 
 	/** Create conversation with WAL → multi-step: create then load detail. */
-	crearConversacion(dto: CrearConversacionDto): void {
+	crearConversacion(dto: CrearConversacionDto, alCrear?: () => void): void {
 		if (this.store.sending()) return;
 		this.store.setSending(true);
 
@@ -225,19 +228,15 @@ export class SalonMensajeriaFacade {
 			endpoint: `${this.conversacionUrl}/crear`,
 			method: 'POST',
 			payload: dto,
-			http$: () =>
-				this.api.crearConversacion(dto).pipe(
-					switchMap((response) => {
-						this.store.setVistaDetalle(true);
-						return this.api.obtenerConversacion(response.conversacionId);
-					}),
-					tap((detalle) => {
-						this.joinConversacion(detalle.id);
-					}),
-				),
-			onCommit: (detalle) => {
-				this.store.setConversacionDetalle(detalle);
+			// The sync engine sends the request itself and hands the raw response to onCommit (`http$` is only the
+			// fallback without WAL), so the detail has to be requested here and not chained inside `http$`.
+			http$: () => this.api.crearConversacion(dto),
+			onCommit: ({ conversacionId }) => {
+				this.store.setVistaDetalle(true);
+				this.store.setConversacionDetalle(null);
+				this.loadConversacionDetalle(conversacionId);
 				this.store.setSending(false);
+				alCrear?.();
 				// El split-view muestra lista + detalle a la vez, pero este flujo navega
 				// directo al detalle sin pasar por backToList() — sin este refetch la
 				// conversación recién creada no aparece en la lista hasta recargar la página
@@ -351,6 +350,7 @@ export class SalonMensajeriaFacade {
 	private loadConversacionDetalle(id: number): void {
 		if (this.store.detalleLoading()) return;
 
+		this.store.setErrores({ detalleError: false });
 		this.detalleLoader.run(this.api.obtenerConversacion(id), {
 			action: 'cargar conversación',
 			onData: (detalle) => {
@@ -358,7 +358,7 @@ export class SalonMensajeriaFacade {
 				this.store.setForoLoading(false);
 				this.joinConversacion(id);
 			},
-			onError: () => this.store.setForoLoading(false),
+			onError: () => this.store.marcarErrorDetalle(),
 		});
 	}
 

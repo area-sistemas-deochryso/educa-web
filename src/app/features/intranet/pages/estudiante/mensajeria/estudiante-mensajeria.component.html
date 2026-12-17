@@ -1,0 +1,110 @@
+<div class="pagina">
+	<app-mensajes-header [noLeidos]="unread.totalConversaciones()" />
+
+	<div class="columnas" [class.columnas--panel]="panelAbierto()">
+		<!-- #region Lista -->
+		<section class="lista-panel" aria-labelledby="conversaciones-titulo">
+			<div class="panel-cabecera">
+				<h2 id="conversaciones-titulo">Conversaciones</h2>
+				<edu-button label="Nuevo" icon="pi pi-plus" severity="secondary" data-info-anchor="mensajeria-nuevo" (click)="redactar()" />
+			</div>
+
+			@if (vm().error) {
+				<edu-state-block kind="error" title="No pudimos cargar tus conversaciones" (retry)="cargar()" />
+			} @else if (vm().loading && vm().conversaciones.length === 0) {
+				<edu-state-block kind="loading" title="Cargando tus conversaciones" />
+			} @else if (vm().conversaciones.length === 0) {
+				<edu-state-block kind="empty" title="Aún no tienes conversaciones" icon="pi pi-inbox" />
+			} @else {
+				<ul class="conversaciones">
+					@for (conv of vm().conversaciones; track conv.id) {
+						<li>
+							<button
+								type="button"
+								class="conversacion"
+								[attr.aria-current]="vm().detalle?.id === conv.id && !redactando() ? 'true' : null"
+								data-info-anchor="mensajeria-conversacion-item"
+								(click)="abrir(conv.id)"
+							>
+								<span class="conversacion-fila">
+									<strong>{{ conv.asunto }}</strong>
+									@if (conv.ultimoMensajeFecha) {
+										<span class="secundario">{{ conv.ultimoMensajeFecha | date: 'd/MM' }}</span>
+									}
+								</span>
+								<span class="conversacion-fila">
+									<span class="secundario recorte">{{ conv.ultimoMensajePreview ?? 'Sin mensajes' }}</span>
+									@if (conv.mensajesNoLeidos > 0) {
+										<edu-status-chip tone="danger" size="sm" [label]="conv.mensajesNoLeidos + ' sin leer'" />
+									}
+								</span>
+							</button>
+						</li>
+					}
+				</ul>
+			}
+		</section>
+		<!-- #endregion -->
+
+		<!-- #region Panel -->
+		<section class="detalle-panel" aria-label="Conversación">
+			@if (panelAbierto()) {
+				<edu-button class="volver" label="Volver a la lista" icon="pi pi-arrow-left" severity="secondary" [text]="true" data-info-anchor="mensajeria-volver" (click)="volver()" />
+			}
+
+			@if (redactando()) {
+				<app-nuevo-mensaje
+					[profesores]="vm().profesoresDisponibles"
+					[companeros]="companeros()"
+					[destinatariosError]="vm().destinatariosError"
+					[enviando]="vm().sending"
+					(enviar)="enviarNuevo($event)"
+					(cancelar)="redactando.set(false)"
+					(reintentar)="reintentarDestinatarios()"
+				/>
+			} @else if (vm().detalleError) {
+				<edu-state-block kind="error" title="No pudimos abrir la conversación" (retry)="volver()" />
+			} @else if (vm().detalleLoading) {
+				<edu-state-block kind="loading" title="Abriendo la conversación" />
+			} @else if (vm().detalle; as detalle) {
+				<div>
+					<h2>{{ detalle.asunto }}</h2>
+					<p class="secundario">{{ detalle.participantes?.length ?? 0 }} participantes</p>
+				</div>
+
+				<ol class="mensajes" aria-label="Mensajes">
+					@for (msg of detalle.mensajes; track msg.id) {
+						<li class="mensaje" [class.mensaje--mio]="msg.esMio">
+							<span class="secundario">
+								<strong>{{ msg.esMio ? 'Tú' : msg.remitenteNombre }}</strong> · {{ msg.fechaEnvio | date: 'd/MM, HH:mm' }}
+							</span>
+							<span class="mensaje-texto">{{ msg.contenido }}</span>
+						</li>
+					}
+				</ol>
+
+				@if (soloLectura()) {
+					<p class="solo-lectura">
+						En el foro del salón solo publican tus profesores. Para preguntar algo, escríbele a tu profesor en una
+						conversación nueva.
+					</p>
+				} @else {
+					<div class="respuesta">
+						<input
+							eduInputText
+							aria-label="Escribe un mensaje"
+							placeholder="Escribe un mensaje"
+							[ngModel]="borrador()"
+							(ngModelChange)="borrador.set($event)"
+							(keydown.enter)="responder()"
+						/>
+						<edu-button label="Enviar" icon="pi pi-send" severity="secondary" data-info-anchor="mensajeria-enviar" [loading]="vm().sending" [disabled]="!borrador().trim() || vm().sending" (click)="responder()" />
+					</div>
+				}
+			} @else {
+				<edu-state-block kind="empty" title="Elige una conversación o escribe un mensaje nuevo" icon="pi pi-comments" />
+			}
+		</section>
+		<!-- #endregion -->
+	</div>
+</div>

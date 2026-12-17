@@ -30,6 +30,13 @@
 				Hay cuotas en revisión por el colegio. Si tienes dudas, consulta en secretaría.
 			</p>
 		}
+	} @else if (facade.error(); as error) {
+		<div role="alert">
+			<p class="pagos-sin-cifras">{{ error.titulo }}</p>
+			@if (error.reintentable) {
+				<edu-button label="Reintentar" icon="pi pi-refresh" severity="secondary" [outlined]="true" (click)="facade.cargar()" />
+			}
+		</div>
 	} @else {
 		<p class="pagos-sin-cifras">Consulta tus cuotas y pagos registrados.</p>
 	}
