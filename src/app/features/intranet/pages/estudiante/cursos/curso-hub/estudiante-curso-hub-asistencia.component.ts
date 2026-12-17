@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { EduButton, EduTable, EduTag, EduTooltip } from '@edu-ui';
+import { EduButton, EduStateBlock, EduTable, EduTag, EduTooltip } from '@edu-ui';
 import {
 	AttendanceCalendarComponent,
 	CursoHubContextService,
@@ -10,12 +10,7 @@ import {
 	TableSkeletonComponent,
 } from '@intranet-shared/components';
 import type { SkeletonColumnDef } from '@intranet-shared/components';
-import {
-	ATTENDANCE_EMPTY_LABEL,
-	ATTENDANCE_PERCENTAGE_LEGEND,
-	calcAttendancePercentage,
-	createClientPaging,
-} from '@shared/utils';
+import { ATTENDANCE_EMPTY_LABEL, ATTENDANCE_PERCENTAGE_LEGEND, createClientPaging } from '@shared/utils';
 import { EstudianteCursosFacade } from '../../services/estudiante-cursos.facade';
 import { ESTADO_ASISTENCIA_LABELS, ESTADO_ASISTENCIA_SEVERITIES } from '../../models/estudiante.models';
 
@@ -38,6 +33,7 @@ type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contr
 		DatePipe,
 		RouterLink,
 		EduButton,
+		EduStateBlock,
 		EduTable,
 		EduTag,
 		EduTooltip,
@@ -245,6 +241,8 @@ type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contr
 			} @else if (loading()) {
 				<app-stats-skeleton [count]="4" />
 				<app-table-skeleton [columns]="skeletonColumns" [rows]="4" minHeight="220px" />
+			} @else if (fallo()) {
+				<edu-state-block kind="error" title="No pudimos cargar tu asistencia" message="Revisa tu conexión e inténtalo de nuevo." (retry)="onRefresh()" />
 			} @else {
 				<div class="hub-asistencia__toolbar">
 					<span></span>
@@ -288,6 +286,7 @@ export class EstudianteCursoHubAsistenciaComponent {
 		return resumen && resumen.horarioId === this.slotId() ? resumen : null;
 	});
 	protected readonly loading = computed(() => this.vm().miAsistenciaLoading);
+	protected readonly fallo = computed(() => this.vm().miAsistenciaFallo);
 	protected readonly detallePaging = createClientPaging(computed(() => this.resumen()?.detalle ?? []));
 	/** La columna «Justificación» solo se muestra si alguna fila (de cualquier página) trae justificación. */
 	protected readonly hayJustificaciones = computed(
@@ -298,7 +297,7 @@ export class EstudianteCursoHubAsistenciaComponent {
 	protected readonly porcentaje = computed(() => {
 		const data = this.resumen();
 		if (!data) return null;
-		return calcAttendancePercentage(data.totalPresente, data.totalTarde, data.totalClases);
+		return data.porcentaje ?? null;
 	});
 	// #endregion
 

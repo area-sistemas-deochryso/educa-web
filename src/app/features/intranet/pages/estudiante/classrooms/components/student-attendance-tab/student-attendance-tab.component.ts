@@ -7,7 +7,6 @@ import { ErrorStateComponent } from '@shared/components';
 import {
 	ATTENDANCE_EMPTY_LABEL,
 	ATTENDANCE_PERCENTAGE_LEGEND,
-	calcAttendancePercentage,
 	createClientPaging,
 } from '@shared/utils';
 import {
@@ -48,6 +47,8 @@ export class StudentAttendanceTabComponent implements OnInit {
 	readonly cursoOptions = input<{ label: string; value: number }[]>([]);
 	readonly selectedCurso = input<number | null>(null);
 	readonly nivel = input<NivelEducativo | null>(null);
+	/** Falso cuando el padre ya ofrece la elección de curso (resumen por curso). */
+	readonly showCursoSelector = input<boolean>(true);
 	readonly solicitudes = input<SolicitudJustificacionAsistenciaDto[]>([]);
 	readonly justificarDialogVisible = input<boolean>(false);
 	readonly justificarContext = input<JustificarInasistenciaContext | null>(null);
@@ -81,7 +82,7 @@ export class StudentAttendanceTabComponent implements OnInit {
 			totalTarde: data.totalTarde,
 			totalFalto: data.totalFalto,
 			totalClases: data.totalClases,
-			porcentajeAsistencia: calcAttendancePercentage(data.totalPresente, data.totalTarde, data.totalClases),
+			porcentajeAsistencia: data.porcentaje ?? null,
 		};
 	});
 

@@ -20,6 +20,8 @@
 		<i class="pi pi-spin pi-spinner" style="font-size: 1.5rem"></i>
 		<p>Cargando grupos...</p>
 	</div>
+} @else if (error()) {
+	<edu-state-block kind="error" title="No pudimos cargar los grupos" message="Revisa tu conexión e inténtalo de nuevo." (retry)="retry.emit()" />
 } @else if (!hasData()) {
 	<div class="empty-state">
 		<i class="pi pi-users" style="font-size: 2rem; opacity: 0.3"></i>

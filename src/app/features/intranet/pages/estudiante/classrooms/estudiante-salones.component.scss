@@ -1,0 +1,19 @@
+.salones {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding: 0 1rem 1rem;
+}
+
+.salones__carga {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding: 1rem;
+}
+
+.salones__selector {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}

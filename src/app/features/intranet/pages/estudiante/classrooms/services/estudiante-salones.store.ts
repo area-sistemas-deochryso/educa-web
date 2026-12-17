@@ -3,6 +3,7 @@ import { periodoActual, esVerano, filtrarPorPeriodoAcademico } from '@shared/mod
 import {
 	HorarioProfesorDto,
 	EstudianteSalon,
+	AsistenciaResumenEstado,
 	MiAsistenciaCursoResumenDto,
 	EstudianteMisNotasDto,
 	GruposResumenDto,
@@ -28,11 +29,13 @@ export class StudentClassroomsStore {
 	private readonly _asistenciaLoading = signal(false);
 	private readonly _asistenciaError = signal<string | null>(null);
 	private readonly _asistenciaCursoId = signal<number | null>(null);
+	private readonly _asistenciaResumenes = signal<Record<number, AsistenciaResumenEstado>>({});
 
 	// Grupos tab
 	private readonly _gruposData = signal<GruposResumenDto | null>(null);
 	private readonly _gruposLoading = signal(false);
 	private readonly _gruposCursoId = signal<number | null>(null);
+	private readonly _gruposError = signal(false);
 
 	// Notas tab
 	private readonly _notasData = signal<EstudianteMisNotasDto[]>([]);
@@ -108,6 +111,8 @@ export class StudentClassroomsStore {
 	readonly gruposData = this._gruposData.asReadonly();
 	readonly gruposLoading = this._gruposLoading.asReadonly();
 	readonly gruposCursoId = this._gruposCursoId.asReadonly();
+	readonly gruposError = this._gruposError.asReadonly();
+	readonly asistenciaResumenes = this._asistenciaResumenes.asReadonly();
 	readonly notasData = this._notasData.asReadonly();
 	readonly notasLoading = this._notasLoading.asReadonly();
 	readonly solicitudes = this._solicitudes.asReadonly();
@@ -134,6 +139,8 @@ export class StudentClassroomsStore {
 		gruposData: this.gruposData(),
 		gruposLoading: this.gruposLoading(),
 		gruposCursoId: this.gruposCursoId(),
+		gruposError: this.gruposError(),
+		asistenciaResumenes: this.asistenciaResumenes(),
 		notasData: this.notasData(),
 		notasLoading: this.notasLoading(),
 		solicitudes: this.solicitudes(),
@@ -209,6 +216,10 @@ export class StudentClassroomsStore {
 	setAsistenciaCursoId(id: number | null): void {
 		this._asistenciaCursoId.set(id);
 	}
+
+	setAsistenciaResumen(horarioId: number, estado: AsistenciaResumenEstado): void {
+		this._asistenciaResumenes.update((actual) => ({ ...actual, [horarioId]: estado }));
+	}
 	// #endregion
 
 	// #region Comandos de grupos
@@ -222,6 +233,10 @@ export class StudentClassroomsStore {
 
 	setGruposCursoId(id: number | null): void {
 		this._gruposCursoId.set(id);
+	}
+
+	setGruposError(error: boolean): void {
+		this._gruposError.set(error);
 	}
 	// #endregion
 
@@ -238,8 +253,10 @@ export class StudentClassroomsStore {
 		this._asistenciaData.set(null);
 		this._asistenciaError.set(null);
 		this._asistenciaCursoId.set(null);
+		this._asistenciaResumenes.set({});
 		this._gruposData.set(null);
 		this._gruposCursoId.set(null);
+		this._gruposError.set(false);
 	}
 	// #endregion
 }
