@@ -5,7 +5,7 @@ import {
 	VistaPromedio,
 } from '../../models';
 import { calcularCoberturaPorPesos, calcularPromedioParcial } from '@shared/utils';
-import { NotaSimulada } from './estudiante-notas.models';
+import { NotaSimulada, notaEfectiva } from './estudiante-notas.models';
 
 interface EstudianteNotasState {
 	cursos: EstudianteMisNotasDto[];
@@ -132,9 +132,9 @@ export class EstudianteNotasStore {
 			// Init simulaciones from evaluaciones
 			const sims: NotaSimulada[] = curso.evaluaciones.map((e: CalificacionConMiNotaDto) => ({
 				calificacionId: e.id,
-				// El BE puede omitir `nota` en una evaluación sin calificar (llega `undefined`, no `null`).
-				notaOriginal: e.nota ?? null,
-				notaSimulada: e.nota ?? null,
+				// Misma regla que la tarjeta y el promedio real: vencida sin nota cuenta 0 (INV-C12).
+				notaOriginal: notaEfectiva(e),
+				notaSimulada: notaEfectiva(e),
 				peso: e.peso ?? 0,
 			}));
 			this._state.update((s) => ({

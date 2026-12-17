@@ -2,16 +2,11 @@
 
 <div class="p-4 pt-0">
 	@if (pageLoading()) {
-		<div class="flex justify-content-center p-5">
-			<edu-spinner strokeWidth="4" />
-		</div>
+		<edu-state-block kind="loading" title="Cargando tus cursos" />
 	} @else if (horariosError()) {
-		<app-error-state [message]="horariosError()!" (retry)="onRetryHorarios()" />
+		<edu-state-block kind="error" title="No pudimos cargar tus cursos" message="Revisa tu conexión e inténtalo de nuevo." (retry)="onRetryHorarios()" />
 	} @else if (cursoOptions().length === 0 && !asistencia()) {
-		<div class="flex flex-column align-items-center p-5 text-color-secondary">
-			<i class="pi pi-check-square text-4xl mb-3"></i>
-			<p>No tienes cursos asignados</p>
-		</div>
+		<edu-state-block kind="empty" icon="pi pi-check-square" title="Asistencia por curso" message="No tienes cursos asignados." />
 	} @else {
 		@if (cursoOptions().length > 1) {
 			<div class="filters-row mb-3">
@@ -29,11 +24,9 @@
 		}
 
 		@if (asistenciaLoading()) {
-			<div class="flex justify-content-center p-5">
-				<edu-spinner strokeWidth="4" />
-			</div>
+			<edu-state-block kind="loading" title="Cargando tu asistencia" />
 		} @else if (asistenciaError()) {
-			<app-error-state [message]="asistenciaError()!" (retry)="onRetryAsistencia()" />
+			<edu-state-block kind="error" title="No pudimos cargar tu asistencia" message="Revisa tu conexión e inténtalo de nuevo." (retry)="onRetryAsistencia()" />
 		} @else if (asistencia()) {
 			<!-- Stats -->
 			<div class="asistencia-kpis mb-4">

@@ -14,11 +14,9 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { logger, withRetry, detectarNivel } from '@core/helpers';
-import { ErrorStateComponent } from '@shared/components';
 import {
 	ATTENDANCE_EMPTY_LABEL,
 	ATTENDANCE_PERCENTAGE_LEGEND,
-	calcAttendancePercentage,
 	createClientPaging,
 } from '@shared/utils';
 import { AttendanceCalendarComponent, PageHeaderComponent } from '@intranet-shared/components';
@@ -33,7 +31,7 @@ import {
 	JustificarInasistenciaContext,
 } from '../models/estudiante.models';
 import { JustificarInasistenciaDialogComponent } from '../components/justificar-inasistencia-dialog/justificar-inasistencia-dialog.component';
-import { EduButton, EduSelect, EduSpinner, EduTable, EduTag, EduTooltip } from '@edu-ui';
+import { EduButton, EduSelect, EduStateBlock, EduTable, EduTag, EduTooltip } from '@edu-ui';
 
 const MENSAJE_JUSTIFICACION_GESTIONADA = 'Las justificaciones las gestiona el colegio con tu apoderado';
 
@@ -48,7 +46,7 @@ type JustificacionCellState =
 @Component({
 	selector: 'app-student-attendance',
 	standalone: true,
-	imports: [DatePipe, FormsModule, EduSelect, EduTag, EduTable, EduSpinner, EduButton, EduTooltip, PageHeaderComponent, AttendanceCalendarComponent, JustificarInasistenciaDialogComponent, ErrorStateComponent],
+	imports: [DatePipe, FormsModule, EduSelect, EduTag, EduTable, EduStateBlock, EduButton, EduTooltip, PageHeaderComponent, AttendanceCalendarComponent, JustificarInasistenciaDialogComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './student-attendance.component.html',
 	styleUrl: './student-attendance.component.scss',
@@ -118,8 +116,8 @@ export class StudentAttendanceComponent implements OnInit {
 
 	readonly porcentaje = computed(() => {
 		const data = this.asistencia();
-		if (!data) return null;
-		return calcAttendancePercentage(data.totalPresente, data.totalTarde, data.totalClases);
+		// INV-AC11: el porcentaje es del servidor; null/ausente = sin registros, nunca 0 %.
+		return data?.porcentaje ?? null;
 	});
 	/** La columna «Justificación» solo se muestra si alguna fila (de cualquier página) tiene algo que mostrar. */
 	readonly hayJustificaciones = computed(
