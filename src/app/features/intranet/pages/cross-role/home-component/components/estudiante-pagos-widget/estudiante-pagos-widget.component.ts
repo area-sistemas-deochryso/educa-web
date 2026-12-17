@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { RouterLink } from '@angular/router';
 
 import { formatFecha, formatSoles } from '@features/intranet/pages/estudiante/mis-pagos/mis-pagos.logic';
+import { EduButton } from '@edu-ui';
 import { MisPagosFacade } from '@features/intranet/pages/estudiante/mis-pagos/services/mis-pagos.facade';
 import { SkeletonLoaderComponent } from '@shared/components';
 
@@ -18,7 +19,7 @@ import { SkeletonLoaderComponent } from '@shared/components';
 @Component({
 	selector: 'app-estudiante-pagos-widget',
 	standalone: true,
-	imports: [RouterLink, SkeletonLoaderComponent],
+	imports: [RouterLink, SkeletonLoaderComponent, EduButton],
 	providers: [MisPagosFacade],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './estudiante-pagos-widget.component.html',

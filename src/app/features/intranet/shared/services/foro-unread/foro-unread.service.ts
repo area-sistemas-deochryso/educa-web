@@ -22,6 +22,9 @@ export class ForoUnreadService {
 
 	private readonly _total = signal(0);
 	readonly total = this._total.asReadonly();
+	private readonly _totalConversaciones = signal(0);
+	/** No leídos de todas las conversaciones, foro incluido (pestaña «Mensajería» del estudiante). */
+	readonly totalConversaciones = this._totalConversaciones.asReadonly();
 
 	refresh(): void {
 		this.http.get<ConversacionListDto[]>(`${this.baseUrl}/listar`).subscribe({
@@ -30,10 +33,12 @@ export class ForoUnreadService {
 					.filter((c) => c.asunto.startsWith(FORO_PREFIX))
 					.reduce((acc, c) => acc + c.mensajesNoLeidos, 0);
 				this._total.set(total);
+				this._totalConversaciones.set(conversaciones.reduce((acc, c) => acc + c.mensajesNoLeidos, 0));
 			},
 			error: () => {
 				// Best-effort: un badge que no carga no debe romper la navegación.
 				this._total.set(0);
+				this._totalConversaciones.set(0);
 			},
 		});
 	}

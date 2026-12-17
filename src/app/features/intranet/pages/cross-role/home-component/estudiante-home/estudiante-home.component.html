@@ -1,0 +1,238 @@
+<!-- #region Header -->
+<header class="inicio-header">
+	<div>
+		<h1>{{ title() }}</h1>
+		<p>
+			{{ inicio.hoy() | date: "EEEE d 'de' MMMM" }}
+			@if (inicio.salon(); as salon) {
+				· {{ salon }}
+			}
+		</p>
+	</div>
+	@if (inicio.estadoTareas() === 'ready' && inicio.tareas().length > 0) {
+		<div class="inicio-resumen">
+			<edu-status-chip tone="info" [label]="inicio.tareas().length === 1 ? '1 tarea por entregar' : inicio.tareas().length + ' tareas por entregar'" />
+			@if (inicio.vencidas() > 0) {
+				<edu-status-chip tone="danger" [label]="inicio.vencidas() === 1 ? '1 vencida' : inicio.vencidas() + ' vencidas'" />
+			}
+		</div>
+	}
+</header>
+<!-- #endregion -->
+
+<div class="inicio-fila inicio-fila--principal">
+	<!-- #region Clases de hoy -->
+	<section class="card" aria-labelledby="inicio-clases">
+		<div class="card-header">
+			<h2 id="inicio-clases">Mis clases de hoy</h2>
+			<a class="card-link" routerLink="/intranet/estudiante/cursos" data-info-anchor="home-estudiante-horario">Ver horario semanal</a>
+		</div>
+
+		@switch (inicio.estadoClases()) {
+			@case ('loading') {
+				<edu-state-block kind="loading" title="Cargando tus clases" />
+			}
+			@case ('error') {
+				<edu-state-block kind="error" title="No pudimos cargar tus clases" (retry)="inicio.horarios.cargar()" />
+			}
+			@default {
+				@if (inicio.clases().length === 0) {
+					<edu-state-block kind="empty" title="Hoy no tienes clases" icon="pi pi-calendar" />
+				} @else {
+					<ol class="lista">
+						@for (clase of inicio.clases(); track clase.horarioId) {
+							<li class="clase" [class.clase--en-curso]="clase.enCurso">
+								<span class="clase-hora">
+									<strong>{{ clase.horaInicio }}</strong>
+									<span>{{ clase.horaFin }}</span>
+								</span>
+								<span class="clase-info">
+									<app-curso-chip [cursoId]="clase.cursoId" [nombre]="clase.cursoNombre" />
+									@if (clase.profesor) {
+										<span class="secundario">{{ clase.profesor }}</span>
+									}
+								</span>
+								<span class="clase-acciones">
+									<edu-status-chip [tone]="clase.estado.tone" [label]="clase.estado.label" />
+									@if (clase.salaAbierta && videoconferencias) {
+										<a class="boton-sala" routerLink="/intranet/videoconferencias" data-info-anchor="home-estudiante-unirme">
+											<i class="pi pi-video" aria-hidden="true"></i>
+											Unirme a la sala
+										</a>
+									}
+								</span>
+							</li>
+						}
+					</ol>
+					@if (videoconferencias) {
+						<p class="nota-pie">El botón para unirte aparece cuando tu profesor habilita la sala.</p>
+					}
+				}
+			}
+		}
+	</section>
+	<!-- #endregion -->
+
+	<!-- #region Por entregar -->
+	<section class="card" aria-labelledby="inicio-tareas">
+		<div class="card-header">
+			<h2 id="inicio-tareas">Por entregar</h2>
+			<a class="card-link" routerLink="/intranet/estudiante/cursos" data-info-anchor="home-estudiante-tareas">Ver mis cursos</a>
+		</div>
+
+		@switch (inicio.estadoTareas()) {
+			@case ('loading') {
+				<edu-state-block kind="loading" title="Cargando tus tareas" />
+			}
+			@case ('error') {
+				<edu-state-block kind="error" title="No pudimos cargar tus tareas" (retry)="inicio.cargarTareas()" />
+			}
+			@default {
+				@if (inicio.tareas().length === 0) {
+					<edu-state-block kind="empty" title="No tienes tareas por entregar" icon="pi pi-check-circle" />
+				} @else {
+					<ul class="lista">
+						@for (tarea of tareasVisibles(); track tarea.tareaId) {
+							<li class="tarea">
+								<span class="tarea-info">
+									<span class="tarea-titulo">
+										{{ tarea.titulo }}
+										@if (tarea.esNueva) {
+											<edu-status-chip tone="violet" size="sm" label="Nueva" />
+										}
+									</span>
+									<app-curso-chip [cursoId]="tarea.cursoId" [nombre]="tarea.cursoNombre" />
+								</span>
+								<edu-status-chip [tone]="tarea.tono" [label]="tarea.plazo" />
+							</li>
+						}
+					</ul>
+					@if (tareasOcultas() > 0) {
+						<p class="nota-pie">y {{ tareasOcultas() }} más</p>
+					}
+				}
+			}
+		}
+	</section>
+	<!-- #endregion -->
+</div>
+
+<div class="inicio-fila inicio-fila--tarjetas">
+	<!-- #region Última calificación -->
+	<section class="card" aria-labelledby="inicio-nota">
+		<div class="card-header">
+			<h2 id="inicio-nota">Última calificación</h2>
+			<a class="card-link" routerLink="/intranet/estudiante/notas" data-info-anchor="home-estudiante-notas-ver-detalle">Ver notas</a>
+		</div>
+
+		@switch (inicio.notas.estado()) {
+			@case ('loading') {
+				<edu-state-block kind="loading" loadingStyle="card" title="Cargando tus notas" />
+			}
+			@case ('error') {
+				<edu-state-block kind="error" title="No pudimos cargar tus notas" (retry)="inicio.notas.cargar()" />
+			}
+			@default {
+				@if (inicio.ultimaNota(); as nota) {
+					<div class="nota">
+						<span class="nota-valor">{{ nota.notaTexto }}</span>
+						<span class="tarea-info">
+							<span class="tarea-titulo">{{ nota.titulo }}</span>
+							<span class="secundario">{{ nota.cursoNombre }}</span>
+						</span>
+					</div>
+				} @else {
+					<edu-state-block kind="empty" title="Aún sin calificaciones" />
+				}
+			}
+		}
+	</section>
+	<!-- #endregion -->
+
+	<!-- #region Mi asistencia -->
+	<section class="card" aria-labelledby="inicio-asistencia">
+		<div class="card-header">
+			<h2 id="inicio-asistencia">Mi asistencia</h2>
+			<a class="card-link" routerLink="/intranet/asistencia" data-info-anchor="home-estudiante-asistencia-ver-detalle">Ver detalle</a>
+		</div>
+
+		@switch (inicio.estadoAsistencia()) {
+			@case ('loading') {
+				<edu-state-block kind="loading" loadingStyle="card" title="Cargando tu asistencia" />
+			}
+			@case ('error') {
+				<edu-state-block kind="error" title="No pudimos cargar tu asistencia" (retry)="inicio.asistencia.cargar()" />
+			}
+			@default {
+				@if (inicio.asistenciaHoy(); as asistencia) {
+					@if (asistencia.fueraDeAlcance) {
+						<app-attendance-scope-student-notice />
+					} @else {
+						<div class="asistencia-hoy">
+							<span>Hoy</span>
+							@if (asistencia.estado; as estado) {
+								<edu-status-chip [tone]="estado.tone" [label]="estado.label" />
+								@if (asistencia.entrada) {
+									<span class="secundario">Entrada {{ asistencia.entrada }}</span>
+								}
+							} @else {
+								<span class="secundario">sin registro</span>
+							}
+						</div>
+						@if (asistencia.porcentaje !== null) {
+							<p class="asistencia-cifra">
+								Este mes vas con <strong>{{ asistencia.porcentaje }} %</strong> de asistencia. Tardanzas:
+								{{ asistencia.tardanzas }} · Faltas: {{ asistencia.faltas }}.
+							</p>
+						} @else {
+							<p class="asistencia-cifra">Sin registros este mes.</p>
+						}
+					}
+				}
+			}
+		}
+	</section>
+	<!-- #endregion -->
+
+	@if (showPagos()) {
+		<app-estudiante-pagos-widget />
+	}
+</div>
+
+<!-- #region Anuncios -->
+<section class="card inicio-anuncios" aria-labelledby="inicio-anuncios">
+	<div class="card-header">
+		<h2 id="inicio-anuncios">Anuncios de tus profesores</h2>
+		<a class="card-link" routerLink="/intranet/estudiante/foro" data-info-anchor="home-estudiante-anuncios">Ver todos</a>
+	</div>
+
+	@switch (inicio.anuncios.estado()) {
+		@case ('loading') {
+			<edu-state-block kind="loading" title="Cargando los anuncios" />
+		}
+		@case ('error') {
+			<edu-state-block kind="error" title="No pudimos cargar los anuncios" (retry)="inicio.anuncios.cargar()" />
+		}
+		@default {
+			@if ((inicio.anuncios.data()?.length ?? 0) === 0) {
+				<edu-state-block kind="empty" title="Tus profesores aún no han publicado anuncios" icon="pi pi-megaphone" />
+			} @else {
+				<ul class="lista">
+					@for (anuncio of inicio.anuncios.data(); track anuncio.id) {
+						<li class="anuncio">
+							<p class="anuncio-meta">
+								<strong>{{ anuncio.remitenteNombre }}</strong>
+								@if (anuncio.cursoNombre) {
+									<span>{{ anuncio.cursoNombre }}</span>
+								}
+								<span>{{ anuncio.fechaEnvio | date: "d 'de' MMM, HH:mm" }}</span>
+							</p>
+							<p class="anuncio-texto">{{ anuncio.contenido }}</p>
+						</li>
+					}
+				</ul>
+			}
+		}
+	}
+</section>
+<!-- #endregion -->

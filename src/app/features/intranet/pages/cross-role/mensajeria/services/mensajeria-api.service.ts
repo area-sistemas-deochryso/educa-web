@@ -10,6 +10,7 @@ import {
 	EnviarMensajeDto,
 	EnviarMensajeResponseDto,
 	DestinatariosDisponiblesDto,
+	AnuncioDto,
 } from '@data/models';
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +30,11 @@ export class SalonMensajeriaApiService {
 
 	obtenerForo(horarioId: number): Observable<ConversacionDetalleDto | null> {
 		return this.http.get<ConversacionDetalleDto | null>(`${this.baseUrl}/foro?horarioId=${horarioId}`);
+	}
+
+	/** Publicaciones de profesores; no marca nada como leído (a diferencia de `obtenerForo`). */
+	getAnuncios(limite: number): Observable<AnuncioDto[]> {
+		return this.http.get<AnuncioDto[]>(`${this.baseUrl}/anuncios?limite=${limite}`);
 	}
 
 	getDestinatarios(): Observable<DestinatariosDisponiblesDto> {

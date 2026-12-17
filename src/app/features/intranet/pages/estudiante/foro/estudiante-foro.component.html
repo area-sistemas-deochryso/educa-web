@@ -1,0 +1,50 @@
+<div class="pagina">
+	<app-mensajes-header [noLeidos]="facade.noLeidos()" />
+
+	<p class="aviso">
+		Aquí solo publican tus profesores. Si tienes una duda, escríbeles en
+		<a routerLink="/intranet/estudiante/mensajeria" data-info-anchor="estudiante-anuncios-a-mensajeria">Mensajería</a>.
+	</p>
+
+	@switch (facade.estado()) {
+		@case ('loading') {
+			<edu-state-block kind="loading" title="Cargando los anuncios" />
+		}
+		@case ('error') {
+			<edu-state-block kind="error" title="No pudimos cargar los anuncios" (retry)="facade.cargar()" />
+		}
+		@default {
+			@if (cursos().length > 1) {
+				<div class="filtros" role="group" aria-label="Filtrar por curso">
+					<button type="button" [attr.aria-pressed]="cursoFiltro() === null" data-info-anchor="estudiante-anuncios-filtro-todos" (click)="cursoFiltro.set(null)">
+						Todos los cursos
+					</button>
+					@for (curso of cursos(); track curso.id) {
+						<button type="button" [attr.aria-pressed]="cursoFiltro() === curso.id" data-info-anchor="estudiante-anuncios-filtro-curso" (click)="cursoFiltro.set(curso.id)">
+							{{ curso.nombre }}
+						</button>
+					}
+				</div>
+			}
+
+			@if (visibles().length === 0) {
+				<edu-state-block kind="empty" title="Tus profesores aún no han publicado anuncios" icon="pi pi-megaphone" />
+			} @else {
+				<ul class="lista">
+					@for (anuncio of visibles(); track anuncio.id) {
+						<li class="anuncio">
+							<div class="meta">
+								<strong>{{ anuncio.remitenteNombre }}</strong>
+								@if (anuncio.cursoNombre) {
+									<app-curso-chip [cursoId]="anuncio.cursoId ?? null" [nombre]="anuncio.cursoNombre" />
+								}
+								<span>{{ anuncio.fechaEnvio | date: "d 'de' MMM, HH:mm" }}</span>
+							</div>
+							<p>{{ anuncio.contenido }}</p>
+						</li>
+					}
+				</ul>
+			}
+		}
+	}
+</div>

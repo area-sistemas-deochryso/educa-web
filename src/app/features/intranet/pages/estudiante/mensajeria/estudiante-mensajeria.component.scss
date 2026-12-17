@@ -1,0 +1,193 @@
+// #region Layout
+:host {
+	display: block;
+}
+
+.pagina {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding: 1rem 2rem;
+}
+
+.columnas {
+	display: grid;
+	grid-template-columns: minmax(16rem, 22rem) 1fr;
+	gap: 1rem;
+	align-items: start;
+}
+
+.lista-panel,
+.detalle-panel {
+	background: var(--surface-card);
+	border: 1px solid var(--surface-border);
+	border-radius: 12px;
+	padding: 1rem;
+	min-width: 0;
+}
+
+.detalle-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+
+	h2 {
+		margin: 0;
+		font-size: 1.1rem;
+		overflow-wrap: anywhere;
+	}
+}
+
+.volver {
+	display: none;
+}
+
+// One column: show the list or the open conversation, never both.
+@media (max-width: 768px) {
+	.pagina {
+		padding: 0.75rem;
+	}
+
+	.columnas {
+		grid-template-columns: 1fr;
+
+		.detalle-panel {
+			display: none;
+		}
+
+		&--panel {
+			.lista-panel {
+				display: none;
+			}
+
+			.detalle-panel {
+				display: flex;
+			}
+		}
+	}
+
+	.volver {
+		display: block;
+	}
+}
+// #endregion
+
+// #region Conversation list
+.panel-cabecera {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 0.75rem;
+
+	h2 {
+		margin: 0;
+		font-size: 1rem;
+	}
+}
+
+.conversaciones,
+.mensajes {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.conversaciones {
+	max-height: 60vh;
+	overflow-y: auto;
+}
+
+.conversacion {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	width: 100%;
+	min-height: 44px;
+	padding: 0.75rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 10px;
+	background: transparent;
+	color: var(--text-color);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+
+	&[aria-current='true'] {
+		border-color: var(--text-color);
+		box-shadow: 0 0 0 1px var(--text-color) inset;
+	}
+}
+
+.conversacion-fila {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.5rem;
+
+	strong {
+		overflow-wrap: anywhere;
+	}
+}
+
+.secundario {
+	margin: 0;
+	font-size: 0.85rem;
+	color: var(--text-color-secondary);
+}
+
+.recorte {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+// #endregion
+
+// #region Messages
+.mensajes {
+	max-height: 50vh;
+	overflow-y: auto;
+}
+
+.mensaje {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	align-self: flex-start;
+	max-width: min(100%, 32rem);
+	padding: 0.625rem 0.875rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 12px;
+
+	// "Tú" in the header carries the meaning; the alignment only reinforces it.
+	&--mio {
+		align-self: flex-end;
+		border-color: var(--text-color-secondary);
+	}
+}
+
+.mensaje-texto {
+	color: var(--text-color);
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.respuesta {
+	display: flex;
+	gap: 0.5rem;
+
+	input {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
+.solo-lectura {
+	margin: 0;
+	color: var(--text-color-secondary);
+}
+// #endregion

@@ -14,6 +14,9 @@ interface SalonMensajeriaState {
 	/** Subset de `destinatarios` que son profesores (sin aplanar) — usado para preseleccionar el selector de destinatario. */
 	profesoresDisponibles: DestinatarioDto[];
 	currentHorarioId: number | null;
+	conversacionesError: boolean;
+	detalleError: boolean;
+	destinatariosError: boolean;
 }
 
 const initialState: SalonMensajeriaState = {
@@ -28,6 +31,9 @@ const initialState: SalonMensajeriaState = {
 	destinatarios: [],
 	profesoresDisponibles: [],
 	currentHorarioId: null,
+	conversacionesError: false,
+	detalleError: false,
+	destinatariosError: false,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -48,6 +54,9 @@ export class SalonMensajeriaStore {
 	readonly destinatarios = computed(() => this._state().destinatarios);
 	readonly profesoresDisponibles = computed(() => this._state().profesoresDisponibles);
 	readonly currentHorarioId = computed(() => this._state().currentHorarioId);
+	readonly conversacionesError = computed(() => this._state().conversacionesError);
+	readonly detalleError = computed(() => this._state().detalleError);
+	readonly destinatariosError = computed(() => this._state().destinatariosError);
 	// #endregion
 
 	// #region Computed
@@ -75,6 +84,9 @@ export class SalonMensajeriaStore {
 		vistaDetalle: this.vistaDetalle(),
 		destinatarios: this.destinatarios(),
 		profesoresDisponibles: this.profesoresDisponibles(),
+		error: this.conversacionesError(),
+		detalleError: this.detalleError(),
+		destinatariosError: this.destinatariosError(),
 	}));
 	// #endregion
 
@@ -117,6 +129,21 @@ export class SalonMensajeriaStore {
 
 	setProfesoresDisponibles(profesoresDisponibles: DestinatarioDto[]): void {
 		this._state.update((s) => ({ ...s, profesoresDisponibles }));
+	}
+
+	setErrores(errores: Partial<Pick<SalonMensajeriaState, 'conversacionesError' | 'detalleError' | 'destinatariosError'>>): void {
+		this._state.update((s) => ({ ...s, ...errores }));
+	}
+
+	marcarErrorDetalle(): void {
+		this._state.update((s) => ({ ...s, foroLoading: false, detalleError: true }));
+	}
+
+	marcarConversacionLeida(id: number): void {
+		this._state.update((s) => ({
+			...s,
+			conversaciones: s.conversaciones.map((c) => (c.id === id ? { ...c, mensajesNoLeidos: 0 } : c)),
+		}));
 	}
 
 	setCurrentHorarioId(id: number | null): void {

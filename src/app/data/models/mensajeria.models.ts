@@ -79,3 +79,15 @@ export interface DestinatariosDisponiblesDto {
 	puedeEnviarATodos: boolean;
 }
 // #endregion
+
+/** Publicación de un profesor en un foro (`GET /api/conversaciones/anuncios`, solo estudiante). */
+export interface AnuncioDto {
+	id: number;
+	conversacionId: number;
+	horarioId: number;
+	cursoId?: number | null;
+	cursoNombre?: string | null;
+	remitenteNombre: string;
+	contenido: string;
+	fechaEnvio: string;
+}

@@ -1,106 +1,48 @@
-import { Component, ChangeDetectionStrategy, computed, inject, signal, OnInit, OnDestroy, DestroyRef } from '@angular/core';
+// #region Imports
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
-import { PageHeaderComponent } from '@intranet-shared/components';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { logger, withRetry } from '@core/helpers';
-import { EstudianteFacade } from '../services/estudiante.facade';
-import { SalonMensajeriaFacade } from '@features/intranet/pages/cross-role/mensajeria/services/mensajeria.facade';
-import { SalonForoTabComponent } from '@features/intranet/pages/cross-role/mensajeria/components/foro-tab/foro-tab.component';
-import { HorarioProfesorDto } from '../models/estudiante.models';
-import { EduSpinner } from '@edu-ui';
+import { EduStateBlock } from '@edu-ui';
+import { CursoChipComponent } from '@intranet-shared/components';
 
+import { MensajesHeaderComponent } from '../components/mensajes-header/mensajes-header.component';
+import { EstudianteAnunciosFacade } from './estudiante-anuncios.facade';
+// #endregion
+
+// #region Implementation
+/** Anuncios del estudiante (P127 F8): solo lo que publican sus profesores en los foros de su salón. */
 @Component({
 	selector: 'app-estudiante-foro',
 	standalone: true,
-	imports: [EduSpinner, PageHeaderComponent, SalonForoTabComponent],
+	imports: [DatePipe, RouterLink, EduStateBlock, CursoChipComponent, MensajesHeaderComponent],
+	providers: [EstudianteAnunciosFacade],
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	styles: `
-		:host {
-			display: block;
-		}
-		.page-container {
-			display: flex;
-			flex-direction: column;
-		}
-	`,
-	template: `
-		<app-page-header icon="pi pi-comments" title="Anuncios" />
-		<div class="page-container p-4 pt-0">
-
-			@if (loading()) {
-				<div class="flex justify-content-center p-5">
-					<edu-spinner strokeWidth="4" />
-				</div>
-			} @else if (cursoOptions().length === 0) {
-				<div class="flex flex-column align-items-center p-5 text-color-secondary">
-					<i class="pi pi-comments text-4xl mb-3"></i>
-					<p>No tienes cursos asignados</p>
-				</div>
-			} @else {
-				<app-salon-foro-tab [cursoOptions]="cursoOptions()" [salonDescripcion]="singleSalonDescripcion()" [readOnly]="true" />
-			}
-		</div>
-	`,
+	templateUrl: './estudiante-foro.component.html',
+	styleUrl: './estudiante-foro.component.scss',
 })
-export class EstudianteForoComponent implements OnInit, OnDestroy {
-	// #region Dependencias
-	private readonly api = inject(EstudianteFacade);
-	private readonly mensajeriaFacade = inject(SalonMensajeriaFacade);
-	private readonly destroyRef = inject(DestroyRef);
-	// #endregion
+export class EstudianteForoComponent implements OnInit {
+	protected readonly facade = inject(EstudianteAnunciosFacade);
 
-	// #region Estado
-	private readonly _horarios = signal<HorarioProfesorDto[]>([]);
-	private readonly _loading = signal(false);
-	readonly loading = this._loading.asReadonly();
+	/** `null` = todos los cursos. */
+	readonly cursoFiltro = signal<number | null>(null);
 
-	private readonly uniqueHorarios = computed(() => {
-		const horarios = this._horarios();
-		const seen = new Map<number, boolean>();
-		const unique: HorarioProfesorDto[] = [];
-
-		for (const h of horarios) {
-			if (!seen.has(h.cursoId)) {
-				seen.set(h.cursoId, true);
-				unique.push(h);
-			}
+	readonly cursos = computed(() => {
+		const porId = new Map<number, string>();
+		for (const a of this.facade.anuncios()) {
+			if (a.cursoId && a.cursoNombre) porId.set(a.cursoId, a.cursoNombre);
 		}
-
-		return unique;
+		return [...porId].map(([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre));
 	});
 
-	readonly cursoOptions = computed(() =>
-		this.uniqueHorarios()
-			.map((h) => ({ label: h.cursoNombre, value: h.id, cursoId: h.cursoId }))
-			.sort((a, b) => a.label.localeCompare(b.label)),
-	);
-
-	readonly singleSalonDescripcion = computed(() => {
-		const unique = this.uniqueHorarios();
-		return unique.length === 1 ? unique[0].salonDescripcion : '';
+	readonly visibles = computed(() => {
+		const curso = this.cursoFiltro();
+		const anuncios = this.facade.anuncios();
+		return curso === null ? anuncios : anuncios.filter((a) => a.cursoId === curso);
 	});
-	// #endregion
 
-	// #region Lifecycle
 	ngOnInit(): void {
-		this._loading.set(true);
-		this.api
-			.getMisHorarios()
-			.pipe(withRetry({ tag: 'EstudianteForo:load' }), takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (horarios) => {
-					this._horarios.set(horarios);
-					this._loading.set(false);
-				},
-				error: (err) => {
-					logger.error('EstudianteForo: Error al cargar horarios', err);
-					this._loading.set(false);
-				},
-			});
+		this.facade.cargar();
 	}
-
-	ngOnDestroy(): void {
-		this.mensajeriaFacade.reset();
-	}
-	// #endregion
 }
+// #endregion

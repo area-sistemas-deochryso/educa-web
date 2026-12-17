@@ -57,6 +57,11 @@ export class EstudianteApiService {
 		return this.misHorarios$;
 	}
 
+	/** Sin caché: `momentoHoy` y `salaAbierta` son una foto del momento de la consulta. */
+	getMisHorariosActuales(): Observable<HorarioProfesorDto[]> {
+		return this.http.get<HorarioProfesorDto[]>(`${this.baseUrl}/mis-horarios`);
+	}
+
 	getContenido(horarioId: number): Observable<CursoContenidoDetalleDto | null> {
 		return this.http.get<CursoContenidoDetalleDto | null>(
 			`${this.baseUrl}/horario/${horarioId}/contenido`,
