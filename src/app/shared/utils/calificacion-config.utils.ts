@@ -77,6 +77,28 @@ export function convertToLiteral(
 }
 
 /**
+ * Letras elegibles en el simulador, de mayor a menor logro. Vacio si la escala no es LITERAL
+ * o si una letra no tiene rango definido (no se puede simular una nota sin rango).
+ */
+export function getLiteralesSimulables(
+	config: ConfiguracionCalificacionListDto | null,
+): ConfiguracionLiteralDto[] {
+	if (config?.tipoCalificacion !== 'LITERAL') return [];
+	return config.literales
+		.filter((l) => l.notaMinima !== null && l.notaMaxima !== null)
+		.sort((a, b) => a.orden - b.orden);
+}
+
+/**
+ * Nota 0-20 que representa una letra en el simulador: el punto medio de su rango
+ * (1 decimal). Decision de producto P127-F10; el promedio sigue siendo el ponderado real.
+ */
+export function notaDeLiteral(literal: ConfiguracionLiteralDto): number | null {
+	if (literal.notaMinima === null || literal.notaMaxima === null) return null;
+	return Math.round(((literal.notaMinima + literal.notaMaxima) / 2) * 10) / 10;
+}
+
+/**
  * Formatea una nota segun el tipo de calificacion.
  * NUMERICO: "14.5", LITERAL: "A"
  */

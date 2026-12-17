@@ -111,6 +111,26 @@ describe('EstudianteNotasStore', () => {
 			expect(sims[0].notaSimulada).toBe(16);
 		});
 
+		it('sin tocar nada, el promedio simulado es el real: la evaluación vencida sin nota cuenta 0 (INV-C12)', () => {
+			store.setCursos([
+				{
+					cursoNombre: 'Física', salonDescripcion: '5A',
+					evaluaciones: [
+						{ id: 1, nota: undefined, vencida: true, peso: 0.05 },
+						{ id: 2, nota: 0, vencida: true, peso: 0.2 },
+						{ id: 3, nota: 20, vencida: true, peso: 0.2 },
+						{ id: 4, nota: undefined, vencida: false, peso: 0.55 },
+					],
+					promedios: { general: null },
+				},
+			] as unknown as EstudianteMisNotasDto[]);
+			store.openSimulador();
+
+			const sims = store.simulaciones()['Física'];
+			expect(sims.map((s) => s.notaSimulada)).toEqual([0, 0, 20, null]);
+			expect(store.promedioSimulado()).toBe(8.9);
+		});
+
 		it('should not reinit simulaciones on second open', () => {
 			store.openSimulador();
 			store.updateSimulacion('Matemática', 1, 20);

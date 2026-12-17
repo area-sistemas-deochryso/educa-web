@@ -75,6 +75,39 @@
 }
 // #endregion
 
+// #region Letras
+.sim-letras {
+	display: flex;
+	gap: 0.375rem;
+	flex: 1 1 100%;
+	order: 3;
+}
+
+.sim-letra {
+	flex: 1 1 0;
+	min-height: 44px;
+	border: 1px solid var(--surface-border);
+	border-radius: 8px;
+	background: var(--surface-card);
+	color: var(--text-color);
+	font-weight: 700;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+
+	// El estado activo se distingue por borde grueso y fondo, ademas del aria-pressed (no solo color).
+	&--activa {
+		border-width: 2px;
+		border-color: var(--primary-color);
+		background: var(--highlight-bg);
+		color: var(--highlight-text-color);
+	}
+}
+// #endregion
+
 // #region Input override
 :host ::ng-deep {
 	.sim-input {
