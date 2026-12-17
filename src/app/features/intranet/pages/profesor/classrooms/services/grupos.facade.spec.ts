@@ -189,7 +189,7 @@ describe('GruposFacade', () => {
 
 			expect(wal.execute).toHaveBeenCalledWith(
 				expect.objectContaining({
-					operation: 'UPDATE',
+					operation: 'CUSTOM',
 					resourceType: 'grupoContenido',
 					resourceId: 1,
 					payload: dto,
@@ -213,7 +213,7 @@ describe('GruposFacade', () => {
 
 			expect(wal.execute).toHaveBeenCalledWith(
 				expect.objectContaining({
-					operation: 'UPDATE',
+					operation: 'CUSTOM',
 					resourceType: 'grupoContenido',
 					method: 'DELETE',
 					resourceId: 1,
@@ -226,7 +226,7 @@ describe('GruposFacade', () => {
 
 			expect(wal.execute).toHaveBeenCalledWith(
 				expect.objectContaining({
-					operation: 'UPDATE',
+					operation: 'CUSTOM',
 					resourceType: 'grupoContenido',
 					resourceId: 50,
 					payload: { maxEstudiantesPorGrupo: 10 },

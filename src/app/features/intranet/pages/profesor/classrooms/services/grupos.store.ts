@@ -202,28 +202,6 @@ export class GruposStore {
 		});
 	}
 
-	/** Optimistic: move student from one group to another. */
-	moveEstudianteOptimistic(estudianteId: number, fromGrupoId: number, toGrupoId: number): void {
-		this._state.update((s) => {
-			const sourceGrupo = s.grupos.find((g) => g.id === fromGrupoId);
-			const est = sourceGrupo?.estudiantes.find((e) => e.estudianteId === estudianteId);
-			if (!est) return s;
-
-			return {
-				...s,
-				grupos: s.grupos.map((g) => {
-					if (g.id === fromGrupoId) {
-						return { ...g, estudiantes: g.estudiantes.filter((e) => e.estudianteId !== estudianteId) };
-					}
-					if (g.id === toGrupoId) {
-						return { ...g, estudiantes: [...g.estudiantes, est] };
-					}
-					return g;
-				}),
-			};
-		});
-	}
-
 	setMaxEstudiantes(max: number | null): void {
 		this._state.update((s) => ({ ...s, maxEstudiantesPorGrupo: max }));
 	}
