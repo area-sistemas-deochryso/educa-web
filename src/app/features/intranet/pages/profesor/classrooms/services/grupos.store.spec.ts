@@ -183,27 +183,6 @@ describe('GruposStore', () => {
 	// #endregion
 
 	// #region Optimistic student move between groups
-	describe('moveEstudianteOptimistic', () => {
-		beforeEach(() => {
-			store.setGruposData(mockGrupos as never, mockSinGrupo as never, 5);
-		});
-
-		it('should move student between groups', () => {
-			store.moveEstudianteOptimistic(100, 1, 2);
-
-			const grupo1 = store.grupos()[0] as { estudiantes: unknown[] };
-			const grupo2 = store.grupos()[1] as { estudiantes: { estudianteId: number }[] };
-			expect(grupo1.estudiantes).toHaveLength(1);
-			expect(grupo2.estudiantes).toHaveLength(2);
-			expect(grupo2.estudiantes.some((e) => e.estudianteId === 100)).toBe(true);
-		});
-
-		it('should do nothing if student not in source grupo', () => {
-			store.moveEstudianteOptimistic(999, 1, 2);
-			const grupo1 = store.grupos()[0] as { estudiantes: unknown[] };
-			expect(grupo1.estudiantes).toHaveLength(2);
-		});
-	});
 	// #endregion
 
 	// #region Dialog management

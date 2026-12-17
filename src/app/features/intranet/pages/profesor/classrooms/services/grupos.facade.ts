@@ -1,8 +1,8 @@
-/* eslint-disable max-lines -- Razón: facade de grupos cohesivo (CRUD + asignación + UI + cross-tab refetch). 301 líneas — 1 sobre el límite por wiring del helper cross-tab. */
+/* eslint-disable max-lines -- Razón: facade de grupos cohesivo (CRUD + asignación + mover + UI + cross-tab refetch) sobre un mismo store y refetch. */
 import { Injectable, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { switchMap } from 'rxjs/operators';
-import { of } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
+import { of, throwError } from 'rxjs';
 import { facadeErrorHandler } from '@core/helpers';
 import { ErrorHandlerService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { environment } from '@config';
@@ -197,8 +197,9 @@ export class GruposFacade {
 	asignarEstudiantes(grupoId: number, dto: AsignarEstudiantesGrupoDto): void {
 		this.store.setSaving(true);
 
+		// CUSTOM: el WAL fusiona los UPDATE con la misma clave y descartaría una operación en cola.
 		this.wal.execute({
-			operation: 'UPDATE',
+			operation: 'CUSTOM',
 			resourceType: 'grupoContenido',
 			resourceId: grupoId,
 			endpoint: `${this.grupoUrl}/${grupoId}/estudiantes`,
@@ -225,10 +226,10 @@ export class GruposFacade {
 		this.store.setSaving(true);
 
 		this.wal.execute({
-			operation: 'UPDATE',
+			operation: 'CUSTOM',
 			resourceType: 'grupoContenido',
 			resourceId: grupoId,
-			endpoint: `${this.grupoUrl}/${grupoId}/estudiantes/${estudianteId}`,
+			endpoint: `${this.grupoUrl}/${grupoId}/estudiante/${estudianteId}`,
 			method: 'DELETE',
 			payload: null,
 			http$: () => this.api.removerEstudianteDeGrupo(grupoId, estudianteId),
@@ -244,9 +245,14 @@ export class GruposFacade {
 		});
 	}
 
-	/** Optimistic drag-drop with WAL: update UI instantly, sync with API, rollback on error. */
+	/** Drag-drop: assign and unassign are optimistic; a move between groups waits for the server. */
 	dropEstudiante(data: { estudianteId: number; fromGrupoId: number | null; toGrupoId: number | null }): void {
 		const { estudianteId, fromGrupoId, toGrupoId } = data;
+		if (fromGrupoId !== null && toGrupoId !== null) {
+			this.moverEstudiante(estudianteId, fromGrupoId, toGrupoId);
+			return;
+		}
+
 		const request = this.buildDropRequest(estudianteId, fromGrupoId, toGrupoId);
 		if (!request) return;
 
@@ -269,6 +275,53 @@ export class GruposFacade {
 		});
 	}
 
+	/**
+	 * Mover son dos peticiones (quitar y asignar) y el envío optimista del WAL solo manda `endpoint`:
+	 * por eso es server-confirmed, que ejecuta `http$`. No hay INV de grupos que citar.
+	 */
+	private moverEstudiante(estudianteId: number, fromGrupoId: number, toGrupoId: number): void {
+		// El servidor rechaza asignar a un grupo lleno, y para entonces ya habría quitado al estudiante.
+		const max = this.store.maxEstudiantesPorGrupo();
+		const destino = this.store.grupos().find((g) => g.id === toGrupoId);
+		if (max && destino && destino.estudiantes.length >= max) {
+			this.errorHandler.showWarning('Grupo lleno', `"${destino.nombre}" ya llegó al máximo por grupo (${max}).`);
+			return;
+		}
+
+		this.wal.execute({
+			operation: 'CUSTOM',
+			resourceType: 'grupoContenido',
+			endpoint: `${this.grupoUrl}/${fromGrupoId}/estudiante/${estudianteId}`,
+			method: 'DELETE',
+			payload: null,
+			consistencyLevel: 'server-confirmed',
+			http$: () => {
+				// Aquí y no antes: sin conexión el WAL no llama a ningún callback que libere `saving`.
+				this.store.setSaving(true);
+				return this.api.removerEstudianteDeGrupo(fromGrupoId, estudianteId).pipe(
+					switchMap(() => this.asignarTrasQuitar(estudianteId, toGrupoId)),
+				);
+			},
+			onCommit: () => this.refetchGrupos(),
+			onError: (err) => {
+				this.errHandler.handle(err, 'mover estudiante');
+				this.refetchGrupos();
+			},
+		});
+	}
+
+	private asignarTrasQuitar(estudianteId: number, toGrupoId: number) {
+		return this.api.asignarEstudiantes(toGrupoId, { estudianteIds: [estudianteId] }).pipe(
+			catchError((err) => {
+				this.errorHandler.showWarning(
+					'Estudiante sin grupo',
+					'Salió de su grupo, pero no se pudo asignar al nuevo. Asígnalo otra vez.',
+				);
+				return throwError(() => err);
+			}),
+		);
+	}
+
 	private buildDropRequest(estudianteId: number, fromGrupoId: number | null, toGrupoId: number | null) {
 		if (fromGrupoId === null && toGrupoId !== null) {
 			return {
@@ -280,21 +333,10 @@ export class GruposFacade {
 		}
 		if (fromGrupoId !== null && toGrupoId === null) {
 			return {
-				endpoint: `${this.grupoUrl}/${fromGrupoId}/estudiantes/${estudianteId}`,
+				endpoint: `${this.grupoUrl}/${fromGrupoId}/estudiante/${estudianteId}`,
 				method: 'DELETE' as const,
 				payload: null,
 				http$: () => this.api.removerEstudianteDeGrupo(fromGrupoId, estudianteId),
-			};
-		}
-		if (fromGrupoId !== null && toGrupoId !== null) {
-			return {
-				endpoint: `${this.grupoUrl}/${fromGrupoId}/estudiantes/${estudianteId}`,
-				method: 'DELETE' as const,
-				payload: { fromGrupoId, toGrupoId, estudianteId },
-				http$: () =>
-					this.api.removerEstudianteDeGrupo(fromGrupoId, estudianteId).pipe(
-						switchMap(() => this.api.asignarEstudiantes(toGrupoId, { estudianteIds: [estudianteId] })),
-					),
 			};
 		}
 		return null;
@@ -305,8 +347,6 @@ export class GruposFacade {
 			this.store.assignEstudianteOptimistic(estudianteId, toGrupoId);
 		} else if (fromGrupoId !== null && toGrupoId === null) {
 			this.store.removeEstudianteOptimistic(estudianteId, fromGrupoId);
-		} else if (fromGrupoId !== null && toGrupoId !== null) {
-			this.store.moveEstudianteOptimistic(estudianteId, fromGrupoId, toGrupoId);
 		}
 	}
 
@@ -319,11 +359,12 @@ export class GruposFacade {
 		const dto: ConfigurarMaxEstudiantesDto = { maxEstudiantesPorGrupo: max };
 		this.store.setSaving(true);
 
+		// CUSTOM: contenidoId y grupoId comparten clave de fusión en el WAL.
 		this.wal.execute({
-			operation: 'UPDATE',
+			operation: 'CUSTOM',
 			resourceType: 'grupoContenido',
 			resourceId: contenidoId,
-			endpoint: `${this.grupoUrl}/contenido/${contenidoId}/max-estudiantes`,
+			endpoint: `${this.grupoUrl}/contenido/${contenidoId}/config`,
 			method: 'PUT',
 			payload: dto,
 			http$: () => this.api.configurarMaxEstudiantes(contenidoId, dto),
