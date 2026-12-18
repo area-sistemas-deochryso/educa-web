@@ -1,16 +1,17 @@
-import { Component, ChangeDetectionStrategy, inject, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, inject, OnInit } from '@angular/core';
 import { CursoChipComponent, PageHeaderComponent } from '@intranet-shared/components';
-import { SkeletonLoaderComponent } from '@shared/components';
+import { EduStateBlock } from '@edu-ui';
 import { EstudianteRendimientoFacade } from './services/estudiante-rendimiento.facade';
-import { EstudianteRendimientoChartComponent } from './components/estudiante-rendimiento-chart/estudiante-rendimiento-chart.component';
-import { EduButton, EduCard, EduTag } from '@edu-ui';
-import { formatNotaConConfig, getNotaSeverity } from '@intranet-shared/services/calificacion-config';
-import { RendimientoCursoVm, RendimientoPeriodoEstudianteDto } from './services/estudiante-rendimiento.models';
+import { casillasDe, hayNotaParcial, lineaDeDiferencias } from './rendimiento.logic';
 
+/**
+ * «Mi rendimiento» del estudiante (P127 F12): una tarjeta por curso con una casilla por bimestre.
+ * Las notas y las diferencias vienen del servidor; aquí solo se presentan.
+ */
 @Component({
 	selector: 'app-estudiante-rendimiento',
 	standalone: true,
-	imports: [CursoChipComponent, EduCard, EduButton, EduTag, PageHeaderComponent, SkeletonLoaderComponent, EstudianteRendimientoChartComponent],
+	imports: [CursoChipComponent, EduStateBlock, PageHeaderComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './estudiante-rendimiento.component.html',
 	styleUrl: './estudiante-rendimiento.component.scss',
@@ -18,6 +19,11 @@ import { RendimientoCursoVm, RendimientoPeriodoEstudianteDto } from './services/
 export class EstudianteRendimientoComponent implements OnInit {
 	private readonly facade = inject(EstudianteRendimientoFacade);
 	readonly vm = this.facade.vm;
+	protected readonly hayParcial = computed(() => hayNotaParcial(this.vm().cursos));
+
+	// Funciones puras expuestas al template.
+	protected readonly casillas = casillasDe;
+	protected readonly diferencias = lineaDeDiferencias;
 
 	ngOnInit(): void {
 		this.facade.loadRendimiento();
@@ -25,23 +31,5 @@ export class EstudianteRendimientoComponent implements OnInit {
 
 	onRetry(): void {
 		this.facade.loadRendimiento();
-	}
-
-	/** Último periodo con promedio (el KPI "Último promedio" y la tarjeta de un solo punto). */
-	ultimoPeriodo(curso: RendimientoCursoVm): RendimientoPeriodoEstudianteDto | null {
-		return [...curso.periodos].reverse().find((p) => p.promedio !== null) ?? null;
-	}
-
-	/** Letra (escala literal) o nota con 1 decimal (escala numérica), según la escala del curso. */
-	formatPromedio(curso: RendimientoCursoVm, promedio: number | null): string {
-		return formatNotaConConfig(promedio, curso.escala);
-	}
-
-	severity(curso: RendimientoCursoVm, promedio: number | null) {
-		return getNotaSeverity(promedio, curso.escala);
-	}
-
-	formatDelta(delta: number): string {
-		return `${delta > 0 ? '+' : ''}${delta}`;
 	}
 }

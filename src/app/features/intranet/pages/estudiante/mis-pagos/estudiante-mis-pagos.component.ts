@@ -11,9 +11,9 @@ import { ConnectivityService } from '@core/services/connectivity';
 import type { MiCargo } from '@data/models';
 
 import { PageHeaderComponent } from '@intranet-shared/components';
-import { SkeletonLoaderComponent } from '@shared/components';
-import { EduButton, EduTag } from '@edu-ui';
+import { EduButton, EduStateBlock, EduStatusChip } from '@edu-ui';
 import {
+	conceptoVencimiento,
 	esEnRevision,
 	detalleDePago,
 	estaVacio,
@@ -22,6 +22,7 @@ import {
 	formatFecha,
 	formatHora,
 	formatSoles,
+	plazoVencimiento,
 	textoEnRevision,
 	tituloCargo,
 } from './mis-pagos.logic';
@@ -48,10 +49,10 @@ import { PagoEnLineaFacade } from './services/pago-en-linea.facade';
 	standalone: true,
 	imports: [
 		EduButton,
-		EduTag,
+		EduStateBlock,
+		EduStatusChip,
 		PageHeaderComponent,
 		PagoEnLineaPanelComponent,
-		SkeletonLoaderComponent,
 	],
 	providers: [MisPagosFacade, PagoEnLineaFacade],
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -100,6 +101,8 @@ export class EstudianteMisPagosComponent implements OnInit {
 	protected readonly vigencia = etiquetaVigencia;
 	protected readonly enRevision = esEnRevision;
 	protected readonly textoRevision = textoEnRevision;
+	protected readonly conceptoVencimiento = conceptoVencimiento;
+	protected readonly plazo = plazoVencimiento;
 
 	ngOnInit(): void {
 		// Tras aprobar, o si las cuotas cambiaron, se pide la cuenta de nuevo y se limpia la selección.

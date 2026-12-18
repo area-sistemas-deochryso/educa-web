@@ -47,7 +47,7 @@ export type EduStateBlockLoading = 'list' | 'card' | 'spinner';
 					<p class="edu-state-block__message">{{ message() }}</p>
 				}
 				<div class="edu-state-block__actions">
-					@if (kind() === 'error') {
+					@if (kind() === 'error' && retryable()) {
 						<edu-button label="Reintentar" icon="pi pi-refresh" severity="secondary" [outlined]="true" (click)="retry.emit()" />
 					}
 					<ng-content select="[actions]"></ng-content>
@@ -66,6 +66,8 @@ export class EduStateBlock {
 	readonly loadingStyle = input<EduStateBlockLoading>('list');
 	/** Solo para `kind="error"`: el botón «Reintentar» la emite. */
 	readonly retry = output<void>();
+	/** `false` oculta «Reintentar» cuando repetir no sirve (sesión vencida, sin permiso). */
+	readonly retryable = input(true);
 
 	protected readonly role = computed(() => {
 		switch (this.kind()) {
