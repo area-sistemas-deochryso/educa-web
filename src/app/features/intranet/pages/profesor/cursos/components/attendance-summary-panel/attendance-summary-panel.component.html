@@ -32,12 +32,12 @@
 	</div>
 
 	@if (globalStats(); as stats) {
-		<div class="global-stats">
+		<div class="global-stats" role="group" aria-label="Totales del rango" aria-live="polite">
 			<edu-tag [value]="'Clases: ' + stats.totalClases" severity="secondary" />
 			<edu-tag [value]="'Presentes: ' + stats.presentes" severity="success" />
 			<edu-tag [value]="'Tardes: ' + stats.tardes" severity="warn" />
 			<edu-tag [value]="'Faltas: ' + stats.faltas" severity="danger" />
-			<edu-tag [value]="'Asistencia: ' + stats.porcentaje + '%'" severity="info" />
+			<edu-tag [value]="'Justificadas: ' + stats.justificadas" severity="secondary" />
 		</div>
 	}
 </div>
@@ -55,11 +55,20 @@
 }
 <!-- #endregion -->
 
+<!-- #region Sin clases -->
+@if (!loading() && !error() && sinClases()) {
+	<p class="sin-clases" role="status">
+		<i class="pi pi-info-circle" aria-hidden="true"></i>
+		{{ sinClasesMensaje() }}
+	</p>
+}
+<!-- #endregion -->
+
 <!-- #region Table -->
-@if (!loading() && !error() && hasData()) {
+@if (!loading() && !error() && hasData() && !isMobile()) {
 	<edu-table
 		[value]="resumen()!.estudiantes"
-			dataKey="dni"
+		dataKey="dni"
 		[paginator]="resumen()!.estudiantes.length > 15"
 		[rows]="15"
 		[rowsPerPageOptions]="[10, 15, 25]"
@@ -67,14 +76,15 @@
 	>
 		<ng-template #header>
 			<tr>
-				<th style="width: 50px">#</th>
+				<th class="col-index">#</th>
 				<th>Estudiante</th>
-				<th style="width: 100px">DNI</th>
-				<th style="width: 60px" class="text-center">P</th>
-				<th style="width: 60px" class="text-center">T</th>
-				<th style="width: 60px" class="text-center">F</th>
-				<th style="width: 70px" class="text-center">Total</th>
-				<th style="width: 90px" class="text-center">% Asist.</th>
+				<th class="col-dni">DNI</th>
+				<th class="col-count text-center">P</th>
+				<th class="col-count text-center">T</th>
+				<th class="col-count text-center">F</th>
+				<th class="col-count text-center" title="Faltas justificadas">J</th>
+				<th class="col-total text-center">Total</th>
+				<th class="col-pct text-center">% Asist.</th>
 			</tr>
 		</ng-template>
 		<ng-template #body let-est let-i="rowIndex">
@@ -85,21 +95,35 @@
 				<td class="text-center count-present">{{ est.totalPresente }}</td>
 				<td class="text-center count-tarde">{{ est.totalTarde }}</td>
 				<td class="text-center count-falta">{{ est.totalFalto }}</td>
+				<td class="text-center">{{ est.totalJustificadas ?? 0 }}</td>
 				<td class="text-center">{{ est.totalClases }}</td>
 				<td class="text-center">
-					<edu-tag
-						[value]="(est.totalClases > 0 ? (est.totalPresente / est.totalClases * 100) : 0).toFixed(1) + '%'"
-						[severity]="getPorcentajeSeverity(est.totalClases > 0 ? (est.totalPresente / est.totalClases * 100) : 0)"
-					/>
+					<edu-tag [value]="formatPorcentaje(est.porcentaje).text" [severity]="formatPorcentaje(est.porcentaje).severity" />
 				</td>
 			</tr>
 		</ng-template>
 		<ng-template #emptymessage>
 			<tr>
-				<td colspan="8" class="text-center p-4">Sin datos de asistencia</td>
+				<td colspan="9" class="text-center p-4">Sin datos de asistencia</td>
 			</tr>
 		</ng-template>
 	</edu-table>
+}
+<!-- #endregion -->
+
+<!-- #region Tarjetas (móvil) -->
+@if (!loading() && !error() && hasData() && isMobile()) {
+	<app-record-card-list aria-label="Resumen de asistencia por estudiante">
+		@for (est of resumen()!.estudiantes; track est.dni) {
+			<app-record-card [title]="est.nombreCompleto" [fields]="cardFields(est)">
+				<edu-tag
+					badge
+					[value]="formatPorcentaje(est.porcentaje).text"
+					[severity]="formatPorcentaje(est.porcentaje).severity"
+				/>
+			</app-record-card>
+		}
+	</app-record-card-list>
 }
 <!-- #endregion -->
 

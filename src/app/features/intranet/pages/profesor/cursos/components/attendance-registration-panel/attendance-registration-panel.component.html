@@ -12,6 +12,7 @@
 		/>
 		<edu-button
 			icon="pi pi-search"
+			size="large"
 			[outlined]="true"
 			data-info-anchor="profesor-asistencia-buscar-fecha"
 			(click)="onDateSelect()"
@@ -24,7 +25,10 @@
 	</div>
 
 	@if (hasEstudiantes()) {
-		<div class="stats-row">
+		<div class="stats-row" role="group" aria-label="Totales de la lista" aria-live="polite">
+			@if (claseHoy(); as hoy) {
+				<edu-tag [value]="hoy" severity="info" icon="pi pi-clock" />
+			}
 			<edu-tag [value]="'Total: ' + stats().total" severity="secondary" />
 			<edu-tag [value]="'Presentes: ' + stats().presentes" severity="success" />
 			<edu-tag [value]="'Tardes: ' + stats().tardes" severity="warn" />
@@ -39,8 +43,8 @@
 </div>
 
 @if (fechaFueraDeHorario()) {
-	<div class="fecha-fuera-horario-warning">
-		<i class="pi pi-exclamation-triangle"></i>
+	<div class="fecha-fuera-horario-warning" role="alert">
+		<i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
 		<span>
 			La fecha elegida no corresponde al día de horario del curso ({{ diaSemanaEsperadoDescripcion() }}).
 			@if (confirmadoFechaAtipica()) {
@@ -107,7 +111,7 @@
 
 <!-- #region Loading -->
 @if (loading()) {
-	<div class="estudiantes-list-skeleton" style="min-height: 300px; display: flex; flex-direction: column; gap: 0.5rem;">
+	<div class="estudiantes-list-skeleton">
 		@for (i of [1, 2, 3, 4, 5, 6]; track i) {
 			<app-skeleton-loader variant="rect" width="100%" height="56px" />
 		}
@@ -117,6 +121,9 @@
 
 <!-- #region Student list -->
 @if (!loading() && hasEstudiantes()) {
+	<p class="leyenda">
+		<strong>P</strong> Presente · <strong>T</strong> Tarde · <strong>F</strong> Falta. Todos empiezan como presentes; cambia solo a quien corresponda.
+	</p>
 	<div class="estudiantes-list motion-fade-in">
 		@for (est of estudiantes(); track est.estudianteId; let i = $index) {
 			<div class="estudiante-row motion-stagger-item" [style.--i]="i">
@@ -132,11 +139,12 @@
 					<edu-tag
 						[value]="labels['J']"
 						[severity]="getEstadoSeverity('J')"
-						[eduTooltip]="est.justificacion ?? ''"
-						eduTooltipPosition="top"
 					/>
+					@if (est.justificacion) {
+						<span class="justificacion-text">{{ est.justificacion }}</span>
+					}
 				} @else {
-					<div class="estado-buttons">
+					<div class="estado-buttons" role="group" [attr.aria-label]="'Asistencia de ' + est.nombreCompleto">
 						@for (estado of estados; track estado) {
 							<edu-button
 								class="estado-btn motion-press"

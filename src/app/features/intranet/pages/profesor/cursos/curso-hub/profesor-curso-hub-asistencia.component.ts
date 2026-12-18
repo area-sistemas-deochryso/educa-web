@@ -7,6 +7,7 @@ import { AttendanceCourseFacade } from '../services/attendance-course.facade';
 import { AttendanceRegistrationPanelComponent } from '../components/attendance-registration-panel/attendance-registration-panel.component';
 import { AttendanceSummaryPanelComponent } from '../components/attendance-summary-panel/attendance-summary-panel.component';
 import type { EstadoAsistenciaCurso } from '../../models';
+import { buildClaseHoyLabel } from '../components/attendance-registration-panel/attendance-registration-panel.helpers';
 
 const FECHA_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 const EMPTY_STATS = { total: 0, presentes: 0, tardes: 0, faltas: 0 };
@@ -66,7 +67,8 @@ function todayIso(): string {
 						[stats]="stats()"
 						[tieneRegistros]="tieneRegistros()"
 						[guardadoA]="guardadoA()"
-						[diaSemanaEsperado]="diaSemana()"
+						[claseHoy]="claseHoy()"
+							[diaSemanaEsperado]="diaSemana()"
 						[diaSemanaEsperadoDescripcion]="diaSemanaDescripcion()"
 						[initialFecha]="fecha()"
 						[recuperacion]="recuperacion()"
@@ -124,6 +126,10 @@ export class ProfesorCursoHubAsistenciaComponent {
 		return resumen && resumen.horarioId === this.slotId() ? resumen : null;
 	});
 
+	protected readonly claseHoy = computed(() => {
+		const slot = this.hubContext.slot();
+		return slot ? buildClaseHoyLabel(slot, new Date()) : null;
+	});
 	protected readonly diaSemana = computed(() => this.hubContext.slot()?.diaSemana ?? null);
 	protected readonly diaSemanaDescripcion = computed(() => this.hubContext.slot()?.diaSemanaDescripcion ?? null);
 	// #endregion
