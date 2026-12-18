@@ -1,0 +1,37 @@
+<div class="semana" role="group" aria-label="Horario semanal" [style.--dias]="rejilla().dias.length">
+	<div class="semana__horas" aria-hidden="true" [style.height.px]="altoRejilla()">
+		@for (h of rejilla().horas; track h) {
+			<span class="semana__hora">{{ hora(h) }}</span>
+		}
+	</div>
+
+	@for (d of rejilla().dias; track d.dia) {
+		<section class="semana__dia" [class.semana__dia--hoy]="d.esHoy" [attr.aria-label]="d.etiqueta">
+			<h3 class="semana__titulo">
+				{{ d.etiqueta }}
+				@if (d.esHoy) {
+					<edu-status-chip label="HOY" tone="success" size="sm" />
+				}
+			</h3>
+			<ul class="semana__bloques" [style.--alto]="altoRejilla()">
+				@for (b of d.bloques; track b.horario.id) {
+					<li
+						class="semana__item"
+						[style.--top]="px(b.desdeMin)"
+						[style.--h]="px(b.duracionMin) - 4"
+						[style.--acento]="colores().get(b.horario.cursoId)"
+					>
+						<a
+							class="semana__bloque"
+							[routerLink]="enlace(b.horario).commands"
+							[queryParams]="enlace(b.horario).queryParams"
+						>
+							<span class="semana__curso">{{ b.horario.cursoNombre }}</span>
+							<span class="semana__meta">{{ b.horario.horaInicio }} – {{ b.horario.horaFin }} · {{ b.horario.salonDescripcion }}</span>
+						</a>
+					</li>
+				}
+			</ul>
+		</section>
+	}
+</div>

@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, DestroyRef, inject, effect, signal, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, DestroyRef, inject, effect, signal, computed, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -16,7 +16,7 @@ import { CreateHealthExitRequest } from '../models';
 import { SalonMensajeriaFacade } from '@features/intranet/pages/cross-role/mensajeria/services/mensajeria.facade';
 import { SalonEstudiantesDialogComponent } from './components/salon-estudiantes-dialog/salon-estudiantes-dialog.component';
 import { NotaSaveEvent } from './components/salon-notas-estudiante-tab/salon-notas-estudiante-tab.component';
-import { EduSpinner, EduTag, EduTooltip } from '@edu-ui';
+import { EduStateBlock, EduTag, EduTooltip } from '@edu-ui';
 
 @Component({
 	selector: 'app-teacher-classrooms',
@@ -24,7 +24,7 @@ import { EduSpinner, EduTag, EduTooltip } from '@edu-ui';
 	imports: [
 		EduTag,
 		EduTooltip,
-		EduSpinner,
+		EduStateBlock,
 		CursoChipComponent,
 		PageHeaderComponent,
 		PeriodToggleComponent,
@@ -49,6 +49,8 @@ export class TeacherClassroomsComponent implements OnInit {
 
 	// #region Estado
 	readonly vm = this.facade.vm;
+	/** Un fallo de carga sin datos previos es un error con reintento, nunca «no tienes salones». */
+	protected readonly fallo = computed(() => !!this.vm().error && this.vm().salonesConEstudiantes.length === 0);
 	readonly gruposVm = this.gruposFacade.vm;
 	readonly healthVm = this.healthFacade.vm;
 	gruposCursoId: number | null = null;
@@ -78,6 +80,10 @@ export class TeacherClassroomsComponent implements OnInit {
 	// #endregion
 
 	ngOnInit(): void {
+		this.facade.loadData();
+	}
+
+	protected reintentar(): void {
 		this.facade.loadData();
 	}
 

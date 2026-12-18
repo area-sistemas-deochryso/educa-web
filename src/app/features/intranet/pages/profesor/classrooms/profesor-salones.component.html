@@ -1,12 +1,15 @@
-@if (vm().loading) {
-	<div class="flex justify-content-center p-5">
-		<edu-spinner strokeWidth="4" />
-	</div>
-} @else if (vm().salonesConEstudiantes.length === 0) {
-	<div class="flex flex-column align-items-center p-5 text-color-secondary">
-		<i class="pi pi-building text-4xl mb-3"></i>
-		<p>No tienes salones asignados</p>
-	</div>
+@if (vm().salonDialogVisible) {
+	<!-- Detalle del salón dentro de la página (P127 F14): el diálogo se muestra embebido y la lista se oculta. -->
+} @else if (vm().loading) {
+	<edu-state-block kind="loading" title="Cargando tus salones…" loadingStyle="card" data-kind="loading" />
+} @else if (fallo()) {
+	<edu-state-block
+		kind="error"
+		title="No pudimos cargar tus salones"
+		message="Revisa tu conexión e inténtalo de nuevo."
+		data-kind="error"
+		(retry)="reintentar()"
+	/>
 } @else {
 	<app-page-header icon="pi pi-building" title="Mis Salones">
 		<app-period-toggle
@@ -17,12 +20,21 @@
 	</app-page-header>
 
 	<div class="p-4 pt-0">
+		@if (vm().salonesConEstudiantes.length === 0) {
+			<edu-state-block
+				kind="empty"
+				icon="pi pi-building"
+				title="No tienes salones asignados"
+				message="Cuando te asignen un salón, aparecerá aquí."
+				data-kind="empty"
+			/>
+		}
 		<div class="salon-grid">
 			@for (salon of vm().salonesConEstudiantes; track salon.salonId) {
-				<div class="salon-card" data-info-anchor="profesor-salon-card" (click)="openSalonDialog(salon)">
+				<div class="salon-card" data-info-anchor="profesor-salon-card">
 					<div class="flex align-items-center justify-content-between mb-2">
 						<div class="flex align-items-center gap-2">
-							<span class="font-bold text-lg">{{ salon.salonDescripcion }}</span>
+							<button type="button" class="salon-card__abrir" (click)="openSalonDialog(salon)">{{ salon.salonDescripcion }}</button>
 							@if (salon.esTutor) {
 								<edu-tag value="Tutor" styleClass="tag-neutral" icon="pi pi-star-fill" />
 							}
@@ -35,15 +47,17 @@
 
 					<div class="flex flex-wrap gap-1">
 						@for (curso of salon.cursos; track curso.horarioId) {
-							<app-curso-chip
-								[cursoId]="curso.cursoId"
-								[nombre]="curso.nombre"
-								class="cursor-pointer"
+							<button
+								type="button"
+								class="salon-card__curso"
 								data-info-anchor="profesor-salon-card-curso-tag"
-								(click)="onVerCursoContenido(salon, curso); $event.stopPropagation()"
+								[attr.aria-label]="'Ver contenido de ' + curso.nombre"
+								(click)="onVerCursoContenido(salon, curso)"
 								eduTooltip="Ver contenido"
 								eduTooltipPosition="top"
-							/>
+							>
+								<app-curso-chip [cursoId]="curso.cursoId" [nombre]="curso.nombre" />
+							</button>
 						}
 						@if (salon.cursos.length === 0) {
 							<span class="text-color-secondary text-sm">Sin cursos asignados</span>
@@ -57,6 +71,7 @@
 
 <!-- Dialog de estudiantes -->
 <app-salon-estudiantes-dialog
+	[embedded]="true"
 	[visible]="vm().salonDialogVisible"
 	[salon]="vm().selectedSalon"
 	[dialogLoading]="vm().salonDialogLoading"
