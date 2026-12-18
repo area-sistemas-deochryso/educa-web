@@ -162,25 +162,25 @@ describe('HomeComponent (Intranet)', () => {
 		});
 	});
 
-	describe('bloques de horario y tareas por rol (P127 F8)', () => {
+	describe('inicio por rol (P127 F8, F13)', () => {
 		const recrear = () => {
 			component = TestBed.runInInjectionContext(() => new HomeComponent());
 		};
 
-		it('el profesor conserva los widgets de horario y pendientes', () => {
+		it('el profesor usa su propio inicio, no el del estudiante', () => {
 			userProfileMock.isProfesor.set(true);
 			recrear();
 
-			expect(component.showHorarioHoyWidget()).toBe(true);
+			expect(component.showProfesorWidget()).toBe(true);
 			expect(component.showEstudianteWidgets()).toBe(false);
 		});
 
-		it('el estudiante usa su propio inicio, sin los widgets del profesor', () => {
+		it('el estudiante usa su propio inicio, sin el del profesor', () => {
 			userProfileMock.isEstudiante.set(true);
 			recrear();
 
 			expect(component.showEstudianteWidgets()).toBe(true);
-			expect(component.showHorarioHoyWidget()).toBe(false);
+			expect(component.showProfesorWidget()).toBe(false);
 		});
 	});
 

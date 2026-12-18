@@ -2,9 +2,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, fromEvent, interval, merge } from 'rxjs';
-import type { Observable } from 'rxjs';
 
-import { logger, withRetry } from '@core/helpers';
 import type { AnuncioDto, ResumenAsistencia } from '@data/models';
 import { AttendanceService, TareasPendientesService } from '@intranet-shared/services';
 import { SalonMensajeriaApiService } from '@features/intranet/pages/cross-role/mensajeria/services/mensajeria-api.service';
@@ -14,42 +12,9 @@ import type {
 } from '@features/intranet/pages/estudiante/models/estudiante.models';
 import { EstudianteApiService } from '@features/intranet/pages/estudiante/services/estudiante-api.service';
 
+import { Bloque } from '../helpers/bloque';
+import type { EstadoBloque } from '../helpers/bloque';
 import { asistenciaDeHoy, clasesDeHoy, faltaMomentoDelServidor, porEntregar, ultimaCalificacion } from './estudiante-inicio.mapper';
-// #endregion
-
-// #region Block
-export type EstadoBloque = 'loading' | 'ready' | 'error';
-
-/** Estado propio de cada bloque del Inicio: que uno falle no oculta ni vacía a los demás. */
-export class Bloque<T> {
-	private readonly _estado = signal<EstadoBloque>('loading');
-	private readonly _data = signal<T | null>(null);
-	readonly estado = this._estado.asReadonly();
-	readonly data = this._data.asReadonly();
-
-	constructor(
-		private readonly tag: string,
-		private readonly source: () => Observable<T>,
-		private readonly destroyRef: DestroyRef,
-	) {}
-
-	/** `silencioso`: refresco en segundo plano; no muestra carga y, si falla, conserva lo que ya había. */
-	cargar(silencioso = false): void {
-		if (!silencioso) this._estado.set('loading');
-		this.source()
-			.pipe(withRetry({ tag: this.tag }), takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: (data) => {
-					this._data.set(data);
-					this._estado.set('ready');
-				},
-				error: (err: { status?: number }) => {
-					logger.warn(`${this.tag}: no se pudo cargar`, err?.status);
-					if (!silencioso) this._estado.set('error');
-				},
-			});
-	}
-}
 // #endregion
 
 const REFRESCO_CLASES_MS = 60_000;

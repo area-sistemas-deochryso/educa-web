@@ -2,21 +2,14 @@
 <div class="home-container">
 	@if (showEstudianteWidgets()) {
 		<app-estudiante-home [title]="welcomeTitle()" [showPagos]="showPagosWidget()" />
+	} @else if (showProfesorWidget()) {
+		<app-profesor-home [title]="welcomeTitle()" />
 	} @else {
 		<app-welcome-section [title]="welcomeTitle()" />
 	}
 
 	@if (showAttendanceWidget()) {
 		<app-attendance-summary-widget />
-	}
-
-	@if (showProfesorWidget()) {
-		<app-profesor-attendance-widget />
-	}
-
-	@if (showHorarioHoyWidget()) {
-		<app-plazos-widget />
-		<app-horario-hoy-widget />
 	}
 
 	@if (showQuickAccess()) {
