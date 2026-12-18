@@ -124,12 +124,35 @@ describe('ProfesorCursoHubContenidoComponent', () => {
 			vm.set({ ...baseVm, error: 'boom' });
 			const fixture = create();
 
-			expect(fixture.nativeElement.querySelector('app-empty-state')).not.toBeNull();
+			expect(fixture.nativeElement.querySelector('edu-state-block[kind="error"]')).not.toBeNull();
 			expect(
 				fixture.nativeElement.querySelector(
 					'[data-info-anchor="profesor-curso-hub-sin-contenido"]',
 				),
 			).toBeNull();
+		});
+
+		it('retries the load of the current slot from the error state', () => {
+			vm.set({ ...baseVm, error: 'boom' });
+			const fixture = create();
+
+			fixture.debugElement.query((d) => d.nativeElement.matches?.('edu-state-block[kind="error"]')).triggerEventHandler('retry');
+
+			expect(dataFacade.loadContenidoForHub).toHaveBeenCalledWith(MON.id, { salonId: MON.salonId });
+		});
+
+		it('shows a loading state, not the empty one, while the content loads', () => {
+			vm.set({ ...baseVm, loading: true });
+			const fixture = create();
+
+			expect(fixture.nativeElement.querySelector('edu-state-block[kind="loading"]')).not.toBeNull();
+			expect(fixture.nativeElement.querySelector('edu-state-block[kind="empty"]')).toBeNull();
+		});
+
+		it('says why it is empty with text, not only an icon', () => {
+			const fixture = create();
+
+			expect(fixture.nativeElement.querySelector('edu-state-block[kind="empty"]').getAttribute('title')).toContain('todavía no tiene contenido');
 		});
 
 		it('keeps every dialog in the DOM even without content', () => {

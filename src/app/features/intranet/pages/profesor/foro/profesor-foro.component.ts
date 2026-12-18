@@ -16,14 +16,15 @@ import { SalonForoTabComponent } from '@features/intranet/pages/cross-role/mensa
 import { GruposFacade } from '../classrooms/services/grupos.facade';
 import { ProfesorSalonConEstudiantes } from '../models';
 import { toSelectOptionsFrom } from '@shared/models';
-import { EduSpinner } from '@edu-ui';
+import { EduStateBlock } from '@edu-ui';
+import { estadoForo } from './profesor-foro.logic';
 
 @Component({
 	selector: 'app-profesor-foro',
 	standalone: true,
 	imports: [
 		FormsModule,
-		EduSpinner,
+		EduStateBlock,
 		PageHeaderComponent,
 		PickerGridComponent,
 		SalonForoTabComponent,
@@ -48,16 +49,27 @@ import { EduSpinner } from '@edu-ui';
 		<app-page-header icon="pi pi-megaphone" title="Foro" />
 		<div class="page-container p-4 pt-0">
 
-			@if (loading()) {
-				<div class="flex justify-content-center p-5">
-					<edu-spinner strokeWidth="4" />
-				</div>
-			} @else if (salonOptions().length === 0) {
-				<div class="flex flex-column align-items-center p-5 text-color-secondary">
-					<i class="pi pi-megaphone text-4xl mb-3"></i>
-					<p>No tienes salones asignados</p>
-				</div>
-			} @else {
+			@switch (estado()) {
+				@case ('cargando') {
+					<edu-state-block kind="loading" title="Cargando tus salones…" />
+				}
+				@case ('error') {
+					<edu-state-block
+						kind="error"
+						title="No se pudo cargar el foro"
+						message="No pudimos traer tus salones. Revisa tu conexión e inténtalo de nuevo."
+						(retry)="reintentar()"
+					/>
+				}
+				@case ('vacio') {
+					<edu-state-block
+						kind="empty"
+						icon="pi pi-megaphone"
+						title="No tienes salones asignados"
+						message="Cuando tengas un salón asignado, aquí verás el foro de cada curso."
+					/>
+				}
+				@default {
 				<div class="filters-row mb-3">
 					<app-picker-grid
 						data-info-anchor="salon-picker-grid"
@@ -79,6 +91,7 @@ import { EduSpinner } from '@edu-ui';
 						[grupos]="gruposData()"
 					/>
 				}
+				}
 			}
 		</div>
 	`,
@@ -95,7 +108,10 @@ export class ProfesorForoComponent implements OnInit, OnDestroy {
 	// #endregion
 
 	// #region Computed
-	readonly loading = computed(() => this.facade.vm().loading);
+	readonly estado = computed(() => {
+		const vm = this.facade.vm();
+		return estadoForo({ loading: vm.loading, error: vm.error, salones: vm.salonesConEstudiantes.length });
+	});
 
 	readonly salonOptions = computed(() =>
 		toSelectOptionsFrom(this.facade.vm().salonesConEstudiantes, 'salonDescripcion', 'salonId'),
@@ -142,6 +158,10 @@ export class ProfesorForoComponent implements OnInit, OnDestroy {
 	// #endregion
 
 	// #region Handlers
+	reintentar(): void {
+		this.facade.loadData();
+	}
+
 	onSalonChange(salonId: number | null): void {
 		if (salonId === null) return;
 		this.selectedSalonId.set(salonId);
