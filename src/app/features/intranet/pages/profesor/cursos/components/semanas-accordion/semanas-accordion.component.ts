@@ -10,7 +10,7 @@ import { ErrorHandlerService, StorageService, type ContenidoSemanasLayout } from
 import { buildResumenes, entregasPorcentaje, filtrarSemanas, proyectarVistaEstudiante, type SemanaFiltro } from './semanas-accordion.helpers';
 import { fechaLimiteEstado, tareaEtiqueta } from '@intranet-shared/helpers';
 import { SemanaNavComponent, resolverSemanaActiva, type SemanaNavItem } from '@intranet-shared/components';
-import { FileRowComponent, UPLOAD_ACCEPT, UPLOAD_LIMITS, describeUploadLimits, validateUploadFile, FileViewerService, ViewableArchivo } from '@shared/components';
+import { FileRowComponent, injectIsMobile, UPLOAD_ACCEPT, UPLOAD_LIMITS, describeUploadLimits, validateUploadFile, FileViewerService, ViewableArchivo } from '@shared/components';
 import { EduButton, EduConfirmationService, EduFileUpload, type EduFileUploadSelectEvent, EduMenu, type EduMenuItem, EduMessageService, EduToast, EduTooltip } from '@edu-ui';
 
 export type { SemanaFiltro, SemanaEstado, FechaLimiteEstado } from './semanas-accordion.helpers';
@@ -21,7 +21,7 @@ export type { SemanaFiltro, SemanaEstado, FechaLimiteEstado } from './semanas-ac
 	providers: [EduMessageService],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './semanas-accordion.component.html',
-	styleUrl: './semanas-accordion.component.scss',
+	styleUrls: ['./semanas-accordion.component.scss', './semanas-accordion.rediseno.scss', './semanas-accordion.entregas.scss'],
 })
 export class SemanasAccordionComponent {
 	private readonly viewer = inject(FileViewerService);
@@ -34,6 +34,7 @@ export class SemanasAccordionComponent {
 	private readonly errorHandler = inject(ErrorHandlerService);
 	private readonly messageService = inject(EduMessageService);
 	private readonly storage = inject(StorageService);
+	readonly isMobile = injectIsMobile();
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 	readonly uploadAccept = UPLOAD_ACCEPT;
 	readonly uploadMaxBytes = UPLOAD_LIMITS.maxFileSizeBytes;
