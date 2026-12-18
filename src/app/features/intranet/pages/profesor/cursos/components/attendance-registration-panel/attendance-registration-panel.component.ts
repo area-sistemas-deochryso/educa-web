@@ -47,6 +47,8 @@ export class AttendanceRegistrationPanelComponent {
 	/** día de semana (0=domingo, 1=lunes...5=viernes) esperado según el horario del curso — null si no aplica. */
 	readonly diaSemanaEsperado = input<number | null>(null);
 	readonly diaSemanaEsperadoDescripcion = input<string | null>(null);
+	/** Texto del chip «Hay clase hoy · hh:mm–hh:mm»; `null` si hoy no hay clase de esta franja. */
+	readonly claseHoy = input<string | null>(null);
 	/** Fecha inicial en formato "yyyy-mm-dd" (ej. al llegar desde el popover de "Mi Horario"). */
 	readonly initialFecha = input<string | null>(null);
 	/** Sube cuando el padre rechazó el cambio de fecha: el datepicker vuelve a `initialFecha` aunque no haya cambiado. */

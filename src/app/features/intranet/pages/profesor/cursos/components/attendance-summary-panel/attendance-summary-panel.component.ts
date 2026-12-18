@@ -1,15 +1,27 @@
-import { Component, ChangeDetectionStrategy, input, output, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { AsistenciaCursoResumenDto } from '@features/intranet/pages/profesor/models';
-import { ErrorStateComponent } from '@shared/components';
+import { ErrorStateComponent, RecordCardComponent, RecordCardListComponent, injectIsMobile } from '@shared/components';
+import type { RecordCardField } from '@shared/components';
 import { SkeletonColumnDef, TableSkeletonComponent } from '@intranet-shared/components';
 import { EduButton, EduDatePicker, EduTable, EduTag } from '@edu-ui';
+import { formatPorcentaje, sumarConteos } from './attendance-summary-panel.helpers';
 
 @Component({
 	selector: 'app-attendance-summary-panel',
 	standalone: true,
-	imports: [FormsModule, EduButton, EduDatePicker, EduTable, EduTag, ErrorStateComponent, TableSkeletonComponent],
+	imports: [
+		FormsModule,
+		EduButton,
+		EduDatePicker,
+		EduTable,
+		EduTag,
+		ErrorStateComponent,
+		RecordCardComponent,
+		RecordCardListComponent,
+		TableSkeletonComponent,
+	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './attendance-summary-panel.component.html',
 	styleUrl: './attendance-summary-panel.component.scss',
@@ -28,6 +40,10 @@ export class AttendanceSummaryPanelComponent {
 	// #region Estado local
 	fechaInicio: Date = this.getFirstDayOfMonth();
 	fechaFin: Date = new Date();
+	/** Rango de la última búsqueda: el aviso «sin clases» nombra las fechas consultadas, no las del picker. */
+	private readonly rangoBuscado = signal<{ inicio: string; fin: string } | null>(null);
+	protected readonly isMobile = injectIsMobile();
+	protected readonly formatPorcentaje = formatPorcentaje;
 	// #endregion
 
 	// #region Skeleton config
@@ -38,8 +54,9 @@ export class AttendanceSummaryPanelComponent {
 		{ width: '60px', cellType: 'badge' },
 		{ width: '60px', cellType: 'badge' },
 		{ width: '60px', cellType: 'badge' },
+		{ width: '60px', cellType: 'badge' },
 		{ width: '70px', cellType: 'text' },
-		{ width: '90px', cellType: 'badge' }];
+		{ width: '110px', cellType: 'badge' }];
 	// #endregion
 
 	// #region Computed
@@ -50,35 +67,45 @@ export class AttendanceSummaryPanelComponent {
 
 	readonly globalStats = computed(() => {
 		const r = this.resumen();
-		if (!r || r.estudiantes.length === 0) return null;
-		const totP = r.estudiantes.reduce((s, e) => s + e.totalPresente, 0);
-		const totT = r.estudiantes.reduce((s, e) => s + e.totalTarde, 0);
-		const totF = r.estudiantes.reduce((s, e) => s + e.totalFalto, 0);
-		const total = totP + totT + totF;
-		return {
-			totalClases: r.totalClases,
-			presentes: totP,
-			tardes: totT,
-			faltas: totF,
-			porcentaje: total > 0 ? ((totP / total) * 100).toFixed(1) : '0',
-		};
+		return r && r.estudiantes.length > 0 ? sumarConteos(r) : null;
+	});
+
+	/** El rango no tiene clases registradas: no hay base para ningún porcentaje (`INV-C19`). */
+	readonly sinClases = computed(() => this.resumen()?.totalClases === 0 && this.hasData());
+
+	readonly sinClasesMensaje = computed(() => {
+		const rango = this.rangoBuscado();
+		return rango
+			? `No hay clases registradas del ${this.displayDate(rango.inicio)} al ${this.displayDate(rango.fin)}.`
+			: 'No hay clases registradas en el rango elegido.';
 	});
 	// #endregion
 
 	// #region Handlers
 	onBuscar(): void {
-		this.buscar.emit({
-			fechaInicio: this.formatDate(this.fechaInicio),
-			fechaFin: this.formatDate(this.fechaFin),
-		});
+		const inicio = this.formatDate(this.fechaInicio);
+		const fin = this.formatDate(this.fechaFin);
+		this.rangoBuscado.set({ inicio, fin });
+		this.buscar.emit({ fechaInicio: inicio, fechaFin: fin });
 	}
 	// #endregion
 
 	// #region Helpers
-	getPorcentajeSeverity(pct: number): 'success' | 'warn' | 'danger' {
-		if (pct >= 80) return 'success';
-		if (pct >= 60) return 'warn';
-		return 'danger';
+	/** Datos de la tarjeta móvil de un estudiante (mismas columnas que la tabla). */
+	cardFields(est: AsistenciaCursoResumenDto['estudiantes'][number]): RecordCardField[] {
+		return [
+			{ label: 'DNI', value: est.dni },
+			{ label: 'Presente', value: String(est.totalPresente) },
+			{ label: 'Tarde', value: String(est.totalTarde) },
+			{ label: 'Falta', value: String(est.totalFalto) },
+			{ label: 'Justificadas', value: String(est.totalJustificadas ?? 0) },
+			{ label: 'Clases', value: String(est.totalClases) },
+		];
+	}
+
+	private displayDate(iso: string): string {
+		const [y, m, d] = iso.split('-');
+		return `${d}/${m}/${y}`;
 	}
 
 	private formatDate(date: Date): string {

@@ -8,6 +8,7 @@
 
 .date-picker {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem;
 
@@ -31,8 +32,8 @@
 	padding: 0.5rem 0.75rem;
 	margin-bottom: 1rem;
 	border-radius: 6px;
-	background: var(--yellow-50, #fffbeb);
-	color: var(--yellow-700, #b45309);
+	background: var(--eduui-status-warn-bg);
+	color: var(--eduui-status-warn-fg);
 	font-size: 0.85rem;
 
 	i {
@@ -50,11 +51,11 @@
 	gap: 0.5rem;
 
 	.required {
-		color: var(--red-500, #ef4444);
+		color: var(--eduui-status-danger-fg);
 	}
 
 	small.invalid {
-		color: var(--red-600, #dc2626);
+		color: var(--eduui-status-danger-fg);
 	}
 
 	&__footer {
@@ -65,6 +66,25 @@
 	}
 }
 // #endregion
+
+.leyenda {
+	margin: 0 0 0.75rem;
+	font-size: 0.85rem;
+	color: var(--text-color-secondary);
+}
+
+.justificacion-text {
+	flex: 1;
+	font-size: 0.85rem;
+	color: var(--text-color-secondary);
+}
+
+.estudiantes-list-skeleton {
+	min-height: 300px;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
 
 // #region Loading
 .loading-state {
@@ -203,7 +223,14 @@
 // #endregion
 
 // #region Responsive
-@media (max-width: 640px) {
+@media (max-width: 767px) {
+	// Controles a 44 px sin ::ng-deep: edu-button toma su relleno de estas variables heredadas.
+	:host {
+		--eduui-form-field-padding-y: 0.875rem;
+		--eduui-form-field-padding-y-sm: 0.875rem;
+		--eduui-form-field-padding-y-lg: 0.875rem;
+	}
+
 	.estudiante-row {
 		flex-direction: column;
 		align-items: flex-start;

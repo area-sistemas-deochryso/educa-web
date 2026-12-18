@@ -37,3 +37,15 @@ function findNearest(fromDate: Date, targetDayOfWeek: number): Date {
 	return result;
 }
 // #endregion
+
+// #region Chip «Hay clase hoy»
+/** `«Hay clase hoy · 08:00–09:00»` si la franja cae en el día de `now` (`diaSemana` sigue `Date.getDay()`); si no, `null`. */
+export function buildClaseHoyLabel(
+	slot: { diaSemana: number; horaInicio: string; horaFin: string },
+	now: Date,
+): string | null {
+	if (slot.diaSemana !== now.getDay()) return null;
+	const hhmm = (hora: string): string => hora.slice(0, 5);
+	return `Hay clase hoy · ${hhmm(slot.horaInicio)}–${hhmm(slot.horaFin)}`;
+}
+// #endregion

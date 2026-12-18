@@ -53,6 +53,10 @@ export interface AsistenciaCursoResumenEstudianteDto {
 	totalPresente: number;
 	totalTarde: number;
 	totalFalto: number;
+	/** `INV-AC11`: faltas justificadas (subconjunto de `totalFalto`); salen del denominador. Ausente en un BE anterior a P127-F5a. */
+	totalJustificadas?: number;
+	/** `INV-AC11`/`INV-C19`: entero 0-100 calculado por el servidor; `null` = «Sin registros». Ausente en un BE anterior a P127-F5a. */
+	porcentaje?: number | null;
 	totalClases: number;
 }
 
