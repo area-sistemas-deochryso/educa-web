@@ -12,11 +12,8 @@ import { QuickAccessLayoutService, ResolvedQuickAccessSlot } from '@intranet-sha
 import { QuickAccessSize } from '@data/models';
 import { WelcomeSectionComponent } from '@features/intranet/components/welcome-section/welcome-section';
 import { AttendanceSummaryWidgetComponent } from './components/attendance-summary-widget/attendance-summary-widget.component';
-import { ProfesorAttendanceWidgetComponent } from './components/profesor-attendance-widget/profesor-attendance-widget.component';
 import { EstudianteHomeComponent } from './estudiante-home/estudiante-home.component';
-import { HorarioHoyWidgetComponent } from './components/horario-hoy-widget/horario-hoy-widget.component';
-import { PlazosWidgetComponent } from './components/plazos-widget/plazos-widget.component';
-import { ProfesorHorarioHomeService } from './services/profesor-horario-home.service';
+import { ProfesorHomeComponent } from './profesor-home/profesor-home.component';
 
 // #endregion
 // #region Implementation
@@ -28,15 +25,12 @@ import { ProfesorHorarioHomeService } from './services/profesor-horario-home.ser
 		QuickAccessGroupCardComponent,
 		WelcomeSectionComponent,
 		AttendanceSummaryWidgetComponent,
-		ProfesorAttendanceWidgetComponent,
 		EstudianteHomeComponent,
-		HorarioHoyWidgetComponent,
-		PlazosWidgetComponent,
+		ProfesorHomeComponent,
 		CdkDropList,
 		CdkDrag,
 		CdkDragHandle,
 	],
-	providers: [ProfesorHorarioHomeService],
 	templateUrl: './home.component.html',
 	styleUrl: './home.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,8 +53,6 @@ export class HomeComponent {
 	readonly showPagosWidget = computed(
 		() => this.userProfile.isEstudiante() && this.userPermisos.hasCapability('PAGOS_ESTUDIANTE_PAGE_API_VIEW'),
 	);
-	/** Solo profesor: el estudiante ve sus clases y tareas en `app-estudiante-home`. */
-	readonly showHorarioHoyWidget = computed(() => this.userProfile.isProfesor());
 	readonly showQuickAccess = computed(() => this.flags.isEnabled('quickAccess'));
 
 	readonly editMode = signal(false);
