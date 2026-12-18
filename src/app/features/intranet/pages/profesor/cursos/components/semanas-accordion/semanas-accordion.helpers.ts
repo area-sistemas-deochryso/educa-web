@@ -35,3 +35,42 @@ export function buildResumenes(
 	}
 	return map;
 }
+
+/**
+ * Lo que ve un estudiante real: sin borradores (semanas, archivos, tareas y archivos de tarea).
+ * `publicado` ausente se trata como publicado. No muta la entrada.
+ */
+export function proyectarVistaEstudiante(semanas: readonly CursoContenidoSemanaDto[]): CursoContenidoSemanaDto[] {
+	return semanas
+		.filter((s) => s.publicado !== false)
+		.map((s) => ({
+			...s,
+			archivos: s.archivos.filter((a) => a.publicado !== false),
+			tareas: s.tareas
+				.filter((t) => t.publicado !== false)
+				.map((t) => ({ ...t, archivos: t.archivos.filter((a) => a.publicado !== false) })),
+		}));
+}
+
+/** Busca por «Semana N», título, nombre de archivo, título de tarea o fecha límite (`es-PE`). */
+export function filtrarSemanas(semanas: readonly CursoContenidoSemanaDto[], consulta: string): readonly CursoContenidoSemanaDto[] {
+	const query = consulta.toLowerCase().trim();
+	if (!query) return semanas;
+	return semanas.filter(
+		(s) =>
+			`Semana ${s.numeroSemana}`.toLowerCase().includes(query) ||
+			!!s.titulo?.toLowerCase().includes(query) ||
+			s.archivos.some((a) => a.nombreArchivo.toLowerCase().includes(query)) ||
+			s.tareas.some(
+				(t) =>
+					t.titulo.toLowerCase().includes(query) ||
+					(!!t.fechaLimite && new Date(t.fechaLimite).toLocaleDateString('es-PE').includes(query)),
+			),
+	);
+}
+
+/** Porcentaje de entregas (0-100) con el conteo del servidor; `null` si no lo envió. No se recalcula otra cifra. */
+export function entregasPorcentaje(esperadas: number | null | undefined, recibidas: number | null | undefined): number | null {
+	if (!esperadas || recibidas == null) return null;
+	return Math.min(100, Math.round((recibidas / esperadas) * 100));
+}

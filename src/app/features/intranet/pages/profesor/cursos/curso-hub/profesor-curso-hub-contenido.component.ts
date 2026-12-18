@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { EduButton, EduConfirmDialog, EduConfirmationService, EduMenu, EduSpinner, EduTooltip } from '@edu-ui';
+import { EduButton, EduConfirmDialog, EduConfirmationService, EduMenu, EduStateBlock, EduTooltip } from '@edu-ui';
 import type { EduMenuItem } from '@edu-ui';
-import { CursoHubContextService, EmptyStateComponent } from '@intranet-shared/components';
+import { CursoHubContextService } from '@intranet-shared/components';
 import { CursoContenidoCrudFacade } from '../services/curso-contenido-crud.facade';
 import { CursoContenidoDataFacade } from '../services/curso-contenido-data.facade';
 import { CursoContenidoUiFacade } from '../services/curso-contenido-ui.facade';
@@ -31,9 +31,8 @@ import type { ActualizarTareaRequest, CalificacionDto, CrearCalificacionDto, Cre
 		EduButton,
 		EduConfirmDialog,
 		EduMenu,
-		EduSpinner,
+		EduStateBlock,
 		EduTooltip,
-		EmptyStateComponent,
 		SemanasAccordionComponent,
 		SemanaEditDialogComponent,
 		TareaDialogComponent,
@@ -47,25 +46,11 @@ import type { ActualizarTareaRequest, CalificacionDto, CrearCalificacionDto, Cre
 		.hub-contenido {
 			padding: 1rem;
 		}
-		.hub-contenido__empty {
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			gap: 0.75rem;
-			padding: 2rem 1rem;
-			text-align: center;
-			color: var(--text-color-secondary);
-		}
-		.hub-contenido__empty i {
-			font-size: 2rem;
-		}
 	`,
 	template: `
 		<div class="hub-contenido">
 			@if (vm().loading) {
-				<div class="flex justify-content-center p-5">
-					<edu-spinner strokeWidth="4" />
-				</div>
+				<edu-state-block kind="loading" title="Cargando el contenido del curso…" />
 			} @else if (vm().contenido) {
 				<app-semanas-accordion>
 					<edu-button
@@ -82,22 +67,28 @@ import type { ActualizarTareaRequest, CalificacionDto, CrearCalificacionDto, Cre
 					/>
 				</app-semanas-accordion>
 			} @else if (vm().error) {
-				<app-empty-state
-					icon="pi pi-exclamation-triangle"
-					title="Contenido"
-					message="No se pudo cargar el contenido de este curso. Intenta de nuevo más tarde."
+				<edu-state-block
+					kind="error"
+					title="No se pudo cargar el contenido"
+					message="Revisa tu conexión e inténtalo de nuevo."
+					(retry)="onReintentar()"
 				/>
 			} @else {
-				<div class="hub-contenido__empty" data-info-anchor="profesor-curso-hub-sin-contenido">
-					<i class="pi pi-book"></i>
-					<p class="m-0">Este curso todavía no tiene contenido.</p>
+				<edu-state-block
+					kind="empty"
+					icon="pi pi-book"
+					title="Este curso todavía no tiene contenido"
+					message="Crea las semanas para empezar a subir material y tareas."
+					data-info-anchor="profesor-curso-hub-sin-contenido"
+				>
 					<edu-button
+						actions
 						label="Crear contenido"
 						icon="pi pi-plus"
 						data-info-anchor="profesor-curso-hub-crear-contenido"
 						(click)="onOpenBuilder()"
 					/>
-				</div>
+				</edu-state-block>
 			}
 		</div>
 
@@ -340,6 +331,11 @@ export class ProfesorCursoHubContenidoComponent {
 				this.dataFacade.eliminarContenidoEnHub(contenido.id);
 			},
 		});
+	}
+
+	protected onReintentar(): void {
+		const slot = this.hubContext.slot();
+		if (slot) this.dataFacade.loadContenidoForHub(slot.id, { salonId: slot.salonId });
 	}
 
 	protected onOpenBuilder(): void {
