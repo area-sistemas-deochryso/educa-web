@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, ChangeDetectionStrategy, input, output, computed, signal } from '@angular/core';
 import { environment } from '@config/environment';
 import type { ConfiguracionCalificacionListDto } from '@data/models';
@@ -28,6 +29,7 @@ const TAB_NOTAS_SALON = '2';
 	selector: 'app-salon-estudiantes-dialog',
 	standalone: true,
 	imports: [
+		NgTemplateOutlet,
 		EduDialog,
 		EduTabs, EduTab, EduTabPanel,
 		EduTag,
@@ -47,6 +49,8 @@ export class SalonEstudiantesDialogComponent {
 	readonly visible = input.required<boolean>();
 	readonly salon = input.required<ProfesorSalonConEstudiantes | null>();
 	readonly dialogLoading = input<boolean>(false);
+	/** En la página (no en modal): P127 F14. `visible` decide si se muestra y «‹ Mis salones» emite `visibleChange(false)`. */
+	readonly embedded = input<boolean>(false);
 	readonly cursoOptions = input<{ label: string; value: number }[]>([]);
 	// #endregion
 

@@ -1,25 +1,4 @@
-<edu-dialog
-	[visible]="visible()"
-	(visibleChange)="onVisibleChange($event)"
-	[modal]="true"
-	[style]="dialogStyle()"
-	[contentStyle]="contentStyle()"
-	[styleClass]="isFullscreen() ? 'fullscreen-dialog' : ''"
->
-	<ng-template #header>
-		<div class="dialog-header-custom">
-			<span class="p-dialog-title">{{ salon()?.salonDescripcion ?? 'Salón' }}</span>
-			<button
-				class="fullscreen-toggle-btn"
-				type="button"
-				data-info-anchor="profesor-salon-dialog-fullscreen-toggle"
-				(click)="toggleFullscreen()"
-				[attr.aria-label]="isFullscreen() ? 'Salir de pantalla completa' : 'Expandir a pantalla completa'"
-			>
-				<i [class]="isFullscreen() ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"></i>
-			</button>
-		</div>
-	</ng-template>
+<ng-template #cuerpo>
 	@if (salon(); as s) {
 		<edu-tabs value="0" (valueChange)="onTabChange($any($event))">
 			
@@ -203,4 +182,44 @@
 			
 		</edu-tabs>
 	}
-</edu-dialog>
+</ng-template>
+
+@if (embedded()) {
+	@if (visible()) {
+		<div class="embedded">
+			<div class="embedded__head">
+				<button type="button" class="embedded__back" data-info-anchor="profesor-salon-detalle-volver" (click)="onVisibleChange(false)">
+					<i class="pi pi-arrow-left" aria-hidden="true"></i> Mis salones
+				</button>
+				<h2 class="embedded__title">{{ salon()?.salonDescripcion ?? 'Salón' }}</h2>
+			</div>
+			<ng-container *ngTemplateOutlet="cuerpo" />
+		</div>
+	}
+} @else {
+	<edu-dialog
+		[visible]="visible()"
+		(visibleChange)="onVisibleChange($event)"
+		[modal]="true"
+		[style]="dialogStyle()"
+		[contentStyle]="contentStyle()"
+		[styleClass]="isFullscreen() ? 'fullscreen-dialog' : ''"
+	>
+		<ng-template #header>
+			<div class="dialog-header-custom">
+				<span class="p-dialog-title">{{ salon()?.salonDescripcion ?? 'Salón' }}</span>
+				<button
+					class="fullscreen-toggle-btn"
+					type="button"
+					data-info-anchor="profesor-salon-dialog-fullscreen-toggle"
+					(click)="toggleFullscreen()"
+					[attr.aria-label]="isFullscreen() ? 'Salir de pantalla completa' : 'Expandir a pantalla completa'"
+				>
+					<i [class]="isFullscreen() ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"></i>
+				</button>
+			</div>
+		</ng-template>
+		<ng-container *ngTemplateOutlet="cuerpo" />
+	</edu-dialog>
+
+}

@@ -1,0 +1,93 @@
+@if (vm().loading || legacyRedirect.pending()) {
+	<edu-state-block kind="loading" title="Cargando tus cursos…" loadingStyle="card" data-kind="loading" />
+} @else if (fallo()) {
+	<edu-state-block
+		kind="error"
+		title="No pudimos cargar tus cursos"
+		message="Revisa tu conexión e inténtalo de nuevo."
+		data-kind="error"
+		(retry)="reintentar()"
+	/>
+} @else if (vm().horarios.length === 0) {
+	<edu-state-block
+		kind="empty"
+		icon="pi pi-book"
+		title="No tienes cursos asignados"
+		message="Cuando te asignen un horario, tus cursos aparecerán aquí."
+		data-kind="empty"
+	/>
+} @else {
+	<app-page-header icon="pi pi-book" title="Mis Cursos" />
+
+	<div class="cursos">
+		<dl class="cursos__resumen" aria-label="Resumen de tus cursos">
+			<div class="cursos__cifra">
+				<dd>{{ resumen().cursos }}</dd>
+				<dt>{{ resumen().cursos === 1 ? 'Curso' : 'Cursos' }}</dt>
+			</div>
+			<div class="cursos__cifra">
+				<dd>{{ resumen().clasesPorSemana }}</dd>
+				<dt>{{ resumen().clasesPorSemana === 1 ? 'Clase por semana' : 'Clases por semana' }}</dt>
+			</div>
+			<div class="cursos__cifra">
+				<dd>{{ resumen().estudiantes }}</dd>
+				<dt>{{ resumen().estudiantes === 1 ? 'Estudiante' : 'Estudiantes' }}</dt>
+			</div>
+			<div class="cursos__cifra" [class.cursos__cifra--alerta]="resumen().clasesSinContenido > 0">
+				<dd>{{ resumen().clasesSinContenido }}</dd>
+				<dt>{{ resumen().clasesSinContenido === 1 ? 'Clase sin contenido' : 'Clases sin contenido' }}</dt>
+			</div>
+		</dl>
+
+		<div class="cursos__vistas" role="group" aria-label="Vista">
+			<button type="button" class="cursos__vista" [attr.aria-pressed]="vista() === 'tarjetas'" (click)="elegirVista('tarjetas')">
+				<i class="pi pi-th-large" aria-hidden="true"></i> Tarjetas
+			</button>
+			<button type="button" class="cursos__vista" [attr.aria-pressed]="vista() === 'horario'" (click)="elegirVista('horario')">
+				<i class="pi pi-calendar" aria-hidden="true"></i> Horario semanal
+			</button>
+		</div>
+
+		@if (vista() === 'horario') {
+			<app-profesor-cursos-horario [horarios]="vm().horarios" [colores]="colorMap()" />
+		} @else {
+		<section class="cursos__filtro" aria-label="Ver por día">
+			<h2 class="cursos__filtro-titulo">Ver por día</h2>
+			<div class="cursos__dias">
+				@for (op of opciones(); track op.etiqueta) {
+					<button
+						type="button"
+						class="cursos__dia"
+						[attr.aria-pressed]="dia() === op.dia"
+						(click)="elegirDia(op.dia)"
+					>
+						{{ op.etiqueta }}
+						@if (op.esHoy) {
+							<edu-status-chip label="HOY" tone="success" size="sm" />
+						}
+						<span class="cursos__dia-n">{{ op.cantidad }}</span>
+					</button>
+				}
+			</div>
+			<p class="cursos__mostrando" aria-live="polite">{{ textoMostrando() }}</p>
+		</section>
+
+		<div class="course-grid">
+			@for (group of visibles(); track group.key) {
+				<app-curso-pair-card
+					rol="profesor"
+					anchorPrefix="profesor-cursos"
+					salonLink="/intranet/profesor/salones"
+					[group]="group"
+					[accent]="colorMap().get(group.cursoId)"
+				>
+					<div class="card-meta">
+						<i class="pi pi-users" aria-hidden="true"></i>
+						<span>{{ group.cantidadEstudiantes | pluralize: 'estudiante' }}</span>
+					</div>
+				</app-curso-pair-card>
+			}
+		</div>
+		}
+	</div>
+}
