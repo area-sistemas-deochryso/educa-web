@@ -2,34 +2,24 @@
 
 <!-- #region Estados de la vista -->
 @if (facade.loading()) {
-	<div class="mp-skeleton" aria-busy="true" aria-label="Cargando tus pagos">
-		<app-skeleton-loader variant="rect" width="100%" height="88px" />
-		<app-skeleton-loader variant="card" height="160px" />
-		<app-skeleton-loader variant="card" height="160px" />
-	</div>
+	<edu-state-block kind="loading" title="Cargando tus pagos" loadingStyle="card" />
 } @else if (facade.error(); as err) {
-	<div class="mp-estado" role="alert">
-		<i [class]="err.icono + ' mp-estado-icono'" aria-hidden="true"></i>
-		<p class="mp-estado-titulo">{{ err.titulo }}</p>
-		<p class="mp-estado-detalle">{{ err.detalle }}</p>
-		@if (err.reintentable) {
-			<edu-button
-				label="Reintentar"
-				icon="pi pi-refresh"
-				[outlined]="true"
-				(click)="onRetry()"
-			/>
-		}
-	</div>
+	<edu-state-block
+		kind="error"
+		[icon]="err.icono"
+		[title]="err.titulo"
+		[message]="err.detalle"
+		[retryable]="err.reintentable"
+		(retry)="onRetry()"
+	/>
 } @else if (facade.cuenta(); as cuenta) {
 	@if (vacio()) {
-		<div class="mp-estado" role="status">
-			<i class="pi pi-wallet mp-estado-icono" aria-hidden="true"></i>
-			<p class="mp-estado-titulo">Aún no hay información de pagos</p>
-			<p class="mp-estado-detalle">
-				Cuando el colegio registre tus cuotas y pagos, los verás aquí.
-			</p>
-		</div>
+		<edu-state-block
+			kind="empty"
+			icon="pi pi-wallet"
+			title="Aún no hay información de pagos"
+			message="Cuando el colegio registre tus cuotas y pagos, los verás aquí."
+		/>
 	} @else {
 		<!-- #endregion -->
 
@@ -42,13 +32,31 @@
 				}
 			</p>
 			<dl class="mp-totales">
-				<div class="mp-total" [class.mp-total--alerta]="cuenta.deudaVencida > 0">
+				<div
+					class="mp-total"
+					[class.mp-total--alerta]="cuenta.deudaVencida > 0"
+					[class.mp-total--ok]="cuenta.deudaVencida === 0"
+				>
 					<dt>Deuda vencida</dt>
 					<dd>{{ soles(cuenta.deudaVencida) }}</dd>
+					@if (cuenta.deudaVencida === 0) {
+						<dd class="mp-total-nota">Estás al día con tus cuotas</dd>
+					}
 				</div>
 				<div class="mp-total">
 					<dt>Pendiente total</dt>
 					<dd>{{ soles(cuenta.pendienteTotal) }}</dd>
+				</div>
+				<div class="mp-total">
+					<dt>Próximo vencimiento</dt>
+					@if (cuenta.proximoVencimiento; as prox) {
+						<dd>{{ fecha(prox.fecha) }}</dd>
+						<dd class="mp-total-nota">
+							{{ conceptoVencimiento(prox) }} · {{ plazo(prox.diasRestantes) }}
+						</dd>
+					} @else {
+						<dd class="mp-total-nota">Sin vencimientos próximos</dd>
+					}
 				</div>
 			</dl>
 			<p class="mp-fecha-corte">Información al {{ fecha(cuenta.fecha) }}</p>
@@ -89,9 +97,9 @@
 								} @else {
 									<span class="mp-tarjeta-titulo">{{ titulo(cargo) }}</span>
 								}
-								<edu-tag
-									[value]="estado(cargo).label"
-									[severity]="estado(cargo).severity"
+								<edu-status-chip
+									[label]="estado(cargo).label"
+									[tone]="estado(cargo).tone"
 								/>
 							</div>
 							@if (bloqueada(cargo)) {
@@ -152,9 +160,9 @@
 										<span class="mp-hora">{{ h }}</span>
 									}
 								</span>
-								<edu-tag
-									[value]="vigencia(pago).label"
-									[severity]="vigencia(pago).severity"
+								<edu-status-chip
+									[label]="vigencia(pago).label"
+									[tone]="vigencia(pago).tone"
 								/>
 							</div>
 							<p class="mp-pago-linea">

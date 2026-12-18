@@ -1,5 +1,5 @@
-import type { MiCargo, MiCargoEstado, MiPago, MisPagos } from '@data/models';
-import type { EduTagSeverity } from '@edu-ui';
+import type { MiCargo, MiCargoEstado, MiPago, MisPagos, ProximoVencimiento } from '@data/models';
+import type { EduStatusTone } from '@edu-ui';
 import { etiquetaConcepto, formatSoles } from '@shared/utils';
 
 /**
@@ -25,15 +25,15 @@ export const formatHora = (hora: string | null): string | null => (hora ? hora.s
 // #region Etiquetas
 export interface EtiquetaView {
 	label: string;
-	severity: EduTagSeverity;
+	tone: EduStatusTone;
 }
 
 const ESTADOS: Record<MiCargoEstado, EtiquetaView> = {
-	Pagado: { label: 'Pagado', severity: 'success' },
-	Vencida: { label: 'Vencida', severity: 'danger' },
-	EnPlazo: { label: 'En plazo', severity: 'secondary' },
-	Pendiente: { label: 'Pendiente', severity: 'warn' },
-	EnRevision: { label: 'En revisión', severity: 'info' },
+	Pagado: { label: 'Pagado', tone: 'success' },
+	Vencida: { label: 'Vencida', tone: 'danger' },
+	EnPlazo: { label: 'En plazo', tone: 'neutral' },
+	Pendiente: { label: 'Pendiente', tone: 'warn' },
+	EnRevision: { label: 'En revisión', tone: 'info' },
 };
 
 export const etiquetaEstado = (cargo: Pick<MiCargo, 'estado'>): EtiquetaView => ESTADOS[cargo.estado];
@@ -66,11 +66,24 @@ export const detalleDePago = (pago: Pick<MiPago, 'medio' | 'comprobante'>): stri
 };
 
 export const etiquetaVigencia = (pago: Pick<MiPago, 'vigente'>): EtiquetaView =>
-	pago.vigente ? { label: 'Registrado', severity: 'success' } : { label: 'Anulado', severity: 'secondary' };
+	pago.vigente ? { label: 'Registrado', tone: 'success' } : { label: 'Anulado', tone: 'neutral' };
 
 /** «Pensión · Marzo 2026», o «Matrícula 2027» cuando no hay cuota. */
 export const tituloCargo = (c: { concepto: string; cuota: string | null; anio: number }): string =>
 	c.cuota ? `${etiquetaConcepto(c.concepto)} · ${c.cuota} ${c.anio}` : `${etiquetaConcepto(c.concepto)} ${c.anio}`;
+// #endregion
+
+// #region Próximo vencimiento
+/** «Pensión · Marzo»: qué cuota vence. La fecha y los días vienen del servidor (no hay reloj del cliente). */
+export const conceptoVencimiento = (v: Pick<ProximoVencimiento, 'concepto' | 'cuota'>): string =>
+	v.cuota ? `${etiquetaConcepto(v.concepto)} · ${v.cuota}` : etiquetaConcepto(v.concepto);
+
+/** «Vence hoy», «Vence mañana», «En 12 días». */
+export function plazoVencimiento(dias: number): string {
+	if (dias <= 0) return 'Vence hoy';
+	if (dias === 1) return 'Vence mañana';
+	return `En ${dias} días`;
+}
 // #endregion
 
 // #region Estado de la vista

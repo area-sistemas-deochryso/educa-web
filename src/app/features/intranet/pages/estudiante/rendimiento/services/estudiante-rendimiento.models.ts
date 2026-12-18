@@ -8,6 +8,8 @@ export interface RendimientoPeriodoEstudianteDto {
 	periodoId: number;
 	periodoNombre: string;
 	periodoOrden: number;
+	/** El bimestre no ha cerrado según el servidor: su promedio es una nota parcial (P127 F12). */
+	enCurso: boolean;
 	promedio: number | null;
 	outlierVsPeriodoAnterior: number | null;
 	outlierVsAnioAnterior: number | null;
@@ -29,6 +31,6 @@ export interface ReporteRendimientoPropioDto {
 /** Curso de Mi Rendimiento con la escala (INV-U06) resuelta desde `mis-notas`; `null` → presentación numérica. */
 export interface RendimientoCursoVm extends RendimientoPropioCursoDto {
 	escala: ConfiguracionCalificacionListDto | null;
-	/** Periodos con promedio: el gráfico de línea necesita al menos 2. */
+	/** Periodos con promedio. */
 	puntosCalificados: number;
 }

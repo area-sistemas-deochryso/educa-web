@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { MiCargo, MisPagos } from '@data/models';
 import {
 	TEXTO_EN_REVISION,
+	conceptoVencimiento,
 	detalleDePago,
 	errorVista,
 	esEnRevision,
@@ -12,6 +13,7 @@ import {
 	formatFecha,
 	formatHora,
 	medioDe,
+	plazoVencimiento,
 	textoEnRevision,
 	tituloCargo,
 } from './mis-pagos.logic';
@@ -79,6 +81,19 @@ describe('mis-pagos.logic', () => {
 			expect(esEnRevision(cargo({ estado: 'EnRevision', detalle: null }))).toBe(true);
 			expect(esEnRevision(cargo({ estado: 'Pendiente', detalle: null }))).toBe(true);
 			expect(esEnRevision(cargo())).toBe(false);
+		});
+
+		it('cada estado de cuota se dice con texto además del tono', () => {
+			const estados = ['Pagado', 'Vencida', 'EnPlazo', 'Pendiente', 'EnRevision'] as const;
+			expect(estados.map((e) => etiquetaEstado({ estado: e }).label)).toEqual([
+				'Pagado',
+				'Vencida',
+				'En plazo',
+				'Pendiente',
+				'En revisión',
+			]);
+			expect(etiquetaEstado({ estado: 'Vencida' }).tone).toBe('danger');
+			expect(etiquetaEstado({ estado: 'Pagado' }).tone).toBe('success');
 		});
 
 		it('el pago anulado se marca y el vigente no', () => {
@@ -163,5 +178,18 @@ describe('mis-pagos.logic', () => {
 			expect(e.reintentable).toBe(true);
 			expect(errorVista(null).titulo).toBe('No pudimos cargar tus pagos');
 		});
+	});
+});
+
+describe('próximo vencimiento', () => {
+	it('dice qué cuota vence con el vocabulario del colegio', () => {
+		expect(conceptoVencimiento({ concepto: 'Pension', cuota: 'Marzo' })).toBe('Pensión · Marzo');
+		expect(conceptoVencimiento({ concepto: 'Matricula', cuota: null })).toBe('Matrícula');
+	});
+
+	it('el plazo viene de los días del servidor: hoy, mañana o en N días', () => {
+		expect(plazoVencimiento(0)).toBe('Vence hoy');
+		expect(plazoVencimiento(1)).toBe('Vence mañana');
+		expect(plazoVencimiento(12)).toBe('En 12 días');
 	});
 });

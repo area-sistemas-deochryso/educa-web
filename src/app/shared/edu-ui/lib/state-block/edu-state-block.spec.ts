@@ -17,6 +17,13 @@ class HostComponent {
 	retries = 0;
 }
 
+@Component({
+	standalone: true,
+	imports: [EduStateBlock],
+	template: `<edu-state-block kind="error" title="Sin permiso" [retryable]="false" />`,
+})
+class NoRetryHostComponent {}
+
 async function setup(kind: EduStateBlockKind) {
 	const fixture = TestBed.createComponent(HostComponent);
 	fixture.componentInstance.kind.set(kind);
@@ -42,6 +49,14 @@ describe('edu-state-block', () => {
 		expect(retry).toBeDefined();
 		retry!.click();
 		expect(host.retries).toBe(1);
+	});
+
+	it('error no reintentable: role alert y sin botón «Reintentar»', async () => {
+		const fixture = TestBed.createComponent(NoRetryHostComponent);
+		await fixture.whenStable();
+		const el: HTMLElement = fixture.nativeElement;
+		expect(el.querySelector('.edu-state-block')?.getAttribute('role')).toBe('alert');
+		expect(el.textContent).not.toContain('Reintentar');
 	});
 
 	it('cargando: aria-busy, skeleton y el título solo para lector de pantalla', async () => {
