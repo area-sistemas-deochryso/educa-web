@@ -47,19 +47,51 @@
 // #endregion
 
 // #region Table
+.col-index {
+	width: 50px;
+}
+
+.col-dni {
+	width: 100px;
+}
+
+.col-count {
+	width: 60px;
+}
+
+.col-total {
+	width: 70px;
+}
+
+.col-pct {
+	width: 120px;
+}
+
 .count-present {
-	color: var(--green-600);
+	color: var(--eduui-status-success-fg);
 	font-weight: 600;
 }
 
 .count-tarde {
-	color: var(--yellow-600);
+	color: var(--eduui-status-warn-fg);
 	font-weight: 600;
 }
 
 .count-falta {
-	color: var(--red-600);
+	color: var(--eduui-status-danger-fg);
 	font-weight: 600;
+}
+
+.sin-clases {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0 0 1rem;
+	padding: 0.625rem 0.75rem;
+	border-radius: 6px;
+	background: var(--eduui-status-warn-bg);
+	color: var(--eduui-status-warn-fg);
+	font-size: 0.9rem;
 }
 // #endregion
 
@@ -86,7 +118,13 @@
 // #endregion
 
 // #region Responsive
-@media (max-width: 640px) {
+@media (max-width: 767px) {
+	// Controles a 44 px sin ::ng-deep: edu-button toma su relleno de estas variables heredadas.
+	:host {
+		--eduui-form-field-padding-y: 0.875rem;
+		--eduui-form-field-padding-y-sm: 0.875rem;
+	}
+
 	.date-range {
 		flex-direction: column;
 		align-items: stretch;

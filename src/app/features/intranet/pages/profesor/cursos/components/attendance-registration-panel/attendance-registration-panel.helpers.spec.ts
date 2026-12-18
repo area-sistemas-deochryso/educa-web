@@ -2,7 +2,7 @@
 // #region Imports
 import { describe, expect, it } from 'vitest';
 
-import { findNearestValidDate } from './attendance-registration-panel.helpers';
+import { buildClaseHoyLabel, findNearestValidDate } from './attendance-registration-panel.helpers';
 
 // #endregion
 
@@ -59,3 +59,15 @@ describe('findNearestValidDate', () => {
 	});
 });
 // #endregion
+
+describe('buildClaseHoyLabel', () => {
+	const slot = { diaSemana: 1, horaInicio: '08:00:00', horaFin: '09:30:00' };
+
+	it('muestra el horario cuando la franja cae hoy', () => {
+		expect(buildClaseHoyLabel(slot, new Date(2026, 11, 14))).toBe('Hay clase hoy · 08:00–09:30');
+	});
+
+	it('es null cuando la franja es de otro día', () => {
+		expect(buildClaseHoyLabel(slot, new Date(2026, 11, 15))).toBeNull();
+	});
+});
