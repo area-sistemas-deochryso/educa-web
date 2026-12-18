@@ -24,6 +24,7 @@ const initialState: EstudianteRendimientoState = {
 function normalizarPeriodo(p: RendimientoPeriodoEstudianteDto): RendimientoPeriodoEstudianteDto {
 	return {
 		...p,
+		enCurso: p.enCurso ?? false,
 		promedio: p.promedio ?? null,
 		outlierVsPeriodoAnterior: p.outlierVsPeriodoAnterior ?? null,
 		outlierVsAnioAnterior: p.outlierVsAnioAnterior ?? null,

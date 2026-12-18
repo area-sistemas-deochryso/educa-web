@@ -50,6 +50,15 @@ export interface MiPago {
 	aplicaciones: MiAplicacion[];
 }
 
+/** Próxima cuota por vencer, calculada por el servidor (P127 F12): el cliente no deriva fechas ni días. */
+export interface ProximoVencimiento {
+	fecha: string;
+	concepto: string;
+	cuota: string | null;
+	/** Días entre la fecha de la cuenta y el vencimiento; 0 = vence hoy. */
+	diasRestantes: number;
+}
+
 export interface MisPagos {
 	fecha: string;
 	estudiante: string;
@@ -57,6 +66,8 @@ export interface MisPagos {
 	tieneCargosEnRevision: boolean;
 	deudaVencida: number;
 	pendienteTotal: number;
+	/** El BE omite las propiedades `null` del JSON: ausente = sin vencimientos próximos. */
+	proximoVencimiento?: ProximoVencimiento | null;
 	cargos: MiCargo[];
 	pagos: MiPago[];
 	pagoEnLinea: PagoEnLinea;
