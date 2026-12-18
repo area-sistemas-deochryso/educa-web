@@ -7,14 +7,13 @@ import { CursoContenidoPublicacionFacade } from '../../services/curso-contenido-
 import { CursoContenidoUiFacade } from '../../services/curso-contenido-ui.facade';
 import { ContenidoArchivoTipo, CursoContenidoArchivoDto, CursoContenidoSemanaDto, CursoContenidoTareaDto, TareaArchivoDto } from '@features/intranet/pages/profesor/models';
 import { ErrorHandlerService, StorageService, type ContenidoSemanasLayout } from '@core/services';
-import { buildResumenes, type FechaLimiteEstado, type SemanaFiltro } from './semanas-accordion.helpers';
+import { buildResumenes, entregasPorcentaje, filtrarSemanas, proyectarVistaEstudiante, type SemanaFiltro } from './semanas-accordion.helpers';
+import { fechaLimiteEstado, tareaEtiqueta } from '@intranet-shared/helpers';
 import { SemanaNavComponent, resolverSemanaActiva, type SemanaNavItem } from '@intranet-shared/components';
 import { FileRowComponent, UPLOAD_ACCEPT, UPLOAD_LIMITS, describeUploadLimits, validateUploadFile, FileViewerService, ViewableArchivo } from '@shared/components';
 import { EduButton, EduConfirmationService, EduFileUpload, type EduFileUploadSelectEvent, EduMenu, type EduMenuItem, EduMessageService, EduToast, EduTooltip } from '@edu-ui';
 
 export type { SemanaFiltro, SemanaEstado, FechaLimiteEstado } from './semanas-accordion.helpers';
-const DIAS_URGENTE = 2;
-const MS_POR_DIA = 86_400_000;
 @Component({
 	selector: 'app-semanas-accordion',
 	standalone: true,
@@ -106,29 +105,12 @@ export class SemanasAccordionComponent {
 	 * Semanas tal como se muestran. En vista estudiante se descartan borradores (semanas, archivos y tareas),
 	 * igual que hace el backend con un estudiante real.
 	 */
-	readonly semanasVista = computed(() => {
-		const semanas = this.filteredSemanas();
-		if (!this.studentView()) return semanas;
-		return semanas
-			.filter((s) => s.publicado !== false)
-			.map((s) => ({
-				...s,
-				archivos: s.archivos.filter((a) => a.publicado !== false),
-				tareas: s.tareas
-					.filter((t) => t.publicado !== false)
-					.map((t) => ({ ...t, archivos: t.archivos.filter((a) => a.publicado !== false) })),
-			}));
-	});
+	readonly semanasVista = computed(() => (this.studentView() ? proyectarVistaEstudiante(this.filteredSemanas()) : this.filteredSemanas()));
 
 	/** Contadores, próxima fecha y estado de cada semana, calculados una vez por cambio de datos. */
 	readonly resumenes = computed(() => buildResumenes(this.semanasVista(), this.numeroVigente()));
 
-	fechaLimiteEstado(fecha: string | null): FechaLimiteEstado {
-		if (!fecha) return 'normal';
-		const diff = new Date(fecha).getTime() - Date.now();
-		if (diff < 0) return 'vencida';
-		return diff <= DIAS_URGENTE * MS_POR_DIA ? 'pronto' : 'normal';
-	}
+	protected readonly fechaLimiteEstado = fechaLimiteEstado;
 	// #endregion
 
 	// #region Semana vigente (P110-F14)
@@ -187,28 +169,7 @@ export class SemanasAccordionComponent {
 	// #endregion
 
 	// #region Computed
-	readonly filteredSemanas = computed(() => {
-		const semanas = this.vm().semanas;
-		const query = this.searchQuery().toLowerCase().trim();
-		if (!query) return semanas;
-
-		return semanas.filter((s) => {
-			if (`Semana ${s.numeroSemana}`.toLowerCase().includes(query)) return true;
-			if (s.titulo?.toLowerCase().includes(query)) return true;
-			if (s.archivos.some((a) => a.nombreArchivo.toLowerCase().includes(query))) return true;
-			if (s.tareas.some((t) => t.titulo.toLowerCase().includes(query))) return true;
-			if (
-				s.tareas.some((t) => {
-					if (!t.fechaLimite) return false;
-					const formatted = new Date(t.fechaLimite).toLocaleDateString('es-PE');
-					return formatted.includes(query);
-				})
-			)
-				return true;
-
-			return false;
-		});
-	});
+	readonly filteredSemanas = computed(() => filtrarSemanas(this.vm().semanas, this.searchQuery()));
 	// #endregion
 
 	// #region Refresh
@@ -219,31 +180,30 @@ export class SemanasAccordionComponent {
 
 	// #region Publicación (borrador / publicado)
 	togglePublicacionSemana(semana: CursoContenidoSemanaDto): void {
-		const publicado = semana.publicado === false;
-		this.publicacionFacade.cambiarPublicacionSemana(semana.id, publicado, () =>
-			this.avisarPublicacion(`Semana ${semana.numeroSemana}`, publicado, 'a', () => this.publicacionFacade.cambiarPublicacionSemana(semana.id, !publicado)),
-		);
+		this.alternar(`Semana ${semana.numeroSemana}`, 'a', semana.publicado, (...a) => this.publicacionFacade.cambiarPublicacionSemana(semana.id, ...a));
 	}
 
 	togglePublicacionArchivo(semanaId: number, archivo: CursoContenidoArchivoDto): void {
-		const publicado = archivo.publicado === false;
-		this.publicacionFacade.cambiarPublicacionArchivo(semanaId, archivo.id, publicado, () =>
-			this.avisarPublicacion(archivo.nombreArchivo, publicado, 'o', () => this.publicacionFacade.cambiarPublicacionArchivo(semanaId, archivo.id, !publicado)),
-		);
+		this.alternar(archivo.nombreArchivo, 'o', archivo.publicado, (...a) => this.publicacionFacade.cambiarPublicacionArchivo(semanaId, archivo.id, ...a));
 	}
 
 	togglePublicacionTareaArchivo(semanaId: number, tareaId: number, archivo: TareaArchivoDto): void {
-		const publicado = archivo.publicado === false;
-		this.publicacionFacade.cambiarPublicacionTareaArchivo(semanaId, tareaId, archivo.id, publicado, () =>
-			this.avisarPublicacion(archivo.nombreArchivo, publicado, 'o', () => this.publicacionFacade.cambiarPublicacionTareaArchivo(semanaId, tareaId, archivo.id, !publicado)),
-		);
+		this.alternar(archivo.nombreArchivo, 'o', archivo.publicado, (...a) => this.publicacionFacade.cambiarPublicacionTareaArchivo(semanaId, tareaId, archivo.id, ...a));
 	}
 
 	togglePublicacionTarea(semanaId: number, tarea: CursoContenidoTareaDto): void {
-		const publicado = tarea.publicado === false;
-		this.publicacionFacade.cambiarPublicacionTarea(semanaId, tarea.id, publicado, () =>
-			this.avisarPublicacion(tarea.titulo, publicado, 'a', () => this.publicacionFacade.cambiarPublicacionTarea(semanaId, tarea.id, !publicado)),
-		);
+		this.alternar(tarea.titulo, 'a', tarea.publicado, (...a) => this.publicacionFacade.cambiarPublicacionTarea(semanaId, tarea.id, ...a));
+	}
+
+	/** Invierte borrador/publicado; el aviso con «Deshacer» revierte sin volver a avisar. */
+	private alternar(
+		nombre: string,
+		genero: 'a' | 'o',
+		actual: boolean | undefined,
+		cambiar: (...a: [publicado: boolean, onCommitted?: () => void]) => void,
+	): void {
+		const publicado = actual === false;
+		cambiar(publicado, () => this.avisarPublicacion(nombre, publicado, genero, () => cambiar(!publicado)));
 	}
 
 	/** Confirma el efecto concreto sobre lo que ven los estudiantes y ofrece deshacer (el deshacer no vuelve a avisar). */
@@ -266,18 +226,11 @@ export class SemanasAccordionComponent {
 	// #endregion
 
 	// #region Presentación de tareas
-	/** Etiqueta del tipo: "Examen", "Actividad grupal", "Tarea individual", etc. */
-	tareaEtiqueta(tarea: CursoContenidoTareaDto): string {
-		if (tarea.tipo === 'EXAMEN') return 'Examen';
-		const base = tarea.tipo === 'ACTIVIDAD' ? 'Actividad' : 'Tarea';
-		return `${base} ${tarea.esGrupal ? 'grupal' : 'individual'}`;
-	}
+	/** Etiqueta del tipo ("Examen", "Actividad grupal"…): la misma función que usa el estudiante. */
+	tareaEtiqueta = tareaEtiqueta;
 
-	/** Porcentaje de entregas (0-100) para la barra; `null` si el backend no envió el conteo. */
 	entregasPorcentaje(tarea: CursoContenidoTareaDto): number | null {
-		const esperadas = tarea.entregasEsperadas;
-		if (!esperadas || tarea.entregasRecibidas == null) return null;
-		return Math.min(100, Math.round((tarea.entregasRecibidas / esperadas) * 100));
+		return entregasPorcentaje(tarea.entregasEsperadas, tarea.entregasRecibidas);
 	}
 	// #endregion
 
@@ -296,17 +249,7 @@ export class SemanasAccordionComponent {
 	}
 
 	onDeleteArchivo(semanaId: number, archivoId: number, nombreArchivo: string): void {
-		this.confirmationService.confirm({
-			message: `¿Eliminar el archivo "${nombreArchivo}"?`,
-			header: 'Confirmar Eliminación',
-			icon: 'pi pi-exclamation-triangle',
-			acceptLabel: 'Eliminar',
-			rejectLabel: 'Cancelar',
-			acceptButtonStyleClass: 'p-button-danger',
-			accept: () => {
-				this.crudFacade.eliminarArchivo(semanaId, archivoId);
-			},
-		});
+		this.confirmarEliminar(`¿Eliminar el archivo "${nombreArchivo}"?`, () => this.crudFacade.eliminarArchivo(semanaId, archivoId));
 	}
 
 	openArchivo(archivo: ViewableArchivo): void {
@@ -323,17 +266,7 @@ export class SemanasAccordionComponent {
 	}
 
 	onDeleteTareaArchivo(semanaId: number, tareaId: number, archivoId: number, nombreArchivo: string): void {
-		this.confirmationService.confirm({
-			message: `¿Eliminar el archivo "${nombreArchivo}"?`,
-			header: 'Confirmar Eliminación',
-			icon: 'pi pi-exclamation-triangle',
-			acceptLabel: 'Eliminar',
-			rejectLabel: 'Cancelar',
-			acceptButtonStyleClass: 'p-button-danger',
-			accept: () => {
-				this.crudFacade.eliminarTareaArchivo(semanaId, tareaId, archivoId);
-			},
-		});
+		this.confirmarEliminar(`¿Eliminar el archivo "${nombreArchivo}"?`, () => this.crudFacade.eliminarTareaArchivo(semanaId, tareaId, archivoId));
 	}
 	// #endregion
 
@@ -347,17 +280,7 @@ export class SemanasAccordionComponent {
 	}
 
 	onDeleteTarea(semanaId: number, tareaId: number, titulo: string): void {
-		this.confirmationService.confirm({
-			message: `¿Eliminar la tarea "${titulo}"?`,
-			header: 'Confirmar Eliminación',
-			icon: 'pi pi-exclamation-triangle',
-			acceptLabel: 'Eliminar',
-			rejectLabel: 'Cancelar',
-			acceptButtonStyleClass: 'p-button-danger',
-			accept: () => {
-				this.crudFacade.eliminarTarea(semanaId, tareaId);
-			},
-		});
+		this.confirmarEliminar(`¿Eliminar la tarea "${titulo}"?`, () => this.crudFacade.eliminarTarea(semanaId, tareaId));
 	}
 
 	onViewTaskSubmissions(tarea: CursoContenidoTareaDto): void {
@@ -370,6 +293,18 @@ export class SemanasAccordionComponent {
 	// #endregion
 
 	// #region Helpers
+	private confirmarEliminar(message: string, accion: () => void): void {
+		this.confirmationService.confirm({
+			message,
+			header: 'Confirmar Eliminación',
+			icon: 'pi pi-exclamation-triangle',
+			acceptLabel: 'Eliminar',
+			rejectLabel: 'Cancelar',
+			acceptButtonStyleClass: 'p-button-danger',
+			accept: accion,
+		});
+	}
+
 	private pickValidFile(event: EduFileUploadSelectEvent): File | null {
 		const file = event.files[0] ?? null;
 		if (!file) return null;
