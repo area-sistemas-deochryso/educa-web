@@ -247,9 +247,20 @@ describe('ProfesorCursoHubCalificacionesComponent', () => {
 		it('keeps the remaining dialogs in the DOM even without content', () => {
 			const { fixture } = create();
 
-			for (const selector of ['app-calificar-dialog', 'app-periodos-config-dialog']) {
+			for (const selector of ['app-calificar-dialog']) {
 				expect(fixture.nativeElement.querySelector(selector)).not.toBeNull();
 			}
+		});
+
+		it('shows the periodos panel inline only while it is open, never as a dialog', () => {
+			vm.set({ ...baseVm, contenido: { id: 8, numeroSemanas: 16 } });
+			const { fixture } = create();
+			expect(fixture.nativeElement.querySelector('app-periodos-panel')).toBeNull();
+			expect(fixture.nativeElement.querySelector('app-periodos-config-dialog')).toBeNull();
+
+			calVm.set({ ...baseCalVm, periodosDialogVisible: true });
+			fixture.detectChanges();
+			expect(fixture.nativeElement.querySelector('app-periodos-panel')).not.toBeNull();
 		});
 
 		it('shows the evaluation form inline only while it is open, never as a dialog', () => {

@@ -18,7 +18,7 @@ import { CursoContenidoUiFacade } from '../services/curso-contenido-ui.facade';
 import { CalificacionesPanelComponent } from '../components/calificaciones-panel/calificaciones-panel.component';
 import { EvaluacionFormPanelComponent } from '../components/evaluacion-form-panel/evaluacion-form-panel.component';
 import { CalificarDialogComponent } from '../components/calificar-dialog/calificar-dialog.component';
-import { PeriodosConfigDialogComponent } from '../components/periodos-config-dialog/periodos-config-dialog.component';
+import { PeriodosPanelComponent } from '../components/periodos-panel/periodos-panel.component';
 import { StudentTaskSubmissionsDialogComponent } from '../components/student-task-submissions-dialog/student-task-submissions-dialog.component';
 import { CursoHubCalificacionesLoader } from './curso-hub-calificaciones.loader';
 import { CursoHubEntregasService } from './curso-hub-entregas.service';
@@ -44,7 +44,7 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 		CalificacionesPanelComponent,
 		EvaluacionFormPanelComponent,
 		CalificarDialogComponent,
-		PeriodosConfigDialogComponent,
+		PeriodosPanelComponent,
 		StudentTaskSubmissionsDialogComponent,
 	],
 	providers: [EduConfirmationService],
@@ -110,6 +110,17 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 							(save)="onSaveEvaluacion($event)"
 						/>
 					}
+					@if (calVm().periodosDialogVisible) {
+						<app-periodos-panel
+							[saving]="calVm().saving"
+							[periodos]="calVm().periodos"
+							[contenidoId]="vm().contenido?.id ?? null"
+							[totalSemanas]="vm().contenido?.numeroSemanas ?? 16"
+							(cerrar)="onCerrarPeriodos()"
+							(crearPeriodo)="onCrearPeriodo($event)"
+							(eliminarPeriodo)="onEliminarPeriodo($event)"
+						/>
+					}
 				</app-calificaciones-panel>
 			} @else if (vm().error) {
 				<app-empty-state
@@ -150,17 +161,6 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 			[loading]="vm().taskSubmissionsLoading"
 			(visibleChange)="onEntregasVisibleChange($event)"
 			(calificarEvaluacion)="onCalificarDesdeEntregas($event)"
-		/>
-
-		<app-periodos-config-dialog
-			[visible]="calVm().periodosDialogVisible"
-			[saving]="calVm().saving"
-			[periodos]="calVm().periodos"
-			[contenidoId]="vm().contenido?.id ?? null"
-			[totalSemanas]="vm().contenido?.numeroSemanas ?? 16"
-			(visibleChange)="onPeriodosDialogVisibleChange($event)"
-			(crearPeriodo)="onCrearPeriodo($event)"
-			(eliminarPeriodo)="onEliminarPeriodo($event)"
 		/>
 
 		<edu-confirm-dialog />
@@ -346,8 +346,8 @@ export class ProfesorCursoHubCalificacionesComponent {
 		this.calFacade.openPeriodosDialog();
 	}
 
-	protected onPeriodosDialogVisibleChange(visible: boolean): void {
-		if (!visible) this.calFacade.closePeriodosDialog();
+	protected onCerrarPeriodos(): void {
+		this.calFacade.closePeriodosDialog();
 	}
 
 	protected onCrearPeriodo(dto: CrearPeriodoDto): void {
