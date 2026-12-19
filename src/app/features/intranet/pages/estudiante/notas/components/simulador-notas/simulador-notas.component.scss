@@ -1,20 +1,26 @@
 // #region Header
+// Tarjeta violeta: el simulador se distingue de las notas reales (texto "simulado" además del color).
 .sim-header {
 	display: flex;
 	flex-direction: column;
 	gap: 0.5rem;
-	padding-bottom: 0.75rem;
-	border-bottom: 1px solid var(--surface-border);
+	padding: 0.875rem 1rem;
 	margin-bottom: 1rem;
+	background: var(--eduui-status-violet-bg);
+	color: var(--eduui-status-violet-fg);
+	border: 1.5px solid var(--eduui-status-violet-border);
+	border-radius: 1rem;
 }
 
 .sim-promedio {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem;
+	font-weight: 700;
 
 	.promedio-tag {
-		font-size: 1rem;
+		font-size: 1.15rem;
 		font-weight: 700;
 	}
 }
@@ -40,9 +46,10 @@
 	align-items: flex-start;
 	justify-content: space-between;
 	gap: 0.5rem 0.75rem;
-	padding: 0.75rem;
-	background: var(--surface-ground);
-	border-radius: 8px;
+	padding: 0.875rem;
+	background: var(--eduui-content-background);
+	border: 1px solid var(--eduui-content-border-color);
+	border-radius: 0.875rem;
 }
 
 .sim-info {
@@ -51,12 +58,10 @@
 }
 
 .sim-titulo {
-	font-weight: 500;
-	font-size: 0.85rem;
+	font-weight: 600;
+	font-size: 0.95rem;
 	display: block;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 
 .sim-meta {
@@ -86,24 +91,24 @@
 .sim-letra {
 	flex: 1 1 0;
 	min-height: 44px;
-	border: 1px solid var(--surface-border);
-	border-radius: 8px;
-	background: var(--surface-card);
-	color: var(--text-color);
+	border: 1.5px solid var(--eduui-status-violet-border);
+	border-radius: 0.75rem;
+	background: var(--eduui-content-background);
+	color: var(--eduui-status-violet-fg);
 	font-weight: 700;
 	cursor: pointer;
 
 	&:focus-visible {
-		outline: 2px solid var(--primary-color);
+		outline: 3px solid var(--eduui-primary-color);
 		outline-offset: 2px;
 	}
 
 	// El estado activo se distingue por borde grueso y fondo, ademas del aria-pressed (no solo color).
 	&--activa {
 		border-width: 2px;
-		border-color: var(--primary-color);
-		background: var(--highlight-bg);
-		color: var(--highlight-text-color);
+		border-color: var(--eduui-status-violet-solid);
+		background: var(--eduui-status-violet-solid);
+		color: var(--eduui-content-background);
 	}
 }
 // #endregion
@@ -128,3 +133,8 @@
 	border-top: 1px solid var(--surface-border);
 }
 // #endregion
+
+.sim-curso {
+	font-size: 0.85rem;
+	opacity: 0.85;
+}

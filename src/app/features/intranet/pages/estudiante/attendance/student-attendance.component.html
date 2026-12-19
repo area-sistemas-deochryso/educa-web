@@ -1,4 +1,4 @@
-<app-page-header icon="pi pi-check-square" title="Asistencia por curso" />
+<app-page-header icon="pi pi-check-square" title="Asistencia por curso" subtitle="Elige un curso para ver en qué clases estuviste." />
 
 <div class="p-4 pt-0">
 	@if (pageLoading()) {
@@ -9,17 +9,10 @@
 		<edu-state-block kind="empty" icon="pi pi-check-square" title="Asistencia por curso" message="No tienes cursos asignados." />
 	} @else {
 		@if (cursoOptions().length > 1) {
-			<div class="filters-row mb-3">
-				<edu-select
-					data-info-anchor="curso-selector"
-					[options]="cursoOptions()"
-					[optionLabel]="'label'"
-					[optionValue]="'value'"
-					[(ngModel)]="selectedHorarioId"
-					placeholder="Seleccionar curso"
-					appendTo="body"
-					(ngModelChange)="onCursoChange($event)"
-				/>
+			<div class="curso-chips mb-3" role="group" aria-label="Curso" data-info-anchor="curso-selector">
+				@for (opt of cursoOptions(); track opt.value) {
+					<button type="button" class="curso-chip" [attr.aria-pressed]="selectedHorarioId() === opt.value" (click)="onCursoChange(opt.value)">{{ opt.label }}</button>
+				}
 			</div>
 		}
 
@@ -29,7 +22,7 @@
 			<edu-state-block kind="error" title="No pudimos cargar tu asistencia" message="Revisa tu conexión e inténtalo de nuevo." (retry)="onRetryAsistencia()" />
 		} @else if (asistencia()) {
 			<!-- Stats -->
-			<div class="asistencia-kpis mb-4">
+			<div class="asistencia-kpis asistencia-kpis--screen mb-4">
 				<div class="asistencia-kpi asistencia-kpi--success">
 					<div class="stat-value">{{ asistencia()!.totalPresente }}</div>
 					<div class="stat-label">Presente</div>
@@ -42,25 +35,37 @@
 					<div class="stat-value">{{ asistencia()!.totalFalto }}</div>
 					<div class="stat-label">Faltó</div>
 				</div>
-				<div class="asistencia-kpi asistencia-kpi--info asistencia-kpi--wide">
+				@if (asistencia()!.totalJustificadas !== undefined) {
+					<div class="asistencia-kpi asistencia-kpi--info">
+						<div class="stat-value">{{ asistencia()!.totalJustificadas }}</div>
+						<div class="stat-label">Justificado</div>
+					</div>
+				}
+				<div class="asistencia-kpi asistencia-kpi--pct asistencia-kpi--wide">
 					@if (porcentaje() === null) {
 						<div class="stat-value">{{ emptyLabel }}</div>
 						<div class="stat-label">Asistencia</div>
 					} @else {
 						<div class="stat-value">{{ porcentaje() }}%</div>
-						<div class="stat-label">Asistencia</div>
-						<div class="stat-legend">{{ legend }}</div>
+						<div>
+							<div class="stat-label">Asistencia</div>
+							<div class="stat-legend">{{ legend }}</div>
+						</div>
 					}
 				</div>
 			</div>
 
 			<!-- Calendario (misma fuente que la tabla; se reinicia al cambiar de curso) -->
-			@for (horarioId of [asistencia()!.horarioId]; track horarioId) {
-				<app-attendance-calendar class="block mb-4" [days]="asistencia()!.detalle" />
-			}
+			<div class="asistencia-main mb-4">
+				@for (horarioId of [asistencia()!.horarioId]; track horarioId) {
+					<app-attendance-calendar class="asistencia-card asistencia-main__calendar" [days]="asistencia()!.detalle" [showCellText]="true" [showDetail]="true" />
+				}
+				<app-attendance-issues class="asistencia-main__issues" [detalle]="asistencia()!.detalle" />
+			</div>
 
 			<!-- Tabla detalle -->
 			@if (asistencia()!.detalle.length > 0) {
+				<h2 class="asistencia-detalle-title">Detalle de clases</h2>
 				<edu-table
 					[value]="detallePaging.value()"
 					[paginator]="detallePaging.totalRecords() > 10"

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ErrorHandlerService, WalClockService } from '@core/services';
 
 import type { HorarioProfesorDto } from '../../models';
+import { TareasPendientesService } from '@intranet-shared/services';
 import { EstudianteCursosFacade } from '../../services/estudiante-cursos.facade';
 import { EstudianteCursoHubComponent } from './estudiante-curso-hub.component';
 // #endregion
@@ -80,6 +81,7 @@ describe('EstudianteCursoHubComponent', () => {
 				]),
 				{ provide: EstudianteCursosFacade, useValue: facade },
 				{ provide: ErrorHandlerService, useValue: errorHandler },
+				{ provide: TareasPendientesService, useValue: { loaded: () => false, failed: () => false, tareas: () => [] } },
 				{ provide: WalClockService, useValue: { adjustedNow: () => MONDAY_830 } },
 			],
 		});

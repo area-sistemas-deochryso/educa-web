@@ -3,7 +3,10 @@ import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { of } from 'rxjs';
+import { of } from 'rxjs';
 import { UserPermissionsService } from '@core/services/permissions';
+import { AuthStore } from '@core/store';
 import { CursoHubContextService } from '@intranet-shared/components';
 import { EstudianteCursosFacade } from '../../services/estudiante-cursos.facade';
 import { EstudianteCursoHubSalonComponent } from './estudiante-curso-hub-salon.component';
@@ -28,6 +31,8 @@ describe('EstudianteCursoHubSalonComponent', () => {
 
 	interface Api {
 		summary(): { salonId: number; cantidadEstudiantes: number; cursos: { cursoId: number }[] } | null;
+		grupo(): { nombre: string; nombres: string[] } | null;
+		grupo(): { nombre: string; nombres: string[] } | null;
 		salonesTarget(): { commands: unknown[]; queryParams: Record<string, number> } | null;
 	}
 
@@ -42,14 +47,33 @@ describe('EstudianteCursoHubSalonComponent', () => {
 		hasCapability.mockReset().mockReturnValue(true);
 		TestBed.configureTestingModule({
 			providers: [
-				{ provide: EstudianteCursosFacade, useValue: { vm } },
+				{
+					provide: EstudianteCursosFacade,
+					useValue: {
+						vm,
+						getGruposHorario: vi.fn().mockReturnValue(of({ grupos: [{ nombre: 'Grupo 1', estudiantes: [{ estudianteId: 7, estudianteNombre: 'Ana' }, { estudianteId: 9, estudianteNombre: 'Luis' }] }] })),
+					},
+				},
 				{ provide: CursoHubContextService, useValue: { slot } },
 				{ provide: UserPermissionsService, useValue: { hasCapability } },
+				{ provide: AuthStore, useValue: { user: () => ({ entityId: 7 }) } },
 			],
 		});
 		TestBed.overrideComponent(EstudianteCursoHubSalonComponent, {
 			set: { imports: [], schemas: [NO_ERRORS_SCHEMA], template: '<div></div>' },
 		});
+	});
+
+	it('exposes my own group with a «(tú)» mark, from the server data', () => {
+		const api = create();
+
+		expect(api.grupo()).toEqual({ nombre: 'Grupo 1', nombres: ['Ana (tú)', 'Luis'] });
+	});
+
+	it('exposes my own group with a «(tú)» mark, from the server data', () => {
+		const api = create();
+
+		expect(api.grupo()).toEqual({ nombre: 'Grupo 1', nombres: ['Ana (tú)', 'Luis'] });
 	});
 
 	it('summarizes the salón with every course of the estudiante in it', () => {

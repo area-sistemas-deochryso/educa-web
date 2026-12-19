@@ -26,18 +26,19 @@
 								data-info-anchor="mensajeria-conversacion-item"
 								(click)="abrir(conv.id)"
 							>
-								<span class="conversacion-fila">
-									<strong>{{ conv.asunto }}</strong>
-									@if (conv.ultimoMensajeFecha) {
-										<span class="secundario">{{ conv.ultimoMensajeFecha | date: 'd/MM' }}</span>
-									}
-								</span>
-								<span class="conversacion-fila">
+								<app-mensajes-avatar [nombre]="conv.creadorNombre || conv.asunto" />
+								<span class="conversacion-texto">
+									<span class="conversacion-fila">
+										<strong class="recorte">{{ conv.asunto }}</strong>
+										@if (conv.ultimoMensajeFecha) {
+											<span class="secundario">{{ conv.ultimoMensajeFecha | date: 'd/MM' }}</span>
+										}
+									</span>
 									<span class="secundario recorte">{{ conv.ultimoMensajePreview ?? 'Sin mensajes' }}</span>
-									@if (conv.mensajesNoLeidos > 0) {
-										<edu-status-chip tone="danger" size="sm" [label]="conv.mensajesNoLeidos + ' sin leer'" />
-									}
 								</span>
+								@if (conv.mensajesNoLeidos > 0) {
+									<edu-status-chip tone="danger" size="sm" [label]="conv.mensajesNoLeidos + ' sin leer'" />
+								}
 							</button>
 						</li>
 					}
@@ -67,15 +68,18 @@
 			} @else if (vm().detalleLoading) {
 				<edu-state-block kind="loading" title="Abriendo la conversación" />
 			} @else if (vm().detalle; as detalle) {
-				<div>
-					<h2>{{ detalle.asunto }}</h2>
-					<p class="secundario">{{ detalle.participantes?.length ?? 0 }} participantes</p>
+				<div class="detalle-cabecera">
+					<app-mensajes-avatar [nombre]="detalle.asunto" />
+					<div>
+						<h2>{{ detalle.asunto }}</h2>
+						<p class="secundario">{{ detalle.participantes?.length ?? 0 }} participantes</p>
+					</div>
 				</div>
 
 				<ol class="mensajes" aria-label="Mensajes">
 					@for (msg of detalle.mensajes; track msg.id) {
 						<li class="mensaje" [class.mensaje--mio]="msg.esMio">
-							<span class="secundario">
+							<span class="secundario mensaje-meta">
 								<strong>{{ msg.esMio ? 'Tú' : msg.remitenteNombre }}</strong> · {{ msg.fechaEnvio | date: 'd/MM, HH:mm' }}
 							</span>
 							<span class="mensaje-texto">{{ msg.contenido }}</span>

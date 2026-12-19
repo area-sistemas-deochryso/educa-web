@@ -14,8 +14,33 @@
 		</div>
 
 		<div class="resumen-curso">
-			<app-curso-chip class="hero-curso" [cursoId]="curso().cursoId" [nombre]="curso().cursoNombre" />
-			<span class="hero-salon">{{ curso().salonDescripcion }}</span>
+			<p class="resumen-eyebrow">Promedio · {{ curso().cursoNombre }}</p>
+			<p class="resumen-nota">
+				@if (sinCalificar()) {
+					Tu profesor aún no califica ninguna evaluación de este curso.
+				} @else if (rotuloParcial()) {
+					Promedio parcial: tu profesor aún no califica todas las evaluaciones.
+				} @else {
+					Promedio final del curso.
+				}
+			</p>
+			<div class="resumen-ident">
+				<app-curso-chip class="hero-curso" [cursoId]="curso().cursoId" [nombre]="curso().cursoNombre" />
+				<span class="hero-salon">{{ curso().salonDescripcion }}</span>
+			</div>
+			@if (coberturaEvaluada() !== undefined && coberturaEvaluada() !== null) {
+				<div
+					class="cobertura"
+					role="progressbar"
+					aria-label="Porcentaje del peso del curso que ya tiene nota"
+					aria-valuemin="0"
+					aria-valuemax="100"
+					[attr.aria-valuenow]="coberturaEvaluada()"
+				>
+					<span class="cobertura-fill" [style.width.%]="coberturaEvaluada()"></span>
+				</div>
+				<p class="cobertura-texto">{{ coberturaEvaluada() }} % del peso total ya tiene nota</p>
+			}
 			@if (coberturaEvaluada() < 100) {
 				<span class="hero-evaluado-note">
 					Evaluaciones calificadas: {{ evaluacionesProgreso().completadas }}/{{ evaluacionesProgreso().total }}
@@ -100,7 +125,7 @@
 						</div>
 					} @else {
 						<div class="empty-period">
-							<i class="pi pi-info-circle mr-1"></i>
+							<i class="pi pi-info-circle mr-1" aria-hidden="true"></i>
 							Sin notas aún
 						</div>
 					}

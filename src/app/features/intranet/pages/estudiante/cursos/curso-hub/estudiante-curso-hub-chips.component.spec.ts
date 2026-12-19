@@ -3,6 +3,8 @@ import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CursoHubContextService } from '@intranet-shared/components';
+import { TareasPendientesService } from '@intranet-shared/services';
 import { EstudianteCursosFacade } from '../../services/estudiante-cursos.facade';
 import { EstudianteCursoHubChipsComponent } from './estudiante-curso-hub-chips.component';
 // #endregion
@@ -18,6 +20,17 @@ describe('EstudianteCursoHubChipsComponent', () => {
 		tareasSummaryDialogVisible: false,
 	};
 	const vm = signal({ ...baseVm });
+	const pendientes = {
+		loaded: signal(true),
+		failed: signal(false),
+		tareas: signal<{ cursoId: number; vencida?: boolean }[]>([]),
+	};
+	const slot = signal({ id: 1, cursoId: 24 });
+	const providers = () => [
+		{ provide: EstudianteCursosFacade, useValue: facade },
+		{ provide: CursoHubContextService, useValue: { slot } },
+		{ provide: TareasPendientesService, useValue: pendientes },
+	];
 	const facade = {
 		vm,
 		openArchivosSummaryDialog: vi.fn(),
@@ -41,18 +54,55 @@ describe('EstudianteCursoHubChipsComponent', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		vm.set({ ...baseVm });
-		TestBed.configureTestingModule({ providers: [{ provide: EstudianteCursosFacade, useValue: facade }] });
+		pendientes.loaded.set(true);
+		pendientes.failed.set(false);
+		pendientes.tareas.set([]);
+		TestBed.configureTestingModule({ providers: providers() });
 		TestBed.overrideComponent(EstudianteCursoHubChipsComponent, { set: { imports: [], schemas: [NO_ERRORS_SCHEMA] } });
 	});
 
-	it('shows only two chips, archivos and tareas (what the old tab offered to the student)', () => {
-		const { fixture } = create();
-		const chips = (fixture.debugElement.children[0]?.properties['chips'] ?? []) as { key: string; count: number | null }[];
+	const chipsOf = (fixture: { debugElement: { children: { properties: Record<string, unknown> }[] } }) =>
+		(fixture.debugElement.children[0]?.properties['chips'] ?? []) as { key: string; count: number | null; tone?: string; ariaLabel: string }[];
+
+	it('shows archivos, tareas and a «por entregar» chip with the course pending count from the server', () => {
+		pendientes.tareas.set([{ cursoId: 24, vencida: true }, { cursoId: 24 }, { cursoId: 99 }]);
+		const chips = chipsOf(create().fixture);
 
 		expect(chips.map((c) => [c.key, c.count])).toEqual([
 			['archivos', 2],
 			['tareas', 1],
+			['por-entregar', 2],
 		]);
+		expect(chips[2].tone).toBe('warn');
+		expect(chips[2].ariaLabel).toContain('2 tareas por entregar, 1 vencida');
+	});
+
+	it('uses singular wording and no warn tone when nothing is pending', () => {
+		pendientes.tareas.set([{ cursoId: 24 }]);
+		expect(chipsOf(create().fixture)[2].ariaLabel).toContain('1 tarea por entregar.');
+
+		pendientes.tareas.set([]);
+		const chip = chipsOf(create().fixture)[2];
+		expect(chip.count).toBe(0);
+		expect(chip.tone).toBeUndefined();
+	});
+
+	it('omits «por entregar» while pending tasks have not loaded', () => {
+		pendientes.loaded.set(false);
+
+		expect(chipsOf(create().fixture).map((c) => c.key)).toEqual(['archivos', 'tareas']);
+	});
+
+	it('omits «por entregar» when the pending tasks failed', () => {
+		pendientes.failed.set(true);
+
+		expect(chipsOf(create().fixture).map((c) => c.key)).toEqual(['archivos', 'tareas']);
+	});
+
+	it('por-entregar → opens the tasks summary', () => {
+		create().component.onChip('por-entregar');
+
+		expect(facade.openTareasSummaryDialog).toHaveBeenCalledOnce();
 	});
 
 	it('renders no chips for a slot without content, but keeps the dialogs in the DOM', () => {

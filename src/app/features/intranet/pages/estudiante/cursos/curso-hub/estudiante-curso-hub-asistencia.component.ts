@@ -43,109 +43,7 @@ type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contr
 		TableSkeletonComponent,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	styles: `
-		.hub-asistencia {
-			padding: 1rem;
-		}
-		.hub-asistencia__toolbar {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			gap: 1rem;
-			margin-bottom: 0.5rem;
-		}
-		app-attendance-calendar {
-			display: block;
-			margin-bottom: 1rem;
-		}
-		.asistencia-kpis {
-			display: grid;
-			grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr);
-			gap: 0.75rem;
-			margin-bottom: 1rem;
-		}
-		/* No usar .stat-card: styles.scss lo fuerza a transparente (design-system §1). Tonos --tint-* (traen dark). */
-		.asistencia-kpi {
-			padding: 1rem;
-			border-radius: 8px;
-			border: 1px solid var(--kpi-border);
-			background: var(--kpi-bg);
-			color: var(--kpi-text);
-			text-align: center;
-		}
-		.asistencia-kpi .stat-value {
-			font-size: 1.5rem;
-			font-weight: 700;
-			line-height: 1.2;
-		}
-		.asistencia-kpi .stat-label {
-			font-size: 0.85rem;
-			font-weight: 500;
-		}
-		.asistencia-kpi .stat-legend {
-			margin-top: 0.25rem;
-			font-size: 0.75rem;
-		}
-		.asistencia-kpi--success {
-			--kpi-bg: var(--tint-success-bg);
-			--kpi-border: var(--tint-success-border);
-			--kpi-text: var(--tint-success-text);
-		}
-		.asistencia-kpi--warn {
-			--kpi-bg: var(--tint-warning-bg);
-			--kpi-border: var(--tint-warning-border);
-			--kpi-text: var(--tint-warning-text);
-		}
-		.asistencia-kpi--danger {
-			--kpi-bg: var(--tint-danger-bg);
-			--kpi-border: var(--tint-danger-border);
-			--kpi-text: var(--tint-danger-text);
-		}
-		.asistencia-kpi--info {
-			--kpi-bg: var(--tint-info-bg);
-			--kpi-border: var(--tint-info-border);
-			--kpi-text: var(--tint-info-text);
-		}
-		@media (max-width: 639.98px) {
-			.asistencia-kpis {
-				grid-template-columns: repeat(3, minmax(0, 1fr));
-				gap: 0.5rem;
-			}
-			.asistencia-kpi {
-				padding: 0.75rem 0.5rem;
-			}
-			.asistencia-kpi--wide {
-				grid-column: 1 / -1;
-			}
-			/* Filas como tarjetas: fecha + estado, justificación debajo si existe. */
-			tr.asistencia-head {
-				display: none;
-			}
-			tr.asistencia-row {
-				display: flex;
-				flex-wrap: wrap;
-				align-items: center;
-				gap: 0.25rem 0.75rem;
-				padding: 0.75rem 1rem;
-				border-bottom: 1px solid var(--surface-border);
-			}
-			tr.asistencia-row > td {
-				display: block;
-				width: auto;
-				padding: 0;
-				border: 0;
-				text-align: left;
-			}
-			tr.asistencia-row > td.asistencia-justificacion {
-				flex-basis: 100%;
-				font-size: 0.85rem;
-				color: var(--text-color-secondary);
-			}
-			tr.asistencia-row > td.asistencia-justificacion--vacia {
-				display: none;
-			}
-		}
-	`,
+	styleUrl: './estudiante-curso-hub-asistencia.component.scss',
 	template: `
 		<div class="hub-asistencia">
 			@if (resumen(); as asistencia) {
@@ -174,7 +72,7 @@ type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contr
 						[pt]="{ root: { 'aria-label': 'Refrescar asistencia' } }"
 					/>
 				</div>
-				<div class="asistencia-kpis">
+				<div class="asistencia-kpis" [class.asistencia-kpis--four]="asistencia.totalJustificadas !== undefined">
 					<div class="asistencia-kpi asistencia-kpi--success">
 						<div class="stat-value">{{ asistencia.totalPresente }}</div>
 						<div class="stat-label">Presente</div>
@@ -187,6 +85,12 @@ type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contr
 						<div class="stat-value">{{ asistencia.totalFalto }}</div>
 						<div class="stat-label">Faltó</div>
 					</div>
+					@if (asistencia.totalJustificadas !== undefined) {
+						<div class="asistencia-kpi asistencia-kpi--info" data-testid="kpi-justificado">
+							<div class="stat-value">{{ asistencia.totalJustificadas }}</div>
+							<div class="stat-label">Justificado</div>
+						</div>
+					}
 					<div class="asistencia-kpi asistencia-kpi--info asistencia-kpi--wide">
 						@if (porcentaje() === null) {
 							<div class="stat-value">{{ emptyLabel }}</div>
@@ -199,7 +103,7 @@ type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contr
 					</div>
 				</div>
 				@for (horarioId of [asistencia.horarioId]; track horarioId) {
-					<app-attendance-calendar [days]="asistencia.detalle" />
+					<app-attendance-calendar [days]="asistencia.detalle" [showCellText]="true" [showDetail]="true" />
 				}
 				@if (asistencia.detalle.length > 0) {
 					<edu-table

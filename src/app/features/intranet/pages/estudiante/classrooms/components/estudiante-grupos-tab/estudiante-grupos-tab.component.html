@@ -34,15 +34,15 @@
 			<div class="grupo-card my-group">
 				<div class="grupo-header">
 					<h4>
-						<i class="pi pi-star-fill mr-2"></i>Mi Grupo — {{ grupo.nombre }}
+						<i class="pi pi-star-fill mr-2 my-group__star"></i>Mi grupo: {{ grupo.nombre }}
 					</h4>
-					<edu-tag [value]="grupo.estudiantes.length | pluralize: 'integrante'" severity="info" />
+					<edu-status-chip [label]="grupo.estudiantes.length | pluralize: 'integrante'" tone="info" />
 				</div>
-				<div class="grupo-members">
+				<div class="grupo-members grupo-members-grid">
 					@for (est of grupo.estudiantes; track est.estudianteId) {
 						<div class="member-item" [class.is-me]="isMe(est.estudianteId)">
-							<i class="pi" [class.pi-user]="!isMe(est.estudianteId)" [class.pi-star-fill]="isMe(est.estudianteId)"></i>
-							<span>{{ est.estudianteNombre }}</span>
+							<span class="member-avatar" aria-hidden="true">{{ est.estudianteNombre | initials }}</span>
+							<span class="member-name">{{ est.estudianteNombre }}</span>
 							@if (isMe(est.estudianteId)) {
 								<span class="me-badge">Tú</span>
 							}
@@ -54,10 +54,10 @@
 			<div class="grupo-card no-group-banner">
 				<div class="grupo-header">
 					<h4>
-						<i class="pi pi-info-circle mr-2"></i>Sin grupo asignado
+						<i class="pi pi-info-circle mr-2"></i>Todavía no tienes grupo en este curso
 					</h4>
 				</div>
-				<p class="no-group-message">Aún no tienes un grupo asignado para este curso.</p>
+				<p class="no-group-message">Tu profesor asigna los grupos. Cuando te asigne uno, lo verás aquí.</p>
 			</div>
 		}
 		<!-- #endregion -->
@@ -70,14 +70,14 @@
 						<h4>
 							<i class="pi pi-users mr-2"></i>{{ grupo.nombre }}
 						</h4>
-						<edu-tag [value]="grupo.estudiantes.length | pluralize: 'integrante'" styleClass="tag-neutral" />
+						<edu-status-chip [label]="grupo.estudiantes.length | pluralize: 'integrante'" tone="neutral" />
 					</div>
 				</summary>
-				<div class="grupo-members-collapsed">
+				<div class="grupo-members-collapsed grupo-members-grid">
 					@for (est of grupo.estudiantes; track est.estudianteId) {
 						<div class="member-item">
-							<i class="pi pi-user"></i>
-							<span>{{ est.estudianteNombre }}</span>
+							<span class="member-avatar" aria-hidden="true">{{ est.estudianteNombre | initials }}</span>
+							<span class="member-name">{{ est.estudianteNombre }}</span>
 						</div>
 					}
 					@if (grupo.estudiantes.length === 0) {
@@ -94,16 +94,16 @@
 				<summary class="grupo-card-summary" data-info-anchor="estudiante-grupos-collapsible">
 					<div class="grupo-header">
 						<h4>
-							<i class="pi pi-user-minus mr-2"></i>Sin grupo
+							<i class="pi pi-user-minus mr-2"></i>Compañeros sin grupo
 						</h4>
-						<edu-tag [value]="sinGrupo().length | pluralize: 'estudiante'" severity="warn" />
+						<edu-status-chip [label]="sinGrupo().length | pluralize: 'estudiante'" tone="warn" />
 					</div>
 				</summary>
-				<div class="grupo-members-collapsed">
+				<div class="grupo-members-collapsed grupo-members-grid">
 					@for (est of sinGrupo(); track est.estudianteId) {
 						<div class="member-item" [class.is-me]="isMe(est.estudianteId)">
-							<i class="pi pi-user"></i>
-							<span>{{ est.estudianteNombre }}</span>
+							<span class="member-avatar" aria-hidden="true">{{ est.estudianteNombre | initials }}</span>
+							<span class="member-name">{{ est.estudianteNombre }}</span>
 							@if (isMe(est.estudianteId)) {
 								<span class="me-badge">Tú</span>
 							}

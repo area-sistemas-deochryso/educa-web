@@ -18,6 +18,9 @@ export function formatFecha(iso: string): string {
 	return FECHA.format(new Date(Date.UTC(y, m - 1, d)));
 }
 
+/** Fecha civil corta `dd/mm`, leída igual que `formatFecha` (sin zona horaria). */
+export const formatFechaCorta = (iso: string): string => formatFecha(iso).slice(0, 5);
+
 /** `HH:mm:ss` → `HH:mm`; `null` si no hay hora. */
 export const formatHora = (hora: string | null): string | null => (hora ? hora.slice(0, 5) : null);
 // #endregion

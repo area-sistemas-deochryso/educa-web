@@ -1,4 +1,8 @@
-<app-page-header icon="pi pi-chart-line" title="Mi Rendimiento" />
+<app-page-header
+	icon="pi pi-chart-line"
+	title="Mi Rendimiento"
+	subtitle="Tu nota de cada curso, bimestre por bimestre."
+/>
 
 <div class="rend-page">
 	@if (vm().loading) {
@@ -30,8 +34,11 @@
 			@for (curso of vm().cursos; track curso.cursoContenidoId) {
 				<li class="rend-curso">
 					<div class="rend-curso-cabecera">
-						<h2><app-curso-chip [cursoId]="curso.cursoId" [nombre]="curso.cursoNombre" /></h2>
-						<span class="rend-anio">{{ curso.anio }}</span>
+						<edu-avatar [label]="iniciales(curso.cursoNombre)" size="large" variant="brand" aria-hidden="true" />
+						<div class="rend-curso-titulo">
+							<h2>{{ curso.cursoNombre }}</h2>
+							<span class="rend-anio">Año {{ curso.anio }}</span>
+						</div>
 					</div>
 
 					@if (curso.sinPeriodosConfigurados || curso.periodos.length === 0) {

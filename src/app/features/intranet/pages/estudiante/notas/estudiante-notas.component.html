@@ -30,7 +30,7 @@
 
 	<!-- #region Header -->
 	@if (!embedded()) {
-		<app-page-header icon="pi pi-chart-bar" title="Mis Calificaciones">
+		<app-page-header icon="pi pi-chart-bar" title="Mis Calificaciones" subtitle="Tu promedio por curso y la nota de cada evaluación">
 			<edu-button
 				label="Simular"
 				icon="pi pi-calculator"
@@ -53,16 +53,15 @@
 		<!-- #region Filters -->
 		<div class="notas-filters">
 			@if (vm().cursoOptions.length > 1) {
-				<app-picker-grid
-					data-info-anchor="curso-picker-grid"
-					[options]="vm().cursoOptions"
-					[selected]="vm().selectedCursoIndex"
-					(selectionChange)="onCursoChange($event)"
-					searchPlaceholder="Buscar curso..."
-					emptyMessage="Sin cursos"
-					ariaLabel="Seleccionar curso"
-					class="curso-select"
-				/>
+				<section class="notas-cursos" aria-labelledby="notas-cursos-titulo" data-info-anchor="curso-picker-grid">
+					<h2 id="notas-cursos-titulo" class="notas-section-title">Promedio por curso</h2>
+					<app-notas-curso-selector
+						[cursos]="vm().cursos"
+						[indices]="cursoIndices()"
+						[selected]="vm().selectedCursoIndex"
+						(selectionChange)="onCursoChange($event)"
+					/>
+				</section>
 			}
 			@if (embedded()) {
 				<edu-button

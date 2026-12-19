@@ -79,14 +79,48 @@ describe('EstudianteCursosComponent', () => {
 		const root = render({ horarios: [horario(1, 1, 1, { momentoHoy: 'en_curso' }), horario(2, 2, 3)] });
 
 		const kpis = Array.from(root.querySelectorAll('.cursos__kpis li')).map((li) => [text(li.querySelector('strong') as Element), text(li.querySelector('span') as Element)]);
-		expect(kpis).toEqual([['2', 'Cursos este año'], ['1', 'Clases hoy'], ['2', 'Tareas por entregar']]);
+		expect(kpis).toEqual([['2', 'Cursos este año'], ['1', 'Clases hoy'], ['0', 'Tarea vencida'], ['2', 'Tareas por entregar']]);
+	});
+
+	it('«Tarea vencida» cuenta la marca vencida del servidor y el chip agrupa por curso', () => {
+		tareas.tareas.set([
+			{ tareaId: 1, cursoId: 1, horarioId: 1, vencida: true, fechaLimite: '2026-12-10T23:59:00' },
+			{ tareaId: 2, cursoId: 1, horarioId: 1, vencida: false, fechaLimite: '2026-12-20T23:59:00' },
+		]);
+		const root = render({ horarios: [horario(1, 1, 1)] });
+
+		expect(text(root.querySelectorAll('.cursos__kpis li')[2])).toMatch(/1\s*Tarea vencida/);
+		expect(text(root)).toContain('2 tareas por entregar · la primera vence');
+		tareas.tareas.set([{}, {}]);
+	});
+
+	it('«la primera vence» ignora las tareas vencidas', () => {
+		tareas.tareas.set([
+			{ tareaId: 1, cursoId: 1, horarioId: 1, vencida: true, fechaLimite: '2026-12-10T23:59:00' },
+			{ tareaId: 2, cursoId: 1, horarioId: 1, vencida: false, fechaLimite: '2026-12-22T23:59:00' },
+		]);
+		const root = render({ horarios: [horario(1, 1, 1)] });
+
+		const row = text(root.querySelector('.pair-card__tasks') as Element);
+		expect(row).toContain('2 tareas por entregar · la primera vence');
+		expect(row).toContain('22');
+		expect(row).not.toContain('10');
+		tareas.tareas.set([{}, {}]);
+	});
+
+	it('sin tareas vigentes no muestra «la primera vence»', () => {
+		tareas.tareas.set([{ tareaId: 1, cursoId: 1, horarioId: 1, vencida: true, fechaLimite: '2026-12-10T23:59:00' }]);
+		const root = render({ horarios: [horario(1, 1, 1)] });
+
+		expect(text(root.querySelector('.pair-card__tasks') as Element)).toBe('1 tarea por entregar');
+		tareas.tareas.set([{}, {}]);
 	});
 
 	it('si las tareas fallaron muestra «—», no 0', () => {
 		tareas.failed.set(true);
 		const root = render({ horarios: [horario(1, 1, 1)] });
 
-		expect(text(root.querySelectorAll('.cursos__kpis li')[2])).toContain('—');
+		expect(text(root.querySelectorAll('.cursos__kpis li')[3])).toContain('—');
 	});
 
 	it('la tarjeta dice «En curso» con texto cuando el servidor lo marca', () => {

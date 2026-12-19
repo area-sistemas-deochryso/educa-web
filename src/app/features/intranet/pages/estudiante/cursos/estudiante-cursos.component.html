@@ -9,9 +9,18 @@
 } @else if (vm().horarios.length === 0) {
 	<edu-state-block kind="empty" icon="pi pi-book" title="Mis cursos" message="No tienes cursos asignados." />
 } @else {
-	<app-page-header icon="pi pi-book" title="Mis cursos" />
-
 	<div class="cursos">
+		<header class="cursos__cabecera">
+			<div>
+				<h1 class="cursos__titulo">Mis cursos</h1>
+				<p class="cursos__subtitulo">Tus clases de la semana, tus profesores y lo que tienes por entregar.@if (salones()) { · {{ salones() }}}</p>
+			</div>
+			<div class="cursos__vistas" role="group" aria-label="Forma de ver los cursos">
+				<button type="button" class="cursos__vista" [class.cursos__vista--activa]="vista() === 'tarjetas'" [attr.aria-pressed]="vista() === 'tarjetas'" data-info-anchor="estudiante-cursos-vista-tarjetas" (click)="vista.set('tarjetas')">Tarjetas</button>
+				<button type="button" class="cursos__vista" [class.cursos__vista--activa]="vista() === 'semana'" [attr.aria-pressed]="vista() === 'semana'" data-info-anchor="estudiante-cursos-vista-semana" (click)="vista.set('semana')">Horario semanal</button>
+			</div>
+		</header>
+
 		<ul class="cursos__kpis" aria-label="Resumen">
 			<li>
 				<strong>{{ groups().length }}</strong>
@@ -21,20 +30,20 @@
 				<strong>{{ clasesHoy() }}</strong>
 				<span>Clases hoy</span>
 			</li>
-			<li>
+			<li class="cursos__kpi--vencida" data-info-anchor="estudiante-cursos-kpi-vencida">
+				<strong>{{ tareasVencidas() }}</strong>
+				<span>Tarea vencida</span>
+			</li>
+			<li class="cursos__kpi--aviso">
 				<strong>{{ tareasPorEntregar() }}</strong>
 				<span>Tareas por entregar</span>
 			</li>
 		</ul>
 
 		<div class="cursos__barra">
-			<div class="cursos__vistas" role="group" aria-label="Vista">
-				<edu-button label="Tarjetas" icon="pi pi-th-large" size="small" severity="secondary" [outlined]="vista() !== 'tarjetas'" [attr.aria-pressed]="vista() === 'tarjetas'" data-info-anchor="estudiante-cursos-vista-tarjetas" (click)="vista.set('tarjetas')" />
-				<edu-button label="Horario semanal" icon="pi pi-calendar" size="small" severity="secondary" [outlined]="vista() !== 'semana'" [attr.aria-pressed]="vista() === 'semana'" data-info-anchor="estudiante-cursos-vista-semana" (click)="vista.set('semana')" />
-			</div>
-
 			@if (vista() === 'tarjetas') {
 				<div class="cursos__dias" role="group" aria-label="Ver por día">
+					<span class="cursos__dias-rotulo">Ver por día</span>
 					<button type="button" class="cursos__dia" [class.cursos__dia--activo]="diaFiltro() === null" [attr.aria-pressed]="diaFiltro() === null" (click)="diaFiltro.set(null)">Todos</button>
 					@for (dia of dias; track dia.valor) {
 						<button type="button" class="cursos__dia" [class.cursos__dia--activo]="diaFiltro() === dia.valor" [attr.aria-pressed]="diaFiltro() === dia.valor" (click)="diaFiltro.set(dia.valor)">
@@ -47,6 +56,7 @@
 					}
 				</div>
 			}
+			<p class="cursos__mostrando" aria-live="polite">{{ textoMostrando() }}</p>
 		</div>
 
 		@if (vista() === 'semana') {
@@ -62,13 +72,16 @@
 						salonLink="/intranet/estudiante/salones"
 						[group]="group"
 						[accent]="colorMap().get(group.cursoId)"
+						[pendingTasks]="tareasDe(group)"
+						[pendingFirstDue]="primeraVence(group)"
 					>
 						<div class="cursos__meta">
 							@for (momento of momentoDe(group.slots); track $index) {
 								<edu-status-chip [label]="momento.label" [tone]="momento.tone" size="sm" />
 							}
 							@if (group.profesores.length > 0) {
-								<span class="cursos__profesor"><i class="pi pi-user" aria-hidden="true"></i> {{ group.profesores.join(', ') }}</span>
+								<span class="cursos__profesor">{{ group.profesores.join(', ') }}</span>
+
 							}
 						</div>
 					</app-curso-pair-card>

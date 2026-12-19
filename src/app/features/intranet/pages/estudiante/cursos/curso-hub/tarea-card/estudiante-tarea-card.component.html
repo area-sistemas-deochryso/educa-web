@@ -34,7 +34,7 @@
 	</div>
 
 	@if (tarea().esGrupal) {
-		<p class="tarea-card__grupo">Trabajo en grupo: lo que publiques lo ven los miembros de tu grupo.</p>
+		<p class="tarea-card__grupo">Trabajo en grupo: lo que publiques lo ven los miembros de tu grupo y basta con que entregue una persona.</p>
 	}
 
 	@if (calificada()) {
@@ -48,7 +48,9 @@
 			</div>
 		</div>
 	} @else if (vencida()) {
-		<p class="tarea-card__plazo" role="status"><strong>El plazo ya terminó.</strong> Si todavía puedes entregarla, tu profesor te lo dirá.</p>
+		<p class="tarea-card__plazo" role="status"><strong>El plazo ya terminó.</strong> Si todavía puedes entregarla, tu profesor te lo dirá.
+			<a class="tarea-card__escribir" routerLink="/intranet/estudiante/mensajeria" data-info-anchor="estudiante-curso-dialog-tarea-escribir">Escribirle a mi profesor</a>
+		</p>
 	}
 
 	@if (tarea().archivos && tarea().archivos.length > 0) {

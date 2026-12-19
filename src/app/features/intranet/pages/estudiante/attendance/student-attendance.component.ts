@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { logger, withRetry, detectarNivel } from '@core/helpers';
@@ -31,7 +30,8 @@ import {
 	JustificarInasistenciaContext,
 } from '../models/estudiante.models';
 import { JustificarInasistenciaDialogComponent } from '../components/justificar-inasistencia-dialog/justificar-inasistencia-dialog.component';
-import { EduButton, EduSelect, EduStateBlock, EduTable, EduTag, EduTooltip } from '@edu-ui';
+import { AttendanceIssuesComponent } from './components/attendance-issues/attendance-issues.component';
+import { EduButton, EduStateBlock, EduTable, EduTag, EduTooltip } from '@edu-ui';
 
 const MENSAJE_JUSTIFICACION_GESTIONADA = 'Las justificaciones las gestiona el colegio con tu apoderado';
 
@@ -46,7 +46,7 @@ type JustificacionCellState =
 @Component({
 	selector: 'app-student-attendance',
 	standalone: true,
-	imports: [DatePipe, FormsModule, EduSelect, EduTag, EduTable, EduStateBlock, EduButton, EduTooltip, PageHeaderComponent, AttendanceCalendarComponent, JustificarInasistenciaDialogComponent],
+	imports: [DatePipe, EduTag, EduTable, EduStateBlock, EduButton, EduTooltip, PageHeaderComponent, AttendanceCalendarComponent, AttendanceIssuesComponent, JustificarInasistenciaDialogComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './student-attendance.component.html',
 	styleUrl: './student-attendance.component.scss',

@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AuthStore } from '@core/store';
 import { UserPermissionsService } from '@core/services/permissions';
 import {
 	CursoHubContextService,
 	CursoHubSalonSummaryComponent,
+	type CursoHubSalonGrupo,
 	EmptyStateComponent,
 } from '@intranet-shared/components';
 import {
@@ -30,6 +33,8 @@ import { EstudianteCursosFacade } from '../../services/estudiante-cursos.facade'
 				[summary]="resumen"
 				[currentCursoId]="cursoId()"
 				[salonesTarget]="salonesTarget()"
+				variant="student"
+				[grupo]="grupo()"
 			/>
 		} @else {
 			<app-empty-state
@@ -45,6 +50,8 @@ export class EstudianteCursoHubSalonComponent {
 	private readonly hubContext = inject(CursoHubContextService);
 	private readonly facade = inject(EstudianteCursosFacade);
 	private readonly userPermisos = inject(UserPermissionsService);
+		private readonly auth = inject(AuthStore);
+	private readonly destroyRef = inject(DestroyRef);
 	// #endregion
 
 	// #region Estado
@@ -66,6 +73,34 @@ export class EstudianteCursoHubSalonComponent {
 		},
 		{ equal: isSameCursoHubSalonSummary },
 	);
+
+	/** Mi grupo del curso (de la franja vigente). Si falla o no tengo grupo, la tarjeta no aparece. */
+	private readonly gruposData = signal<{ grupos: { nombre: string; estudiantes: { estudianteId: number; estudianteNombre: string }[] }[] } | null>(null);
+
+	protected readonly grupo = computed<CursoHubSalonGrupo | null>(() => {
+		const id = this.auth.user()?.entityId;
+		const mine = this.gruposData()?.grupos.find((g) => g.estudiantes.some((e) => e.estudianteId === id));
+		if (!mine) return null;
+		return {
+			nombre: mine.nombre,
+			nombres: mine.estudiantes.map((e) => (e.estudianteId === id ? `${e.estudianteNombre} (tú)` : e.estudianteNombre)),
+		};
+	});
+
+	constructor() {
+		const slotId = computed(() => this.hubContext.slot()?.id ?? null);
+		effect(() => {
+			const id = slotId();
+			if (id === null) return;
+			untracked(() => {
+				this.gruposData.set(null);
+				this.facade
+					.getGruposHorario(id)
+					.pipe(takeUntilDestroyed(this.destroyRef))
+					.subscribe({ next: (data) => this.gruposData.set(data), error: () => this.gruposData.set(null) });
+			});
+		});
+	}
 
 	/** Sin la capability de Salones se oculta el enlace (no se muestra deshabilitado: no hay nada que el usuario pueda hacer). */
 	protected readonly salonesTarget = computed(() => {

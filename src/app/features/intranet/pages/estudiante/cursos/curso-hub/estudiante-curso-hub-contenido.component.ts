@@ -55,7 +55,7 @@ import { EstudianteTareaCardComponent } from './tarea-card/estudiante-tarea-card
 	providers: [EduConfirmationService],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './estudiante-curso-hub-contenido.component.html',
-	styleUrl: './curso-hub-content.scss',
+	styleUrls: ['./curso-hub-content.scss', './curso-hub-content.cards.scss'],
 })
 export class EstudianteCursoHubContenidoComponent {
 	private readonly viewer = inject(FileViewerService);
