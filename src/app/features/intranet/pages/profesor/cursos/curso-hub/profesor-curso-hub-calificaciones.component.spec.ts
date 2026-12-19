@@ -244,12 +244,22 @@ describe('ProfesorCursoHubCalificacionesComponent', () => {
 			expect(fixture.nativeElement.querySelector('app-empty-state')).not.toBeNull();
 		});
 
-		it('keeps the remaining dialogs in the DOM even without content', () => {
+		it('keeps the entregas dialog in the DOM even without content', () => {
 			const { fixture } = create();
 
-			for (const selector of ['app-calificar-dialog']) {
-				expect(fixture.nativeElement.querySelector(selector)).not.toBeNull();
-			}
+			expect(fixture.nativeElement.querySelector('app-student-task-submissions-dialog')).not.toBeNull();
+		});
+
+		it('shows the calificar panel inline only while it is open, never as a dialog', () => {
+			vm.set({ ...baseVm, contenido: { id: 8, numeroSemanas: 16 } });
+			const { fixture } = create();
+			expect(fixture.nativeElement.querySelector('app-calificar-panel')).toBeNull();
+			expect(fixture.nativeElement.querySelector('app-calificar-dialog')).toBeNull();
+
+			calVm.set({ ...baseCalVm, calificarDialogVisible: true });
+			fixture.detectChanges();
+
+			expect(fixture.nativeElement.querySelector('app-calificar-panel')).not.toBeNull();
 		});
 
 		it('shows the periodos panel inline only while it is open, never as a dialog', () => {

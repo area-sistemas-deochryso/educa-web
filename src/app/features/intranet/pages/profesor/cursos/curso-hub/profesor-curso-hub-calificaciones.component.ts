@@ -17,7 +17,7 @@ import { CalificacionesFacade } from '../services/calificaciones.facade';
 import { CursoContenidoUiFacade } from '../services/curso-contenido-ui.facade';
 import { CalificacionesPanelComponent } from '../components/calificaciones-panel/calificaciones-panel.component';
 import { EvaluacionFormPanelComponent } from '../components/evaluacion-form-panel/evaluacion-form-panel.component';
-import { CalificarDialogComponent } from '../components/calificar-dialog/calificar-dialog.component';
+import { CalificarPanelComponent } from '../components/calificar-panel/calificar-panel.component';
 import { PeriodosPanelComponent } from '../components/periodos-panel/periodos-panel.component';
 import { StudentTaskSubmissionsDialogComponent } from '../components/student-task-submissions-dialog/student-task-submissions-dialog.component';
 import { CursoHubCalificacionesLoader } from './curso-hub-calificaciones.loader';
@@ -43,7 +43,7 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 		EmptyStateComponent,
 		CalificacionesPanelComponent,
 		EvaluacionFormPanelComponent,
-		CalificarDialogComponent,
+		CalificarPanelComponent,
 		PeriodosPanelComponent,
 		StudentTaskSubmissionsDialogComponent,
 	],
@@ -110,6 +110,22 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 							(save)="onSaveEvaluacion($event)"
 						/>
 					}
+					@if (calVm().calificarDialogVisible) {
+						<app-calificar-panel
+							[saving]="calVm().saving"
+							[calificacion]="calVm().selectedCalificacion"
+							[estudiantes]="estudiantesList()"
+							[grupos]="calVm().gruposForCalificar"
+							[calificacionConfig]="calVm().calificacionConfig"
+							[gruposCargados]="calVm().gruposForCalificarCargados"
+							[puedeVerEntregas]="true"
+							(cerrar)="onCerrarCalificar()"
+							(save)="onSaveCalificaciones($event)"
+							(saveGrupos)="onSaveCalificacionesGrupos($event)"
+							(verEntregas)="onVerEntregas()"
+							(irACrearGrupos)="onIrACrearGrupos()"
+						/>
+					}
 					@if (calVm().periodosDialogVisible) {
 						<app-periodos-panel
 							[saving]="calVm().saving"
@@ -137,22 +153,6 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 		</div>
 
 		<!-- #region Diálogos (siempre en el DOM, nunca dentro de @if) -->
-		<app-calificar-dialog
-			[visible]="calVm().calificarDialogVisible"
-			[saving]="calVm().saving"
-			[calificacion]="calVm().selectedCalificacion"
-			[estudiantes]="estudiantesList()"
-			[grupos]="calVm().gruposForCalificar"
-			[calificacionConfig]="calVm().calificacionConfig"
-			[gruposCargados]="calVm().gruposForCalificarCargados"
-			[puedeVerEntregas]="true"
-			(visibleChange)="onCalificarDialogVisibleChange($event)"
-			(save)="onSaveCalificaciones($event)"
-			(saveGrupos)="onSaveCalificacionesGrupos($event)"
-			(verEntregas)="onVerEntregas()"
-			(irACrearGrupos)="onIrACrearGrupos()"
-		/>
-
 		<app-student-task-submissions-dialog
 			[visible]="vm().taskSubmissionsDialogVisible"
 			[data]="vm().taskSubmissionsData"
@@ -301,8 +301,8 @@ export class ProfesorCursoHubCalificacionesComponent {
 	// #endregion
 
 	// #region Calificar
-	protected onCalificarDialogVisibleChange(visible: boolean): void {
-		if (!visible) this.calFacade.closeCalificarDialog();
+	protected onCerrarCalificar(): void {
+		this.calFacade.closeCalificarDialog();
 	}
 
 	protected onSaveCalificaciones(dto: CalificarLoteDto): void {
