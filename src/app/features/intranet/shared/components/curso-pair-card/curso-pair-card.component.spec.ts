@@ -46,6 +46,8 @@ function withResumen(
 			[salonLink]="salonLink"
 			[group]="group"
 			accent="#123456"
+			[pendingTasks]="pendingTasks"
+			[pendingFirstDue]="pendingFirstDue"
 		>
 			<span class="projected">25 estudiantes</span>
 		</app-curso-pair-card>
@@ -55,6 +57,8 @@ class HostComponent {
 	rol: 'profesor' | 'estudiante' = 'profesor';
 	salonLink = '/intranet/profesor/salones';
 	group = groupHorariosByPair([WED, MON])[0];
+	pendingTasks: number | null = null;
+	pendingFirstDue: string | null = null;
 }
 // #endregion
 
@@ -87,7 +91,7 @@ describe('CursoPairCardComponent', () => {
 	it('renders one chip per slot in weekly order, each entering the hub with that slot', () => {
 		const chips = [...render().querySelectorAll<HTMLAnchorElement>('.pair-card__slot')];
 
-		expect(chips.map((c) => c.querySelector('.pair-card__when')?.textContent?.trim())).toEqual([
+		expect(chips.map((c) => c.querySelector('.pair-card__when')?.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
 			'Lunes · 08:00 - 09:30',
 			'Miércoles · 10:00 - 11:30',
 		]);
@@ -124,6 +128,76 @@ describe('CursoPairCardComponent', () => {
 		expect(el.querySelector('[data-info-anchor="x-cursos-card"]')).not.toBeNull();
 		expect(el.querySelector('[data-info-anchor="x-cursos-card-salon-tag"]')).not.toBeNull();
 		expect(el.querySelectorAll('[data-info-anchor="x-cursos-card-franja"]')).toHaveLength(2);
+	});
+
+	describe('prototype look', () => {
+		it('shows course initials in the avatar and day chips per slot', () => {
+			const el = render();
+
+			expect(el.querySelector('.pair-card__avatar')?.textContent?.trim()).toBe('M');
+			expect([...el.querySelectorAll('.pair-card__day')].map((d) => d.textContent?.trim())).toEqual([
+				'LUN',
+				'MIÉ',
+			]);
+		});
+
+		it('has no EN CURSO chip nor live border when no slot is in progress', () => {
+			const el = render();
+
+			expect(el.querySelector('.pair-card__live')).toBeNull();
+			expect(el.querySelector('.pair-card--live')).toBeNull();
+		});
+
+		it('shows the EN CURSO chip and live border when a slot is momentoHoy en_curso', () => {
+			const live = { ...MON, momentoHoy: 'en_curso' } as HorarioProfesorDto;
+			const el = render({ group: groupHorariosByPair([live, WED])[0] });
+
+			expect(el.querySelector('.pair-card__live')?.textContent?.trim()).toBe('EN CURSO');
+			expect(el.querySelector('.pair-card--live')).not.toBeNull();
+		});
+
+		it('hides the tasks row by default and shows the count when provided', () => {
+			expect(render().querySelector('.pair-card__tasks')).toBeNull();
+
+			const fixture = TestBed.createComponent(HostComponent);
+			fixture.componentInstance.pendingTasks = 2;
+			fixture.detectChanges();
+			const tasks = (fixture.nativeElement as HTMLElement).querySelector('.pair-card__tasks');
+
+			expect(tasks?.textContent?.trim()).toBe('2 tareas por entregar');
+		});
+
+		it('shows «Sin tareas pendientes» when the count is zero', () => {
+			const fixture = TestBed.createComponent(HostComponent);
+			fixture.componentInstance.pendingTasks = 0;
+			fixture.detectChanges();
+
+			expect(
+				(fixture.nativeElement as HTMLElement).querySelector('.pair-card__tasks')?.textContent?.trim(),
+			).toBe('Sin tareas pendientes');
+		});
+
+		describe('pendingFirstDue', () => {
+			function tasksText(patch: Partial<HostComponent>): string | undefined {
+				return render(patch).querySelector('.pair-card__tasks')?.textContent?.trim();
+			}
+
+			it('appends «la primera vence» with a valid date', () => {
+				expect(tasksText({ pendingTasks: 2, pendingFirstDue: '2026-12-20T23:59:00' })).toContain('2 tareas por entregar · la primera vence');
+			});
+
+			it('ignores an invalid date', () => {
+				expect(tasksText({ pendingTasks: 2, pendingFirstDue: 'no-es-fecha' })).toBe('2 tareas por entregar');
+			});
+
+			it('ignores a null date', () => {
+				expect(tasksText({ pendingTasks: 1, pendingFirstDue: null })).toBe('1 tarea por entregar');
+			});
+
+			it('ignores the date when there are no pending tasks', () => {
+				expect(tasksText({ pendingTasks: 0, pendingFirstDue: '2026-12-20T23:59:00' })).toBe('Sin tareas pendientes');
+			});
+		});
 	});
 
 	describe('content progress per slot', () => {

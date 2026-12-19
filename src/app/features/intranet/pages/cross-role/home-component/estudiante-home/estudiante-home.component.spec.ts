@@ -136,6 +136,23 @@ describe('EstudianteHomeComponent', () => {
 		expect(bloque(el, 'inicio-clases').textContent).toContain('Unirme a la sala');
 	});
 
+	it('muestra el avance de la clase en curso y «Semana N de M» cuando el servidor los envía', () => {
+		const el = render({
+			horarios: of([clase({ progresoClase: 67, contenidoResumen: { numeroSemanas: 41, semanasConMaterial: 2, semanaActual: 38 } })]),
+		});
+
+		const barra = bloque(el, 'inicio-clases').querySelector('[role="progressbar"]');
+		expect(barra?.getAttribute('aria-valuenow')).toBe('67');
+		expect(el.querySelector('.inicio-header')?.textContent).toContain('Semana 38 de 41');
+	});
+
+	it('sin esos datos no muestra barra ni semana', () => {
+		const el = render({ horarios: of([clase()]) });
+
+		expect(bloque(el, 'inicio-clases').querySelector('[role="progressbar"]')).toBeNull();
+		expect(el.querySelector('.inicio-header')?.textContent).not.toContain('Semana');
+	});
+
 	it('solo lista las clases que el servidor marca como de hoy', () => {
 		const el = render({
 			horarios: of([clase(), clase({ id: 2, cursoNombre: 'Inglés', momentoHoy: undefined })]),

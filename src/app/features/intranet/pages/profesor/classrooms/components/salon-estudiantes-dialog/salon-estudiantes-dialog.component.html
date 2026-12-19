@@ -187,12 +187,18 @@
 @if (embedded()) {
 	@if (visible()) {
 		<div class="embedded">
-			<div class="embedded__head">
+			<header class="embedded__head">
+				<span class="embedded__tile" aria-hidden="true">{{ iniciales() }}</span>
+				<div class="embedded__heading">
+					<h2 class="embedded__title">{{ salon()?.salonDescripcion ?? 'Salón' }}</h2>
+					@if (salon(); as s) {
+						<p class="embedded__subtitle">{{ s.cantidadEstudiantes }} {{ s.cantidadEstudiantes === 1 ? 'estudiante' : 'estudiantes' }}@if (s.anio) { · Año escolar {{ s.anio }}}@if (escalaTexto(); as escala) { · {{ escala }}}</p>
+					}
+				</div>
 				<button type="button" class="embedded__back" data-info-anchor="profesor-salon-detalle-volver" (click)="onVisibleChange(false)">
-					<i class="pi pi-arrow-left" aria-hidden="true"></i> Mis salones
+					<i class="pi pi-arrow-left" aria-hidden="true"></i> Todos mis salones
 				</button>
-				<h2 class="embedded__title">{{ salon()?.salonDescripcion ?? 'Salón' }}</h2>
-			</div>
+			</header>
 			<ng-container *ngTemplateOutlet="cuerpo" />
 		</div>
 	}

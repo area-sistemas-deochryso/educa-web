@@ -83,6 +83,10 @@ export interface EntregaCalificacionDto {
 
 export interface CalificacionConNotasDto extends CalificacionDto {
   notas: CalificacionNotaDto[];
+  /** Promedio de la evaluación (1 decimal) calculado por el servidor; ausente si no hay notas. */
+  promedio?: number;
+  /** Estudiantes con nota, contados por el servidor. */
+  calificados?: number;
   /** Solo con `tareaId`; `[]` en las respuestas de crear y cambiar tipo (hay que recargar la lista). Ausente en un BE anterior. */
   entregas?: EntregaCalificacionDto[];
 }

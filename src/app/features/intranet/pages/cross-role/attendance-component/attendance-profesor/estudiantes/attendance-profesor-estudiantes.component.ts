@@ -28,11 +28,9 @@ import { AttendanceService, DayReviewFacade } from '@intranet-shared/services';
 import { esGradoAsistenciaDiaria } from '@shared/constants';
 import { filtrarPorPeriodoAcademico, periodoEnMes } from '@shared/models';
 
+import { PageHeaderComponent } from '@intranet-shared/components/page-header/page-header.component';
 import { DayReviewBannerComponent } from '@intranet-shared/components/day-review-banner/day-review-banner.component';
-import {
-	RegisterSelection,
-	TeacherRegisterDetailComponent,
-} from './components/teacher-register-detail/teacher-register-detail.component';
+import { RegisterSelection, TeacherRegisterDetailComponent } from './components/teacher-register-detail/teacher-register-detail.component';
 import { TeacherRegisterExportComponent } from './components/teacher-register-export/teacher-register-export.component';
 import { TeacherRegisterGridComponent } from './components/teacher-register-grid/teacher-register-grid.component';
 import { MONTH_LABEL, REGISTER_LEGEND, SORT_OPTIONS, firstOfMonth } from './teacher-register.constants';
@@ -54,6 +52,7 @@ type LoadState = 'loading' | 'ready' | 'error';
 		SalonSelectorComponent,
 		AttendanceScopeStudentNoticeComponent,
 		DayReviewBannerComponent,
+		PageHeaderComponent,
 		TeacherRegisterDetailComponent,
 		TeacherRegisterExportComponent,
 		TeacherRegisterGridComponent,
@@ -153,6 +152,12 @@ export class AttendanceProfesorEstudiantesComponent implements OnInit {
 	readonly days = computed(() => this.register().days);
 	readonly rows = computed(() => sortRegisterRows(this.register().rows, this.sort()));
 	readonly totals = computed(() => registerTotals(this.students()));
+	/** Subtítulo del prototipo: salón · cantidad de estudiantes · alcance de la vista. */
+	readonly subtitleText = computed(() => {
+		const name = this.selectedSalon()?.nombreSalon;
+		if (!name || this.state() !== 'ready' || this.rows().length === 0) return name ?? '';
+		return `${name} · ${this.rows().length} estudiantes · un vistazo a todo el mes`;
+	});
 	readonly caption = computed(
 		() => `Asistencia de ${this.selectedSalon()?.nombreSalon ?? 'el salón'} en ${this.monthLabel()}`,
 	);

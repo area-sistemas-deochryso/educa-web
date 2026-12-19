@@ -40,14 +40,16 @@ describe('CalificarPanelComponent', () => {
 	it('se pinta inline (sin diálogo) con el título de la evaluación', () => {
 		render({ calificacion: cal() });
 
-		expect(el().textContent).toContain('Calificar: Práctica 1');
+		expect(el().querySelector('.calificar__eyebrow')?.textContent).toContain('Calificando');
+		expect(el().querySelector('.calificar__titulo')?.textContent?.trim()).toBe('Práctica 1');
 		expect(document.body.querySelector('.p-dialog, edu-dialog')).toBeNull();
 	});
 
 	it('marca la evaluación grupal en el título', () => {
 		render({ calificacion: cal({ esGrupal: true }), grupos: [], gruposCargados: false });
 
-		expect(el().textContent).toContain('Calificar (grupal): Práctica 1');
+		expect(el().querySelector('.calificar__eyebrow')?.textContent).toContain('Calificando (grupal)');
+		expect(el().querySelector('.calificar__titulo')?.textContent?.trim()).toBe('Práctica 1');
 	});
 
 	it('Cancelar y la X emiten cerrar', () => {

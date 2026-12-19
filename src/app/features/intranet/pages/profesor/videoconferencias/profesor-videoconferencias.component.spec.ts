@@ -66,30 +66,30 @@ describe('ProfesorVideoconferenciasComponent', () => {
 		expect(text(render({ isEmpty: true }))).toContain('Aún no tienes clases asignadas');
 	});
 
-	it('la clase en curso según el servidor ofrece «Unirme a la sala» y entra a la sala', () => {
+	it('la clase en curso según el servidor ofrece «Unirse» y entra a la sala', () => {
 		const enCurso = sala({ momentoHoy: 'en_curso' });
 		const root = render({ items: [enCurso] });
 
-		expect(text(root)).toContain('Clase en curso');
-		buttons(root, 'Unirme a la sala')[0].click();
+		expect(text(root)).toContain('Disponible ahora');
+		buttons(root, 'Unirse')[0].click();
 		expect(facade.enterSala).toHaveBeenCalledWith(enCurso);
 	});
 
 	it('una clase de otro día no ofrece unirse: ofrece entrar fuera de horario', () => {
 		const root = render({ items: [sala({ momentoHoy: null })] });
 
-		expect(buttons(root, 'Unirme a la sala')).toHaveLength(0);
+		expect(buttons(root, 'Unirse')).toHaveLength(0);
 		expect(buttons(root, 'Entrar fuera de horario')).toHaveLength(1);
 	});
 
 	it('el estado de apertura a estudiantes se dice con texto, no solo con el interruptor', () => {
 		const abierta = text(render({ items: [sala({ habilitada: true })] }));
-		expect(abierta).toContain('Abierta para estudiantes');
+		expect(abierta).toContain('Sala abierta para estudiantes');
 	});
 
-	it('por defecto muestra «Hoy» si hay clases hoy y deja ver toda la semana', () => {
+	it('por defecto muestra el día de hoy y deja ver otro día', () => {
 		const hoy = sala({ horarioId: 1, cursoNombre: 'Álgebra', momentoHoy: 'en_curso' });
-		const otro = sala({ horarioId: 2, cursoNombre: 'Historia', momentoHoy: null });
+		const otro = sala({ horarioId: 2, cursoNombre: 'Historia', diaSemana: 2, momentoHoy: null });
 		vm.set({ items: [hoy, otro], loading: false, error: null, isEmpty: false, activeSala: null, exceptionToken: null, inSala: false });
 		const fixture = TestBed.createComponent(ProfesorVideoconferenciasComponent);
 		fixture.detectChanges();
@@ -97,11 +97,62 @@ describe('ProfesorVideoconferenciasComponent', () => {
 
 		expect(text(root)).toContain('Álgebra');
 		expect(text(root)).not.toContain('Historia');
-		expect(text(root)).toContain('Hoy (1)');
-		expect(text(root)).toContain('Toda la semana (2)');
+		expect(buttons(root, 'Lun')).toHaveLength(1);
 
-		buttons(root, 'Toda la semana')[0].click();
+		buttons(root, 'Mar')[0].click();
 		fixture.detectChanges();
 		expect(text(root)).toContain('Historia');
+	});
+
+	it('muestra el subtítulo de la página y el texto de espera del servidor', () => {
+		const root = render({ items: [sala({ momentoHoy: 'proxima', minutosParaInicio: 80, gradoSeccionDescripcion: '3ro Secundaria A', anio: 2026 })] });
+
+		expect(text(root)).toContain('Abre la sala a tus estudiantes y entra a tu clase');
+		expect(text(root)).toContain('Próxima · en 1 h 20 min');
+	});
+
+	it('marca el día de hoy con diaActual aunque hoy no haya clases', () => {
+		const root = render({ items: [sala({ diaSemana: 2, diaActual: 4 })] });
+
+		expect(text(buttons(root, 'Jue')[0])).toContain('Hoy');
+	});
+
+	describe('tarjeta principal', () => {
+		const ahora = new Date();
+		const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+		const dia = ahora.getDay() === 0 ? 7 : ahora.getDay();
+
+		it('no aparece si ninguna sala permite entrar', () => {
+			const root = render({ items: [sala({ momentoHoy: null })] });
+			expect(root.querySelector('app-sala-profesor-hero')).toBeNull();
+		});
+
+		it('aparece con la clase en curso, «Unirse a la sala» entra y dice Sala abierta para estudiantes', () => {
+			const enCurso = sala({ momentoHoy: 'en_curso', habilitada: true });
+			const root = render({ items: [enCurso] });
+			const hero = root.querySelector('app-sala-profesor-hero') as HTMLElement;
+
+			expect(hero).not.toBeNull();
+			expect(text(hero)).toContain('Sala abierta para estudiantes');
+			buttons(hero, 'Unirse a la sala')[0].click();
+			expect(facade.enterSala).toHaveBeenCalledWith(enCurso);
+		});
+
+		it('dice «Sala cerrada para estudiantes» cuando la sala no está habilitada', () => {
+			const root = render({ items: [sala({ momentoHoy: 'en_curso', habilitada: false })] });
+			expect(text(root.querySelector('app-sala-profesor-hero') as HTMLElement)).toContain('Sala cerrada para estudiantes');
+		});
+
+		it('la gracia de ±15 min lo hace aparecer y la fila dice «Disponible ahora» con «Unirse»', () => {
+			const inicio = new Date(ahora.getTime() + 5 * 60_000);
+			const fin = new Date(ahora.getTime() + 65 * 60_000);
+			const proxima = sala({ diaSemana: dia, horaInicio: hhmm(inicio), horaFin: hhmm(fin), momentoHoy: 'proxima', minutosParaInicio: 5 });
+			const root = render({ items: [proxima] });
+			const fila = root.querySelector('app-sala-profesor-card') as HTMLElement;
+
+			expect(root.querySelector('app-sala-profesor-hero')).not.toBeNull();
+			expect(text(fila)).toContain('Disponible ahora');
+			expect(buttons(fila, 'Unirse')).toHaveLength(1);
+		});
 	});
 });

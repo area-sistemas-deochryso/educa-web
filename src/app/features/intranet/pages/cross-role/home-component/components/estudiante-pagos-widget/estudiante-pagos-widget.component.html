@@ -14,7 +14,7 @@
 		</div>
 	} @else if (facade.cuenta(); as c) {
 		<dl class="pagos-totales">
-			<div class="pagos-total" [class.pagos-total--alerta]="c.deudaVencida > 0">
+			<div class="pagos-total" [class.pagos-total--alerta]="c.deudaVencida > 0" [class.pagos-total--al-dia]="c.deudaVencida === 0">
 				<dt>Deuda vencida</dt>
 				<dd>{{ soles(c.deudaVencida) }}</dd>
 			</div>
@@ -23,7 +23,12 @@
 				<dd>{{ soles(c.pendienteTotal) }}</dd>
 			</div>
 		</dl>
-		<p class="pagos-fecha">Información al {{ fecha(c.fecha) }}</p>
+		<p class="pagos-fecha">
+			@if (c.proximoVencimiento; as prox) {
+				Próxima cuota: <strong>{{ fechaCorta(prox.fecha) }}</strong>.
+			}
+			Información al {{ fecha(c.fecha) }}.
+		</p>
 		@if (c.tieneCargosEnRevision) {
 			<p class="pagos-aviso" role="note">
 				<i class="pi pi-info-circle" aria-hidden="true"></i>

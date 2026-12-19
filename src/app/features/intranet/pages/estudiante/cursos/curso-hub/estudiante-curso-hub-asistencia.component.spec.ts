@@ -12,6 +12,8 @@ import { EstudianteCursoHubAsistenciaComponent } from './estudiante-curso-hub-as
 @Component({ selector: 'app-attendance-calendar', standalone: true, template: '' })
 class CalendarStubComponent {
 	readonly days = input<readonly unknown[]>([]);
+	readonly showCellText = input(false);
+	readonly showDetail = input(false);
 }
 
 const resumen = (horarioId: number) => ({
@@ -120,6 +122,20 @@ describe('EstudianteCursoHubAsistenciaComponent', () => {
 		const fixture = create();
 
 		expect(api(fixture).porcentaje()).toBe(89);
+	});
+
+	it('shows the Justificado figure when the server sends it', () => {
+		realTemplate = true;
+		vm.set({ ...baseVm, miAsistencia: { ...resumen(5), totalJustificadas: 3 } });
+		const fixture = create();
+		expect(fixture.nativeElement.querySelector('[data-testid="kpi-justificado"] .stat-value')?.textContent?.trim()).toBe('3');
+	});
+
+	it('hides the Justificado figure when the server does not send it', () => {
+		realTemplate = true;
+		vm.set({ ...baseVm, miAsistencia: resumen(5) });
+		const fixture = create();
+		expect(fixture.nativeElement.querySelector('[data-testid="kpi-justificado"]')).toBeNull();
 	});
 
 	it('never exposes the summary of another slot left in the store', () => {

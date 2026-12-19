@@ -1,12 +1,154 @@
 @use './attendance-kpi';
 @use './attendance-list';
 
-// #region Filters
-.filters-row {
+// #region Selector de curso (chips)
+.curso-chips {
 	display: flex;
-	align-items: center;
-	gap: 1rem;
 	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.curso-chip {
+	min-height: 44px;
+	padding: 0 1.125rem;
+	border-radius: 999px;
+	border: 1.5px solid var(--surface-border);
+	background: var(--surface-card);
+	color: var(--text-color);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	cursor: pointer;
+
+	&[aria-pressed='true'] {
+		background: var(--eduui-primary-color);
+		border-color: var(--eduui-primary-color);
+		color: var(--eduui-primary-contrast-color);
+	}
+
+	&:focus-visible {
+		outline: 3px solid var(--eduui-primary-color);
+		outline-offset: 2px;
+	}
 }
 // #endregion
 
+// #region Calendario + lista lateral
+.asistencia-main {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.5rem;
+	align-items: stretch;
+
+	&__calendar {
+		flex: 1 1 40rem;
+		min-width: 0;
+	}
+
+	&__issues {
+		flex: 1 1 18rem;
+		max-width: 24rem;
+	}
+}
+
+.asistencia-card {
+	display: block;
+	box-sizing: border-box;
+	padding: 1.25rem 1.5rem;
+	background: var(--surface-card);
+	border: 1px solid var(--surface-border);
+	border-radius: var(--eduui-radius-xl);
+}
+
+.asistencia-detalle-title {
+	margin: 0 0 0.75rem;
+	font-size: 1.125rem;
+	font-weight: 700;
+	color: var(--eduui-text-color);
+}
+// #endregion
+
+@media (max-width: 639.98px) {
+	.asistencia-main__issues {
+		max-width: none;
+	}
+
+	.asistencia-card {
+		padding: 0.75rem;
+	}
+}
+
+// #region KPIs de esta pantalla (el parcial compartido queda intacto; lo usa la pestaña del salón)
+.asistencia-kpis--screen {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+
+	.asistencia-kpi {
+		flex: 1 1 9rem;
+		box-sizing: border-box;
+		padding: 1.125rem 1.25rem;
+		border-radius: var(--eduui-radius-xl);
+
+		.stat-value {
+			font-size: 2.125rem;
+			line-height: 1;
+		}
+
+		.stat-label {
+			margin-top: 0.5rem;
+			font-size: 0.875rem;
+			font-weight: 600;
+		}
+	}
+
+	.asistencia-kpi--pct {
+		flex: 2 1 20rem;
+		display: flex;
+		align-items: center;
+		gap: 1.125rem;
+		text-align: left;
+		--kpi-bg: var(--surface-card);
+		--kpi-border: var(--surface-border);
+		--kpi-text: var(--eduui-primary-strong-color);
+
+		.stat-value {
+			flex: none;
+			font-size: 2.375rem;
+			letter-spacing: -0.02em;
+		}
+
+		.stat-label {
+			margin-top: 0;
+			color: var(--eduui-text-color);
+		}
+
+		.stat-legend {
+			margin-top: 0.25rem;
+			font-size: 0.8125rem;
+			line-height: 1.5;
+			font-weight: 400;
+			color: var(--eduui-text-muted-color);
+		}
+	}
+}
+
+@media (max-width: 639.98px) {
+	.asistencia-kpis--screen {
+		gap: 0.5rem;
+
+		.asistencia-kpi {
+			flex-basis: 6rem;
+			padding: 0.75rem 0.5rem;
+
+			.stat-value {
+				font-size: 1.625rem;
+			}
+		}
+
+		.asistencia-kpi--wide {
+			flex-basis: 100%;
+		}
+	}
+}
+// #endregion

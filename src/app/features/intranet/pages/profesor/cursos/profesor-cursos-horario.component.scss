@@ -15,14 +15,15 @@
 .semana__hora {
 	flex: 1 1 0;
 	font-size: 0.75rem;
+	font-weight: 600;
 	color: var(--text-color-secondary);
 	font-variant-numeric: tabular-nums;
 }
 
 .semana__dia {
 	min-width: 0;
-	border: 1px solid var(--surface-200);
-	border-radius: 12px;
+	border: 1px solid var(--surface-border);
+	border-radius: 16px;
 	background: var(--surface-card, #fcfdfe);
 	overflow: hidden;
 }
@@ -36,11 +37,13 @@
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
+	justify-content: center;
 	height: 2.5rem;
 	margin: 0;
 	padding: 0 0.75rem;
 	font-size: 0.9375rem;
 	font-weight: 700;
+	color: var(--text-color);
 }
 
 .semana__bloques {
@@ -67,13 +70,13 @@
 	padding: 0.375rem 0.5rem;
 	overflow: hidden;
 	border-left: 4px solid var(--acento, var(--primary-color));
-	border-radius: 8px;
-	background: var(--surface-100);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--acento, var(--primary-color)) 14%, var(--surface-card, #fff));
 	color: var(--text-color);
 	text-decoration: none;
 
 	&:hover {
-		background: var(--surface-200);
+		background: color-mix(in srgb, var(--acento, var(--primary-color)) 18%, var(--surface-card, #fff));
 	}
 
 	&:focus-visible {
@@ -90,6 +93,8 @@
 
 .semana__meta {
 	font-size: 0.75rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
 	color: var(--text-color-secondary);
 }
 

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
-import { CursoHubChip, CursoHubChipsComponent } from '@intranet-shared/components';
+import { CursoHubChip, CursoHubChipsComponent, CursoHubContextService } from '@intranet-shared/components';
+import { TareasPendientesService } from '@intranet-shared/services';
 // eslint-disable-next-line layer-enforcement/imports-error -- Razón: summary dialogs de archivos/tareas son vistas read-only cross-role (estudiante lee contenido que profesor publica); migración a @intranet-shared diferida (ver maestro F3.5.C).
 import { ArchivosSummaryDialogComponent } from '@features/intranet/pages/profesor/cursos/components/archivos-summary-dialog/archivos-summary-dialog.component';
 // eslint-disable-next-line layer-enforcement/imports-error -- Razón: ver import anterior — mismo dialog cross-role.
@@ -52,14 +53,40 @@ import { EstudianteCursosFacade } from '../../services/estudiante-cursos.facade'
 export class EstudianteCursoHubChipsComponent {
 	private readonly facade = inject(EstudianteCursosFacade);
 
+	private readonly hubContext = inject(CursoHubContextService);
+	private readonly pendientes = inject(TareasPendientesService);
+
 	protected readonly vm = this.facade.vm;
+
+	/** Tareas sin entregar de este curso (dato del servidor); `null` mientras no cargó o si falló. */
+	private readonly porEntregar = computed(() => {
+		if (!this.pendientes.loaded() || this.pendientes.failed()) return null;
+		const cursoId = this.hubContext.slot()?.cursoId;
+		const tareas = this.pendientes.tareas().filter((t) => t.cursoId === cursoId);
+		return { total: tareas.length, vencidas: tareas.filter((t) => t.vencida === true).length };
+	});
 
 	protected readonly chips = computed<CursoHubChip[]>(() => {
 		const { totalArchivos, totalTareas } = this.vm();
-		return [
+		const chips: CursoHubChip[] = [
 			{ key: 'archivos', icon: 'pi pi-paperclip', label: 'Archivos', count: totalArchivos, ariaLabel: 'Ver todos los archivos' },
 			{ key: 'tareas', icon: 'pi pi-file-edit', label: 'Tareas', count: totalTareas, ariaLabel: 'Ver todas las tareas' },
 		];
+		const pendientes = this.porEntregar();
+		if (pendientes) {
+			const { total, vencidas } = pendientes;
+			const textoTotal = total === 1 ? '1 tarea por entregar' : `${total} tareas por entregar`;
+			const textoVencidas = vencidas > 0 ? (vencidas === 1 ? ', 1 vencida' : `, ${vencidas} vencidas`) : '';
+			chips.push({
+				key: 'por-entregar',
+				icon: 'pi pi-clock',
+				label: 'por entregar',
+				count: total,
+				ariaLabel: `${textoTotal}${textoVencidas}. Ver todas las tareas`,
+				tone: total > 0 ? 'warn' : undefined,
+			});
+		}
+		return chips;
 	});
 
 	constructor() {
@@ -72,7 +99,7 @@ export class EstudianteCursoHubChipsComponent {
 
 	protected onChip(key: string): void {
 		if (key === 'archivos') this.facade.openArchivosSummaryDialog();
-		else if (key === 'tareas') this.facade.openTareasSummaryDialog();
+		else if (key === 'tareas' || key === 'por-entregar') this.facade.openTareasSummaryDialog();
 	}
 
 	protected onArchivosSummaryVisibleChange(visible: boolean): void {

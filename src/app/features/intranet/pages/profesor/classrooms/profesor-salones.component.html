@@ -11,7 +11,11 @@
 		(retry)="reintentar()"
 	/>
 } @else {
-	<app-page-header icon="pi pi-building" title="Mis Salones">
+	<app-page-header
+		icon="pi pi-building"
+		title="Mis Salones"
+		subtitle="Los grupos de estudiantes a los que les dictas clase. Abre uno para ver grupos, notas y permisos."
+	>
 		<app-period-toggle
 			data-info-anchor="period-toggle"
 			[value]="vm().esVerano"
@@ -25,27 +29,37 @@
 				kind="empty"
 				icon="pi pi-building"
 				title="No tienes salones asignados"
-				message="Cuando te asignen un salón, aparecerá aquí."
+				[message]="
+					vm().esVerano
+						? 'No hay salones del periodo de verano a tu nombre. Puedes volver al periodo regular con el selector de arriba.'
+						: 'Cuando te asignen un salón, aparecerá aquí.'
+				"
 				data-kind="empty"
 			/>
 		}
 		<div class="salon-grid">
 			@for (salon of vm().salonesConEstudiantes; track salon.salonId) {
-				<div class="salon-card" data-info-anchor="profesor-salon-card">
-					<div class="flex align-items-center justify-content-between mb-2">
-						<div class="flex align-items-center gap-2">
-							<button type="button" class="salon-card__abrir" (click)="openSalonDialog(salon)">{{ salon.salonDescripcion }}</button>
-							@if (salon.esTutor) {
-								<edu-tag value="Tutor" styleClass="tag-neutral" icon="pi pi-star-fill" />
-							}
+				<article class="salon-card" data-info-anchor="profesor-salon-card">
+					<div class="salon-card__head">
+						<span class="salon-card__tile" aria-hidden="true">{{ iniciales(salon) }}</span>
+						<div class="salon-card__heading">
+							<h2 class="salon-card__title">
+								<button type="button" class="salon-card__abrir" (click)="openSalonDialog(salon)">{{ salon.salonDescripcion }}</button>
+							</h2>
+							<div class="salon-card__chips">
+								@if (salon.anio) {
+									<span class="salon-chip salon-chip--brand">Año escolar {{ salon.anio }}</span>
+								}
+								@if (salon.esTutor) {
+									<span class="salon-chip salon-chip--brand"><i class="pi pi-star-fill" aria-hidden="true"></i>Tutor</span>
+								}
+								<span class="salon-chip salon-chip--brand">{{ salon.cantidadEstudiantes | pluralize: 'estudiante' }}</span>
+								<span class="salon-chip salon-chip--brand">{{ salon.cursos.length | pluralize: 'curso' }}</span>
+							</div>
 						</div>
-						<edu-tag
-							[value]="salon.cantidadEstudiantes | pluralize: 'estudiante'"
-							styleClass="tag-neutral"
-						/>
 					</div>
-
-					<div class="flex flex-wrap gap-1">
+	
+					<div class="salon-card__cursos" role="group" aria-label="Cursos que dictas en este salón">
 						@for (curso of salon.cursos; track curso.horarioId) {
 							<button
 								type="button"
@@ -63,7 +77,11 @@
 							<span class="text-color-secondary text-sm">Sin cursos asignados</span>
 						}
 					</div>
-				</div>
+	
+					<div class="salon-card__foot" aria-hidden="true">
+						<span class="salon-card__cta">Abrir salón <i class="pi pi-arrow-right"></i></span>
+					</div>
+				</article>
 			}
 		</div>
 	</div>

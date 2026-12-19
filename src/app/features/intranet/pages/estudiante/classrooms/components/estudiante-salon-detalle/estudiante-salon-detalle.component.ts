@@ -1,5 +1,4 @@
 import { Component, ChangeDetectionStrategy, input, output, computed, signal } from '@angular/core';
-import { environment } from '@config/environment';
 import { detectarNivel } from '@core/helpers';
 import { CursoChipComponent } from '@intranet-shared/components';
 import { PluralizePipe } from '@intranet-shared/pipes';
@@ -12,16 +11,15 @@ import {
 	SolicitudJustificacionAsistenciaDto,
 	JustificarInasistenciaContext,
 } from '@features/intranet/pages/estudiante/models';
-import { CampusNavigationComponent } from '@features/intranet/pages/cross-role/campus-navigation/campus-navigation.component';
 import { EstudianteNotasComponent } from '@features/intranet/pages/estudiante/notas/estudiante-notas.component';
-import { EduButton, EduTab, EduTabPanel, EduTabs, EduTag, EduTooltip } from '@edu-ui';
+import { EduButton, EduTab, EduTabPanel, EduTabs, EduTooltip } from '@edu-ui';
 import { EstudianteGruposTabComponent } from '../estudiante-grupos-tab/estudiante-grupos-tab.component';
 import { SalonAsistenciaResumenComponent } from '../salon-asistencia-resumen/salon-asistencia-resumen.component';
 import { StudentAttendanceTabComponent } from '../student-attendance-tab/student-attendance-tab.component';
 
-type TabValor = '0' | '1' | '2' | '3';
+type TabValor = '0' | '1' | '2';
 
-/** Detalle de «Mi salón»: cabecera con los cursos y las pestañas Grupos, Notas y Asistencia. */
+/** Detalle de «Mi salón»: cabecera con los cursos y las pestañas Grupos, Notas y Asistencia. «Ubicación» se omite a propósito (plan 127). */
 @Component({
 	selector: 'app-estudiante-salon-detalle',
 	standalone: true,
@@ -30,29 +28,37 @@ type TabValor = '0' | '1' | '2' | '3';
 		EduTab,
 		EduTabPanel,
 		EduButton,
-		EduTag,
 		EduTooltip,
 		CursoChipComponent,
 		PluralizePipe,
 		EstudianteGruposTabComponent,
 		StudentAttendanceTabComponent,
 		SalonAsistenciaResumenComponent,
-		CampusNavigationComponent,
 		EstudianteNotasComponent,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	styles: `
-		.salon-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 1rem; }
-		.salon-cabecera h2 { margin: 0; font-size: 1.25rem; }
-		.salon-cursos { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+		.salon-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; padding: 1.25rem 1.5rem; background: var(--eduui-content-background); border: 1px solid var(--eduui-content-border-color); border-radius: 1.25rem; }
+		.salon-id { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+		.salon-icono { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 3.75rem; height: 3.75rem; border-radius: 1rem; font-size: 1.6rem; background: var(--eduui-status-success-bg); color: var(--eduui-status-success-fg); }
+		.salon-cabecera h2 { margin: 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; color: var(--eduui-text-color); }
+		.salon-meta { margin: 0.35rem 0 0; font-size: 0.95rem; color: var(--eduui-text-muted-color); }
+		.salon-cursos { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+		.salon-cursos app-curso-chip { font-weight: 700; }
 		.tab-icon { margin-right: 0.4rem; font-size: 0.85rem; }
 		.tab-acciones { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
+		@media (max-width: 480px) { .salon-cabecera { padding: 1rem; } .salon-cabecera h2 { font-size: 1.3rem; } }
 	`,
 	template: `
 		@if (salon(); as s) {
 			<header class="salon-cabecera">
-				<h2>{{ s.salonDescripcion }}</h2>
-				<edu-tag [value]="s.cantidadEstudiantes | pluralize: 'estudiante'" styleClass="tag-neutral" />
+				<div class="salon-id">
+					<span class="salon-icono" aria-hidden="true"><i class="pi pi-building"></i></span>
+					<div>
+						<h2>{{ s.salonDescripcion }}</h2>
+						<p class="salon-meta">{{ s.cantidadEstudiantes | pluralize: 'estudiante' }} · {{ s.cursos.length | pluralize: 'curso' }}</p>
+					</div>
+				</div>
 				<div class="salon-cursos">
 					@for (curso of s.cursos; track curso.cursoId) {
 						<app-curso-chip
@@ -75,9 +81,6 @@ type TabValor = '0' | '1' | '2' | '3';
 				<edu-tab value="0" data-info-anchor="estudiante-salon-dialog-tab"><i class="pi pi-users tab-icon"></i>Grupos</edu-tab>
 				<edu-tab value="1" data-info-anchor="estudiante-salon-dialog-tab"><i class="pi pi-chart-bar tab-icon"></i>Notas</edu-tab>
 				<edu-tab value="2" data-info-anchor="estudiante-salon-dialog-tab"><i class="pi pi-calendar-times tab-icon"></i>Asistencia</edu-tab>
-				@if (showCampusNav) {
-					<edu-tab value="3" data-info-anchor="estudiante-salon-dialog-tab"><i class="pi pi-map tab-icon"></i>Ubicación</edu-tab>
-				}
 
 				<edu-tabpanel value="0">
 					<div class="tab-acciones">
@@ -104,6 +107,7 @@ type TabValor = '0' | '1' | '2' | '3';
 					@if (activeTab() === '2') {
 						<app-salon-asistencia-resumen
 							[cursos]="cursosOptions()"
+							[cursoIdPorHorario]="cursoIdPorHorario()"
 							[resumenes]="asistenciaResumenes()"
 							[seleccionado]="asistenciaCursoId()"
 							(seleccionar)="asistenciaChange.emit($event)"
@@ -130,13 +134,6 @@ type TabValor = '0' | '1' | '2' | '3';
 					}
 				</edu-tabpanel>
 
-				@if (showCampusNav) {
-					<edu-tabpanel value="3">
-						@if (activeTab() === '3') {
-							<app-campus-navigation [embedded]="true" [targetSalonId]="s.salonId" />
-						}
-					</edu-tabpanel>
-				}
 			</edu-tabs>
 		}
 	`,
@@ -168,9 +165,13 @@ export class EstudianteSalonDetalleComponent {
 	readonly justificarDialogVisibleChange = output<boolean>();
 	readonly guardarJustificacion = output<{ asistenciaCursoId: number; formData: FormData }>();
 
-	protected readonly showCampusNav = environment.features.campusNavigation;
 	protected readonly activeTab = signal<TabValor>('0');
 	protected readonly cursoNombresOptions = computed(() => this.cursosOptions().map((o) => o.label));
+	protected readonly cursoIdPorHorario = computed(() => {
+		const mapa: Record<number, number> = {};
+		for (const c of this.salon()?.cursos ?? []) mapa[c.horarioId] = c.cursoId;
+		return mapa;
+	});
 	protected readonly nivel = computed(() => {
 		const descripcion = this.salon()?.salonDescripcion;
 		return descripcion ? detectarNivel(descripcion) : null;

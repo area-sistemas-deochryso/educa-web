@@ -46,7 +46,7 @@ function todayIso(): string {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	styles: `
 		.hub-asistencia {
-			padding: 1rem;
+			padding: 1.25rem 0;
 		}
 	`,
 	template: `

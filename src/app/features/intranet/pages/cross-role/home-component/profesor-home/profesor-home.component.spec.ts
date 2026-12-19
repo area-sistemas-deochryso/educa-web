@@ -102,7 +102,7 @@ function render(r: Respuestas = {}): HTMLElement {
 
 const bloque = (el: HTMLElement, id: string): HTMLElement =>
 	el.querySelector(`#${id}`)?.closest('section') as HTMLElement;
-const BLOQUES = ['inicio-clase', 'inicio-marcacion', 'inicio-pendientes', 'inicio-horario'];
+const BLOQUES = ['inicio-clase', 'inicio-pendientes', 'inicio-horario'];
 // #endregion
 
 describe('ProfesorHomeComponent', () => {
@@ -178,15 +178,14 @@ describe('ProfesorHomeComponent', () => {
 		it('dice el estado con texto', () => {
 			const el = render({ marcacion: of(marcacion('T')) });
 
-			expect(bloque(el, 'inicio-marcacion').textContent).toContain('Tardanza');
-			expect(bloque(el, 'inicio-marcacion').textContent).toContain('07:50');
+			expect(bloque(el, 'inicio-clase').textContent).toContain('Tu marcación de hoy: tardanza');
+			expect(bloque(el, 'inicio-clase').textContent).toContain('07:50');
 		});
 
 		it('sin marcación lo dice, no queda en blanco', () => {
 			const el = render();
 
-			expect(bloque(el, 'inicio-marcacion').textContent).toContain('Sin registro');
-			expect(bloque(el, 'inicio-marcacion').textContent).toContain('Aún no hay una marcación');
+			expect(bloque(el, 'inicio-clase').textContent).toContain('Tu marcación de hoy: sin registro');
 		});
 	});
 
@@ -204,6 +203,23 @@ describe('ProfesorHomeComponent', () => {
 			expect(texto).toContain('6 estudiantes sin marcar de 24');
 			expect(texto).toContain('Sin marcar');
 			expect(texto).not.toContain('100');
+		});
+
+		it('muestra presentes y porcentaje tal como los entrega el servidor', () => {
+			const el = render({ salones: of([salon()]), dia: of(dia({ presentes: 18, porcentajePresentes: 75 })) });
+			const texto = el.querySelector('#inicio-salon-9')?.closest('section')?.textContent ?? '';
+
+			expect(texto).toContain('75%');
+			expect(texto).toContain('18');
+			expect(texto).toContain('/ 24 estudiantes presentes');
+		});
+
+		it('si el servidor no entrega presentes no muestra dona ni los calcula', () => {
+			const el = render({ salones: of([salon()]) });
+			const seccion = el.querySelector('#inicio-salon-9')?.closest('section') as HTMLElement;
+
+			expect(seccion.querySelector('.dona')).toBeNull();
+			expect(seccion.textContent).not.toContain('estudiantes presentes');
 		});
 
 		it('con varios salones tutor muestra uno por salón', () => {

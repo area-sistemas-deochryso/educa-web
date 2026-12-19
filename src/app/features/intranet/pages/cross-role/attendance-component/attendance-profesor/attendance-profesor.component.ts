@@ -68,7 +68,11 @@ export class AttendanceProfesorComponent {
 	 */
 	readonly activeTab = signal<'propia' | 'estudiantes'>('propia');
 
+	/** El cuaderno abre primero; si el profesor eligió una pestaña antes de que carguen los salones, se respeta. */
+	private tabTouched = false;
+
 	onTabChange(value: string): void {
+		this.tabTouched = true;
 		if (value === 'propia' || value === 'estudiantes') {
 			this.activeTab.set(value);
 		}
@@ -103,6 +107,7 @@ export class AttendanceProfesorComponent {
 			)
 			.subscribe({
 				next: ({ tutoria, horario }) => {
+					if (tutoria.length + horario.length > 0 && !this.tabTouched) this.activeTab.set('estudiantes');
 					const existingIds = new Set(tutoria.map((s) => s.salonId));
 					const merged = [...tutoria];
 					for (const salon of horario) {

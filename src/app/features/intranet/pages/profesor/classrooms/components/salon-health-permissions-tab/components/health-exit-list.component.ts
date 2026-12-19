@@ -17,8 +17,7 @@ import { EduButton, EduSkeleton, EduTable, EduTag, EduTooltip } from '@edu-ui';
 			</div>
 		} @else if (permisos().length === 0) {
 			<div class="empty-state">
-				<i class="pi pi-info-circle"></i>
-				<span>No hay permisos de salida registrados</span>
+				<span>No hay permisos de salida registrados. Cuando un estudiante deba retirarse por salud, regístralo aquí y se avisa al tutor.</span>
 			</div>
 		} @else {
 			<edu-table [value]="permisos()" [rows]="5" [paginator]="permisos().length > 5" styleClass="p-datatable-sm">
@@ -64,12 +63,10 @@ import { EduButton, EduSkeleton, EduTable, EduTag, EduTooltip } from '@edu-ui';
 	styles: [
 		`
 			.empty-state {
-				display: flex;
-				align-items: center;
-				gap: 0.5rem;
-				padding: 1rem;
+				padding: 1rem 0;
+				font-size: 0.875rem;
+				line-height: 1.5;
 				color: var(--text-color-secondary);
-				font-style: italic;
 			}
 
 			.skeleton-container {

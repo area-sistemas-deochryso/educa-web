@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { EduStateBlock } from '@edu-ui';
 import { CursoChipComponent } from '@intranet-shared/components';
 
+import { MensajesAvatarComponent } from '../components/mensajes-avatar/mensajes-avatar.component';
 import { MensajesHeaderComponent } from '../components/mensajes-header/mensajes-header.component';
 import { EstudianteAnunciosFacade } from './estudiante-anuncios.facade';
 // #endregion
@@ -15,7 +16,7 @@ import { EstudianteAnunciosFacade } from './estudiante-anuncios.facade';
 @Component({
 	selector: 'app-estudiante-foro',
 	standalone: true,
-	imports: [DatePipe, RouterLink, EduStateBlock, CursoChipComponent, MensajesHeaderComponent],
+	imports: [DatePipe, RouterLink, EduStateBlock, CursoChipComponent, MensajesHeaderComponent, MensajesAvatarComponent],
 	providers: [EstudianteAnunciosFacade],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './estudiante-foro.component.html',

@@ -17,7 +17,16 @@
 		data-kind="empty"
 	/>
 } @else {
-	<app-page-header icon="pi pi-book" title="Mis Cursos" />
+	<app-page-header icon="pi pi-book" title="Mis cursos" subtitle="Tus clases de la semana y su avance">
+		<div class="cursos__vistas" role="group" aria-label="Vista">
+			<button type="button" class="cursos__vista" [attr.aria-pressed]="vista() === 'tarjetas'" (click)="elegirVista('tarjetas')">
+				Tarjetas
+			</button>
+			<button type="button" class="cursos__vista" [attr.aria-pressed]="vista() === 'horario'" (click)="elegirVista('horario')">
+				Horario semanal
+			</button>
+		</div>
+	</app-page-header>
 
 	<div class="cursos">
 		<dl class="cursos__resumen" aria-label="Resumen de tus cursos">
@@ -39,15 +48,6 @@
 			</div>
 		</dl>
 
-		<div class="cursos__vistas" role="group" aria-label="Vista">
-			<button type="button" class="cursos__vista" [attr.aria-pressed]="vista() === 'tarjetas'" (click)="elegirVista('tarjetas')">
-				<i class="pi pi-th-large" aria-hidden="true"></i> Tarjetas
-			</button>
-			<button type="button" class="cursos__vista" [attr.aria-pressed]="vista() === 'horario'" (click)="elegirVista('horario')">
-				<i class="pi pi-calendar" aria-hidden="true"></i> Horario semanal
-			</button>
-		</div>
-
 		@if (vista() === 'horario') {
 			<app-profesor-cursos-horario [horarios]="vm().horarios" [colores]="colorMap()" />
 		} @else {
@@ -59,9 +59,10 @@
 						type="button"
 						class="cursos__dia"
 						[attr.aria-pressed]="dia() === op.dia"
+						[attr.aria-label]="op.etiqueta + ', ' + op.cantidad"
 						(click)="elegirDia(op.dia)"
 					>
-						{{ op.etiqueta }}
+						{{ op.dia === null ? op.etiqueta : op.etiqueta.slice(0, 3) }}
 						@if (op.esHoy) {
 							<edu-status-chip label="HOY" tone="success" size="sm" />
 						}
@@ -81,10 +82,23 @@
 					[group]="group"
 					[accent]="colorMap().get(group.cursoId)"
 				>
-					<div class="card-meta">
+					<p class="card-estudiantes">
 						<i class="pi pi-users" aria-hidden="true"></i>
-						<span>{{ group.cantidadEstudiantes | pluralize: 'estudiante' }}</span>
-					</div>
+						<span>{{ group.salonDescripcion }} · {{ group.cantidadEstudiantes | pluralize: 'estudiante' }}</span>
+					</p>
+					@if (progreso(group); as p) {
+						<div class="card-avance">
+							<span class="card-avance__texto">{{ p.hecho }} de {{ p.total }} semanas con material</span>
+							<span class="card-avance__barra" aria-hidden="true">
+								<span class="card-avance__relleno" [style.width.%]="p.porcentaje"></span>
+							</span>
+						</div>
+					} @else {
+						<div class="card-avance">
+							<span class="card-avance__texto card-avance__texto--vacio">Sin material todavía</span>
+							<span class="card-avance__barra" aria-hidden="true"></span>
+						</div>
+					}
 				</app-curso-pair-card>
 			}
 		</div>

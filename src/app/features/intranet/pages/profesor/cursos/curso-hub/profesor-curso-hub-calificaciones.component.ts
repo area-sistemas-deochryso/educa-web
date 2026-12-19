@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { EduButton, EduConfirmDialog, EduConfirmationService, EduSpinner, EduTooltip } from '@edu-ui';
+import { EduButton, EduConfirmDialog, EduConfirmationService, EduStateBlock, EduTooltip } from '@edu-ui';
 import { CursoHubContextService, EmptyStateComponent } from '@intranet-shared/components';
 import { buildSalonesPageTarget } from '@intranet-shared/helpers';
 import type {
@@ -38,7 +38,7 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 		RouterLink,
 		EduButton,
 		EduConfirmDialog,
-		EduSpinner,
+		EduStateBlock,
 		EduTooltip,
 		EmptyStateComponent,
 		CalificacionesPanelComponent,
@@ -51,7 +51,7 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	styles: `
 		.hub-calificaciones {
-			padding: 1rem;
+			padding: 1.25rem 0;
 		}
 		.hub-calificaciones__toolbar {
 			display: flex;
@@ -62,9 +62,7 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 	template: `
 		<div class="hub-calificaciones">
 			@if (vm().loading) {
-				<div class="flex justify-content-center p-5">
-					<edu-spinner strokeWidth="4" />
-				</div>
+				<edu-state-block kind="loading" title="Cargando las calificaciones…" />
 			} @else if (vm().contenido) {
 				<div class="hub-calificaciones__toolbar">
 					<edu-button
@@ -145,10 +143,10 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 					message="No se pudo cargar el contenido de este curso. Intenta de nuevo más tarde."
 				/>
 			} @else {
-				<div class="text-center p-4" data-info-anchor="profesor-curso-hub-calificaciones-sin-contenido">
-					<p class="m-0 mb-2">Este curso todavía no tiene contenido, por lo que no hay evaluaciones.</p>
-					<a routerLink="../contenido" queryParamsHandling="merge" [replaceUrl]="true">Ir a Contenido</a>
-				</div>
+				<edu-state-block kind="empty" icon="pi pi-chart-bar" title="Este curso todavía no tiene contenido"
+					message="Sin contenido no hay evaluaciones que calificar. Crea las semanas primero." data-info-anchor="profesor-curso-hub-calificaciones-sin-contenido">
+					<a actions routerLink="../contenido" queryParamsHandling="merge" [replaceUrl]="true">Ir a Contenido</a>
+				</edu-state-block>
 			}
 		</div>
 

@@ -1,23 +1,108 @@
 .salon-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-	gap: 1rem;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+	gap: 1.25rem;
+	align-items: stretch;
 }
 
 .salon-card {
-	border-radius: 8px;
-	border: 1px solid var(--surface-200);
-	border-left: 4px solid var(--primary-accent);
-	background: var(--surface-card, #fcfdfe);
 	position: relative;
-	padding: 1rem 1.25rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+	padding: 1.5rem;
+	border-radius: 24px;
+	border: 1px solid var(--surface-border);
+	background: var(--surface-card);
 	transition: box-shadow 0.15s, border-color 0.15s;
 
 	&:hover {
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-		border-color: var(--surface-300);
-		border-left-color: var(--primary-accent);
+		box-shadow: var(--shadow-1, 0 2px 8px rgba(0, 0, 0, 0.08));
+		border-color: var(--eduui-brand-primary-soft-border);
 	}
+}
+
+.salon-card__head {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 1rem;
+}
+
+.salon-card__tile {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 64px;
+	height: 64px;
+	border-radius: 18px;
+	background: var(--eduui-brand-primary);
+	color: var(--eduui-brand-on-primary);
+	font-size: 1.5rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+}
+
+.salon-card__heading {
+	min-width: 0;
+}
+
+.salon-card__title {
+	margin: 0;
+	font-size: 1.25rem;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+	font-weight: 700;
+	color: var(--text-color);
+}
+
+.salon-card__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.6rem;
+}
+
+.salon-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.25rem 0.65rem;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+
+.salon-chip--brand {
+	background: var(--eduui-brand-primary-soft-bg);
+	color: var(--eduui-brand-primary-soft-fg);
+}
+
+.salon-card__cursos {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.5rem;
+}
+
+.salon-card__foot {
+	margin-top: auto;
+	display: flex;
+	justify-content: flex-end;
+}
+
+// Apariencia de botón; la acción real es el título (su ::after cubre la tarjeta).
+.salon-card__cta {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-height: 48px;
+	padding: 0 1.4rem;
+	border-radius: 12px;
+	background: var(--eduui-brand-primary);
+	color: var(--eduui-brand-on-primary);
+	font-size: 0.9375rem;
+	font-weight: 600;
 }
 
 // El título es el botón principal y se estira sobre toda la tarjeta; los cursos quedan por encima (cada uno es su propio botón).
@@ -27,8 +112,9 @@
 	padding: 0;
 	color: var(--text-color);
 	font: inherit;
-	font-size: 1.125rem;
-	font-weight: 700;
+	font-size: inherit;
+	font-weight: inherit;
+	letter-spacing: inherit;
 	text-align: left;
 	cursor: pointer;
 
@@ -36,7 +122,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		border-radius: 8px;
+		border-radius: 24px;
 	}
 
 	&:focus-visible {

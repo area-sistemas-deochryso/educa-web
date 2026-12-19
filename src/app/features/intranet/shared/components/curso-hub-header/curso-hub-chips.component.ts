@@ -10,6 +10,8 @@ export interface CursoHubChip {
 	count: number | null;
 	/** Lo que anuncia el lector de pantalla: el contador solo no dice qué hace el botón. */
 	ariaLabel: string;
+	/** `warn` resalta el chip (p. ej. «por entregar»); sin valor, el chip neutro de siempre. */
+	tone?: 'warn';
 }
 
 /**
@@ -41,7 +43,7 @@ export interface CursoHubChip {
 			font: inherit;
 			font-size: 0.8125rem;
 			color: var(--text-color);
-			background: transparent;
+			background: var(--surface-card);
 			border: 1px solid var(--surface-300);
 			border-radius: 999px;
 			cursor: pointer;
@@ -58,6 +60,15 @@ export interface CursoHubChip {
 		/* --text-color, no --text-color-secondary: sobre el fondo claro de la intranet este último queda en ~4.2:1 (< AA). */
 		.hub-chip__label {
 			color: var(--text-color);
+		}
+		.hub-chip--warn {
+			background: var(--eduui-status-warn-bg);
+			border-color: var(--eduui-status-warn-border);
+		}
+		.hub-chip--warn i,
+		.hub-chip--warn .hub-chip__count,
+		.hub-chip--warn .hub-chip__label {
+			color: var(--eduui-status-warn-fg);
 		}
 		.hub-chip:hover {
 			border-color: var(--accent-interactive);
@@ -78,6 +89,7 @@ export interface CursoHubChip {
 					<button
 						type="button"
 						class="hub-chip"
+						[class.hub-chip--warn]="chip.tone === 'warn'"
 						[attr.aria-label]="chip.ariaLabel"
 						[attr.data-info-anchor]="'curso-hub-chip-' + chip.key"
 						(click)="chipClick.emit(chip.key)"

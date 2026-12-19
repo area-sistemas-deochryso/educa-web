@@ -16,13 +16,14 @@ function cal(id: number, fecha: string, estudiantes: number[], peso = 0.2): Cali
 		peso,
 		fechaEvaluacion: `${fecha}T00:00:00`,
 		notas: estudiantes.map((estudianteId) => ({ estudianteId, nota: 15 })),
+		calificados: new Set(estudiantes).size,
 	} as unknown as CalificacionConNotasDto;
 }
 
 const HOY = '2026-12-19';
 
 describe('calificaciones-panel.helpers', () => {
-	it('cuenta estudiantes distintos, no notas', () => {
+	it('usa los calificados del servidor, no cuenta notas', () => {
 		expect(contarCalificados(cal(1, HOY, [1, 1, 2]))).toBe(2);
 	});
 

@@ -8,7 +8,7 @@ import {
 	AttendanceDataService,
 	FECHA_INICIO_REGISTRO,
 } from '@features/intranet/services/attendance/attendance-data.service';
-import { AttendanceScopeStudentNoticeComponent } from '@intranet-shared/components/attendance-scope-student-notice';
+import { PageHeaderComponent } from '@features/intranet/shared/components/page-header/page-header.component';
 import { AttendanceStudentSummaryComponent } from './components/attendance-student-summary/attendance-student-summary.component';
 import { EduMonthCalendar, EduPeriodNav, EduStateBlock, EduStatusChip } from '@edu-ui';
 import type { EduCalendarDay } from '@edu-ui';
@@ -20,6 +20,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
+const MONTH_NAME = new Intl.DateTimeFormat('es-PE', { month: 'long' });
 const MONTH_LABEL = new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' });
 
 function firstOfMonth(date: Date): Date {
@@ -41,7 +42,7 @@ function firstOfMonth(date: Date): Date {
 		EduStateBlock,
 		EduStatusChip,
 		AttendanceStudentSummaryComponent,
-		AttendanceScopeStudentNoticeComponent,
+		PageHeaderComponent,
 	],
 	templateUrl: './attendance-estudiante.component.html',
 	styleUrl: './attendance-estudiante.component.scss',
@@ -70,6 +71,7 @@ export class AttendanceEstudianteComponent implements OnInit {
 	});
 
 	readonly monthLabel = computed(() => MONTH_LABEL.format(this.month()));
+	readonly monthName = computed(() => MONTH_NAME.format(this.month()));
 	readonly resumen = computed(() => this.response()?.resumen ?? null);
 
 	private readonly studentMonth = computed(() => {
@@ -124,7 +126,7 @@ export class AttendanceEstudianteComponent implements OnInit {
 					this.response.set(response);
 					this.state.set('ready');
 					// * The most recent day with a record is the one the detail opens on.
-					this.selected.set(this.days().at(-1)?.date ?? null);
+					this.selected.set(this.days().filter((day) => !day.disabled).at(-1)?.date ?? null);
 				},
 				error: (err) => {
 					logger.warn('AttendanceEstudiante: no se pudo cargar el mes', err);

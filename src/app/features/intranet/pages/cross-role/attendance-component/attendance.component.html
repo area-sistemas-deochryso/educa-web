@@ -1,15 +1,60 @@
 <!-- #region Template -->
 <div class="attendance-container">
 	<!-- * Header compartido por todos los roles -->
-	<app-attendance-header
-		[loading]="loading()"
-		[showModeSelector]="showModeSelector()"
-		[selectedMode]="selectedMode()"
-		(modeChange)="onModeChange($event)"
-		(reload)="onReload()"
-	/>
+	@if (isStaffDay()) {
+		<app-page-header
+			icon="pi pi-clipboard"
+			[title]="selectedMode() === 'mes' ? 'Asistencia del mes' : 'Asistencia de hoy'"
+		>
+			<div class="mode-switch" role="group" aria-label="Selector de vista de asistencias">
+				<edu-button
+					label="Día"
+					size="small"
+					severity="secondary"
+					[outlined]="selectedMode() !== 'dia'"
+					(click)="onModeChange('dia')"
+					[pt]="{ root: { 'aria-pressed': selectedMode() === 'dia' } }"
+				/>
+				<edu-button
+					label="Mes"
+					size="small"
+					severity="secondary"
+					[outlined]="selectedMode() !== 'mes'"
+					(click)="onModeChange('mes')"
+					[pt]="{ root: { 'aria-pressed': selectedMode() === 'mes' } }"
+				/>
+			</div>
+			@if (canViewAdminPanel()) {
+				<edu-button
+					label="Panel administrativo"
+					size="small"
+					severity="secondary"
+					[outlined]="true"
+					(click)="irAPanelAdmin()"
+					[pt]="{ root: { 'aria-label': 'Ir al Panel Administrativo de Asistencias' } }"
+				/>
+			}
+			<edu-button
+				label="Recargar"
+				size="small"
+				severity="secondary"
+				[outlined]="true"
+				[loading]="loading()"
+				(click)="onReload()"
+				[pt]="{ root: { 'aria-label': 'Recargar datos de asistencia' } }"
+			/>
+		</app-page-header>
+	} @else if (effectiveRole() !== 'Profesor' && effectiveRole() !== 'Estudiante') {
+		<app-attendance-header
+			[loading]="loading()"
+			[showModeSelector]="showModeSelector()"
+			[selectedMode]="selectedMode()"
+			(modeChange)="onModeChange($event)"
+			(reload)="onReload()"
+		/>
+	}
 
-	@if (canViewAdminPanel()) {
+	@if (canViewAdminPanel() && !isStaffDay()) {
 		<div class="admin-panel-link">
 			<edu-button
 				icon="pi pi-th-large"

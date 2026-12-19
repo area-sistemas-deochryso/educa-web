@@ -1,11 +1,19 @@
 // #region Styles
+// Contenedor centrado sobre el fondo lavanda de la página (sin panel gris).
 .attendance-container {
-	padding: 1.5rem;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 1.5rem 0;
 	font-family: var(--intranet-font-family);
-	background-color: var(--intranet-background-color);
+	background-color: transparent;
 	min-height: 100%;
 	// Reservar espacio mínimo para evitar CLS
 	contain: layout style;
+}
+
+.mode-switch {
+	display: inline-flex;
+	gap: 0.25rem;
 }
 
 .admin-panel-link {
@@ -65,7 +73,7 @@
 
 @media screen and (max-width: 768px) {
 	.attendance-container {
-		padding: 1rem;
+		padding: 1rem 0;
 	}
 }
 // #endregion

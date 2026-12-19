@@ -36,9 +36,9 @@
 	</div>
 } @else if (semanaKeys().length === 0) {
 	<div class="empty-state">
-		<i class="pi pi-chart-bar" aria-hidden="true"></i>
-		<p>Aún no hay evaluaciones</p>
-		<span class="text-sm text-color-secondary">Crea la primera evaluación para empezar a calificar. Podrás agruparlas por semana y llevar el control del peso.</span>
+		<span class="empty-state__icono empty-state__icono--success" aria-hidden="true"><i class="pi pi-chart-bar"></i></span>
+		<p class="empty-state__titulo">{{ cursoNombre() ? 'Aún no hay evaluaciones en ' + cursoNombre() : 'Aún no hay evaluaciones' }}</p>
+		<span class="empty-state__texto">Crea la primera evaluación para empezar a calificar. Podrás agruparlas por semana y llevar el control del peso.</span>
 	</div>
 } @else {
 	<!-- #region Resumen -->
@@ -90,8 +90,8 @@
 
 	@if (semanasVisibles().length === 0) {
 		<div class="empty-state">
-			<i class="pi pi-filter" aria-hidden="true"></i>
-			<p>Ninguna evaluación coincide con este filtro</p>
+			<span class="empty-state__icono" aria-hidden="true"><i class="pi pi-filter"></i></span>
+			<p class="empty-state__titulo">Ninguna evaluación coincide con este filtro</p>
 			<edu-button label="Ver todas" [outlined]="true" size="small" (click)="setFiltro('todas')" />
 		</div>
 	}
@@ -147,7 +147,7 @@
 										[attr.aria-valuemax]="totalEstudiantes()"
 										[attr.aria-label]="'Calificados: ' + getNotasCount(cal) + ' de ' + totalEstudiantes()"
 									>
-										<div class="eval-progress__fill" [style.width.%]="getProgresoPercent(cal)"></div>
+										<div class="eval-progress__fill" [class.eval-progress__fill--en-curso]="getEstado(cal) !== 'completa'" [style.width.%]="getProgresoPercent(cal)"></div>
 									</div>
 								} @else {
 									<span class="eval-progress__label">{{ getNotasCount(cal) }} calificados</span>

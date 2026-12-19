@@ -1,14 +1,60 @@
 .cursos {
 	display: flex;
 	flex-direction: column;
+	gap: 1.5rem;
+	padding: 1rem 0 1.5rem;
+}
+
+.cursos__cabecera {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
 	gap: 1rem;
-	padding: 0 1rem 1rem;
+}
+
+.cursos__titulo {
+	margin: 0;
+	font-size: clamp(1.75rem, 4vw, 2.25rem);
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+	font-weight: 700;
+}
+
+.cursos__subtitulo {
+	margin: 0.5rem 0 0;
+	font-size: 1rem;
+	color: var(--text-color-secondary);
+}
+
+.cursos__vista {
+	min-height: 2.75rem;
+	min-width: 8rem;
+	padding: 0 1.25rem;
+	border: 0;
+	border-radius: 11px;
+	background: transparent;
+	color: var(--text-color-secondary);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 3px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+}
+
+.cursos__vista--activa {
+	background: var(--eduui-brand-primary);
+	color: var(--eduui-brand-on-primary);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
 .cursos__kpis {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-	gap: 0.75rem;
+	gap: 1rem;
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -16,20 +62,52 @@
 	li {
 		display: flex;
 		flex-direction: column;
-		padding: 0.75rem 1rem;
+		padding: 1.1rem 1.25rem;
 		border: 1px solid var(--surface-border, #e5e7eb);
-		border-radius: 12px;
+		border-radius: 16px;
 		background: var(--surface-card, #fff);
 	}
 
 	strong {
-		font-size: 1.6rem;
-		line-height: 1.1;
+		font-size: 2rem;
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		line-height: 1;
+		color: var(--text-color);
 	}
 
 	span {
-		font-size: 0.8rem;
+		margin-top: 0.5rem;
+		font-size: 0.875rem;
 		color: var(--text-color-secondary);
+	}
+}
+
+.cursos__kpis .cursos__kpi--aviso {
+	background: var(--eduui-status-warn-bg);
+	border-color: var(--eduui-status-warn-border);
+
+	strong,
+	span {
+		color: var(--eduui-status-warn-fg);
+	}
+
+	span {
+		font-weight: 500;
+	}
+}
+
+.cursos__kpis .cursos__kpi--vencida {
+	background: var(--eduui-status-danger-bg);
+	border-color: var(--eduui-status-danger-border);
+
+	strong,
+	span {
+		color: var(--eduui-status-danger-fg);
+	}
+
+	span {
+		font-weight: 500;
 	}
 }
 
@@ -38,28 +116,50 @@
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.75rem;
+	gap: 0.75rem 1rem;
 }
 
-.cursos__vistas,
+.cursos__vistas {
+	display: inline-flex;
+	gap: 0.25rem;
+	padding: 0.25rem;
+	border-radius: 14px;
+	background: var(--surface-100);
+}
+
 .cursos__dias {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.4rem;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.cursos__dias-rotulo {
+	margin-right: 0.25rem;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--text-color-secondary);
+}
+
+.cursos__mostrando {
+	margin: 0;
+	font-size: 0.875rem;
+	color: var(--text-color-secondary);
 }
 
 .cursos__dia {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.35rem;
-	min-height: 2.25rem;
-	padding: 0 0.85rem;
+	min-height: 2.75rem;
+	padding: 0 1rem;
 	border: 1px solid var(--surface-border, #e5e7eb);
 	border-radius: 999px;
 	background: var(--surface-card, #fff);
 	color: var(--text-color);
 	font: inherit;
-	font-size: 0.85rem;
+	font-size: 0.875rem;
+	font-weight: 600;
 	cursor: pointer;
 
 	&:focus-visible {
@@ -69,8 +169,13 @@
 }
 
 .cursos__dia--activo {
-	border-color: var(--text-color);
-	font-weight: 700;
+	border-color: var(--eduui-brand-primary);
+	background: var(--eduui-brand-primary);
+	color: var(--eduui-brand-on-primary);
+
+	.cursos__cuenta {
+		color: inherit;
+	}
 }
 
 .cursos__hoy {
@@ -92,7 +197,7 @@
 .cursos__grid {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 1rem;
+	gap: 1.25rem;
 }
 
 app-curso-pair-card {
@@ -111,5 +216,6 @@ app-curso-pair-card {
 .cursos__profesor {
 	display: inline-flex;
 	align-items: center;
-	gap: 0.4rem;
+	gap: 0.5rem;
+	font-weight: 500;
 }

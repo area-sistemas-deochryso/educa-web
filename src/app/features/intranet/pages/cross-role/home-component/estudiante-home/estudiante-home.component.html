@@ -1,17 +1,23 @@
 <!-- #region Header -->
 <header class="inicio-header">
-	<div>
-		<h1>{{ title() }}</h1>
-		<p>
-			{{ inicio.hoy() | date: "EEEE d 'de' MMMM" }}
-			@if (inicio.salon(); as salon) {
-				· {{ salon }}
-			}
-		</p>
+	<div class="inicio-saludo">
+		<span class="inicio-emblema" aria-hidden="true"><i class="pi pi-graduation-cap"></i></span>
+		<div>
+			<h1>{{ title() }}</h1>
+			<p>
+				{{ inicio.hoy() | date: "EEEE d 'de' MMMM" }}
+				@if (inicio.salon(); as salon) {
+					· {{ salon }}
+				}
+				@if (inicio.semana(); as semana) {
+					· Semana {{ semana.actual }} de {{ semana.total }}
+				}
+			</p>
+		</div>
 	</div>
 	@if (inicio.estadoTareas() === 'ready' && inicio.tareas().length > 0) {
 		<div class="inicio-resumen">
-			<edu-status-chip tone="info" [label]="inicio.tareas().length === 1 ? '1 tarea por entregar' : inicio.tareas().length + ' tareas por entregar'" />
+			<edu-status-chip tone="warn" [label]="inicio.tareas().length === 1 ? '1 tarea por entregar' : inicio.tareas().length + ' tareas por entregar'" />
 			@if (inicio.vencidas() > 0) {
 				<edu-status-chip tone="danger" [label]="inicio.vencidas() === 1 ? '1 vencida' : inicio.vencidas() + ' vencidas'" />
 			}
@@ -46,10 +52,24 @@
 									<strong>{{ clase.horaInicio }}</strong>
 									<span>{{ clase.horaFin }}</span>
 								</span>
+								<span class="avatar-curso" aria-hidden="true" [style.background-color]="colorCurso(clase.cursoId)" [style.color]="textoCurso">{{ iniciales(clase.cursoNombre) }}</span>
 								<span class="clase-info">
-									<app-curso-chip [cursoId]="clase.cursoId" [nombre]="clase.cursoNombre" />
+									<span class="item-titulo">{{ clase.cursoNombre }}</span>
 									@if (clase.profesor) {
 										<span class="secundario">{{ clase.profesor }}</span>
+									}
+									@if (clase.progreso !== null) {
+										<span
+											class="clase-progreso"
+											role="progressbar"
+											aria-label="Avance de la clase"
+											aria-valuemin="0"
+											aria-valuemax="100"
+											[attr.aria-valuenow]="clase.progreso"
+											[attr.aria-valuetext]="clase.progreso + ' % de la clase'"
+										>
+											<span [style.width.%]="clase.progreso"></span>
+										</span>
 									}
 								</span>
 								<span class="clase-acciones">
@@ -94,6 +114,7 @@
 					<ul class="lista">
 						@for (tarea of tareasVisibles(); track tarea.tareaId) {
 							<li class="tarea">
+								<span class="avatar-curso" aria-hidden="true" [style.background-color]="colorCurso(tarea.cursoId)" [style.color]="textoCurso">{{ iniciales(tarea.cursoNombre) }}</span>
 								<span class="tarea-info">
 									<span class="tarea-titulo">
 										{{ tarea.titulo }}
@@ -101,7 +122,12 @@
 											<edu-status-chip tone="violet" size="sm" label="Nueva" />
 										}
 									</span>
-									<app-curso-chip [cursoId]="tarea.cursoId" [nombre]="tarea.cursoNombre" />
+									<span class="secundario">
+										{{ tarea.cursoNombre }}
+										@if (tarea.esGrupal !== null) {
+											· {{ tarea.esGrupal ? 'Grupal' : 'Individual' }}
+										}
+									</span>
 								</span>
 								<edu-status-chip [tone]="tarea.tono" [label]="tarea.plazo" />
 							</li>
@@ -119,7 +145,7 @@
 
 <div class="inicio-fila inicio-fila--tarjetas">
 	<!-- #region Última calificación -->
-	<section class="card" aria-labelledby="inicio-nota">
+	<section class="card card--metrica" aria-labelledby="inicio-nota">
 		<div class="card-header">
 			<h2 id="inicio-nota">Última calificación</h2>
 			<a class="card-link" routerLink="/intranet/estudiante/notas" data-info-anchor="home-estudiante-notas-ver-detalle">Ver notas</a>
@@ -137,7 +163,7 @@
 					<div class="nota">
 						<span class="nota-valor">{{ nota.notaTexto }}</span>
 						<span class="tarea-info">
-							<span class="tarea-titulo">{{ nota.titulo }}</span>
+							<span class="item-titulo">{{ nota.titulo }}</span>
 							<span class="secundario">{{ nota.cursoNombre }}</span>
 						</span>
 					</div>
@@ -150,7 +176,7 @@
 	<!-- #endregion -->
 
 	<!-- #region Mi asistencia -->
-	<section class="card" aria-labelledby="inicio-asistencia">
+	<section class="card card--metrica" aria-labelledby="inicio-asistencia">
 		<div class="card-header">
 			<h2 id="inicio-asistencia">Mi asistencia</h2>
 			<a class="card-link" routerLink="/intranet/asistencia" data-info-anchor="home-estudiante-asistencia-ver-detalle">Ver detalle</a>
@@ -169,15 +195,20 @@
 						<app-attendance-scope-student-notice />
 					} @else {
 						<div class="asistencia-hoy">
-							<span>Hoy</span>
-							@if (asistencia.estado; as estado) {
-								<edu-status-chip [tone]="estado.tone" [label]="estado.label" />
-								@if (asistencia.entrada) {
-									<span class="secundario">Entrada {{ asistencia.entrada }}</span>
+							<span class="tile-estado" [class.tile-estado--ok]="asistencia.estado?.tone === 'success'" aria-hidden="true">
+								<i class="pi" [class]="asistencia.estado?.tone === 'success' ? 'pi-check' : 'pi-calendar'"></i>
+							</span>
+							<span class="tarea-info">
+								<span class="asistencia-hoy-etiqueta">Hoy</span>
+								@if (asistencia.estado; as estado) {
+									<edu-status-chip [tone]="estado.tone" [label]="estado.label" />
+									@if (asistencia.entrada) {
+										<span class="secundario">Entrada {{ asistencia.entrada }}</span>
+									}
+								} @else {
+									<span class="secundario">sin registro</span>
 								}
-							} @else {
-								<span class="secundario">sin registro</span>
-							}
+							</span>
 						</div>
 						@if (asistencia.porcentaje !== null) {
 							<p class="asistencia-cifra">
@@ -220,14 +251,17 @@
 				<ul class="lista">
 					@for (anuncio of inicio.anuncios.data(); track anuncio.id) {
 						<li class="anuncio">
-							<p class="anuncio-meta">
-								<strong>{{ anuncio.remitenteNombre }}</strong>
-								@if (anuncio.cursoNombre) {
-									<span>{{ anuncio.cursoNombre }}</span>
-								}
-								<span>{{ anuncio.fechaEnvio | date: "d 'de' MMM, HH:mm" }}</span>
-							</p>
-							<p class="anuncio-texto">{{ anuncio.contenido }}</p>
+							<span class="avatar-persona" aria-hidden="true">{{ iniciales(anuncio.remitenteNombre) }}</span>
+							<div class="anuncio-cuerpo">
+								<p class="anuncio-meta">
+									<strong>{{ anuncio.remitenteNombre }}</strong>
+									@if (anuncio.cursoNombre) {
+										<span>{{ anuncio.cursoNombre }}</span>
+									}
+									<span>{{ anuncio.fechaEnvio | date: "d 'de' MMM, HH:mm" }}</span>
+								</p>
+								<p class="anuncio-texto">{{ anuncio.contenido }}</p>
+							</div>
 						</li>
 					}
 				</ul>

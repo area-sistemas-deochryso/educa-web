@@ -1,21 +1,19 @@
-<article class="sala-card" [class.sala-card--en-curso]="estado().key === 'en-curso'" [attr.aria-labelledby]="'sala-prof-titulo-' + sala().horarioId">
-	<header class="sala-card__head">
-		<span class="sala-card__icono" aria-hidden="true"><i class="pi pi-video"></i></span>
-		<div class="sala-card__titulo">
-			<h3 [id]="'sala-prof-titulo-' + sala().horarioId">{{ sala().cursoNombre }}</h3>
-			<p>{{ sala().salonDescripcion }}</p>
-		</div>
-		<edu-status-chip [label]="estado().label" [tone]="estado().tone" size="sm" />
-	</header>
+<article class="sala-row" [class.sala-row--en-curso]="estado().key === 'en-curso'" [attr.aria-labelledby]="'sala-prof-titulo-' + sala().horarioId">
+	<div class="sala-row__hora">
+		<p class="sala-row__inicio">{{ inicio() }}</p>
+		<p class="sala-row__fin">{{ fin() }}</p>
+	</div>
+	<span class="sala-row__avatar" aria-hidden="true" [style.background-color]="color()" [style.color]="textoCurso">{{ siglas() }}</span>
+	<div class="sala-row__titulo">
+		<h3 [id]="'sala-prof-titulo-' + sala().horarioId">{{ sala().cursoNombre }}</h3>
+		<p>{{ inscritos() }}</p>
+	</div>
+	<edu-status-chip [label]="chipLabel()" [tone]="estado().tone" size="sm" />
 
-	<ul class="sala-card__datos">
-		<li>{{ horario() }}</li>
-		<li>{{ inscritos() }}</li>
-	</ul>
-
-	<div class="sala-card__acceso">
-		<div class="sala-card__acceso-texto">
-			<label [for]="'habilitada-' + sala().horarioId">{{ accesoTexto() }}</label>
+	<div class="sala-row__acceso">
+		<div class="sala-row__acceso-texto">
+			<label [for]="'habilitada-' + sala().horarioId">Abrir a estudiantes</label>
+			<small>{{ accesoTexto() }}</small>
 			@if (habilitada() && sala().aperturaDesde && sala().aperturaHasta) {
 				<small>Intervalo: {{ sala().aperturaDesde | date: 'dd/MM HH:mm' }} – {{ sala().aperturaHasta | date: 'dd/MM HH:mm' }}</small>
 			}
@@ -30,15 +28,15 @@
 
 	@if (estado().puedeEntrar) {
 		<edu-button
-			class="sala-card__accion"
+			class="sala-row__accion sala-row__accion--entrar"
 			[id]="'unirme-prof-' + sala().horarioId"
-			label="Unirme a la sala"
+			label="Unirse"
 			icon="pi pi-video"
 			(click)="unirse.emit(sala())"
 		/>
 	} @else {
 		<edu-button
-			class="sala-card__accion"
+			class="sala-row__accion"
 			[id]="'excepcion-prof-' + sala().horarioId"
 			label="Entrar fuera de horario"
 			icon="pi pi-unlock"

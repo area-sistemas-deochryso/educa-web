@@ -33,10 +33,24 @@ export interface HorarioProfesorDto {
 	profesorNombreCompleto: string | null;
 	/** Student count. */
 	cantidadEstudiantes: number;
+	/** School year of the classroom (server). */
+	anio?: number;
+	/** Grade and section label, e.g. «3ro Secundaria A» (server). */
+	gradoSeccionDescripcion?: string;
+	/** Server clock: this slot's day is today. */
+	tieneClaseHoy?: boolean;
+	/** Server clock: today's day of week (1-7), same scale as `diaSemana`. */
+	diaActual?: number;
+	/** Server clock: minutes until today's class starts. Present only when `momentoHoy === 'proxima'`. */
+	minutosParaInicio?: number;
+	/** Server clock: minutes until today's class ends. Present only when `momentoHoy === 'en_curso'`. */
+	minutosParaFin?: number;
 	/** Server clock: where today's class stands. Absent when the class is not today. */
 	momentoHoy?: 'proxima' | 'en_curso' | 'terminada';
 	/** Server rule: a participant without moderator rights can join right now. */
 	salaAbierta?: boolean;
+	/** Server clock: progress 0-100 of today's class. Present only when `momentoHoy === 'en_curso'`. */
+	progresoClase?: number;
 	/**
 	 * Content progress of this slot. Absent when the slot has no active content
 	 * (shown as «sin contenido», not «0/0»). Only `mis-horarios` and `horario/profesor/{id}` send it.
@@ -52,6 +66,8 @@ export interface ContenidoResumenDto {
 	numeroSemanas: number;
 	/** Weeks with at least one file or task. */
 	semanasConMaterial: number;
+	/** Current week (1..numeroSemanas). Absent without a dated calendar or when today is outside it. */
+	semanaActual?: number;
 }
 
 /**
@@ -346,6 +362,10 @@ export interface CrearTareaEvaluacionRequest {
 export interface CupoPesoDto {
 	pesoUsado: number;
 	cupoRestante: number;
+	/** Peso asignado en % (0–100), listo para mostrar. */
+	pesoAsignadoPercent?: number;
+	/** Cupo restante en % (0–100), listo para mostrar. */
+	cupoRestantePercent?: number;
 }
 
 /**
@@ -428,10 +448,14 @@ export interface ProfesorSalon {
 	cursos: SalonCursoInfo[];
 	/** True when professor is tutor. */
 	esTutor: boolean;
+	/** Academic year; filled from the students-by-classroom payload. */
+	anio?: number;
 }
 
 /** Salón enriquecido con datos de estudiantes (vista UI). */
 export interface ProfesorSalonConEstudiantes extends ProfesorSalon {
+	/** Academic year of the classroom (server). Absent until `mis-estudiantes` loads. */
+	anio?: number;
 	cantidadEstudiantes: number;
 	estudiantes: ProfesorEstudianteSalonDto[];
 }

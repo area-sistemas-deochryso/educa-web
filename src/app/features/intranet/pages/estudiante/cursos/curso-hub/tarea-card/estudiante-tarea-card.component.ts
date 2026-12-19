@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FileRowComponent, UPLOAD_ACCEPT, UPLOAD_LIMITS, describeUploadLimits, type ViewableArchivo } from '@shared/components';
 import { formatNotaConConfig } from '@shared/utils';
 import { EDU_TASK_STATUS, EduButton, EduFileUpload, EduStateBlock, EduStatusChip, EduTooltip, type EduFileUploadSelectEvent } from '@edu-ui';
@@ -14,7 +15,7 @@ import { derivarEstadoTarea, fechaLimiteEstado, hoyIso, tareaEtiqueta } from '..
 @Component({
 	selector: 'app-estudiante-tarea-card',
 	standalone: true,
-	imports: [DatePipe, EduButton, EduFileUpload, EduStateBlock, EduStatusChip, EduTooltip, FileRowComponent],
+	imports: [DatePipe, RouterLink, EduButton, EduFileUpload, EduStateBlock, EduStatusChip, EduTooltip, FileRowComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './estudiante-tarea-card.component.html',
 	styleUrl: './estudiante-tarea-card.component.scss',

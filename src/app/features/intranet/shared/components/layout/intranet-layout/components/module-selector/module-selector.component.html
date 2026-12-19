@@ -20,6 +20,21 @@
 		<span class="trigger-label">Módulos</span>
 	}
 </button>
+
+<!-- * Buscador visible del prototipo: abre el mismo panel de búsqueda (Ctrl+K). -->
+<button
+	type="button"
+	class="search-trigger"
+	[class.search-trigger--hidden]="isOpen()"
+	(click)="toggle()"
+	[attr.aria-expanded]="isOpen()"
+	aria-haspopup="listbox"
+	aria-label="Buscar páginas (Ctrl+K)"
+>
+	<i class="pi pi-search search-trigger__icon" aria-hidden="true"></i>
+	<span class="search-trigger__label">Buscar páginas</span>
+	<kbd class="search-trigger__kbd">Ctrl K</kbd>
+</button>
 <!-- #endregion -->
 
 <!-- #region Side panel -->

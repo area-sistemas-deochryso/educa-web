@@ -56,6 +56,7 @@ export function cursoHubTabsFor(rol: CursoHubRol): readonly CursoHubTab[] {
 				scrollbar-width: none;
 		}
 		.hub-tab {
+			position: relative;
 			display: inline-flex;
 			align-items: center;
 			gap: 0.5rem;
@@ -84,9 +85,46 @@ export function cursoHubTabsFor(rol: CursoHubRol): readonly CursoHubTab[] {
 			color: var(--primary-accent);
 			border-bottom-color: var(--primary-accent);
 		}
+		.hub-tab__count {
+			min-width: 1.375rem;
+			padding: 0.0625rem 0.4rem;
+			border-radius: 999px;
+			font-size: 0.75rem;
+			font-weight: 700;
+			text-align: center;
+			font-variant-numeric: tabular-nums;
+			background: var(--eduui-brand-primary-soft-bg);
+			color: var(--eduui-brand-primary-soft-fg);
+		}
+		.hub-tabs--brand {
+			padding: 0;
+		}
+		:host:has(.hub-tabs--brand) {
+			background: var(--surface-ground);
+		}
+		.hub-tabs--brand .hub-tab {
+			min-height: 3rem;
+			color: var(--text-color);
+		}
+		.hub-tabs--brand .hub-tab.is-active {
+			color: var(--eduui-brand-success-text);
+			border-bottom-color: var(--eduui-brand-success);
+		}
+		.hub-tab__sr {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+			white-space: nowrap;
+		}
+		.hub-tab:focus-visible {
+			outline: 2px solid var(--accent-interactive);
+			outline-offset: -2px;
+		}
 	`,
 	template: `
-		<nav class="hub-tabs" aria-label="Secciones del curso" data-info-anchor="curso-hub-tabs">
+		<nav class="hub-tabs" [class.hub-tabs--brand]="brand()" aria-label="Secciones del curso" data-info-anchor="curso-hub-tabs">
 			@for (tab of tabs(); track tab.path) {
 				<a
 					class="hub-tab"
@@ -96,8 +134,14 @@ export function cursoHubTabsFor(rol: CursoHubRol): readonly CursoHubTab[] {
 					routerLinkActive="is-active"
 					ariaCurrentWhenActive="page"
 				>
-					<i [class]="tab.icon"></i>
+					@if (icons()) {
+						<i [class]="tab.icon" aria-hidden="true"></i>
+					}
 					{{ tab.label }}
+					@if (counts()[tab.path] !== null && counts()[tab.path] !== undefined) {
+						<span class="hub-tab__count" aria-hidden="true">{{ counts()[tab.path] }}</span>
+						<span class="hub-tab__sr">{{ counts()[tab.path] }} en {{ tab.label }}</span>
+					}
 				</a>
 			}
 		</nav>
@@ -105,4 +149,10 @@ export function cursoHubTabsFor(rol: CursoHubRol): readonly CursoHubTab[] {
 })
 export class CursoHubTabsComponent {
 	readonly tabs = input<readonly CursoHubTab[]>(CURSO_HUB_TABS);
+	/** Conteo por `path` de pestaña (dato del servidor); sin entrada o `null` no se muestra badge. */
+	readonly counts = input<Readonly<Record<string, number | null>>>({});
+	/** Acento de marca (verde) en la pestaña activa y altura de toque; `false` conserva el aspecto actual. */
+	readonly brand = input(false);
+	/** Íconos junto a la etiqueta; `false` deja solo el texto. */
+	readonly icons = input(true);
 }

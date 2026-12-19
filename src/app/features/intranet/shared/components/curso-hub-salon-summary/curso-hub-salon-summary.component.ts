@@ -9,12 +9,21 @@ import type { CursoHubSalonSummary } from '../../helpers/curso-hub-salon.helpers
 import { CursoChipComponent } from '../curso-chip';
 import { KpiStatsComponent, type KpiStatItem } from '../kpi-stats';
 
+/** Grupo del estudiante en el curso (solo variante `student`); `nombres` ya marca «(tú)». */
+export interface CursoHubSalonGrupo {
+	nombre: string;
+	nombres: readonly string[];
+}
+
 /**
  * Resumen del salón de un par (curso, salón) para la pestaña Salón del hub.
  * Presentacional: no carga nada, el contenedor de cada rol le pasa el resumen
  * ya derivado de los horarios que el shell cargó. `esTutor` es opcional porque
  * solo el profesor tiene ese dato (`null` oculta la tarjeta). `salonesTarget`
  * `null` oculta el enlace (el usuario no tiene la página de Salones).
+ *
+ * `variant="student"` muestra las tarjetas del prototipo (compañeros de salón, mi grupo del
+ * curso) en vez de los KPI del profesor; `default` queda igual que antes.
  */
 @Component({
 	selector: 'app-curso-hub-salon-summary',
@@ -27,6 +36,45 @@ import { KpiStatsComponent, type KpiStatItem } from '../kpi-stats';
 			flex-direction: column;
 			gap: 1rem;
 			padding: 1rem;
+		}
+		.salon-cards {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 1rem;
+		}
+		.salon-card {
+			flex: 1 1 17rem;
+			box-sizing: border-box;
+			border: 1px solid var(--surface-300);
+			border-radius: 1.25rem;
+			padding: 1.5rem;
+		}
+		.salon-card__eyebrow {
+			margin: 0;
+			font-size: 0.8125rem;
+			font-weight: 700;
+			letter-spacing: 0.06em;
+			text-transform: uppercase;
+			color: var(--text-color-secondary);
+		}
+		.salon-card__big {
+			margin: 0.625rem 0 0;
+			font-size: 2.75rem;
+			font-weight: 700;
+			line-height: 1;
+			color: var(--eduui-brand-ink);
+			font-variant-numeric: tabular-nums;
+		}
+		.salon-card__title {
+			margin: 0.625rem 0 0;
+			font-size: 1.25rem;
+			font-weight: 700;
+			color: var(--eduui-brand-ink);
+		}
+		.salon-card__text {
+			margin: 0.375rem 0 0;
+			font-size: 0.875rem;
+			color: var(--text-color-secondary);
 		}
 		.salon-block {
 			border: 1px solid var(--surface-300);
@@ -75,7 +123,24 @@ import { KpiStatsComponent, type KpiStatItem } from '../kpi-stats';
 	`,
 	template: `
 		<section class="salon-summary" data-info-anchor="curso-hub-salon-resumen">
-			<app-kpi-stats [items]="stats()" />
+			@if (variant() === 'student') {
+				<div class="salon-cards">
+					<div class="salon-card" data-info-anchor="curso-hub-salon-companeros">
+						<p class="salon-card__eyebrow">Compañeros de salón</p>
+						<p class="salon-card__big">{{ summary().cantidadEstudiantes }}</p>
+						<p class="salon-card__text">matriculados en {{ summary().salonDescripcion }}</p>
+					</div>
+					@if (grupo(); as g) {
+						<div class="salon-card" data-info-anchor="curso-hub-salon-mi-grupo">
+							<p class="salon-card__eyebrow">Mi grupo en {{ cursoNombre() }}</p>
+							<p class="salon-card__title">{{ g.nombre }} · {{ g.nombres.length }} {{ g.nombres.length === 1 ? 'integrante' : 'integrantes' }}</p>
+							<p class="salon-card__text">{{ nombresTexto() }}</p>
+						</div>
+					}
+				</div>
+			} @else {
+				<app-kpi-stats [items]="stats()" />
+			}
 
 			<div class="salon-block">
 				<p class="salon-block__title">Tus cursos en {{ summary().salonDescripcion }}</p>
@@ -124,6 +189,18 @@ export class CursoHubSalonSummaryComponent {
 	readonly esTutor = input<boolean | null>(null);
 	/** Destino de la página de Salones; `null` oculta el enlace. */
 	readonly salonesTarget = input<CursoHubTarget | null>(null);
+	readonly variant = input<'default' | 'student'>('default');
+	/** Grupo del estudiante en el curso; `null` si no tiene o aún no carga (la tarjeta no se muestra). */
+	readonly grupo = input<CursoHubSalonGrupo | null>(null);
+
+	protected readonly cursoNombre = computed(
+		() => this.summary().cursos.find((c) => c.cursoId === this.currentCursoId())?.nombre ?? 'el curso',
+	);
+
+	protected readonly nombresTexto = computed(() => {
+		const nombres = this.grupo()?.nombres ?? [];
+		return nombres.length < 2 ? (nombres[0] ?? '') : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+	});
 
 	protected readonly stats = computed<KpiStatItem[]>(() => {
 		const items: KpiStatItem[] = [

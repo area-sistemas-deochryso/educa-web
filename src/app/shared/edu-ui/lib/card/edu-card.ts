@@ -13,9 +13,10 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 		.edu-card {
 			padding: 1.25rem;
 			border-radius: var(--eduui-radius-xl);
-			background: var(--eduui-content-background);
+			background: var(--eduui-card-background);
+			border: 1px solid var(--eduui-card-border-color);
 			color: var(--eduui-content-color);
-			box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+			box-shadow: var(--eduui-card-shadow);
 		}
 	`,
 })

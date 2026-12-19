@@ -44,7 +44,7 @@ import type { ActualizarTareaRequest, CalificacionDto, CrearCalificacionDto, Cre
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	styles: `
 		.hub-contenido {
-			padding: 1rem;
+			padding: 1.25rem 0;
 		}
 	`,
 	template: `

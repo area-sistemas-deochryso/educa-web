@@ -2,15 +2,178 @@
 	display: block;
 }
 
-.filters-row {
+.grades-shell {
+	display: grid;
+	grid-template-columns: 240px minmax(0, 1fr);
+	background: var(--surface-card);
+	border: 1px solid var(--surface-border);
+	border-radius: 1.25rem;
+	box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+	overflow: hidden;
+
+	@media (max-width: 900px) {
+		grid-template-columns: 1fr;
+	}
+}
+
+.grades-sidebar {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 1.25rem 1rem;
+	background: var(--surface-ground);
+	border-right: 1px solid var(--surface-border);
+
+	&__label {
+		font-size: 0.6875rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-color-secondary);
+	}
+}
+
+.grades-search {
 	display: flex;
 	align-items: center;
-	gap: 1rem;
-	flex-wrap: wrap;
+	gap: 0.5rem;
+	padding: 0 0.75rem;
+	height: 2.25rem;
+	background: var(--surface-card);
+	border: 1px solid var(--surface-border);
+	border-radius: 0.5rem;
+	color: var(--text-color-secondary);
+
+	&__input {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		outline: 0;
+		background: transparent;
+		font: inherit;
+		font-size: 0.8125rem;
+		color: var(--text-color);
+	}
+
+	&:focus-within {
+		border-color: var(--eduui-brand-600);
+	}
+}
+
+.grades-courses {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	&__empty {
+		padding: 0.75rem;
+		font-size: 0.8125rem;
+		color: var(--text-color-secondary);
+	}
+}
+
+.grades-course {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	width: 100%;
+	padding: 0.5rem 0.625rem;
+	text-align: left;
+	font: inherit;
+	color: var(--text-color);
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 0.625rem;
+	cursor: pointer;
+
+	&:hover {
+		background: var(--surface-hover);
+	}
+
+	&--active {
+		background: var(--surface-card);
+		border-color: var(--eduui-brand-600);
+	}
+
+	&__avatar {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 0.5rem;
+		font-size: 0.6875rem;
+		font-weight: 700;
+		background: var(--eduui-status-info-bg);
+		color: var(--eduui-status-info-fg);
+	}
+
+	&__text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	&__name {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		line-height: 1.25;
+	}
+
+	&__salon {
+		font-size: 0.6875rem;
+		color: var(--text-color-secondary);
+	}
+}
+
+.grades-main {
+	min-width: 0;
+	padding: 1.25rem;
+
+	&__hint {
+		margin: 0;
+		padding: 3rem 1rem;
+		text-align: center;
+		color: var(--text-color-secondary);
+	}
 }
 
 .grades-skeleton {
 	display: flex;
 	flex-direction: column;
 	gap: 1rem;
+}
+
+.grades-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 3rem 1.5rem;
+	text-align: center;
+	border: 1.5px dashed var(--surface-border);
+	border-radius: 1.25rem;
+
+	&__icono {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 4rem;
+		height: 4rem;
+		border-radius: 1.25rem;
+		font-size: 1.75rem;
+		background: var(--eduui-status-info-bg);
+		color: var(--eduui-status-info-fg);
+	}
+
+	&__titulo {
+		margin: 0;
+		font-size: 1.25rem;
+		font-weight: 700;
+		color: var(--text-color);
+	}
 }

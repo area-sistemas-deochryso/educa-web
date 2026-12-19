@@ -12,12 +12,11 @@ import { VideoconferenciaSalaComponent } from '@features/intranet/pages/cross-ro
 import { VideoconferenciaExcepcionDialogComponent } from '@features/intranet/pages/cross-role/videoconferencias/components/videoconferencia-excepcion-dialog/videoconferencia-excepcion-dialog.component';
 import { VideoconferenciaAperturaDialogComponent } from '@features/intranet/pages/cross-role/videoconferencias/components/videoconferencia-apertura-dialog/videoconferencia-apertura-dialog.component';
 import { SalaProfesorCardComponent } from './components/sala-profesor-card/sala-profesor-card.component';
-import { estadoSalaProfesor, ordenarSalasProfesor, salasDeHoy } from './services/estado-sala-profesor';
+import { SalaProfesorHeroComponent } from './components/sala-profesor-hero/sala-profesor-hero.component';
+import { DIAS_CORTOS, diaDeHoy, estadoSalaProfesor, ordenarSalasProfesor, salasDeHoy, salasDelDia } from './services/estado-sala-profesor';
 
 /** Cada cuánto se relee el estado de las salas: lo decide el servidor y cambia con la clase y con la presencia. */
 const REFRESH_INTERVAL_MS = 30_000;
-
-export type FiltroSalas = 'hoy' | 'todas';
 
 /** Videoconferencias del profesor: estado de cada sala según el servidor, apertura a estudiantes y entrada. */
 @Component({
@@ -27,6 +26,7 @@ export type FiltroSalas = 'hoy' | 'todas';
 		PageHeaderComponent,
 		EduStateBlock,
 		SalaProfesorCardComponent,
+		SalaProfesorHeroComponent,
 		VideoconferenciaSalaComponent,
 		VideoconferenciaExcepcionDialogComponent,
 		VideoconferenciaAperturaDialogComponent,
@@ -44,11 +44,26 @@ export class ProfesorVideoconferenciasComponent implements OnInit {
 	/** Hora de referencia para la pista de entrada; se renueva con cada relectura del servidor. */
 	protected readonly ahora = signal(new Date());
 
-	private readonly filtroElegido = signal<FiltroSalas | null>(null);
-	protected readonly deHoy = computed(() => salasDeHoy(this.vm().items));
-	/** Sin elección explícita: «Hoy» si hay clases hoy; si no, toda la semana. */
-	protected readonly filtro = computed<FiltroSalas>(() => this.filtroElegido() ?? (this.deHoy().length > 0 ? 'hoy' : 'todas'));
-	protected readonly salas = computed(() => ordenarSalasProfesor(this.filtro() === 'hoy' ? this.deHoy() : this.vm().items));
+	private readonly diaElegido = signal<number | null>(null);
+	private readonly hoy = computed(() => diaDeHoy(this.vm().items));
+	/** Sin elección explícita: el día de hoy según el servidor; si hoy no hay clases, el primer día con clases. */
+	protected readonly dia = computed(() => this.diaElegido() ?? this.hoy() ?? Math.min(...this.vm().items.map((i) => i.diaSemana)));
+	/** Lun–Vie siempre; sábado y domingo solo si tienen clases. */
+	protected readonly dias = computed(() => {
+		const items = this.vm().items;
+		const hoy = this.hoy();
+		return [1, 2, 3, 4, 5, 6, 7]
+			.map((dia) => ({ dia, label: DIAS_CORTOS[dia], hoy: dia === hoy, cantidad: items.filter((i) => i.diaSemana === dia).length }))
+			.filter((d) => d.dia <= 5 || d.cantidad > 0);
+	});
+	protected readonly salas = computed(() => salasDelDia(this.vm().items, this.dia()));
+	/** «4 clases hoy»: solo cuenta las clases que trae el servidor para el día elegido. */
+	protected readonly resumenDia = computed(() => {
+		const n = this.salas().length;
+		return `${n} ${n === 1 ? 'clase' : 'clases'}${this.dia() === this.hoy() ? ' hoy' : ''}`;
+	});
+	/** Clase de hoy a la que se puede entrar ahora (la primera por orden de estado y hora). */
+	protected readonly hero = computed(() => ordenarSalasProfesor(salasDeHoy(this.vm().items)).find((s) => estadoSalaProfesor(s, this.ahora()).puedeEntrar) ?? null);
 
 	protected readonly activeRoomName = computed(() => {
 		const sala = this.vm().activeSala;
@@ -78,8 +93,8 @@ export class ProfesorVideoconferenciasComponent implements OnInit {
 			});
 	}
 
-	protected setFiltro(filtro: FiltroSalas): void {
-		this.filtroElegido.set(filtro);
+	protected setDia(dia: number): void {
+		this.diaElegido.set(dia);
 	}
 
 	protected onRetry(): void {

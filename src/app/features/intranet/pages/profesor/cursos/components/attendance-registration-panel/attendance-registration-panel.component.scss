@@ -14,6 +14,8 @@
 
 	label {
 		font-weight: 600;
+		font-size: 0.85rem;
+		color: var(--text-color-secondary);
 		white-space: nowrap;
 	}
 }
@@ -21,7 +23,12 @@
 .stats-row {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: 0.5rem;
+	padding: 0.875rem 1rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 16px;
+	background: var(--surface-ground);
 }
 
 .fecha-fuera-horario-warning {
@@ -29,9 +36,9 @@
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 0.5rem;
-	padding: 0.5rem 0.75rem;
 	margin-bottom: 1rem;
-	border-radius: 6px;
+	padding: 0.875rem 1rem;
+	border-radius: 14px;
 	background: var(--eduui-status-warn-bg);
 	color: var(--eduui-status-warn-fg);
 	font-size: 0.85rem;
@@ -69,7 +76,7 @@
 
 .leyenda {
 	margin: 0 0 0.75rem;
-	font-size: 0.85rem;
+	font-size: 0.8125rem;
 	color: var(--text-color-secondary);
 }
 
@@ -103,9 +110,10 @@
 
 // #region Student list
 .estudiantes-list {
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+	align-items: start;
+	gap: 0.5rem 0.75rem;
 	max-height: 50vh;
 	overflow-y: auto;
 	padding-right: 0.25rem;
@@ -117,9 +125,9 @@
 	align-items: center;
 	gap: 0.75rem;
 	padding: 0.625rem 0.75rem;
-	border-radius: 8px;
+	border-radius: 14px;
 	border: 1px solid var(--surface-border);
-	background: transparent;
+	background: var(--surface-card);
 	transition: background 0.15s;
 
 	&:hover {
@@ -142,10 +150,10 @@
 	width: 28px;
 	height: 28px;
 	border-radius: 50%;
-	background: var(--surface-100);
-	color: var(--text-color-secondary);
-	font-size: 0.8rem;
-	font-weight: 600;
+	background: var(--eduui-brand-primary-soft-bg);
+	color: var(--eduui-brand-primary-text);
+	font-size: 0.75rem;
+	font-weight: 700;
 	flex-shrink: 0;
 }
 
@@ -155,8 +163,8 @@
 }
 
 .estudiante-nombre {
-	font-weight: 500;
-	font-size: 0.9rem;
+	font-weight: 600;
+	font-size: 0.9375rem;
 }
 
 .estudiante-dni {
@@ -211,9 +219,16 @@
 	text-align: center;
 
 	i {
-		font-size: 2.5rem;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 50%;
+		background: var(--eduui-brand-primary-soft-bg);
+		color: var(--eduui-brand-primary-text);
+		font-size: 2rem;
 		margin-bottom: 0.75rem;
-		opacity: 0.5;
 	}
 
 	p {

@@ -7,6 +7,8 @@ import { buildCursoHubLink, type CursoHubRol } from '../../helpers/curso-hub-lin
 import type { ContenidoResumenDto } from '@features/intranet/pages/profesor/models';
 import type { CursoHubPairGroup } from '../../helpers/curso-hub-pair.helpers';
 
+const PERU_TZ = 'America/Lima';
+
 interface SlotProgress {
 	done: number;
 	total: number;
@@ -27,130 +29,54 @@ function buildProgress(resumen: ContenidoResumenDto | undefined): SlotProgress |
 }
 
 /**
- * Tarjeta de «Mis Cursos»: un par (curso, salón) que entra al hub.
+ * Tarjeta de «Mis Cursos» (estudiante y profesor): un par (curso, salón) que entra al hub.
  *
+ * - Avatar cuadrado con las iniciales del curso, teñido con el color del curso (`accent`).
+ * - Chip «EN CURSO» y borde verde cuando alguna franja de hoy está en curso (`momentoHoy` del servidor).
  * - El título es el enlace principal y se estira sobre toda la tarjeta (`::after`),
  *   así el cuerpo es clicable sin anidar enlaces ni usar `stopPropagation`.
  *   Entra al par sin `horarioId`: el hub resuelve la franja (con contenido → en curso → siguiente).
- * - Cada franja es un chip-enlace elevado que entra al hub con esa franja.
- * - Cada chip muestra `n/N` semanas con material (barra `role="progressbar"`); sin `contenidoResumen` → «Sin contenido».
+ * - Cada franja es un chip-enlace elevado (día + hora) que entra al hub con esa franja.
+ * - Cada franja muestra `n/N` semanas con material (barra `role="progressbar"`); sin `contenidoResumen` → «Sin contenido».
  * - La etiqueta de salón es un enlace hermano elevado a la lista de Salones.
  * - El contenido proyectado es la línea de datos propia del rol (estudiantes / profesor).
+ * - `pendingTasks` (opcional) agrega la fila de tareas por entregar; sin él no se muestra.
  */
 @Component({
 	selector: 'app-curso-pair-card',
 	standalone: true,
 	imports: [RouterLink, EduTag, SharedElementDirective],
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	styles: `
-		:host { display: block; min-width: 0; }
-		.pair-card {
-			position: relative;
-			display: flex;
-			flex-direction: column;
-			gap: 0.75rem;
-			height: 100%;
-			border-radius: 12px;
-			border: 1px solid var(--surface-200);
-			border-left: 4px solid var(--card-accent, var(--primary-accent));
-			background: var(--surface-card, #fcfdfe);
-			padding: 1.125rem 1.25rem 1rem;
-			transition: box-shadow 0.15s, border-color 0.15s, transform 0.15s;
-		}
-		.pair-card:hover {
-			box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-			border-color: var(--surface-300);
-			border-left-color: var(--card-accent, var(--primary-accent));
-			transform: translateY(-1px);
-		}
-		.pair-card__head { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
-		.pair-card__title { margin: 0; font-size: 1.125rem; font-weight: 700; line-height: 1.3; }
-		.pair-card__link { color: inherit; text-decoration: none; }
-		.pair-card__link::after { content: ''; position: absolute; inset: 0; border-radius: 12px; }
-		.pair-card__link:focus-visible { outline: none; }
-		.pair-card__link:focus-visible::after { outline: 2px solid var(--accent-interactive, var(--primary-accent)); outline-offset: 2px; }
-		.pair-card__salon, .pair-card__slot { position: relative; z-index: 1; }
-		.pair-card__salon { text-decoration: none; }
-		.pair-card__meta { font-size: 0.875rem; color: var(--text-color-secondary); }
-		.pair-card__slots { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-		.pair-card__slot {
-			display: flex;
-			flex-direction: column;
-			gap: 0.4rem;
-			padding: 0.55rem 0.75rem;
-			border: 1px solid var(--surface-200);
-			border-radius: 8px;
-			background: var(--surface-50);
-			color: var(--text-color);
-			text-decoration: none;
-			transition: border-color 0.15s, background-color 0.15s;
-		}
-		.pair-card__slot:hover, .pair-card__slot:focus-visible {
-			border-color: var(--card-accent, var(--primary-accent));
-			background: var(--surface-100);
-		}
-		.pair-card__when { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8125rem; font-weight: 600; }
-		.pair-card__when i { font-size: 0.8rem; color: var(--card-accent, var(--primary-accent)); }
-		.pair-card__progress {
-			display: flex;
-			align-items: center;
-			gap: 0.5rem;
-			font-size: 0.75rem;
-			color: var(--text-color-secondary);
-			font-variant-numeric: tabular-nums;
-		}
-		.pair-card__progress-bar {
-			position: relative;
-			flex: 1 1 auto;
-			min-width: 2rem;
-			height: 0.375rem;
-			border-radius: 999px;
-			background: var(--surface-200);
-			overflow: hidden;
-		}
-		.pair-card__progress-fill {
-			position: absolute;
-			inset: 0 auto 0 0;
-			border-radius: 999px;
-			background: var(--card-accent, var(--primary-accent));
-		}
-		.pair-card__progress-text { flex: 0 0 auto; white-space: nowrap; }
-		.pair-card__affordance {
-			display: flex;
-			align-items: center;
-			justify-content: flex-end;
-			gap: 0.35rem;
-			margin-top: auto;
-			padding-top: 0.25rem;
-			font-size: 0.8125rem;
-			font-weight: 600;
-			color: var(--primary-accent);
-		}
-		.pair-card__affordance i { font-size: 0.75rem; transition: transform 0.15s; }
-		.pair-card:hover .pair-card__affordance i { transform: translateX(3px); }
-	`,
+	styleUrl: './curso-pair-card.component.scss',
 	template: `
 		<article
 			class="pair-card"
+			[class.pair-card--live]="live()"
 			[appSharedElement]="sharedId()"
 			[attr.data-info-anchor]="anchorPrefix() + '-card'"
 			[style.--card-accent]="accent()"
 		>
 			<div class="pair-card__head">
-				<h3 class="pair-card__title">
-					<a class="pair-card__link" [routerLink]="body().commands">{{
-						group().cursoNombre
-					}}</a>
-				</h3>
-				<a
-					class="pair-card__salon"
-					data-shared-skip
-					[routerLink]="salonLink()"
-					[attr.data-info-anchor]="anchorPrefix() + '-card-salon-tag'"
-					[attr.aria-label]="'Ver salón ' + group().salonDescripcion"
-				>
-					<edu-tag [value]="group().salonDescripcion" severity="info" />
-				</a>
+				<span class="pair-card__avatar" aria-hidden="true">{{ initials() }}</span>
+				<div class="pair-card__heading">
+					<h3 class="pair-card__title">
+						<a class="pair-card__link" [routerLink]="body().commands">{{
+							group().cursoNombre
+						}}</a>
+					</h3>
+					<a
+						class="pair-card__salon"
+						data-shared-skip
+						[routerLink]="salonLink()"
+						[attr.data-info-anchor]="anchorPrefix() + '-card-salon-tag'"
+						[attr.aria-label]="'Ver salón ' + group().salonDescripcion"
+					>
+						<edu-tag [value]="group().salonDescripcion" severity="info" />
+					</a>
+				</div>
+				@if (live()) {
+					<span class="pair-card__live">EN CURSO</span>
+				}
 			</div>
 			<div class="pair-card__meta">
 				<ng-content />
@@ -164,10 +90,10 @@ function buildProgress(resumen: ContenidoResumenDto | undefined): SlotProgress |
 							[queryParams]="item.target.queryParams"
 							[attr.data-info-anchor]="anchorPrefix() + '-card-franja'"
 						>
+							<span class="pair-card__day" aria-hidden="true">{{ item.dayChip }}</span>
 							<span class="pair-card__when">
-								<i class="pi pi-calendar" aria-hidden="true"></i>
-								{{ item.slot.diaSemanaDescripcion }} · {{ item.slot.horaInicio }} -
-								{{ item.slot.horaFin }}
+								<span class="pair-card__sr">{{ item.slot.diaSemanaDescripcion }} · </span
+								>{{ item.slot.horaInicio }} - {{ item.slot.horaFin }}
 							</span>
 							@if (item.progress; as progress) {
 								<span
@@ -177,9 +103,7 @@ function buildProgress(resumen: ContenidoResumenDto | undefined): SlotProgress |
 									[attr.aria-valuemax]="progress.total"
 									[attr.aria-valuenow]="progress.done"
 									[attr.aria-valuetext]="progress.label"
-									[attr.aria-label]="
-										'Semanas con material de ' + item.slot.diaSemanaDescripcion
-									"
+									[attr.aria-label]="'Semanas con material de ' + item.slot.diaSemanaDescripcion"
 									[attr.data-info-anchor]="anchorPrefix() + '-card-progreso'"
 								>
 									<span class="pair-card__progress-bar" aria-hidden="true">
@@ -189,8 +113,8 @@ function buildProgress(resumen: ContenidoResumenDto | undefined): SlotProgress |
 										></span>
 									</span>
 									<span aria-hidden="true" class="pair-card__progress-text"
-											>{{ progress.done }}/{{ progress.total }} semanas con material</span
-										>
+										>{{ progress.done }}/{{ progress.total }} semanas con material</span
+									>
 								</span>
 							} @else {
 								<span class="pair-card__progress">Sin contenido</span>
@@ -199,6 +123,14 @@ function buildProgress(resumen: ContenidoResumenDto | undefined): SlotProgress |
 					</li>
 				}
 			</ul>
+			@if (pendingTasks() !== null) {
+				<span
+					class="pair-card__tasks"
+					[class.pair-card__tasks--none]="pendingTasks() === 0"
+					[attr.data-info-anchor]="anchorPrefix() + '-card-tareas'"
+					>{{ tasksLabel() }}</span
+				>
+			}
 			<div class="pair-card__affordance" aria-hidden="true">
 				<span>Ver curso</span>
 				<i class="pi pi-arrow-right"></i>
@@ -215,9 +147,45 @@ export class CursoPairCardComponent {
 	readonly salonLink = input.required<string>();
 	/** Prefijo de los `data-info-anchor` (ej. `profesor-cursos`). */
 	readonly anchorPrefix = input.required<string>();
+	/**
+	 * Tareas por entregar del par (dato del servidor). `null` (default) no muestra la fila;
+	 * `0` muestra «Sin tareas pendientes».
+	 */
+	readonly pendingTasks = input<number | null>(null);
+	/** Fecha límite (ISO) de la tarea pendiente que vence primero; solo se muestra con `pendingTasks > 0`. */
+	readonly pendingFirstDue = input<string | null>(null);
 
 	/** Par origen↔destino de la transición: la tarjeta se convierte en el encabezado del hub. */
 	protected readonly sharedId = computed(() => `curso-${this.group().cursoId}-${this.group().salonId}`);
+
+	/** En vivo si alguna franja trae `momentoHoy === 'en_curso'` (dato del servidor, no se recalcula). */
+	protected readonly live = computed(() =>
+		this.group().slots.some((s) => s.momentoHoy === 'en_curso'),
+	);
+
+	/** Iniciales del curso (hasta 2 palabras significativas) para el avatar. */
+	protected readonly initials = computed(() => {
+		const all = this.group().cursoNombre.split(/\s+/).filter(Boolean);
+		const significant = all.filter((w) => w.length > 2 || /^\d/.test(w));
+		return (significant.length > 0 ? significant : all)
+			.slice(0, 2)
+			.map((w) => w.charAt(0))
+			.join('')
+			.toUpperCase();
+	});
+
+	protected readonly tasksLabel = computed(() => {
+		const n = this.pendingTasks() ?? 0;
+		if (n === 0) return 'Sin tareas pendientes';
+		const base = n === 1 ? '1 tarea por entregar' : `${n} tareas por entregar`;
+		const due = this.pendingFirstDue();
+		// Sin offset el servidor habla hora Perú (UTC-5, sin DST): se ancla ahí, no en la zona del navegador.
+		const date = due ? new Date(/(Z|[+-]\d{2}:?\d{2})$/.test(due) ? due : `${due}-05:00`) : null;
+		if (!date || Number.isNaN(date.getTime())) return base;
+		// Siempre en hora Perú (la del servidor), no en la zona del navegador.
+		const text = date.toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: PERU_TZ });
+		return `${base} · la primera vence ${text}`;
+	});
 
 	/** Destino del cuerpo: el par sin franja (el hub la resuelve por preselección). */
 	protected readonly body = computed(() =>
@@ -228,6 +196,7 @@ export class CursoPairCardComponent {
 	protected readonly slotLinks = computed(() =>
 		this.group().slots.map((slot) => ({
 			slot,
+			dayChip: slot.diaSemanaDescripcion.slice(0, 3).toUpperCase(),
 			target: buildCursoHubLink(this.rol(), slot),
 			progress: buildProgress(slot.contenidoResumen),
 		})),

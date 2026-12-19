@@ -9,6 +9,7 @@ import { EduButton, EduInputText, EduStateBlock, EduStatusChip } from '@edu-ui';
 import { ForoUnreadService } from '@intranet-shared/services';
 import { SalonMensajeriaFacade } from '@features/intranet/pages/cross-role/mensajeria/services/mensajeria.facade';
 
+import { MensajesAvatarComponent } from '../components/mensajes-avatar/mensajes-avatar.component';
 import { MensajesHeaderComponent } from '../components/mensajes-header/mensajes-header.component';
 import { EstudianteFacade } from '../services/estudiante.facade';
 import { MensajeNuevo, NuevoMensajeComponent } from './components/nuevo-mensaje/nuevo-mensaje.component';
@@ -33,6 +34,7 @@ const DOS_COLUMNAS = '(min-width: 769px)';
 		EduStateBlock,
 		EduStatusChip,
 		MensajesHeaderComponent,
+		MensajesAvatarComponent,
 		NuevoMensajeComponent,
 	],
 	changeDetection: ChangeDetectionStrategy.OnPush,

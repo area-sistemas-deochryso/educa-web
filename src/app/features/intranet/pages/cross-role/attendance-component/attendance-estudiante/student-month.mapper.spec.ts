@@ -70,33 +70,33 @@ describe('buildStudentMonth', () => {
 			['2026-11-06T00:00:00'],
 		);
 
-		expect(labelOf(result, 2)).toBe('lunes 2 de noviembre: Asistió');
-		expect(labelOf(result, 3)).toBe('martes 3 de noviembre: Tardanza');
-		expect(labelOf(result, 4)).toBe('miércoles 4 de noviembre: Justificada');
-		expect(labelOf(result, 5)).toBe('jueves 5 de noviembre: Falta');
+		expect(labelOf(result, 2)).toBe('lunes 2 de noviembre: Asististe');
+		expect(labelOf(result, 3)).toBe('martes 3 de noviembre: Tarde');
+		expect(labelOf(result, 4)).toBe('miércoles 4 de noviembre: Justificado');
+		expect(labelOf(result, 5)).toBe('jueves 5 de noviembre: Faltaste');
 	});
 
 	it('etiqueta los días sin fila: falta, feriado y hoy', () => {
 		const result = build([row(2, 'A')], ['2026-11-06T00:00:00']);
 
-		expect(labelOf(result, 3)).toBe('martes 3 de noviembre: Falta');
+		expect(labelOf(result, 3)).toBe('martes 3 de noviembre: Faltaste');
 		expect(labelOf(result, 6)).toBe('viernes 6 de noviembre: Feriado');
 		expect(labelOf(result, 17)).toBe('martes 17 de noviembre: Sin entrada aún');
 	});
 
-	it('cada celda muestra una palabra visible: la hora si hay marcación, si no el estado', () => {
+	it('cada celda muestra una palabra visible: el estado y, si hay marcación, la hora', () => {
 		const result = build([row(2, 'A'), row(5, 'F')], ['2026-11-06T00:00:00']);
 		const secondary = (day: number) => result.days.find((d) => d.date.getDate() === day)?.secondary;
 
 		expect(secondary(2)).toMatch(/07:30/);
-		expect(secondary(5)).toBe('Falta');
+		expect(secondary(5)).toBe('Faltaste\n—');
 		expect(secondary(6)).toBe('Feriado');
-		expect(secondary(17)).toBe('Hoy');
+		expect(secondary(17)).toBe('Hoy\nSin entrada aún');
 	});
 
 	it('hoy sin fila nunca es falta aunque el día ya esté avanzado', () => {
 		const result = build([], ['2026-11-06T00:00:00']);
-		expect(labelOf(result, 17)).not.toContain('Falta');
+		expect(labelOf(result, 17)).not.toContain('Faltaste');
 	});
 
 	it('sin lista de feriados no infiere falta: dice Sin registro', () => {
@@ -108,20 +108,20 @@ describe('buildStudentMonth', () => {
 		// 26/01/2026 es el inicio: el lunes 19/01 no puede ser falta.
 		const result = build([], [], 1, 2026);
 		expect(labelOf(result, 19)).toBe('lunes 19 de enero: Sin registro');
-		expect(labelOf(result, 27)).toBe('martes 27 de enero: Falta');
+		expect(labelOf(result, 27)).toBe('martes 27 de enero: Faltaste');
 	});
 
-	it('no dibuja días futuros ni fines de semana sin marcación', () => {
+	it('los días hábiles futuros se muestran como «Por venir» y los fines de semana sin marcación no se dibujan', () => {
 		const result = build([row(2, 'A')], []);
 
-		expect(result.days.some((d) => d.date.getDate() === 18)).toBe(false); // futuro
+		expect(labelOf(result, 18)).toBe('miércoles 18 de noviembre: Por venir'); // futuro
 		expect(result.days.some((d) => d.date.getDay() === 6 || d.date.getDay() === 0)).toBe(false);
 		expect(result.hasWeekendRecord).toBe(false);
 	});
 
 	it('un sábado con marcación sí aparece y activa la columna del sábado (INV-C14)', () => {
 		const result = build([row(7, 'A')], []); // sábado 7/11
-		expect(labelOf(result, 7)).toBe('sábado 7 de noviembre: Asistió');
+		expect(labelOf(result, 7)).toBe('sábado 7 de noviembre: Asististe');
 		expect(result.hasWeekendRecord).toBe(true);
 	});
 
@@ -132,7 +132,7 @@ describe('buildStudentMonth', () => {
 		);
 		const detail = result.details.get(studentDayKey(new Date(2026, 10, 4)));
 
-		expect(detail?.status.label).toBe('Justificada');
+		expect(detail?.status.label).toBe('Justificado');
 		expect(detail?.entrada).toMatch(/07:30/);
 		expect(detail?.salida).toMatch(/14:00/);
 		expect(detail?.observacion).toBe('Cita médica de prueba');
@@ -142,7 +142,7 @@ describe('buildStudentMonth', () => {
 		const result = build([], []);
 		const detail = result.details.get(studentDayKey(new Date(2026, 10, 3)));
 
-		expect(detail?.status.label).toBe('Falta');
+		expect(detail?.status.label).toBe('Faltaste');
 		expect(detail?.entrada).toBe('No registrada');
 		expect(detail?.salida).toBe('No registrada');
 	});

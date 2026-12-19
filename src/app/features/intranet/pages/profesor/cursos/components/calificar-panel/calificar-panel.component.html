@@ -2,7 +2,10 @@
 	<section class="calificar" [attr.aria-label]="'Calificar ' + cal.titulo">
 		<!-- #region Cabecera -->
 		<header class="calificar__cabecera">
-			<h3 class="calificar__titulo">{{ cal.esGrupal ? 'Calificar (grupal)' : 'Calificar' }}: {{ cal.titulo }}</h3>
+			<div class="calificar__cabecera-texto">
+				<p class="calificar__eyebrow">{{ cal.esGrupal ? 'Calificando (grupal)' : 'Calificando' }}</p>
+				<h3 class="calificar__titulo">{{ cal.titulo }}</h3>
+			</div>
 			<edu-button
 				icon="pi pi-times"
 				[text]="true"

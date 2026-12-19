@@ -88,6 +88,7 @@
 		border-radius: 0.5rem;
 		background: transparent;
 		color: var(--text-color);
+		cursor: pointer;
 
 		&:focus-visible {
 			outline: 2px solid var(--accent-interactive);
@@ -137,6 +138,56 @@
 		}
 	}
 
+	&__cell--selected {
+		outline: 2px solid var(--eduui-brand-primary-text);
+		outline-offset: 1px;
+	}
+
+	&__cell-state {
+		font-size: 0.625rem;
+		font-weight: 600;
+		line-height: 1;
+		// * 375 px: 7 columns leave no room for words; icon + panel carry the state.
+		@media (max-width: 480px) {
+			display: none;
+		}
+	}
+
+	&__cell-hora {
+		font-size: 0.625rem;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+		@media (max-width: 480px) {
+			display: none;
+		}
+	}
+
+	&__detail {
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--eduui-brand-primary-soft-border);
+		border-radius: 0.75rem;
+		background: var(--eduui-brand-primary-soft-bg);
+		color: var(--eduui-brand-primary-soft-fg);
+	}
+
+	&__detail-title {
+		margin: 0;
+		font-weight: 600;
+		text-transform: capitalize;
+	}
+
+	&__detail-state {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		margin: 0.25rem 0 0;
+	}
+
+	&__detail-note {
+		margin: 0.25rem 0 0;
+		font-size: 0.8125rem;
+	}
+
 	&__day {
 		font-size: 0.8125rem;
 		line-height: 1;
@@ -180,6 +231,7 @@
 	}
 
 	&__legend-item {
+		color: var(--text-color-secondary);
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;

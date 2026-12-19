@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { VideoconferenciaItem } from '@features/intranet/pages/cross-role/videoconferencias/services/videoconferencias.models';
-import { estadoSalaProfesor, horaCorta, ordenarSalasProfesor, salasDeHoy } from './estado-sala-profesor';
+import { diaDeHoy, estadoSalaProfesor, formatoMinutos, horaCorta, ordenarSalasProfesor, salasDeHoy, subtituloSala, textoEspera } from './estado-sala-profesor';
 
 function sala(over: Partial<VideoconferenciaItem>): VideoconferenciaItem {
 	return {
@@ -17,7 +17,7 @@ describe('estadoSalaProfesor', () => {
 	it('la clase en curso según el servidor permite entrar sin mirar el reloj del navegador', () => {
 		const e = estadoSalaProfesor(sala({ momentoHoy: 'en_curso' }), lunes(3, 0));
 		expect(e.key).toBe('en-curso');
-		expect(e.label).toBe('Clase en curso');
+		expect(e.label).toBe('Disponible ahora');
 		expect(e.puedeEntrar).toBe(true);
 		expect(e.fueraDeClase).toBe(false);
 	});
@@ -31,11 +31,13 @@ describe('estadoSalaProfesor', () => {
 
 	it('el moderador entra dentro de la gracia de 15 min antes del inicio', () => {
 		expect(estadoSalaProfesor(sala({ momentoHoy: 'proxima' }), lunes(7, 50)).puedeEntrar).toBe(true);
+		expect(estadoSalaProfesor(sala({ momentoHoy: 'proxima' }), lunes(7, 50)).label).toBe('Disponible ahora');
 		expect(estadoSalaProfesor(sala({ momentoHoy: 'proxima' }), lunes(7, 40)).puedeEntrar).toBe(false);
 	});
 
 	it('el moderador entra dentro de la gracia de 15 min después del fin', () => {
 		expect(estadoSalaProfesor(sala({ momentoHoy: 'terminada' }), lunes(9, 10)).puedeEntrar).toBe(true);
+		expect(estadoSalaProfesor(sala({ momentoHoy: 'terminada' }), lunes(9, 10)).key).toBe('en-curso');
 		expect(estadoSalaProfesor(sala({ momentoHoy: 'terminada' }), lunes(9, 20)).puedeEntrar).toBe(false);
 	});
 
@@ -61,5 +63,34 @@ describe('ordenarSalasProfesor y salasDeHoy', () => {
 describe('horaCorta', () => {
 	it('recorta los segundos', () => {
 		expect(horaCorta('08:30:00')).toBe('08:30');
+	});
+});
+
+describe('datos del servidor para la pantalla del profesor', () => {
+	it('el día de hoy sale de diaActual aunque hoy no haya clases', () => {
+		expect(diaDeHoy([sala({ diaSemana: 2, diaActual: 4, momentoHoy: null })])).toBe(4);
+	});
+
+	it('sin diaActual cae al día de la sala con momentoHoy', () => {
+		expect(diaDeHoy([sala({ diaSemana: 3, momentoHoy: 'proxima' })])).toBe(3);
+		expect(diaDeHoy([sala({ momentoHoy: null })])).toBeNull();
+	});
+
+	it('da formato a los minutos del servidor', () => {
+		expect(formatoMinutos(80)).toBe('1 h 20 min');
+		expect(formatoMinutos(60)).toBe('1 h');
+		expect(formatoMinutos(45)).toBe('45 min');
+	});
+
+	it('el texto de espera usa los minutos de inicio o de fin según el momento', () => {
+		expect(textoEspera(sala({ momentoHoy: 'proxima', minutosParaInicio: 80 }))).toBe('Comienza en 1 h 20 min');
+		expect(textoEspera(sala({ momentoHoy: 'en_curso', minutosParaFin: 15 }))).toBe('Termina en 15 min');
+		expect(textoEspera(sala({ momentoHoy: 'proxima' }))).toBeNull();
+		expect(textoEspera(sala({ momentoHoy: 'terminada', minutosParaFin: 5 }))).toBeNull();
+	});
+
+	it('el subtítulo usa grado/sección y año, y sin ellos el salón', () => {
+		expect(subtituloSala(sala({ gradoSeccionDescripcion: '3ro Secundaria A', anio: 2026 }))).toBe('3ro Secundaria A · 2026');
+		expect(subtituloSala(sala({}))).toBe('1A');
 	});
 });

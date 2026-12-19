@@ -1,0 +1,18 @@
+<div class="curso-tiles" role="group" aria-label="Seleccionar curso">
+	@for (t of tiles(); track t.index) {
+		<button
+			type="button"
+			class="curso-tile"
+			[class.curso-tile--activo]="t.index === selected()"
+			[attr.aria-pressed]="t.index === selected()"
+			(click)="selectionChange.emit(t.index)"
+		>
+			<span class="tile-nota tono-{{ t.tono }}" aria-hidden="true">{{ t.nota }}</span>
+			<span class="tile-texto">
+				<span class="tile-nombre">{{ t.nombre }}</span>
+				<span class="tile-salon">{{ t.salon }}</span>
+				<span class="tile-detalle">{{ t.detalle }}</span>
+			</span>
+		</button>
+	}
+</div>

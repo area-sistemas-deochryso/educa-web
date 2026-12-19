@@ -1,0 +1,170 @@
+:host { display: block; }
+
+.foro-intro { padding: 0 1.5rem 1rem; }
+.foro-subtitle { margin: 0; font-size: 1rem; color: var(--text-color-secondary); }
+
+.foro-shell {
+	display: grid;
+	grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
+	min-height: 32rem;
+	background: var(--surface-card);
+	border: 1px solid var(--surface-border);
+	border-radius: 1.25rem;
+	overflow: hidden;
+}
+
+// #region Barra lateral
+.foro-side {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 1.25rem 1rem;
+	border-right: 1px solid var(--surface-border);
+	min-width: 0;
+}
+
+.foro-eyebrow {
+	margin: 0.25rem 0 0;
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--text-color-secondary);
+}
+
+.foro-search {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 0.75rem;
+	background: var(--surface-card);
+	border: 1px solid var(--surface-border);
+	border-radius: 0.6rem;
+	color: var(--text-color-secondary);
+
+	&:focus-within { border-color: var(--eduui-brand-primary); }
+
+	input {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		outline: 0;
+		background: transparent;
+		font: inherit;
+		font-size: 0.85rem;
+		color: var(--text-color);
+	}
+}
+
+.foro-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow-y: auto;
+}
+
+.foro-list--salones { max-height: 10rem; flex-shrink: 0; }
+.foro-list-empty { padding: 0.5rem; font-size: 0.85rem; color: var(--text-color-secondary); }
+
+.foro-item {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	width: 100%;
+	padding: 0.45rem 0.6rem;
+	text-align: left;
+	font: inherit;
+	font-size: 0.88rem;
+	font-weight: 500;
+	color: var(--text-color);
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 0.6rem;
+	cursor: pointer;
+
+	&:hover { background: var(--eduui-surface-100); }
+
+	&.is-active {
+		font-weight: 700;
+		background: var(--eduui-brand-primary-soft-bg);
+		border-color: var(--eduui-brand-primary-soft-border);
+		color: var(--eduui-brand-primary-soft-fg);
+	}
+}
+
+.foro-item-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.foro-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 2rem;
+	height: 2rem;
+	font-size: 0.7rem;
+	font-weight: 700;
+	border-radius: 0.5rem;
+	background: var(--eduui-brand-primary-soft-bg);
+	color: var(--eduui-brand-primary-soft-fg);
+}
+
+.foro-badge--salon { background: var(--eduui-brand-primary); color: var(--eduui-brand-on-primary); }
+.foro-badge--lg { width: 2.5rem; height: 2.5rem; font-size: 0.85rem; border-radius: 0.65rem; }
+// #endregion
+
+// #region Conversación
+.foro-main { display: flex; flex-direction: column; min-width: 0; }
+
+.foro-main-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 1rem 1.25rem;
+	border-bottom: 1px solid var(--surface-border);
+}
+
+.foro-main-title { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.foro-course { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text-color); }
+.foro-salon-resumen { margin: 0.1rem 0 0; font-size: 0.8rem; color: var(--text-color-secondary); }
+
+.foro-body {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	padding: 1rem 1.25rem 1.25rem;
+}
+
+// Estilos del foro compartido (cross-role): se ajustan aquí sin tocarlo.
+.foro-body app-salon-foro-tab { display: flex; flex: 1; flex-direction: column; }
+
+.foro-body ::ng-deep {
+	.foro-curso-selector,
+	[data-info-anchor='foro-refresh'] { display: none; }
+
+	.foro-header { background: var(--eduui-brand-primary-soft-bg); border-color: var(--eduui-brand-primary-soft-border); border-radius: 0.75rem; }
+	.foro-header-info { font-size: 0.85rem; font-weight: 500; color: var(--eduui-brand-primary-soft-fg); }
+	.empty-state { flex: 1; justify-content: center; }
+	.empty-state .empty-title { font-size: 1.1rem; font-weight: 700; color: var(--text-color); }
+	.empty-state .empty-subtitle { font-size: 0.95rem; opacity: 1; }
+	.foro-post-autor { font-weight: 700; }
+	.foro-post--mio { background: var(--eduui-brand-primary-soft-bg); border-color: var(--eduui-brand-primary-soft-border); border-left-color: var(--eduui-brand-primary); }
+	.foro-post-badge { background: var(--eduui-brand-primary-soft-bg); color: var(--eduui-brand-primary-soft-fg); }
+	.foro-destinatarios-hint { color: var(--eduui-brand-primary-soft-fg); }
+	.foro-input { background: var(--surface-ground); border: 1px solid var(--surface-border); border-radius: 1rem; }
+	.foro-destinatarios { margin-top: auto; }
+	[data-info-anchor='foro-enviar'] button {
+		background: var(--eduui-brand-success);
+		border-color: var(--eduui-brand-success);
+		color: var(--eduui-brand-on-success);
+	}
+}
+// #endregion
+
+@media (max-width: 768px) {
+	.foro-shell { grid-template-columns: 1fr; }
+	.foro-side { border-right: 0; border-bottom: 1px solid var(--surface-border); }
+}

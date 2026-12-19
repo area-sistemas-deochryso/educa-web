@@ -25,7 +25,7 @@ export function formatPorcentaje(porcentaje: number | null | undefined): Porcent
 	return { text: `${Math.round(porcentaje)} %`, severity };
 }
 
-/** Sumas de conteos del resumen (no es un porcentaje: el % global no existe en el servidor). */
+/** Sumas de conteos del resumen (no es un porcentaje: el % global lo entrega el servidor en `porcentajeAsistenciaGlobal`). */
 export function sumarConteos(resumen: AsistenciaCursoResumenDto): ResumenConteos {
 	const sum = (pick: (e: AsistenciaCursoResumenDto['estudiantes'][number]) => number): number =>
 		resumen.estudiantes.reduce((total, e) => total + pick(e), 0);

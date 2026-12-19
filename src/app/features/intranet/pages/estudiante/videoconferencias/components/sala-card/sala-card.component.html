@@ -1,6 +1,6 @@
 <article class="sala-card" [class.sala-card--abierta]="estado().puedeUnirse" [attr.aria-labelledby]="'sala-titulo-' + sala().horarioId">
 	<header class="sala-card__head">
-		<span class="sala-card__icono" aria-hidden="true"><i class="pi pi-video"></i></span>
+		<span class="sala-card__icono" aria-hidden="true" [style.background]="color()">{{ iniciales() }}</span>
 		<div class="sala-card__titulo">
 			<h3 [id]="'sala-titulo-' + sala().horarioId">{{ sala().cursoNombre }}</h3>
 			@if (sala().profesorNombreCompleto) {

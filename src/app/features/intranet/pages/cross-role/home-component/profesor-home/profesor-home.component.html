@@ -1,220 +1,309 @@
 <!-- #region Header -->
 <header class="inicio-header">
+	<p class="inicio-fecha">
+		{{ inicio.hoy() | date: "EEEE d 'de' MMMM" }}@if (inicio.anioEscolar(); as anio) { · Año escolar {{ anio }} }
+	</p>
 	<h1>{{ title() }}</h1>
-	<p>{{ inicio.hoy() | date: "EEEE d 'de' MMMM" }}</p>
+	@if (inicio.estadoClases() !== 'loading' && inicio.estadoClases() !== 'error') {
+		<p class="inicio-resumen">
+			{{ inicio.clases().length === 0 ? 'Hoy no tienes clases.' : inicio.clases().length === 1 ? 'Hoy tienes 1 clase.' : 'Hoy tienes ' + inicio.clases().length + ' clases.' }}
+			@if (inicio.clases().length > 0 && inicio.marcacion.estado() !== 'loading' && inicio.marcacion.estado() !== 'error' && !inicio.marcacion.data()) {
+				Tu asistencia aún no está marcada.
+			}
+		</p>
+	}
 </header>
 <!-- #endregion -->
 
-<div class="inicio-fila inicio-fila--principal">
-	<!-- #region Clase actual -->
-	<section class="card" aria-labelledby="inicio-clase">
-		<div class="card-header">
-			<h2 id="inicio-clase">Clase actual</h2>
-			<a class="card-link" routerLink="/intranet/profesor/cursos" data-info-anchor="home-profesor-cursos">Ver mis cursos</a>
-		</div>
+<!-- #region Clase actual + marcación -->
+@let hero = inicio.estadoClases() !== 'loading' && inicio.estadoClases() !== 'error' && !!inicio.destacada();
+<section class="card card--clase" [class.card--hero]="hero" aria-labelledby="inicio-clase">
+	<h2 id="inicio-clase" class="sr-only">Clase actual</h2>
 
-		@switch (inicio.estadoClases()) {
-			@case ('loading') {
-				<edu-state-block kind="loading" loadingStyle="card" title="Cargando tus clases" />
-			}
-			@case ('error') {
-				<edu-state-block kind="error" title="No pudimos cargar tus clases" (retry)="inicio.horarios.cargar()" />
-			}
-			@default {
-				@if (inicio.destacada(); as destacada) {
-					<div class="clase-destacada">
-						<edu-status-chip
-							[tone]="destacada.clase.estado.tone"
-							[label]="destacada.titulo + ' · ' + destacada.clase.horaInicio + ' – ' + destacada.clase.horaFin"
-						/>
+	@switch (inicio.estadoClases()) {
+		@case ('loading') {
+			<edu-state-block kind="loading" loadingStyle="card" title="Cargando tus clases" />
+		}
+		@case ('error') {
+			<edu-state-block kind="error" title="No pudimos cargar tus clases" (retry)="inicio.horarios.cargar()" />
+		}
+		@default {
+			@if (inicio.destacada(); as destacada) {
+				<div class="clase-destacada">
+					<div class="clase-info">
+						<span class="chip-hero">{{ destacada.titulo }} · {{ destacada.clase.horaInicio }}–{{ destacada.clase.horaFin }}</span>
 						<h3 class="clase-curso">{{ destacada.clase.cursoNombre }}</h3>
-						<p class="secundario">{{ destacada.clase.salonNombre }}</p>
+						<p class="secundario">
+							{{ destacada.clase.gradoSeccion }}@if (inicio.anioEscolar(); as anio) { · {{ anio }} }
+						</p>
+						@if (destacada.clase.tiempoRestante; as restante) {
+							<p class="secundario">{{ restante }}</p>
+						}
+					</div>
+					<div class="clase-accion">
 						@if (enlaceAsistencia(destacada.clase); as link) {
 							<a class="boton-accion" [routerLink]="link" data-info-anchor="home-profesor-tomar-asistencia">
 								Tomar asistencia
 								<i class="pi pi-arrow-right" aria-hidden="true"></i>
 							</a>
 						}
+						<ng-container *ngTemplateOutlet="marcacionLinea" />
 					</div>
-				} @else if (inicio.clases().length === 0) {
+				</div>
+			} @else {
+				@if (inicio.clases().length === 0) {
 					<edu-state-block kind="empty" title="Hoy no tienes clases" icon="pi pi-calendar" />
 				} @else {
 					<edu-state-block kind="empty" title="Ya terminaron tus clases de hoy" icon="pi pi-check-circle" />
 				}
-			}
-		}
-	</section>
-	<!-- #endregion -->
-
-	<!-- #region Mi marcación -->
-	<section class="card" aria-labelledby="inicio-marcacion">
-		<div class="card-header">
-			<h2 id="inicio-marcacion">Mi marcación de hoy</h2>
-			<a class="card-link" routerLink="/intranet/asistencia" data-info-anchor="home-profesor-asistencia-ver-detalle">Ver detalle</a>
-		</div>
-
-		@switch (inicio.marcacion.estado()) {
-			@case ('loading') {
-				<edu-state-block kind="loading" loadingStyle="card" title="Cargando tu marcación" />
-			}
-			@case ('error') {
-				<edu-state-block kind="error" title="No pudimos cargar tu marcación" (retry)="inicio.marcacion.cargar()" />
-			}
-			@default {
-				<div class="marcacion">
-					<edu-status-chip [tone]="inicio.miMarcacion().estado.tone" [label]="inicio.miMarcacion().estado.label" />
-					@if (inicio.miMarcacion().entrada; as entrada) {
-						<span class="secundario">Entrada {{ entrada | formatTime }}</span>
-					}
-					@if (inicio.miMarcacion().salida; as salida) {
-						<span class="secundario">Salida {{ salida | formatTime }}</span>
-					}
+				<div class="marcacion-pie">
+					<ng-container *ngTemplateOutlet="marcacionLinea" />
 				</div>
-				@if (!inicio.marcacion.data()) {
-					<p class="nota-pie">Aún no hay una marcación tuya registrada hoy.</p>
-				}
 			}
 		}
-	</section>
-	<!-- #endregion -->
-</div>
+	}
+</section>
 
-<!-- #region Mi salón -->
-@for (tutor of inicio.tutores(); track tutor.salon.salonId) {
-	<section class="card" [attr.aria-labelledby]="'inicio-salon-' + tutor.salon.salonId">
-		<div class="card-header">
-			<h2 [id]="'inicio-salon-' + tutor.salon.salonId">
-				Mi salón
-				<edu-status-chip tone="info" [label]="tutor.salon.grado + ' ' + tutor.salon.seccion" />
-			</h2>
-			<a class="card-link" routerLink="/intranet/asistencia" data-info-anchor="home-profesor-salon-ver-detalle">Ver detalle</a>
-		</div>
-
-		@if (tutor.fueraDeAlcance) {
-			<app-attendance-scope-student-notice />
-		} @else {
-			@switch (tutor.asistencia.estado()) {
-				@case ('loading') {
-					<edu-state-block kind="loading" loadingStyle="card" title="Cargando la asistencia del salón" />
-				}
-				@case ('error') {
-					<edu-state-block kind="error" title="No pudimos cargar la asistencia del salón" (retry)="tutor.asistencia.cargar()" />
-				}
-				@default {
-					@if (tutor.asistencia.data(); as stats) {
-						@let r = reparto(stats);
-						<p class="reparto-resumen">{{ r.resumen }}</p>
-						@if (r.total > 0) {
-							<ul class="reparto">
-								@for (fila of r.filas; track fila.clave) {
-									<li>
-										<edu-status-chip [tone]="fila.tone" [label]="fila.label" />
-										<strong>{{ fila.cantidad }}</strong>
-									</li>
-								}
-							</ul>
-						}
-					}
-				}
-			}
+<ng-template #marcacionLinea>
+	@switch (inicio.marcacion.estado()) {
+		@case ('loading') {
+			<p class="marcacion secundario">Cargando tu marcación…</p>
 		}
-	</section>
-}
+		@case ('error') {
+			<p class="marcacion secundario">
+				No pudimos cargar tu marcación.
+				<button type="button" class="marcacion-reintentar" (click)="inicio.marcacion.cargar()">Reintentar</button>
+			</p>
+		}
+		@default {
+			<p class="marcacion secundario" data-info-anchor="home-profesor-asistencia-ver-detalle">
+				<i class="pi pi-clock" aria-hidden="true"></i>
+				Tu marcación de hoy: {{ inicio.miMarcacion().estado.label | lowercase }}
+				@if (inicio.miMarcacion().entrada; as entrada) {
+					· Entrada {{ entrada | formatTime }}
+				}
+				@if (inicio.miMarcacion().salida; as salida) {
+					· Salida {{ salida | formatTime }}
+				}
+			</p>
+		}
+	}
+</ng-template>
 <!-- #endregion -->
 
-<div class="inicio-fila inicio-fila--principal">
-	<!-- #region Calificaciones pendientes -->
-	<section class="card" aria-labelledby="inicio-pendientes">
-		<div class="card-header">
-			<h2 id="inicio-pendientes">Calificaciones pendientes</h2>
-			<a class="card-link" routerLink="/intranet/profesor/cursos" data-info-anchor="home-profesor-pendientes-ver">Ver cursos</a>
-		</div>
+<div class="inicio-columnas">
+	<div class="inicio-columna">
+		<!-- #region Mi salón -->
+		@for (tutor of inicio.tutores(); track tutor.salon.salonId) {
+			<section class="card" [attr.aria-labelledby]="'inicio-salon-' + tutor.salon.salonId">
+				<div class="card-header">
+					<h2 [id]="'inicio-salon-' + tutor.salon.salonId" class="card-titulo">
+						Mi salón
+						<span class="salon-pill">{{ tutor.salon.grado + ' ' + tutor.salon.seccion }}</span>
+					</h2>
+					<a class="card-link" routerLink="/intranet/asistencia" data-info-anchor="home-profesor-salon-ver-detalle">
+						Ver detalle <i class="pi pi-arrow-right" aria-hidden="true"></i>
+					</a>
+				</div>
 
-		@switch (inicio.pendientesBloque.estado()) {
-			@case ('loading') {
-				<edu-state-block kind="loading" title="Cargando tus pendientes" />
-			}
-			@case ('error') {
-				<edu-state-block kind="error" title="No pudimos cargar tus calificaciones pendientes" (retry)="inicio.pendientesBloque.cargar()" />
-			}
-			@default {
-				@if (inicio.pendientes().length === 0) {
-					<edu-state-block
-						kind="empty"
-						title="Estás al día"
-						message="No tienes evaluaciones con estudiantes sin nota."
-						icon="pi pi-check-circle"
-					/>
+				@if (tutor.fueraDeAlcance) {
+					<app-attendance-scope-student-notice />
 				} @else {
-					<ul class="lista">
-						@for (pendiente of inicio.pendientesVisibles(); track pendiente.key) {
-							<li class="fila">
-								<span class="fila-info">
-									@if (enlaceCalificaciones(pendiente); as link) {
-										<a
-											class="fila-titulo"
-											[routerLink]="link"
-											[queryParams]="{ horarioId: pendiente.horarioId, evaluacionId: pendiente.evaluacionId }"
-											>{{ pendiente.titulo }}</a
-										>
-									} @else {
-										<span class="fila-titulo">{{ pendiente.titulo }}</span>
-									}
-									<app-curso-chip [cursoId]="pendiente.cursoId" [nombre]="pendiente.cursoNombre" />
-								</span>
-								<edu-status-chip tone="warn" [label]="pendiente.sinNotaTexto" />
-							</li>
+					@switch (tutor.asistencia.estado()) {
+						@case ('loading') {
+							<edu-state-block kind="loading" loadingStyle="card" title="Cargando la asistencia del salón" />
 						}
-					</ul>
-					@if (inicio.pendientesOcultas() > 0) {
-						<p class="nota-pie">y {{ inicio.pendientesOcultas() }} más</p>
+						@case ('error') {
+							<edu-state-block kind="error" title="No pudimos cargar la asistencia del salón" (retry)="tutor.asistencia.cargar()" />
+						}
+						@default {
+							@if (tutor.asistencia.data(); as stats) {
+								@let r = reparto(stats);
+								<div class="dona-bloque">
+									@if (r.porcentaje !== null) {
+										<div class="dona">
+											<svg viewBox="0 0 40 40" width="144" height="144" aria-hidden="true" focusable="false">
+												<circle class="dona-fondo" cx="20" cy="20" r="15.9155" pathLength="100" />
+												@for (seg of r.segmentos; track seg.clave) {
+													<circle
+														[class]="'dona-tramo dona-tramo--' + seg.tone"
+														cx="20"
+														cy="20"
+														r="15.9155"
+														pathLength="100"
+														[attr.stroke-dasharray]="seg.largo + ' ' + (100 - seg.largo)"
+														[attr.stroke-dashoffset]="seg.desplazamiento"
+													/>
+												}
+											</svg>
+											<span class="dona-centro">
+												<strong>{{ r.porcentaje }}%</strong>
+												<span class="secundario">presentes</span>
+											</span>
+										</div>
+									}
+									<div class="reparto-bloque">
+										@if (r.presentes !== null) {
+											<p class="presentes">
+												<strong>{{ r.presentes }}</strong> / {{ r.total }} estudiantes presentes
+											</p>
+										}
+										<p class="reparto-resumen">{{ r.resumen }}</p>
+										@if (r.total > 0) {
+											<ul class="reparto">
+												@for (fila of r.filas; track fila.clave) {
+													@if (fila.clave !== 'justificada' || fila.cantidad > 0) {
+														<li>
+															<span class="reparto-etiqueta">
+																<span [class]="'punto punto--' + fila.tone" aria-hidden="true"></span>
+																{{ fila.label }}
+															</span>
+															<strong>{{ fila.cantidad }}</strong>
+														</li>
+													}
+												}
+											</ul>
+										}
+									</div>
+								</div>
+							}
+						}
+					}
+				}
+			</section>
+		}
+		<!-- #endregion -->
+
+		<!-- #region Calificaciones pendientes -->
+		<section class="card" aria-labelledby="inicio-pendientes">
+			@switch (inicio.pendientesBloque.estado()) {
+				@case ('loading') {
+					<h2 id="inicio-pendientes" class="card-titulo">Calificaciones pendientes</h2>
+					<edu-state-block kind="loading" title="Cargando tus pendientes" />
+				}
+				@case ('error') {
+					<h2 id="inicio-pendientes" class="card-titulo">Calificaciones pendientes</h2>
+					<edu-state-block kind="error" title="No pudimos cargar tus calificaciones pendientes" (retry)="inicio.pendientesBloque.cargar()" />
+				}
+				@default {
+					@if (inicio.pendientes().length === 0) {
+						<div class="al-dia">
+							<span class="al-dia-icono" aria-hidden="true"><i class="pi pi-check"></i></span>
+							<div class="al-dia-texto">
+								<h2 id="inicio-pendientes" class="card-titulo">Calificaciones pendientes</h2>
+								<p class="secundario">Estás al día: no tienes evaluaciones con estudiantes sin nota.</p>
+							</div>
+							<a class="card-link" routerLink="/intranet/profesor/cursos" data-info-anchor="home-profesor-pendientes-ver">
+								Ver cursos <i class="pi pi-arrow-right" aria-hidden="true"></i>
+							</a>
+						</div>
+					} @else {
+						<div class="card-header">
+							<h2 id="inicio-pendientes" class="card-titulo">Calificaciones pendientes</h2>
+							<a class="card-link" routerLink="/intranet/profesor/cursos" data-info-anchor="home-profesor-pendientes-ver">
+								Ver cursos <i class="pi pi-arrow-right" aria-hidden="true"></i>
+							</a>
+						</div>
+						<ul class="lista">
+							@for (pendiente of inicio.pendientesVisibles(); track pendiente.key) {
+								<li class="fila">
+									<span class="fila-info">
+										@if (enlaceCalificaciones(pendiente); as link) {
+											<a
+												class="fila-titulo"
+												[routerLink]="link"
+												[queryParams]="{ horarioId: pendiente.horarioId, evaluacionId: pendiente.evaluacionId }"
+												>{{ pendiente.titulo }}</a
+											>
+										} @else {
+											<span class="fila-titulo">{{ pendiente.titulo }}</span>
+										}
+										<app-curso-chip [cursoId]="pendiente.cursoId" [nombre]="pendiente.cursoNombre" />
+									</span>
+									<edu-status-chip tone="warn" [label]="pendiente.sinNotaTexto" />
+								</li>
+							}
+						</ul>
+						@if (inicio.pendientesOcultas() > 0) {
+							<p class="nota-pie">y {{ inicio.pendientesOcultas() }} más</p>
+						}
 					}
 				}
 			}
-		}
-	</section>
-	<!-- #endregion -->
+		</section>
+		<!-- #endregion -->
+	</div>
 
-	<!-- #region Horario de hoy -->
-	<section class="card" aria-labelledby="inicio-horario">
-		<div class="card-header">
-			<h2 id="inicio-horario">Mi horario de hoy</h2>
-			<a class="card-link" routerLink="/intranet/profesor/horarios" data-info-anchor="home-profesor-horario">Ver horario semanal</a>
-		</div>
+	<div class="inicio-columna">
+		<!-- #region Horario de hoy -->
+		<section class="card" aria-labelledby="inicio-horario">
+			<div class="card-header">
+				<h2 id="inicio-horario" class="card-titulo">
+					<i class="pi pi-calendar" aria-hidden="true"></i>
+					Mi horario de hoy
+				</h2>
+				<a class="card-link" routerLink="/intranet/profesor/horarios" data-info-anchor="home-profesor-horario">
+					Horario semanal <i class="pi pi-arrow-right" aria-hidden="true"></i>
+				</a>
+			</div>
 
-		@switch (inicio.estadoClases()) {
-			@case ('loading') {
-				<edu-state-block kind="loading" title="Cargando tu horario" />
-			}
-			@case ('error') {
-				<edu-state-block kind="error" title="No pudimos cargar tu horario" (retry)="inicio.horarios.cargar()" />
-			}
-			@default {
-				@if (inicio.clases().length === 0) {
-					<edu-state-block kind="empty" title="Hoy no tienes clases" icon="pi pi-calendar" />
-				} @else {
-					<ol class="lista">
-						@for (clase of inicio.clases(); track clase.horarioId) {
-							<li class="fila" [class.fila--en-curso]="clase.momento === 'en_curso'">
-								<span class="fila-hora">
-									<strong>{{ clase.horaInicio }}</strong>
-									<span>{{ clase.horaFin }}</span>
-								</span>
-								<span class="fila-info">
-									@if (enlaceCurso(clase); as link) {
-										<a class="fila-titulo" [routerLink]="link" [queryParams]="{ horarioId: clase.horarioId }">{{ clase.cursoNombre }}</a>
-									} @else {
-										<span class="fila-titulo">{{ clase.cursoNombre }}</span>
+			@switch (inicio.estadoClases()) {
+				@case ('loading') {
+					<edu-state-block kind="loading" title="Cargando tu horario" />
+				}
+				@case ('error') {
+					<edu-state-block kind="error" title="No pudimos cargar tu horario" (retry)="inicio.horarios.cargar()" />
+				}
+				@default {
+					@if (inicio.clases().length === 0) {
+						<edu-state-block kind="empty" title="Hoy no tienes clases" icon="pi pi-calendar" />
+					} @else {
+						<ol class="lista">
+							@for (clase of inicio.clases(); track clase.horarioId) {
+								<li
+									class="fila"
+									[class.fila--en-curso]="clase.momento === 'en_curso'"
+									[class.fila--terminada]="clase.momento === 'terminada'"
+								>
+									<span class="fila-hora">
+										<strong>{{ clase.horaInicio }}</strong>
+										<span>{{ clase.horaFin }}</span>
+									</span>
+									<span class="fila-info">
+										@if (enlaceCurso(clase); as link) {
+											<a class="fila-titulo" [routerLink]="link" [queryParams]="{ horarioId: clase.horarioId }">{{ clase.cursoNombre }}</a>
+										} @else {
+											<span class="fila-titulo">{{ clase.cursoNombre }}</span>
+										}
+										<span class="secundario">{{ clase.salonNombre }}</span>
+									</span>
+									@if (clase.momento === 'en_curso') {
+										<span class="chip-ahora">Ahora</span>
+									} @else if (clase.momento === 'terminada') {
+										<i class="pi pi-check fila-check" aria-hidden="true"></i>
+										<span class="sr-only">Terminada</span>
 									}
-									<span class="secundario">{{ clase.salonNombre }}</span>
-								</span>
-								<edu-status-chip [tone]="clase.estado.tone" [label]="clase.estado.label" />
-							</li>
-						}
-					</ol>
+								</li>
+							}
+						</ol>
+					}
 				}
 			}
+		</section>
+		<!-- #endregion -->
+
+		<!-- #region Accesos rápidos (vacío) -->
+		@if (accesosVacios()) {
+			<section class="card" aria-labelledby="inicio-accesos">
+				<h2 id="inicio-accesos" class="card-titulo">Accesos rápidos</h2>
+				<div class="accesos-vacio">
+					<span class="accesos-icono" aria-hidden="true"><i class="pi pi-star"></i></span>
+					<p class="secundario">
+						Aún no tienes favoritos. Abre el buscador con <kbd>Ctrl K</kbd> y marca con la estrella las páginas que quieras tener a un clic.
+					</p>
+				</div>
+			</section>
 		}
-	</section>
-	<!-- #endregion -->
+		<!-- #endregion -->
+	</div>
 </div>

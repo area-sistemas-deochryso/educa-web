@@ -2,9 +2,9 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 1.5rem;
-	padding: 1.25rem;
+	padding: 1.5rem;
 	border: 2px solid var(--eduui-status-success-solid, #3b7a14);
-	border-radius: 18px;
+	border-radius: 20px;
 	background: var(--surface-card, #fff);
 	color: var(--text-color);
 }
@@ -20,7 +20,7 @@
 	justify-content: center;
 	gap: 0.6rem;
 	overflow: hidden;
-	border-radius: 14px;
+	border-radius: 16px;
 	background: #1d2347;
 	color: #fff;
 }
@@ -63,7 +63,8 @@
 
 	h2 {
 		margin: 0.25rem 0 0;
-		font-size: 1.4rem;
+		font-size: 1.5rem;
+		font-weight: 700;
 		overflow-wrap: anywhere;
 
 		&:focus-visible {

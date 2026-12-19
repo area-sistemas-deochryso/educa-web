@@ -36,6 +36,12 @@ interface HorarioDto {
 	aperturaHasta: string | null;
 	momentoHoy?: MomentoClase | null;
 	salaAbierta?: boolean;
+	anio?: number | null;
+	gradoSeccionDescripcion?: string | null;
+	tieneClaseHoy?: boolean;
+	diaActual?: number;
+	minutosParaInicio?: number | null;
+	minutosParaFin?: number | null;
 }
 
 // #region Implementation
@@ -213,6 +219,12 @@ export class VideoconferenciasFacade {
 			aperturaHasta: h.aperturaHasta ?? null,
 			momentoHoy: h.momentoHoy ?? null,
 			salaAbierta: h.salaAbierta ?? false,
+			anio: h.anio ?? null,
+			gradoSeccionDescripcion: h.gradoSeccionDescripcion ?? null,
+			tieneClaseHoy: h.tieneClaseHoy ?? false,
+			diaActual: h.diaActual ?? null,
+			minutosParaInicio: h.minutosParaInicio ?? null,
+			minutosParaFin: h.minutosParaFin ?? null,
 		}));
 	}
 	// #endregion

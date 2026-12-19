@@ -85,14 +85,14 @@ export class ProfesorCursoHubChipsComponent {
 			{
 				key: 'adjuntos',
 				icon: 'pi pi-users',
-				label: 'Adjuntos est.',
+				label: 'Entregas recibidas',
 				count: totalArchivosEstudiantes,
 				ariaLabel: 'Ver archivos de estudiantes',
 			},
 			{
 				key: 'calificaciones',
 				icon: 'pi pi-chart-bar',
-				label: 'Calificaciones',
+				label: 'Evaluaciones',
 				count: cal.loading ? null : cal.totalEvaluaciones,
 				ariaLabel: 'Ir a calificaciones',
 			},

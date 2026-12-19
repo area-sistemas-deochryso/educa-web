@@ -1,0 +1,147 @@
+// #region Dona de asistencia del salón
+.dona-bloque {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 1.5rem 2.25rem;
+}
+
+.reparto-bloque {
+	flex: 1 1 14rem;
+	min-width: 0;
+}
+
+.reparto-resumen {
+	margin: 0.25rem 0 0.75rem;
+	font-size: 0.85rem;
+	color: var(--text-color-secondary);
+}
+
+.reparto {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+
+	li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		font-size: 0.9375rem;
+		color: var(--text-color);
+	}
+
+	strong {
+		font-variant-numeric: tabular-nums;
+		color: var(--text-color);
+	}
+}
+
+.reparto-etiqueta {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.625rem;
+}
+
+.punto {
+	width: 0.625rem;
+	height: 0.625rem;
+	border-radius: 50%;
+	background: var(--eduui-status-neutral-solid);
+
+	&--success {
+		background: var(--eduui-status-success-solid);
+	}
+
+	&--warn {
+		background: var(--eduui-status-warn-solid);
+	}
+
+	&--danger {
+		background: var(--eduui-status-danger-solid);
+	}
+
+	&--violet {
+		background: var(--eduui-status-violet-solid);
+	}
+
+	&--info {
+		background: var(--eduui-status-info-solid);
+	}
+}
+
+.dona {
+	position: relative;
+	width: 144px;
+	height: 144px;
+	flex: none;
+
+	svg {
+		display: block;
+		transform: rotate(-90deg);
+	}
+
+	circle {
+		fill: none;
+		stroke-width: 5;
+	}
+}
+
+.dona-fondo {
+	stroke: var(--surface-border);
+}
+
+.dona-tramo--success {
+	stroke: var(--eduui-status-success-solid);
+}
+
+.dona-tramo--warn {
+	stroke: var(--eduui-status-warn-solid);
+}
+
+.dona-tramo--danger {
+	stroke: var(--eduui-status-danger-solid);
+}
+
+.dona-tramo--violet {
+	stroke: var(--eduui-status-violet-solid);
+}
+
+.dona-tramo--info {
+	stroke: var(--eduui-status-info-solid);
+}
+
+.dona-tramo--neutral {
+	stroke: var(--eduui-status-neutral-solid);
+}
+
+.dona-centro {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+
+	strong {
+		font-size: 1.75rem;
+		letter-spacing: -0.02em;
+		color: var(--text-color);
+	}
+}
+
+.presentes {
+	margin: 0;
+	font-size: 0.95rem;
+	color: var(--text-color-secondary);
+
+	strong {
+		font-size: 2.5rem;
+		letter-spacing: -0.02em;
+		color: var(--text-color);
+	}
+}
+// #endregion

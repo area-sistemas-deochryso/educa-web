@@ -38,18 +38,20 @@ export interface StudentMonthInput {
 
 // #region Descriptors
 const HOLIDAY: EduStatusDescriptor = { label: 'Feriado', tone: 'info' };
+const ABSENT: EduStatusDescriptor = { ...EDU_ATTENDANCE_STATUS.absent, label: 'Faltaste' };
+const UPCOMING: EduStatusDescriptor = { label: 'Por venir', tone: 'neutral' };
 const NO_ENTRY_YET: EduStatusDescriptor = { label: 'Sin entrada aún', tone: 'neutral' };
 
 function descriptorOf(code: string): EduStatusDescriptor {
 	switch (code) {
 		case 'A':
-			return EDU_ATTENDANCE_STATUS.present;
+			return { ...EDU_ATTENDANCE_STATUS.present, label: 'Asististe' };
 		case 'T':
-			return EDU_ATTENDANCE_STATUS.late;
+			return { ...EDU_ATTENDANCE_STATUS.late, label: 'Tarde' };
 		case 'F':
-			return EDU_ATTENDANCE_STATUS.absent;
+			return ABSENT;
 		case 'J':
-			return EDU_ATTENDANCE_STATUS.justified;
+			return { ...EDU_ATTENDANCE_STATUS.justified, label: 'Justificado' };
 		default:
 			return EDU_ATTENDANCE_STATUS.unregistered;
 	}
@@ -79,6 +81,12 @@ const MONTH = [
 	'noviembre',
 	'diciembre',
 ];
+
+/** Texto de la celda: el estado y, si hay marcación, la hora de entrada en la línea siguiente. */
+function cellText(label: string, time: string | null, isToday: boolean): string {
+	if (time !== null) return `${label}\n${time}`;
+	return isToday ? `Hoy\n${label}` : label;
+}
 
 /** Clave `YYYY-MM-DD` de un día local; une `days` con `details`. */
 export function studentDayKey(date: Date): string {
@@ -132,14 +140,18 @@ export function buildStudentMonth(input: StudentMonthInput): StudentMonth {
 			salida = formatTime(row.horaSalida);
 			observacion = row.observacion?.trim() || null;
 			if (weekend) hasWeekendRecord = true;
-		} else if (weekend || date > todayMidnight) {
+		} else if (weekend) {
+			continue;
+		} else if (date > todayMidnight) {
+			// * Días hábiles por venir: se muestran apagados y sin detalle (no se pueden seleccionar).
+			days.push({ date, label: `${title}: ${UPCOMING.label}`, secondary: UPCOMING.label, status: UPCOMING, disabled: true });
 			continue;
 		} else if (key === todayKey) {
 			status = NO_ENTRY_YET;
 			note = 'Hoy no tiene una entrada registrada. Pasada la hora límite de ingreso, el día se cuenta como falta.';
 		} else if (feriados !== undefined && input.estadoDiaSinRegistro(date, feriadoKeys) === 'F') {
 			// * Sin la lista de feriados (undefined) no se distingue un feriado de una falta: no se infiere F.
-			status = EDU_ATTENDANCE_STATUS.absent;
+			status = ABSENT;
 			note = NOTE_BY_CODE['F'];
 		} else if (feriadoKeys.has(key)) {
 			status = HOLIDAY;
@@ -154,8 +166,8 @@ export function buildStudentMonth(input: StudentMonthInput): StudentMonth {
 		days.push({
 			date,
 			label: `${title}: ${status.label}`,
-			// * Palabra visible en la celda (no solo color ni letra): la hora si la hay, si no el estado.
-			secondary: entrada ?? (key === todayKey ? 'Hoy' : status.label),
+			// * Palabra visible en la celda (no solo color): estado y, en otra línea, la hora de entrada.
+			secondary: cellText(status.label, row ? (entrada ?? '—') : null, key === todayKey),
 			status,
 		});
 		details.set(key, {

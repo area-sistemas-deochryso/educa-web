@@ -173,12 +173,12 @@ describe('AttendanceEstudianteComponent', () => {
 		const labels = dayButtons().map((b) => b.getAttribute('aria-label') ?? '');
 		expect(labels.length).toBeGreaterThan(5);
 		for (const label of labels) {
-			expect(label).toMatch(/: (Asistió|Tardanza|Falta|Justificada|Feriado|Sin entrada aún|Sin registro)$/);
+			expect(label).toMatch(/: (Asististe|Tarde|Faltaste|Justificado|Feriado|Sin entrada aún|Sin registro|Por venir)$/);
 		}
-		expect(labels).toContain('lunes 2 de noviembre: Asistió');
-		expect(labels).toContain('martes 3 de noviembre: Tardanza');
-		expect(labels).toContain('miércoles 4 de noviembre: Justificada');
-		expect(labels).toContain('jueves 5 de noviembre: Falta');
+		expect(labels).toContain('lunes 2 de noviembre: Asististe');
+		expect(labels).toContain('martes 3 de noviembre: Tarde');
+		expect(labels).toContain('miércoles 4 de noviembre: Justificado');
+		expect(labels).toContain('jueves 5 de noviembre: Faltaste');
 		expect(labels).toContain('viernes 6 de noviembre: Feriado');
 		expect(labels).toContain('martes 17 de noviembre: Sin entrada aún');
 	});

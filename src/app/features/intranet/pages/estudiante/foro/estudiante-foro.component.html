@@ -33,14 +33,17 @@
 				<ul class="lista">
 					@for (anuncio of visibles(); track anuncio.id) {
 						<li class="anuncio">
-							<div class="meta">
-								<strong>{{ anuncio.remitenteNombre }}</strong>
-								@if (anuncio.cursoNombre) {
-									<app-curso-chip [cursoId]="anuncio.cursoId ?? null" [nombre]="anuncio.cursoNombre" />
-								}
-								<span>{{ anuncio.fechaEnvio | date: "d 'de' MMM, HH:mm" }}</span>
+							<app-mensajes-avatar [nombre]="anuncio.remitenteNombre" [cursoId]="anuncio.cursoId ?? null" size="lg" />
+							<div class="cuerpo">
+								<div class="meta">
+									<strong>{{ anuncio.remitenteNombre }}</strong>
+									@if (anuncio.cursoNombre) {
+										<app-curso-chip [cursoId]="anuncio.cursoId ?? null" [nombre]="anuncio.cursoNombre" />
+									}
+									<span class="fecha">{{ anuncio.fechaEnvio | date: "d 'de' MMM, HH:mm" }}</span>
+								</div>
+								<p>{{ anuncio.contenido }}</p>
 							</div>
-							<p>{{ anuncio.contenido }}</p>
 						</li>
 					}
 				</ul>

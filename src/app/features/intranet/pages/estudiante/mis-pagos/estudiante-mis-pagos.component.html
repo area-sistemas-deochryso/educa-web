@@ -1,4 +1,8 @@
-<app-page-header icon="pi pi-wallet" title="Mis pagos" />
+<app-page-header
+	icon="pi pi-wallet"
+	title="Mis pagos"
+	subtitle="Tus cuotas del año escolar y su estado."
+/>
 
 <!-- #region Estados de la vista -->
 @if (facade.loading()) {
@@ -59,8 +63,7 @@
 					}
 				</div>
 			</dl>
-			<p class="mp-fecha-corte">Información al {{ fecha(cuenta.fecha) }}</p>
-			@if (cuenta.tieneCargosEnRevision) {
+						@if (cuenta.tieneCargosEnRevision) {
 				<p class="mp-aviso" role="note">
 					<i class="pi pi-info-circle" aria-hidden="true"></i>
 					Hay cuotas en revisión por el colegio. Si tienes dudas, consulta en secretaría.
@@ -71,7 +74,10 @@
 
 		<!-- #region Cuotas -->
 		<section aria-labelledby="mp-cuotas-titulo">
-			<h2 id="mp-cuotas-titulo" class="mp-seccion">Mis cuotas</h2>
+			<div class="mp-seccion-fila">
+					<h2 id="mp-cuotas-titulo" class="mp-seccion">Mis cuotas</h2>
+					<span class="mp-fecha-corte">Información al {{ fecha(cuenta.fecha) }}</span>
+				</div>
 			@if (cuenta.cargos.length === 0) {
 				<p class="mp-vacio">Aún no tienes cuotas registradas.</p>
 			} @else {

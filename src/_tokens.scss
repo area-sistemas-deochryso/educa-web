@@ -46,12 +46,12 @@
 	--tint-warning-bg: color-mix(in srgb, var(--yellow-500) 12%, transparent);
 	--tint-warning-border: color-mix(in srgb, var(--yellow-500) 35%, transparent);
 	--tint-warning-icon: var(--yellow-700);
-	--tint-warning-text: var(--yellow-700);
+	--tint-warning-text: var(--yellow-800);
 
 	--tint-success-bg: color-mix(in srgb, var(--green-500) 10%, transparent);
 	--tint-success-border: color-mix(in srgb, var(--green-500) 30%, transparent);
 	--tint-success-icon: var(--green-600);
-	--tint-success-text: var(--green-700);
+	--tint-success-text: #166534; /* green-800: AA (>=4.5) tambien sobre el gris de pagina, donde green-700 daba 4.32 */
 
 	--tint-info-bg: color-mix(in srgb, var(--blue-500) 8%, transparent);
 	--tint-info-border: color-mix(in srgb, var(--blue-500) 30%, transparent);
@@ -267,6 +267,9 @@
 	--surface-ground: #232326;
 	--surface-card: #2c2c30;
 	--surface-100: #37373c;
+	--surface-50: #27272b;
+	--surface-card-border: #3f3f46;
+	--surface-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 
 	/* --- Escala `zinc` de Aura (modo oscuro) — reemplaza lo que antes
 	   recalculaba solo la inyección de PrimeNG (ver comentario de arriba). */

@@ -74,6 +74,26 @@ describe('CursoHubTabsComponent', () => {
 	});
 });
 
+describe('CursoHubTabsComponent counts', () => {
+	function render(counts?: Record<string, number | null>) {
+		TestBed.configureTestingModule({ providers: [provideRouter([])] });
+		const fixture = TestBed.createComponent(CursoHubTabsComponent);
+		if (counts) fixture.componentRef.setInput('counts', counts);
+		fixture.detectChanges();
+		return fixture.nativeElement as HTMLElement;
+	}
+
+	it('shows a badge only for tabs with a non-null count', () => {
+		const badges = Array.from(render({ contenido: 9, salon: 0, asistencia: null }).querySelectorAll('.hub-tab__count'));
+
+		expect(badges.map((b) => b.textContent?.trim())).toEqual(['9', '0']);
+	});
+
+	it('shows no badges by default (profesor)', () => {
+		expect(render().querySelector('.hub-tab__count')).toBeNull();
+	});
+});
+
 describe('cursoHubTabsFor', () => {
 	it('gives the profesor Contenido, Calificaciones, Asistencia and Salón', () => {
 		expect(cursoHubTabsFor('profesor').map((t) => t.path)).toEqual(['contenido', 'calificaciones', 'asistencia', 'salon']);

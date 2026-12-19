@@ -103,6 +103,9 @@ export class EstudianteCursosFacade {
 	}
 
 	/** Lectura pura del contenido de una franja (sonda del hub de curso, sin tocar el store). */
+	/** Lectura pura de los grupos de una franja (tarjeta «Mi grupo» del hub; sin tocar el store). */
+	getGruposHorario = (horarioId: number): ReturnType<EstudianteApiService['getGruposHorario']> => this.api.getGruposHorario(horarioId);
+
 	getContenido = (horarioId: number): import('rxjs').Observable<CursoContenidoDetalleDto | null> => this.api.getContenido(horarioId);
 
 	/**

@@ -12,6 +12,10 @@ export interface AttendanceCalendarDay {
 	readonly estado: AttendanceCalendarState;
 	/** `INV-AC10`: clase fuera del día de horario. */
 	readonly esRecuperacion?: boolean;
+	/** Hora del registro (`HH:mm`), solo si el origen la trae; no se inventa. */
+	readonly hora?: string | null;
+	/** Motivo de la justificación, si lo hay; se muestra en el panel de detalle. */
+	readonly justificacion?: string | null;
 }
 
 export interface CalendarMonthRef {
@@ -23,6 +27,8 @@ export interface CalendarMonthRef {
 export interface AttendanceCalendarRecord {
 	readonly estado: AttendanceCalendarState;
 	readonly esRecuperacion: boolean;
+	readonly hora: string | null;
+	readonly justificacion: string | null;
 }
 // #endregion
 
@@ -157,16 +163,27 @@ export function indexRecords(days: readonly AttendanceCalendarDay[]): Map<string
 	for (const day of days) {
 		const key = toDayKey(day?.fecha);
 		if (!key || !(day.estado in STATE_SEVERITY)) continue;
-		const incoming: AttendanceCalendarRecord = { estado: day.estado, esRecuperacion: day.esRecuperacion === true };
+		const incoming: AttendanceCalendarRecord = {
+			estado: day.estado,
+			esRecuperacion: day.esRecuperacion === true,
+			hora: normalizeHora(day.hora),
+			justificacion: day.justificacion?.trim() || null,
+		};
 		const current = index.get(key);
 		if (!current) {
 			index.set(key, incoming);
 			continue;
 		}
 		const winner = STATE_SEVERITY[incoming.estado] > STATE_SEVERITY[current.estado] ? incoming : current;
-		index.set(key, { estado: winner.estado, esRecuperacion: current.esRecuperacion || incoming.esRecuperacion });
+		index.set(key, { ...winner, esRecuperacion: current.esRecuperacion || incoming.esRecuperacion });
 	}
 	return index;
+}
+
+/** Devuelve `HH:mm` si el texto lo trae (también dentro de `T08:05:00`); si no, `null`. */
+export function normalizeHora(hora: string | null | undefined): string | null {
+	const match = typeof hora === 'string' ? /(\d{1,2}):(\d{2})/.exec(hora) : null;
+	return match ? `${match[1].padStart(2, '0')}:${match[2]}` : null;
 }
 
 /** Mes del registro más reciente, para abrir el calendario donde hay datos. */

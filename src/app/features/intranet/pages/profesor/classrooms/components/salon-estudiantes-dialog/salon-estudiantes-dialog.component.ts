@@ -150,6 +150,25 @@ export class SalonEstudiantesDialogComponent {
 
 	readonly skeletonRows = Array(5);
 
+	/** Iniciales del emblema: grado numérico + sección («3ro Secundaria A» → «3A»). Solo presentación. */
+	protected readonly iniciales = computed(() => {
+		const s = this.salon();
+		if (!s) return '';
+		const grado = s.salonDescripcion.match(/\d+/)?.[0] ?? s.salonDescripcion.trim().charAt(0);
+		return `${grado}${s.seccion}`.toUpperCase();
+	});
+
+	/** Escala del salón tal como la informa el servidor; vacío mientras no se cargan las notas o si no hay configuración. */
+	protected readonly escalaTexto = computed(() => {
+		const escala = this.notasData()?.escalaCalificacion;
+		if (!escala) return '';
+		if (escala.tipoCalificacion === 'LITERAL') {
+			const letras = escala.literales.map((l) => l.letra).join(', ');
+			return letras ? `Escala literal: ${letras}` : 'Escala literal';
+		}
+		return 'Escala numérica';
+	});
+
 	onVisibleChange(value: boolean): void {
 		if (!value) {
 			this.fullscreenFromTab = false;

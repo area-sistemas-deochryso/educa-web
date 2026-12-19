@@ -49,6 +49,15 @@ describe('EstudiantePagosWidgetComponent', () => {
 		expect(el.querySelector('[role="note"]')).toBeNull();
 	});
 
+	it('dice la próxima cuota con la fecha del estado de cuenta, y no la inventa si falta', () => {
+		const con = render(of(cuenta({ proximoVencimiento: { fecha: '2026-11-30', concepto: 'Pension', cuota: null, diasRestantes: 5 } })));
+		expect(con.textContent).toContain('Próxima cuota: 30/11');
+
+		TestBed.resetTestingModule();
+		const sin = render(of(cuenta({ proximoVencimiento: null })));
+		expect(sin.textContent).not.toContain('Próxima cuota');
+	});
+
 	it('avisa de las cuotas en revisión sin agregar importes propios', () => {
 		const el = render(of(cuenta({ tieneCargosEnRevision: true })));
 

@@ -49,15 +49,24 @@
 							class="attendance-calendar__cell"
 							role="gridcell"
 							[class.attendance-calendar__cell--recovery]="cell.esRecuperacion"
+							[class.attendance-calendar__cell--selected]="cell.selected"
+							[attr.aria-selected]="showDetail() ? cell.selected : null"
 							[attr.data-day]="cell.day"
 							[attr.data-estado]="cell.estado"
 							[attr.aria-label]="cell.label"
 							[attr.tabindex]="cell.focusable ? 0 : -1"
 							(focus)="onCellFocus(cell.day)"
+							(click)="selectDay(cell.day)"
 						>
 							<span class="attendance-calendar__day" aria-hidden="true">{{ cell.day }}</span>
 							@if (cell.icon) {
 								<i class="attendance-calendar__mark" [class]="cell.icon" aria-hidden="true"></i>
+							}
+							@if (showCellText() && cell.stateLabel) {
+								<span class="attendance-calendar__cell-state" aria-hidden="true">{{ cell.stateLabel }}</span>
+							}
+							@if (showCellText() && cell.hora) {
+								<span class="attendance-calendar__cell-hora" aria-hidden="true">{{ cell.hora }}</span>
 							}
 							@if (cell.esRecuperacion) {
 								<span class="attendance-calendar__recovery-badge" aria-hidden="true">R</span>
@@ -70,6 +79,28 @@
 			</div>
 		}
 	</div>
+
+	<!-- * Day detail: only when the host asks for it -->
+	@if (detail(); as d) {
+		<div class="attendance-calendar__detail" role="status" [attr.data-estado]="d.estado">
+			<p class="attendance-calendar__detail-title">{{ d.title }}</p>
+			<p class="attendance-calendar__detail-state">
+				@if (d.icon) {
+					<i [class]="d.icon" aria-hidden="true"></i>
+				}
+				<span>{{ d.stateLabel }}</span>
+				@if (d.hora) {
+					<span class="attendance-calendar__detail-hora">· {{ d.hora }}</span>
+				}
+			</p>
+			@if (d.esRecuperacion) {
+				<p class="attendance-calendar__detail-note">Clase de recuperación</p>
+			}
+			@if (d.justificacion) {
+				<p class="attendance-calendar__detail-note">Justificación: {{ d.justificacion }}</p>
+			}
+		</div>
+	}
 
 	<!-- * Legend: icon + text, so it does not rely on color -->
 	<ul class="attendance-calendar__legend" aria-label="Leyenda">

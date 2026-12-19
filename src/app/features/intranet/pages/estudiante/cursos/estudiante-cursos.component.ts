@@ -2,13 +2,13 @@ import { Component, ChangeDetectionStrategy, DestroyRef, inject, OnInit, compute
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 
-import { PageHeaderComponent, CursoPairCardComponent } from '@intranet-shared/components';
+import { CursoPairCardComponent } from '@intranet-shared/components';
 import { buildCursoColorMap } from '@intranet-shared/config/curso-colors';
-import { buildCursoHubLink, groupHorariosByPair, setupCursoHubLegacyRedirect } from '@intranet-shared/helpers';
+import { buildCursoHubLink, groupHorariosByPair, setupCursoHubLegacyRedirect, type CursoHubPairGroup } from '@intranet-shared/helpers';
 import { TareasPendientesService } from '@intranet-shared/services';
 import { ThemeService } from '@core/services/theme';
 import { SkeletonLoaderComponent } from '@shared/components';
-import { EduButton, EduStateBlock, EduStatusChip, type EduStatusTone } from '@edu-ui';
+import { EduStateBlock, EduStatusChip, type EduStatusTone } from '@edu-ui';
 import type { HorarioProfesorDto } from '@features/intranet/pages/estudiante/models';
 import { EstudianteCursosFacade } from '../services/estudiante-cursos.facade';
 import { EstudianteFacade } from '../services/estudiante.facade';
@@ -34,11 +34,9 @@ const TICK_MS = 30_000;
 	selector: 'app-estudiante-cursos',
 	standalone: true,
 	imports: [
-		EduButton,
 		EduStateBlock,
 		EduStatusChip,
 		SkeletonLoaderComponent,
-		PageHeaderComponent,
 		CursoPairCardComponent,
 		EstudianteSemanaGridComponent,
 	],
@@ -90,6 +88,34 @@ export class EstudianteCursosComponent implements OnInit {
 		this.tareasPendientes.loaded() && !this.tareasPendientes.failed() ? String(this.tareasPendientes.tareas().length) : '—',
 	);
 
+	/** Tareas vencidas sin entregar: marca `vencida` del servidor, solo se cuentan. */
+	protected readonly tareasVencidas = computed(() =>
+		this.tareasPendientes.loaded() && !this.tareasPendientes.failed()
+			? String(this.tareasPendientes.tareas().filter((t) => t.vencida).length)
+			: '—',
+	);
+
+	/** Subtítulo con el salón (dato ya cargado); el año no llega en este servicio. */
+	protected readonly salones = computed(() => [...new Set(this.groups().map((g) => g.salonDescripcion).filter(Boolean))].join(' · '));
+
+	/** Pendientes agrupadas por curso (`cursoId`; si falta, por `horarioId` de la franja). `count` incluye vencidas; `firstDue` solo mira las vigentes (una fecha pasada no «vence primero»). */
+	private readonly pendientesPorGrupo = computed(() => {
+		const out = new Map<string, { count: number; firstDue: string | null }>();
+		if (!this.tareasPendientes.loaded() || this.tareasPendientes.failed()) return out;
+		const tareas = this.tareasPendientes.tareas();
+		for (const group of this.groups()) {
+			const ids = new Set(group.slots.map((s) => s.id));
+			const mine = tareas.filter((t) => (t.cursoId != null ? t.cursoId === group.cursoId : ids.has(t.horarioId)));
+			const dues = mine.filter((t) => !t.vencida).map((t) => t.fechaLimite).filter((d): d is string => !!d).sort((x, y) => Date.parse(x) - Date.parse(y));
+			out.set(group.key, { count: mine.length, firstDue: dues[0] ?? null });
+		}
+		return out;
+	});
+
+	/** Tareas por entregar del par; `null` mientras no hay dato fiable. */
+	protected readonly tareasDe = (group: CursoHubPairGroup): number | null => this.pendientesPorGrupo().get(group.key)?.count ?? null;
+	protected readonly primeraVence = (group: CursoHubPairGroup): string | null => this.pendientesPorGrupo().get(group.key)?.firstDue ?? null;
+
 	/** Los enlaces viejos `?horarioId=N` (antes abrían el modal) ahora redirigen al hub del par. */
 	protected readonly legacyRedirect = setupCursoHubLegacyRedirect({
 		rol: 'estudiante',
@@ -109,6 +135,12 @@ export class EstudianteCursosComponent implements OnInit {
 		this.facade.loadHorarios();
 		this.sincronizarHoraServidor();
 	}
+
+	protected readonly textoMostrando = computed(() => {
+		if (this.vista() !== 'tarjetas') return '';
+		const total = this.groups().length;
+		return this.diaFiltro() === null ? `Mostrando los ${total} cursos` : `Mostrando ${this.gruposVisibles().length} de ${total} cursos`;
+	});
 
 	protected onVerHorario(horario: HorarioProfesorDto): void {
 		const { commands, queryParams } = buildCursoHubLink('estudiante', horario);

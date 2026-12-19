@@ -8,161 +8,140 @@ import {
 	OnInit,
 	OnDestroy,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
-import { PageHeaderComponent, PickerGridComponent } from '@intranet-shared/components';
+import { PageHeaderComponent } from '@intranet-shared/components';
 import { ProfesorFacade } from '../services/profesor.facade';
 import { AttendanceCourseFacade } from '../cursos/services/attendance-course.facade';
 import { AttendanceRegistrationPanelComponent } from '../cursos/components/attendance-registration-panel/attendance-registration-panel.component';
 import { AttendanceSummaryPanelComponent } from '../cursos/components/attendance-summary-panel/attendance-summary-panel.component';
-import { EstadoAsistenciaCurso } from '../models';
+import { EstadoAsistenciaCurso, HorarioProfesorDto } from '../models';
 import { EduSpinner, EduTab, EduTabPanel, EduTabs } from '@edu-ui';
+
+/** Two-letter badge from the course name (first letters of the first two words). */
+function initialsOf(name: string): string {
+	const words = name.trim().split(/\s+/).filter(Boolean);
+	const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? '').slice(0, 2);
+	return letters.toUpperCase();
+}
 
 @Component({
 	selector: 'app-teacher-attendance',
 	standalone: true,
-	imports: [FormsModule, EduSpinner, AttendanceRegistrationPanelComponent, AttendanceSummaryPanelComponent, PageHeaderComponent, PickerGridComponent, EduTab, EduTabPanel, EduTabs],
+	imports: [FormsModule, NgTemplateOutlet, EduSpinner, AttendanceRegistrationPanelComponent, AttendanceSummaryPanelComponent, PageHeaderComponent, EduTab, EduTabPanel, EduTabs],
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	styles: `
-		:host {
-			display: block;
-		}
-		.asistencia-container {
-			padding: 1.5rem;
-			max-width: 1200px;
-			margin: 0 auto;
-		}
-		.filters-row {
-			display: flex;
-			align-items: center;
-			gap: 1rem;
-			flex-wrap: wrap;
-			margin-bottom: 1rem;
-		}
-		.filters-row label {
-			font-weight: 600;
-			font-size: 0.85rem;
-			color: var(--text-color-secondary);
-		}
-		.empty-page-state {
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			justify-content: center;
-			padding: 4rem 1rem;
-			text-align: center;
-		}
-		.empty-page-state i {
-			font-size: 3rem;
-			color: var(--text-color-secondary);
-			opacity: 0.4;
-			margin-bottom: 1rem;
-		}
-		.empty-page-state p {
-			margin: 0;
-			color: var(--text-color-secondary);
-			font-size: 0.95rem;
-		}
-		:host ::ng-deep {
-			.p-tabs,
-			.p-tabpanels,
-			.p-tabpanel {
-				background: transparent;
-			}
-			.p-tablist {
-				background: transparent;
-			}
-			.p-inputtext,
-			.p-select {
-				background: transparent;
-			}
-		}
-		@media (max-width: 768px) {
-			.asistencia-container {
-				padding: 1rem;
-			}
-		}
-	`,
+	styleUrl: './teacher-attendance.component.scss',
 	template: `
-		<div class="asistencia-container">
-			<app-page-header
-				icon="pi pi-check-square"
-				title="Asistencia de mis cursos"
-				subtitle="Registra la asistencia diaria de tus cursos y revisa el resumen histórico"
-			/>
+			<div class="asistencia-container">
+				<app-page-header
+					icon="pi pi-check-square"
+					title="Asistencia por curso"
+					subtitle="Registra la asistencia diaria de tus cursos y revisa el resumen histórico."
+				/>
 
-			@if (pageLoading()) {
-				<div class="flex justify-content-center p-5">
-					<edu-spinner strokeWidth="4" />
-				</div>
-			} @else if (cursoOptions().length === 0) {
-				<div class="empty-page-state">
-					<i class="pi pi-check-square"></i>
-					<p>No tienes cursos asignados</p>
-				</div>
-			} @else {
-				<div class="filters-row">
-					<label>Curso</label>
-					<app-picker-grid
-						data-info-anchor="curso-picker-grid"
-						[options]="cursoOptions()"
-						[selected]="selectedHorarioId()"
-						searchPlaceholder="Buscar curso..."
-						emptyMessage="Sin cursos"
-						ariaLabel="Seleccionar curso"
-						(selectionChange)="onCursoChange($event)"
-					/>
-				</div>
-
-				@if (selectedHorarioId()) {
-					<edu-tabs value="0">
-						
-							<edu-tab value="0" data-info-anchor="profesor-asistencia-tab">
-								<i class="pi pi-check-square mr-2"></i>Registrar
-							</edu-tab>
-							<edu-tab value="1" data-info-anchor="profesor-asistencia-tab">
-								<i class="pi pi-chart-line mr-2"></i>Resumen
-							</edu-tab>
-						
-						
-							<edu-tabpanel value="0">
-								<app-attendance-registration-panel
-									[estudiantes]="asistenciaVm().registroEstudiantes"
-									[loading]="asistenciaVm().registroLoading"
-									[saving]="asistenciaVm().registroSaving"
-									[stats]="asistenciaVm().registroStats"
-									[tieneRegistros]="asistenciaVm().registroTieneRegistros"
-									[guardadoA]="asistenciaVm().registroSavedAt"
-									[diaSemanaEsperado]="selectedHorarioDiaSemana()"
-									[diaSemanaEsperadoDescripcion]="selectedHorarioDiaDescripcion()"
-									[initialFecha]="initialFecha()"
-									[recuperacion]="recuperacion()"
-									(fechaChange)="onFechaChange($event)"
-									(estadoChange)="onEstadoChange($event)"
-									(justificacionChange)="onJustificacionChange($event)"
-									(save)="onSaveAsistencia()"
-									(recuperacionConfirm)="onRecuperacionConfirm($event)"
-								/>
-							</edu-tabpanel>
-							<edu-tabpanel value="1">
-								<app-attendance-summary-panel
-									[resumen]="asistenciaVm().resumen"
-									[loading]="asistenciaVm().resumenLoading"
-									[error]="asistenciaVm().resumenError"
-									(buscar)="onBuscarResumen($event)"
-								/>
-							</edu-tabpanel>
-						
-					</edu-tabs>
-				} @else {
-					<div class="empty-page-state">
-						<i class="pi pi-arrow-up"></i>
-						<p>Selecciona un curso para gestionar la asistencia</p>
+				@if (pageLoading()) {
+					<div class="flex justify-content-center p-5">
+						<edu-spinner strokeWidth="4" />
 					</div>
+				} @else if (cursoOptions().length === 0) {
+					<div class="empty-page-state">
+						<i class="pi pi-check-square"></i>
+						<p>No tienes cursos asignados</p>
+					</div>
+				} @else {
+					<ng-template #courseBtn let-c let-sub="sub">
+						<button type="button" class="course" [class.course--active]="c.value === selectedHorarioId()" [attr.aria-pressed]="c.value === selectedHorarioId()" (click)="onCursoChange(c.value)">
+							<span class="course__badge" aria-hidden="true">{{ c.initials }}</span>
+							<span class="course__text"><span>{{ c.nombre }}</span><small>{{ sub }}</small></span>
+						</button>
+					</ng-template>
+					<section class="shell">
+						<aside class="shell__aside" aria-label="Cursos" data-info-anchor="curso-picker-grid">
+							<label class="eyebrow" for="buscar-curso">Curso</label>
+							<div class="search">
+								<i class="pi pi-search" aria-hidden="true"></i>
+								<input
+									id="buscar-curso"
+									type="text"
+									placeholder="Buscar curso..."
+									autocomplete="off"
+									[ngModel]="search()"
+									(ngModelChange)="search.set($event)"
+								/>
+							</div>
+							@if (todayCourses().length > 0) {
+								<p class="eyebrow eyebrow--brand" id="lbl-hoy">Con clase hoy</p>
+								<ul class="course-list" aria-labelledby="lbl-hoy">
+									@for (c of todayCourses(); track c.value) {
+										<li><ng-container *ngTemplateOutlet="courseBtn; context: { $implicit: c, sub: c.hora }" /></li>
+									}
+								</ul>
+							}
+							@if (otherCourses().length > 0) {
+								<p class="eyebrow" id="lbl-otros">{{ todayCourses().length > 0 ? 'Otros cursos' : 'Mis cursos' }}</p>
+								<ul class="course-list" aria-labelledby="lbl-otros">
+									@for (c of otherCourses(); track c.value) {
+										<li><ng-container *ngTemplateOutlet="courseBtn; context: { $implicit: c, sub: c.salon }" /></li>
+									}
+								</ul>
+							}
+							@if (todayCourses().length === 0 && otherCourses().length === 0) {
+								<p class="muted">Sin cursos</p>
+							}
+						</aside>
+
+						<div class="shell__main">
+							@if (selectedCurso(); as curso) {
+								<header class="course-head">
+									<span class="course-head__badge" aria-hidden="true">{{ curso.initials }}</span>
+									<div>
+										<h2>{{ curso.nombre }}</h2>
+										<p>{{ curso.meta }}</p>
+									</div>
+								</header>
+								<edu-tabs value="0">
+									<edu-tab value="0" data-info-anchor="profesor-asistencia-tab">Registrar</edu-tab>
+									<edu-tab value="1" data-info-anchor="profesor-asistencia-tab">Resumen</edu-tab>
+									<edu-tabpanel value="0">
+										<app-attendance-registration-panel
+											[estudiantes]="asistenciaVm().registroEstudiantes"
+											[loading]="asistenciaVm().registroLoading"
+											[saving]="asistenciaVm().registroSaving"
+											[stats]="asistenciaVm().registroStats"
+											[tieneRegistros]="asistenciaVm().registroTieneRegistros"
+											[guardadoA]="asistenciaVm().registroSavedAt"
+											[diaSemanaEsperado]="selectedHorarioDiaSemana()"
+											[diaSemanaEsperadoDescripcion]="selectedHorarioDiaDescripcion()"
+											[initialFecha]="initialFecha()"
+											[recuperacion]="recuperacion()"
+											(fechaChange)="onFechaChange($event)"
+											(estadoChange)="onEstadoChange($event)"
+											(justificacionChange)="onJustificacionChange($event)"
+											(save)="onSaveAsistencia()"
+											(recuperacionConfirm)="onRecuperacionConfirm($event)"
+										/>
+									</edu-tabpanel>
+									<edu-tabpanel value="1">
+										<app-attendance-summary-panel
+											[resumen]="asistenciaVm().resumen"
+											[loading]="asistenciaVm().resumenLoading"
+											[error]="asistenciaVm().resumenError"
+											(buscar)="onBuscarResumen($event)"
+										/>
+									</edu-tabpanel>
+								</edu-tabs>
+							} @else {
+								<div class="empty-page-state">
+									<i class="pi pi-arrow-left"></i>
+									<p>Selecciona un curso para gestionar la asistencia</p>
+								</div>
+							}
+						</div>
+					</section>
 				}
-			}
-		</div>
+			</div>
 	`,
 })
 export class TeacherAttendanceComponent implements OnInit, OnDestroy {
@@ -174,6 +153,7 @@ export class TeacherAttendanceComponent implements OnInit, OnDestroy {
 
 	// #region Estado local
 	selectedHorarioId = signal<number | null>(null);
+	readonly search = signal('');
 	// #endregion
 
 	// #region Computed
@@ -186,24 +166,45 @@ export class TeacherAttendanceComponent implements OnInit, OnDestroy {
 	});
 
 	readonly cursoOptions = computed(() => {
-		const horarios = this.facade.vm().horarios;
-		const seen = new Map<string, boolean>();
-		const options: { label: string; value: number; cursoId: number }[] = [];
+		const byKey = new Map<string, HorarioProfesorDto>();
 
-		for (const h of horarios) {
+		for (const h of this.facade.vm().horarios) {
 			const key = `${h.cursoId}-${h.salonId}`;
-			if (!seen.has(key)) {
-				seen.set(key, true);
-				options.push({
-					label: `${h.cursoNombre} - ${h.salonDescripcion}`,
-					value: h.id,
-					cursoId: h.cursoId,
-				});
-			}
+			const current = byKey.get(key);
+			// Con varias franjas se prefiere la de hoy (dato del servidor) para precargar el día correcto.
+			if (!current || (!current.tieneClaseHoy && h.tieneClaseHoy)) byKey.set(key, h);
 		}
 
-		return options.sort((a, b) => a.label.localeCompare(b.label));
+		return [...byKey.values()]
+			.map((h) => ({
+				label: `${h.cursoNombre} - ${h.salonDescripcion}`,
+				value: h.id,
+				cursoId: h.cursoId,
+				nombre: h.cursoNombre,
+				salon: h.salonDescripcion,
+				initials: initialsOf(h.cursoNombre),
+				hoy: !!h.tieneClaseHoy,
+				hora: `${h.horaInicio?.slice(0, 5) ?? ''} – ${h.horaFin?.slice(0, 5) ?? ''}`,
+				meta: [h.gradoSeccionDescripcion ?? h.salonDescripcion, h.anio, `${h.cantidadEstudiantes} estudiantes`]
+					.filter((x) => x !== undefined && x !== null && x !== '')
+					.join(' · '),
+			}))
+			.sort((a, b) => a.label.localeCompare(b.label));
 	});
+
+	private readonly filteredCourses = computed(() => {
+		const q = this.search().trim().toLowerCase();
+		return this.cursoOptions().filter((c) => !q || c.label.toLowerCase().includes(q));
+	});
+	readonly todayCourses = computed(() =>
+		this.filteredCourses()
+			.filter((c) => c.hoy)
+			.sort((a, b) => a.hora.localeCompare(b.hora)),
+	);
+	readonly otherCourses = computed(() => this.filteredCourses().filter((c) => !c.hoy));
+	readonly selectedCurso = computed(
+		() => this.cursoOptions().find((c) => c.value === this.selectedHorarioId()) ?? null,
+	);
 
 	private readonly selectedHorario = computed(() => {
 		const id = this.selectedHorarioId();

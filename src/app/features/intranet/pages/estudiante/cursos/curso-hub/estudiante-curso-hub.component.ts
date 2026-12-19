@@ -30,10 +30,19 @@ export class EstudianteCursoHubComponent extends CursoHubShellBase {
 	private readonly facade = inject(EstudianteCursosFacade);
 
 	protected readonly rol: CursoHubRol = 'estudiante';
+	protected override readonly richHub = true;
 	protected readonly chipsComponent = EstudianteCursoHubChipsComponent;
 	protected readonly horarios = computed(() => this.facade.vm().horarios);
 	protected readonly loading = computed(() => this.facade.vm().loading);
 	protected readonly loadError = computed(() => this.facade.vm().error);
+	/** Contenido = archivos + tareas del curso; Salón = matriculados. Cifras ya calculadas por el store/servidor. */
+	protected override readonly tabCounts = computed(() => {
+		const { contenido, totalArchivos, totalTareas } = this.facade.vm();
+		return {
+			contenido: contenido ? totalArchivos + totalTareas : null,
+			salon: this.slot()?.cantidadEstudiantes ?? null,
+		};
+	});
 
 	constructor() {
 		super();

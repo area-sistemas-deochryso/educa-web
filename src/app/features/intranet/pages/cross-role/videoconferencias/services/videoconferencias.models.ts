@@ -19,6 +19,18 @@ export interface VideoconferenciaItem {
 	momentoHoy: MomentoClase | null;
 	/** El servidor admite ahora a un estudiante en la sala (habilitada y clase en curso o apertura vigente). */
 	salaAbierta: boolean;
+	/** Año escolar del horario según el servidor. */
+	anio?: number | null;
+	/** Grado y sección («3ro Secundaria A») según el servidor. */
+	gradoSeccionDescripcion?: string | null;
+	/** El servidor indica si el horario tiene clase hoy. */
+	tieneClaseHoy?: boolean;
+	/** Día de hoy según el servidor (1 = lunes … 7 = domingo). */
+	diaActual?: number | null;
+	/** Minutos hasta el inicio; solo con `momentoHoy === 'proxima'`. */
+	minutosParaInicio?: number | null;
+	/** Minutos hasta el fin; solo con `momentoHoy === 'en_curso'`. */
+	minutosParaFin?: number | null;
 }
 
 export type MomentoClase = 'proxima' | 'en_curso' | 'terminada';

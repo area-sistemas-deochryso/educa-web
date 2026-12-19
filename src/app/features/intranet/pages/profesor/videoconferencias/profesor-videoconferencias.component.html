@@ -22,19 +22,35 @@
 				message="Cuando tengas horario, aquí verás la sala de cada curso."
 			/>
 		} @else {
-			<div class="vc__filtros" role="group" aria-label="Qué clases ver">
-				<button type="button" class="vc__filtro" [attr.aria-pressed]="filtro() === 'hoy'" (click)="setFiltro('hoy')">
-					Hoy ({{ deHoy().length }})
-				</button>
-				<button type="button" class="vc__filtro" [attr.aria-pressed]="filtro() === 'todas'" (click)="setFiltro('todas')">
-					Toda la semana ({{ vm().items.length }})
-				</button>
+			@if (hero(); as principal) {
+				<app-sala-profesor-hero
+					[sala]="principal"
+					[habilitada]="habilitadaDe(principal)"
+					[guardando]="isSaving(principal)"
+					(unirse)="onUnirse($event)"
+					(cambiarHabilitacion)="onCambiarHabilitacion($event.sala, $event.habilitada)"
+				/>
+			}
+
+			<div class="vc__barra">
+				<div class="vc__filtros" role="group" aria-label="Día de la semana">
+					@for (d of dias(); track d.dia) {
+						<button type="button" class="vc__filtro" [attr.aria-pressed]="dia() === d.dia" (click)="setDia(d.dia)">
+							{{ d.label }}
+							@if (d.hoy) {
+								<span class="vc__hoy">Hoy</span>
+							}
+							<span class="vc__conteo">{{ d.cantidad }}</span>
+						</button>
+					}
+				</div>
+				<p class="vc__resumen">{{ resumenDia() }}</p>
 			</div>
 
 			@if (salas().length === 0) {
-				<edu-state-block kind="empty" icon="pi pi-calendar" title="No tienes clases hoy" message="Mira «Toda la semana» para abrir una sala de otro día." />
+				<edu-state-block kind="empty" icon="pi pi-calendar" title="No tienes clases este día" message="Elige otro día para abrir una sala." />
 			} @else {
-				<section class="vc__grilla" aria-label="Salas por curso">
+				<section class="vc__lista" aria-label="Salas del día">
 					@for (sala of salas(); track sala.horarioId) {
 						<app-sala-profesor-card
 							[sala]="sala"

@@ -88,6 +88,8 @@ export class ProfesorInicioFacade {
 		return data && faltaMomentoDelServidor(data) ? 'error' : this.horarios.estado();
 	});
 	readonly clases = computed(() => clasesDeHoy(this.horarios.data() ?? []));
+	/** Año escolar que dice el servidor en los horarios; `null` mientras no llegue. */
+	readonly anioEscolar = computed(() => this.horarios.data()?.find((h) => !!h.anio)?.anio ?? null);
 	readonly destacada = computed(() => claseDestacada(this.clases()));
 
 	readonly miMarcacion = computed(() => marcacionPropia(this.marcacion.data() ?? null));

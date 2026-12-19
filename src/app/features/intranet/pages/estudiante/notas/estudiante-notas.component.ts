@@ -1,17 +1,18 @@
 import { Component, ChangeDetectionStrategy, inject, input, computed, effect, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { PageHeaderComponent, PickerGridComponent, EmptyStateComponent } from '@intranet-shared/components';
+import { PageHeaderComponent, EmptyStateComponent } from '@intranet-shared/components';
 import { SkeletonLoaderComponent } from '@shared/components';
 import { EstudianteNotasFacade } from './services/estudiante-notas.facade';
 import { NotasCursoCardComponent } from './components/notas-curso-card/notas-curso-card.component';
+import { NotasCursoSelectorComponent } from './components/notas-curso-selector/notas-curso-selector.component';
 import { SimuladorNotasComponent } from './components/simulador-notas/simulador-notas.component';
 import { EduButton, EduStateBlock, EduTooltip } from '@edu-ui';
 
 @Component({
 	selector: 'app-estudiante-notas',
 	standalone: true,
-	imports: [FormsModule, EduStateBlock, EduButton, EduTooltip, PageHeaderComponent, PickerGridComponent, EmptyStateComponent, SkeletonLoaderComponent, NotasCursoCardComponent, SimuladorNotasComponent],
+	imports: [FormsModule, EduStateBlock, EduButton, EduTooltip, PageHeaderComponent, EmptyStateComponent, SkeletonLoaderComponent, NotasCursoSelectorComponent, NotasCursoCardComponent, SimuladorNotasComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './estudiante-notas.component.html',
 	styleUrl: './estudiante-notas.component.scss',
@@ -39,6 +40,9 @@ export class EstudianteNotasComponent implements OnInit {
 
 		return { ...raw, cursoOptions, selectedCurso, isEmptyFiltered: cursoOptions.length === 0 };
 	});
+
+	/** Índices de curso visibles (respeta el filtro por salón). */
+	readonly cursoIndices = computed(() => this.vm().cursoOptions.map((o) => o.value));
 
 	constructor() {
 		// Auto-selecciona el primer curso del salón filtrado cuando cambian los datos.

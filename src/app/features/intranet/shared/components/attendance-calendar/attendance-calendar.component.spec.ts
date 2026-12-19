@@ -216,6 +216,69 @@ describe('AttendanceCalendarComponent', () => {
 		});
 	});
 
+	describe('cell text and day detail (opt-in)', () => {
+		it('keeps the current look when the new inputs are not passed', () => {
+			setup([{ fecha: '2026-10-12', estado: 'P', hora: '08:05' }]);
+			click('Mes siguiente');
+			click('Mes anterior');
+
+			expect(root.querySelector('.attendance-calendar__cell-state')).toBeNull();
+			cell(12).click();
+			fixture.detectChanges();
+			expect(root.querySelector('.attendance-calendar__detail')).toBeNull();
+		});
+
+		it('writes the state word and the hour in the cell, without inventing an hour', () => {
+			setup(
+				[
+					{ fecha: '2026-10-12', estado: 'T', hora: '2026-10-12T08:07:00' },
+					{ fecha: '2026-10-13', estado: 'P' },
+				],
+				{ showCellText: true },
+			);
+
+			expect(cell(12).textContent).toContain('Tarde');
+			expect(cell(12).textContent).toContain('08:07');
+			expect(cell(13).textContent).toContain('Presente');
+			expect(cell(13).querySelector('.attendance-calendar__cell-hora')).toBeNull();
+		});
+
+		it('opens the detail panel on click and on Enter, with justification and recovery', () => {
+			setup(
+				[
+					{ fecha: '2026-10-12', estado: 'J', hora: '09:00', justificacion: 'Cita médica', esRecuperacion: true },
+					{ fecha: '2026-10-14', estado: 'F' },
+				],
+				{ showDetail: true },
+			);
+
+			cell(12).click();
+			fixture.detectChanges();
+			const panel = (): string => root.querySelector('.attendance-calendar__detail')?.textContent ?? '';
+			expect(panel()).toContain('lunes 12 de octubre de 2026');
+			expect(panel()).toContain('Justificado');
+			expect(panel()).toContain('09:00');
+			expect(panel()).toContain('Cita médica');
+			expect(panel()).toContain('Clase de recuperación');
+
+			cell(14).focus();
+			press(cell(14), 'Enter');
+			expect(panel()).toContain('Faltó');
+			expect(panel()).not.toContain('Cita médica');
+		});
+
+		it('hides the panel when the month changes and says "Sin registro" for an empty day', () => {
+			setup([{ fecha: '2026-10-12', estado: 'P' }], { showDetail: true });
+
+			cell(20).click();
+			fixture.detectChanges();
+			expect(root.querySelector('.attendance-calendar__detail')?.textContent).toContain('Sin registro');
+
+			click('Mes siguiente');
+			expect(root.querySelector('.attendance-calendar__detail')).toBeNull();
+		});
+	});
+
 	describe('helpers', () => {
 		it('lays out October 2026 starting on Thursday with Monday as first column', () => {
 			const weeks = buildMonthWeeks(2026, 10);

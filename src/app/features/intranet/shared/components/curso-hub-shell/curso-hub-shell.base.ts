@@ -1,9 +1,7 @@
-import { NgComponentOutlet } from '@angular/common';
 import { Directive, DestroyRef, HostListener, OnInit, Signal, Type, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
-import { EduConfirmDialog, EduSpinner } from '@edu-ui';
 import type { HasPendingChanges } from '@core/guards';
 import { ErrorHandlerService, WalClockService } from '@core/services';
 import type { HorarioProfesorDto } from '@features/intranet/pages/profesor/models';
@@ -11,57 +9,9 @@ import type { HorarioProfesorDto } from '@features/intranet/pages/profesor/model
 import { buildCursosListCommands, type CursoHubRol } from '../../helpers/curso-hub-link.helpers';
 import { filterPairSlots, resolveSlot } from '../../helpers/curso-hub-slot.helpers';
 import { UnsavedChangesPromptService } from '../../services/unsaved-changes-prompt.service';
-import { EmptyStateComponent } from '../empty-state';
-import { CursoHubHeaderComponent } from '../curso-hub-header';
-import { CursoHubTabsComponent, cursoHubTabsFor } from '../curso-hub-tabs';
+import { cursoHubTabsFor } from '../curso-hub-tabs';
 import { CursoHubContextService } from './curso-hub-context.service';
-
-// #region Shared template
-export const CURSO_HUB_SHELL_IMPORTS = [
-	NgComponentOutlet,
-	RouterOutlet,
-	EduSpinner,
-	EduConfirmDialog,
-	EmptyStateComponent,
-	CursoHubHeaderComponent,
-	CursoHubTabsComponent,
-];
-
-export const CURSO_HUB_SHELL_TEMPLATE = `
-	@switch (state()) {
-		@case ('loading') {
-			<div class="flex justify-content-center p-5">
-				<edu-spinner strokeWidth="4" />
-			</div>
-		}
-		@case ('error') {
-			<app-empty-state
-				icon="pi pi-exclamation-triangle"
-				title="Curso"
-				message="No se pudieron cargar tus cursos. Intenta de nuevo más tarde."
-			/>
-		}
-		@case ('ready') {
-			@if (slot(); as current) {
-				<app-curso-hub-header
-					[cursoNombre]="current.cursoNombre"
-					[salonDescripcion]="current.salonDescripcion"
-					[slots]="pairSlots()"
-					[selectedSlotId]="current.id"
-					[sharedId]="'curso-' + pairKey()"
-					[resetKey]="selectionResetKey()"
-					(slotChange)="onSlotChange($event)"
-				>
-					<ng-container [ngComponentOutlet]="chipsComponent" />
-				</app-curso-hub-header>
-				<app-curso-hub-tabs [tabs]="tabs()" />
-				<router-outlet />
-			}
-		}
-	}
-	<edu-confirm-dialog />
-`;
-// #endregion
+export { CURSO_HUB_SHELL_IMPORTS, CURSO_HUB_SHELL_TEMPLATE } from './curso-hub-shell.template';
 
 type CursoHubState = 'loading' | 'error' | 'ready';
 
@@ -102,6 +52,16 @@ export abstract class CursoHubShellBase implements OnInit, HasPendingChanges {
 	protected abstract loadHorarios(): void;
 	/** Chips de resumen (y los diálogos que abren) que se proyectan junto al título; son del rol porque leen su store. */
 	protected abstract readonly chipsComponent: Type<unknown>;
+	/** Cabecera y pestañas con el estilo ampliado del prototipo (estudiante). Por defecto compactas. */
+	protected readonly richHub: boolean = false;
+	/** Línea de detalle de la cabecera ampliada; `null` = la de siempre (profesor y días de clase). */
+	protected readonly metaText: Signal<string | null> = signal(null);
+	/** «Clase en curso» y «Semana X de Y» en la cabecera ampliada. */
+	protected readonly liveInfo: boolean = true;
+	/** Pestañas sin íconos (estilo del prototipo del profesor). */
+	protected readonly plainTabs: boolean = false;
+	/** Conteo por pestaña (`path`); vacío = sin badges. */
+	protected readonly tabCounts: Signal<Readonly<Record<string, number | null>>> = signal({});
 	/** Contenido de la franja (`null` si todavía no existe). Solo se usa como sonda. */
 	protected abstract probeContenido(horarioId: number): Observable<unknown | null>;
 	/** Si hay datos del rol editados sin guardar; avisa antes de salir o cambiar de franja. Por defecto no hay. */

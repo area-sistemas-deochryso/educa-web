@@ -8,9 +8,9 @@
 >
 	<!-- #region Header info -->
 	<div class="sim-header">
-		<span class="text-sm text-color-secondary">{{ curso().cursoNombre }}</span>
+		<span class="sim-curso">{{ curso().cursoNombre }}</span>
 		<div class="sim-promedio">
-			<span class="text-sm">Promedio parcial simulado:</span>
+			<span>Promedio parcial simulado:</span>
 			<edu-tag
 				[value]="formatNota(promedioSimulado())"
 				[severity]="getNotaSeverity(promedioSimulado())"
