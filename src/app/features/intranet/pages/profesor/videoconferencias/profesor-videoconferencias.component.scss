@@ -1,0 +1,42 @@
+.vc {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+	padding: 0 1rem 1.5rem;
+}
+
+.vc__grilla {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+	gap: 1rem;
+	align-items: stretch;
+}
+
+.vc__filtros {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.vc__filtro {
+	min-height: 2.75rem;
+	padding: 0 1rem;
+	border: 1.5px solid var(--surface-border, #e5e7eb);
+	border-radius: 999px;
+	background: var(--surface-card, #fff);
+	color: var(--text-color);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+
+	&[aria-pressed='true'] {
+		border-color: var(--primary-color);
+		background: var(--eduui-status-info-bg, #eef2ff);
+		color: var(--eduui-status-info-fg, #1f2a6b);
+	}
+
+	&:focus-visible {
+		outline: 3px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+}

@@ -1,0 +1,49 @@
+<article class="sala-card" [class.sala-card--en-curso]="estado().key === 'en-curso'" [attr.aria-labelledby]="'sala-prof-titulo-' + sala().horarioId">
+	<header class="sala-card__head">
+		<span class="sala-card__icono" aria-hidden="true"><i class="pi pi-video"></i></span>
+		<div class="sala-card__titulo">
+			<h3 [id]="'sala-prof-titulo-' + sala().horarioId">{{ sala().cursoNombre }}</h3>
+			<p>{{ sala().salonDescripcion }}</p>
+		</div>
+		<edu-status-chip [label]="estado().label" [tone]="estado().tone" size="sm" />
+	</header>
+
+	<ul class="sala-card__datos">
+		<li>{{ horario() }}</li>
+		<li>{{ inscritos() }}</li>
+	</ul>
+
+	<div class="sala-card__acceso">
+		<div class="sala-card__acceso-texto">
+			<label [for]="'habilitada-' + sala().horarioId">{{ accesoTexto() }}</label>
+			@if (habilitada() && sala().aperturaDesde && sala().aperturaHasta) {
+				<small>Intervalo: {{ sala().aperturaDesde | date: 'dd/MM HH:mm' }} – {{ sala().aperturaHasta | date: 'dd/MM HH:mm' }}</small>
+			}
+		</div>
+		<edu-toggle
+			[inputId]="'habilitada-' + sala().horarioId"
+			[ngModel]="habilitada()"
+			[disabled]="guardando()"
+			(ngModelChange)="cambiarHabilitacion.emit({ sala: sala(), habilitada: $event })"
+		/>
+	</div>
+
+	@if (estado().puedeEntrar) {
+		<edu-button
+			class="sala-card__accion"
+			[id]="'unirme-prof-' + sala().horarioId"
+			label="Unirme a la sala"
+			icon="pi pi-video"
+			(click)="unirse.emit(sala())"
+		/>
+	} @else {
+		<edu-button
+			class="sala-card__accion"
+			[id]="'excepcion-prof-' + sala().horarioId"
+			label="Entrar fuera de horario"
+			icon="pi pi-unlock"
+			[outlined]="true"
+			(click)="excepcion.emit(sala())"
+		/>
+	}
+</article>

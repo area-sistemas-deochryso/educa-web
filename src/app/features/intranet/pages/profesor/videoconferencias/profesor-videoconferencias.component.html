@@ -1,0 +1,56 @@
+@if (vm().inSala && vm().activeSala; as sala) {
+	<app-videoconferencia-sala
+		[roomName]="activeRoomName()"
+		[cursoNombre]="sala.cursoNombre"
+		[profesorNombreCompleto]="sala.profesorNombreCompleto"
+		[preFetchedToken]="vm().exceptionToken"
+		[horarioId]="sala.horarioId"
+	/>
+} @else {
+	<app-page-header icon="pi pi-video" title="Videoconferencias" subtitle="Abre la sala a tus estudiantes y entra a tu clase" />
+
+	<div class="vc">
+		@if (vm().loading) {
+			<edu-state-block kind="loading" loadingStyle="card" title="Cargando tus clases…" />
+		} @else if (vm().error) {
+			<edu-state-block kind="error" title="No pudimos cargar tus videoconferencias" [message]="vm().error ?? undefined" (retry)="onRetry()" />
+		} @else if (vm().isEmpty) {
+			<edu-state-block
+				kind="empty"
+				icon="pi pi-video"
+				title="Aún no tienes clases asignadas"
+				message="Cuando tengas horario, aquí verás la sala de cada curso."
+			/>
+		} @else {
+			<div class="vc__filtros" role="group" aria-label="Qué clases ver">
+				<button type="button" class="vc__filtro" [attr.aria-pressed]="filtro() === 'hoy'" (click)="setFiltro('hoy')">
+					Hoy ({{ deHoy().length }})
+				</button>
+				<button type="button" class="vc__filtro" [attr.aria-pressed]="filtro() === 'todas'" (click)="setFiltro('todas')">
+					Toda la semana ({{ vm().items.length }})
+				</button>
+			</div>
+
+			@if (salas().length === 0) {
+				<edu-state-block kind="empty" icon="pi pi-calendar" title="No tienes clases hoy" message="Mira «Toda la semana» para abrir una sala de otro día." />
+			} @else {
+				<section class="vc__grilla" aria-label="Salas por curso">
+					@for (sala of salas(); track sala.horarioId) {
+						<app-sala-profesor-card
+							[sala]="sala"
+							[habilitada]="habilitadaDe(sala)"
+							[guardando]="isSaving(sala)"
+							[ahora]="ahora()"
+							(unirse)="onUnirse($event)"
+							(excepcion)="onSolicitarExcepcion($event)"
+							(cambiarHabilitacion)="onCambiarHabilitacion($event.sala, $event.habilitada)"
+						/>
+					}
+				</section>
+			}
+		}
+	</div>
+
+	<app-videoconferencia-excepcion-dialog [saving]="excepcionSaving()" (confirmar)="onConfirmarExcepcion($event)" />
+	<app-videoconferencia-apertura-dialog [saving]="aperturaSaving()" (confirmar)="onConfirmarApertura($event)" (cerrado)="onCerrarApertura()" />
+}
