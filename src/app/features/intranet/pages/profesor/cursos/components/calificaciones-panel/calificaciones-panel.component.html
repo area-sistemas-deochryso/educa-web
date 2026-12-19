@@ -1,14 +1,9 @@
 <!-- #region Header -->
 <div class="calificaciones-header">
-	<div class="header-left">
-		<h4><i class="pi pi-chart-bar"></i> Calificaciones</h4>
-		@if (!loading()) {
-			<span class="text-sm text-color-secondary">{{ totalEvaluaciones() | pluralize: 'evaluación' : 'evaluaciones' }}</span>
-		}
-	</div>
+	<p class="calificaciones-intro">Crea evaluaciones por semana y registra las notas de tus estudiantes.</p>
 	<div class="header-actions">
 		<edu-button
-			icon="pi pi-cog"
+			icon="pi pi-calendar"
 			[outlined]="true"
 			size="small"
 			label="Periodos"
@@ -19,7 +14,7 @@
 		<edu-button
 			icon="pi pi-plus"
 			size="small"
-			label="Nueva Evaluación"
+			label="Nueva evaluación"
 			data-info-anchor="profesor-calificaciones-nueva-evaluacion"
 			(click)="crearEvaluacion.emit()"
 			[pt]="{ root: { 'aria-label': 'Crear nueva evaluación' } }"
@@ -28,9 +23,12 @@
 </div>
 <!-- #endregion -->
 
+<!-- Formularios inline (evaluación, periodos, calificar) que proyecta el hub -->
+<ng-content />
+
 <!-- #region Content -->
 @if (loading()) {
-	<div class="calificaciones-skeleton" style="min-height: 320px; display: flex; flex-direction: column; gap: 0.75rem;">
+	<div class="calificaciones-skeleton">
 		<app-skeleton-loader variant="rect" width="100%" height="60px" />
 		<app-skeleton-loader variant="rect" width="100%" height="60px" />
 		<app-skeleton-loader variant="rect" width="100%" height="60px" />
@@ -38,98 +36,152 @@
 	</div>
 } @else if (semanaKeys().length === 0) {
 	<div class="empty-state">
-		<i class="pi pi-chart-bar"></i>
-		<p>No hay evaluaciones configuradas</p>
-		<span class="text-sm text-color-secondary">Crea una evaluación para comenzar a calificar</span>
+		<i class="pi pi-chart-bar" aria-hidden="true"></i>
+		<p>Aún no hay evaluaciones</p>
+		<span class="text-sm text-color-secondary">Crea la primera evaluación para empezar a calificar. Podrás agruparlas por semana y llevar el control del peso.</span>
 	</div>
 } @else {
-	<div class="semanas-list">
-		@for (semanaNum of semanaKeys(); track semanaNum) {
-			<div class="semana-group">
-				<div class="semana-header">
-					<span class="semana-label">Semana {{ semanaNum }}</span>
+	<!-- #region Resumen -->
+	<div class="resumen" role="group" aria-label="Resumen de evaluaciones">
+		<div class="resumen__card">
+			<p class="resumen__valor">{{ totalEvaluaciones() }}</p>
+			<p class="resumen__texto">{{ totalEvaluaciones() === 1 ? 'Evaluación' : 'Evaluaciones' }}</p>
+		</div>
+		@if (pesoUsadoPercent() !== null) {
+			<div class="resumen__card resumen__card--peso">
+				<p class="resumen__valor-linea">
+					<span class="resumen__valor">{{ pesoUsadoPercent() }}%</span>
+					<span class="resumen__texto">del peso asignado</span>
+				</p>
+				<div
+					class="resumen__barra"
+					role="progressbar"
+					aria-valuemin="0"
+					aria-valuemax="100"
+					[attr.aria-valuenow]="pesoUsadoPercent()"
+					[attr.aria-label]="'Peso asignado ' + pesoUsadoPercent() + ' por ciento de 100'"
+				>
+					<div class="resumen__barra-relleno" [style.width.%]="pesoUsadoPercent()"></div>
 				</div>
-				<div class="evaluaciones-list">
-					@for (cal of calificacionesPorSemana().get(semanaNum) ?? []; track cal.id) {
-						<div
+				<p class="resumen__texto">
+					Quedan <strong>{{ cupoRestantePercent() }}%</strong> por asignar
+				</p>
+			</div>
+		}
+		@if (totalEstudiantes() > 0) {
+			<div class="resumen__card resumen__card--aviso">
+				<p class="resumen__valor">{{ porCalificar() }}</p>
+				<p class="resumen__texto resumen__texto--fuerte">Por calificar ({{ conteo().atrasada }} atrasadas)</p>
+			</div>
+		}
+	</div>
+	<!-- #endregion -->
+
+	@if (totalEstudiantes() > 0) {
+		<div class="filtros" role="group" aria-label="Filtrar evaluaciones">
+			@for (f of filtros; track f.value) {
+				<button type="button" class="filtro" [attr.aria-pressed]="filtro() === f.value" (click)="setFiltro(f.value)">
+					{{ f.label }}
+					<span class="filtro__conteo">{{ conteo()[f.value] }}</span>
+				</button>
+			}
+		</div>
+	}
+
+	@if (semanasVisibles().length === 0) {
+		<div class="empty-state">
+			<i class="pi pi-filter" aria-hidden="true"></i>
+			<p>Ninguna evaluación coincide con este filtro</p>
+			<edu-button label="Ver todas" [outlined]="true" size="small" (click)="setFiltro('todas')" />
+		</div>
+	}
+
+	<div class="semanas-list">
+		@for (semana of semanasVisibles(); track semana.numero) {
+			<section class="semana-group" [attr.aria-label]="'Semana ' + semana.numero">
+				<div class="semana-header">
+					<h3 class="semana-label">Semana {{ semana.numero }}</h3>
+					<span class="semana-peso">{{ semana.peso }}% del peso</span>
+				</div>
+				<ul class="evaluaciones-list">
+					@for (cal of semana.evaluaciones; track cal.id) {
+						<li
 							class="evaluacion-card"
 							[class.evaluacion-card--focus]="highlightedId() === cal.id"
 							[attr.data-evaluacion-id]="cal.id"
 							[attr.aria-current]="highlightedId() === cal.id ? 'true' : null"
 							tabindex="-1"
 						>
+							<span class="eval-icono eval-icono--{{ tipoVisual(cal.tipo).tono }}" aria-hidden="true">
+								<i [class]="tipoVisual(cal.tipo).icon"></i>
+							</span>
 							<div class="eval-info">
-								<div class="eval-title-row">
-									<edu-tag [value]="tipoLabel(cal.tipo)" styleClass="tag-neutral" />
+								<p class="eval-title">{{ cal.titulo }}</p>
+								<div class="eval-meta">
+									<span class="eval-tipo eval-tipo--{{ tipoVisual(cal.tipo).tono }}">{{ tipoLabel(cal.tipo) }}</span>
+									<span aria-hidden="true">·</span>
+									<span class="eval-fecha">{{ cal.fechaEvaluacion | date: 'dd/MM/yyyy' }}</span>
+									<span aria-hidden="true">·</span>
+									<span class="eval-peso">{{ getPesoPercent(cal.peso) }}</span>
 									@if (cal.esGrupal) {
 										<edu-tag value="Grupal" severity="warn" icon="pi pi-users" />
 									}
-									<span class="eval-title">{{ cal.titulo }}</span>
 									@if (highlightedId() === cal.id) {
 										<edu-tag value="Pendiente de calificar" severity="info" icon="pi pi-bookmark" />
 									}
-									<span class="eval-peso">{{ getPesoPercent(cal.peso) }}</span>
 								</div>
-								<div class="eval-meta">
-									<span class="text-sm text-color-secondary">
-										<i class="pi pi-calendar"></i>
-										{{ cal.fechaEvaluacion | date : 'dd/MM/yyyy' }}
-									</span>
-									@if (getNotasCount(cal) > 0) {
-										<span class="text-sm text-color-secondary">
-											<i class="pi pi-chart-line"></i>
-											Prom: {{ getPromedio(cal) }}
-										</span>
-									}
-								</div>
+							</div>
+							<div class="eval-progress">
 								@if (totalEstudiantes() > 0) {
-									<div class="eval-progress">
-										<div
-											class="eval-progress__bar"
-											role="progressbar"
-											[attr.aria-valuenow]="getNotasCount(cal)"
-											aria-valuemin="0"
-											[attr.aria-valuemax]="totalEstudiantes()"
-											[attr.aria-label]="'Calificados: ' + getNotasCount(cal) + ' de ' + totalEstudiantes()"
-										>
-											<div class="eval-progress__fill" [style.width.%]="getProgresoPercent(cal)"></div>
-										</div>
-										<span class="eval-progress__label text-sm text-color-secondary">
-											{{ getNotasCount(cal) }}/{{ totalEstudiantes() }} calificados
-										</span>
+									<div class="eval-progress__head">
+										<span class="eval-progress__label">{{ getNotasCount(cal) }}/{{ totalEstudiantes() }} calificados</span>
 										@if (getEstado(cal); as estado) {
 											<span class="eval-estado eval-estado--{{ estado }}">{{ getEstadoLabel(estado) }}</span>
 										}
 									</div>
+									<div
+										class="eval-progress__bar"
+										role="progressbar"
+										[attr.aria-valuenow]="getNotasCount(cal)"
+										aria-valuemin="0"
+										[attr.aria-valuemax]="totalEstudiantes()"
+										[attr.aria-label]="'Calificados: ' + getNotasCount(cal) + ' de ' + totalEstudiantes()"
+									>
+										<div class="eval-progress__fill" [style.width.%]="getProgresoPercent(cal)"></div>
+									</div>
 								} @else {
-									<span class="text-sm text-color-secondary">{{ getNotasCount(cal) }} calificados</span>
+									<span class="eval-progress__label">{{ getNotasCount(cal) }} calificados</span>
 								}
+							</div>
+							<div class="eval-prom">
+								<p class="eval-prom__valor">{{ getPromedio(cal) }}</p>
+								<p class="eval-prom__rotulo">PROM.</p>
 							</div>
 							<div class="eval-actions">
 								<edu-button
-									icon="pi pi-check-square"
+									icon="pi pi-pencil"
 									label="Calificar"
 									size="small"
 									data-info-anchor="profesor-calificaciones-calificar-estudiantes"
 									(click)="calificarEstudiantes.emit(cal)"
-									[pt]="{ root: { 'aria-label': 'Calificar estudiantes' } }"
+									[pt]="{ root: { 'aria-label': 'Calificar estudiantes de ' + cal.titulo } }"
 								/>
 								<edu-button
 									icon="pi pi-ellipsis-v"
-									[text]="true"
+									[outlined]="true"
 									[rounded]="true"
 									size="small"
 									eduTooltip="Más acciones"
 									eduTooltipPosition="top"
 									data-info-anchor="profesor-calificaciones-mas-acciones"
 									(click)="openMenu($event, cal)"
-									[pt]="{ root: { 'aria-label': 'Más acciones de la evaluación', 'aria-haspopup': 'menu' } }"
+									[pt]="{ root: { 'aria-label': 'Más acciones de ' + cal.titulo, 'aria-haspopup': 'menu' } }"
 								/>
 							</div>
-						</div>
+						</li>
 					}
-				</div>
-			</div>
+				</ul>
+			</section>
 		}
 	</div>
 }

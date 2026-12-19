@@ -7,6 +7,7 @@ import {
 	EvaluacionPrefill,
 	ProfesorEstudianteSalonDto,
 	GrupoContenidoDto,
+	CupoPesoDto,
 } from '../../models';
 import type { SalonPeriodoContexto } from './periodo-cerrado-message';
 
@@ -21,6 +22,8 @@ interface CalificacionesState {
 	calificacionConfig: ConfiguracionCalificacionListDto | null;
 	/** Grado y año del salón actual — null hasta resolverse o si no hay salón. */
 	salonContexto: SalonPeriodoContexto | null;
+	/** Peso usado y cupo restante del curso (lo calcula el servidor, INV-C04); `null` si no cargó. */
+	cupoPeso: CupoPesoDto | null;
 	loading: boolean;
 	saving: boolean;
 	// #region Dialog state
@@ -42,6 +45,7 @@ const initialState: CalificacionesState = {
 	gruposForCalificarCargados: false,
 	calificacionConfig: null,
 	salonContexto: null,
+	cupoPeso: null,
 	loading: false,
 	saving: false,
 	calificacionDialogVisible: false,
@@ -66,6 +70,7 @@ export class CalificacionesStore {
 	readonly gruposForCalificarCargados = computed(() => this._state().gruposForCalificarCargados);
 	readonly calificacionConfig = computed(() => this._state().calificacionConfig);
 	readonly salonContexto = computed(() => this._state().salonContexto);
+	readonly cupoPeso = computed(() => this._state().cupoPeso);
 	readonly loading = computed(() => this._state().loading);
 	readonly saving = computed(() => this._state().saving);
 	readonly calificacionDialogVisible = computed(() => this._state().calificacionDialogVisible);
@@ -101,6 +106,7 @@ export class CalificacionesStore {
 		gruposForCalificar: this.gruposForCalificar(),
 		gruposForCalificarCargados: this.gruposForCalificarCargados(),
 		calificacionConfig: this.calificacionConfig(),
+		cupoPeso: this.cupoPeso(),
 		loading: this.loading(),
 		saving: this.saving(),
 		totalEvaluaciones: this.totalEvaluaciones(),
@@ -132,6 +138,10 @@ export class CalificacionesStore {
 
 	setCalificacionConfig(config: ConfiguracionCalificacionListDto | null): void {
 		this._state.update((s) => ({ ...s, calificacionConfig: config }));
+	}
+
+	setCupoPeso(cupoPeso: CupoPesoDto | null): void {
+		this._state.update((s) => ({ ...s, cupoPeso }));
 	}
 
 	setSalonContexto(salonContexto: SalonPeriodoContexto | null): void {

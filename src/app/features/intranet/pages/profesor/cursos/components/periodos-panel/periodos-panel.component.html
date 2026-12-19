@@ -1,0 +1,103 @@
+<section class="periodos" aria-label="Periodos de promedio">
+	<div class="periodos__cabecera">
+		<h3 class="periodos__titulo">Periodos de promedio</h3>
+		<i
+			class="pi pi-question-circle periodos__ayuda-icono"
+			eduTooltip="Los periodos agrupan semanas para calcular promedios. Ej: Bimestre 1 = Semanas 1-4"
+			eduTooltipPosition="top"
+		></i>
+	</div>
+
+	@if (periodos().length > 0) {
+		<ul class="periodos__lista">
+			@for (periodo of periodos(); track periodo.id) {
+				<li class="periodo">
+					<span class="periodo__orden">{{ periodo.orden }}</span>
+					<div class="periodo__info">
+						<span class="periodo__nombre">{{ periodo.nombre }}</span>
+						<span class="periodo__semanas">Semana {{ periodo.semanaInicio }} – {{ periodo.semanaFin }}</span>
+					</div>
+					<edu-button
+						icon="pi pi-trash"
+						[text]="true"
+						[rounded]="true"
+						severity="danger"
+						eduTooltip="Eliminar periodo"
+						eduTooltipPosition="top"
+						data-info-anchor="profesor-periodos-eliminar"
+						[loading]="saving()"
+						[pt]="{ root: { 'aria-label': 'Eliminar periodo ' + periodo.nombre } }"
+						(click)="eliminarPeriodo.emit(periodo.id)"
+					/>
+				</li>
+			}
+		</ul>
+	} @else {
+		<p class="periodos__vacio">
+			Sin periodos de promedio configurados. No son los periodos académicos del nivel; los promedios se
+			mostrarán solo por semana.
+		</p>
+	}
+
+	<form class="periodos__form" (ngSubmit)="onCrear()">
+		<div class="campo campo--nombre">
+			<label for="per-nombre">Nombre</label>
+			<input
+				eduInputText
+				id="per-nombre"
+				name="nombre"
+				autocomplete="off"
+				placeholder="Ej: Bimestre 1"
+				class="w-full"
+				[ngModel]="nuevo().nombre"
+				(ngModelChange)="actualizar('nombre', $event)"
+			/>
+		</div>
+		<div class="campo campo--semana">
+			<label for="per-inicio">Semana inicio</label>
+			<edu-input-number
+				id="per-inicio"
+				name="semanaInicio"
+				class="w-full"
+				[min]="1"
+				[max]="totalSemanas()"
+				[ngModel]="nuevo().semanaInicio"
+				(ngModelChange)="actualizar('semanaInicio', $event)"
+			/>
+		</div>
+		<div class="campo campo--semana">
+			<label for="per-fin">Semana fin</label>
+			<edu-input-number
+				id="per-fin"
+				name="semanaFin"
+				class="w-full"
+				[min]="1"
+				[max]="totalSemanas()"
+				[ngModel]="nuevo().semanaFin"
+				(ngModelChange)="actualizar('semanaFin', $event)"
+			/>
+		</div>
+		<edu-button
+			type="submit"
+			label="Agregar periodo"
+			icon="pi pi-plus"
+			class="periodos__agregar"
+			data-info-anchor="profesor-periodos-agregar"
+			[loading]="saving()"
+			[disabled]="!esValido() || saving()"
+		/>
+	</form>
+	@if (errorRango(); as error) {
+		<p class="periodos__error" role="alert">{{ error }}</p>
+	}
+
+	<div class="periodos__acciones">
+		<edu-button
+			type="button"
+			label="Cerrar"
+			[outlined]="true"
+			data-info-anchor="profesor-periodos-cerrar"
+			(click)="cerrar.emit()"
+		/>
+	</div>
+</section>

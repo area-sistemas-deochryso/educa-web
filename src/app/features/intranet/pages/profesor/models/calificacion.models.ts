@@ -100,6 +100,15 @@ export interface CrearCalificacionDto {
   esGrupal: boolean;
 }
 
+/** Edición de una evaluación: la modalidad y el enlace con la tarea tienen sus propios endpoints (INV-C16/C17). */
+export interface ActualizarCalificacionDto {
+  semanaId: number;
+  titulo: string;
+  peso: number;
+  fechaEvaluacion: string;
+  tipo: TipoEvaluacion;
+}
+
 export interface CalificarEstudianteDto {
   estudianteId: number;
   nota: number;

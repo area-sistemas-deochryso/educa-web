@@ -20,38 +20,43 @@ import {
 	CalificacionConNotasDto,
 	PeriodoCalificacionDto,
 	CalificacionDto,
+	CupoPesoDto,
 	TIPOS_EVALUACION,
 } from '@features/intranet/pages/profesor/models';
 import { formatNotaConConfig } from '@intranet-shared/services/calificacion-config';
 import type { ConfiguracionCalificacionListDto } from '@data/models';
 import { tipoEvaluacionLabel } from '@data/models';
 import { SkeletonLoaderComponent } from '@shared/components';
-import { PluralizePipe } from '@intranet-shared/pipes';
+import {
+	FILTROS_EVALUACION,
+	coincideFiltro,
+	contarCalificados,
+	contarPorEstado,
+	diaLocal,
+	estadoEvaluacion,
+	fraccionAPercent,
+	pesoSemanaPercent,
+	tipoVisual,
+	type EvaluacionEstado,
+	type FiltroEvaluacion,
+} from './calificaciones-panel.helpers';
 import { EduButton, EduMenu, EduMenuItem, EduTag, EduTooltip } from '@edu-ui';
 
 /** Tiempo que la evaluación ubicada queda resaltada. */
 const FOCUS_HIGHLIGHT_MS = 6000;
 
-export type EvaluacionEstado = 'atrasada' | 'pendiente' | 'completa';
-
-/** Fecha local `YYYY-MM-DD` de hoy (sin hora, para comparar por día). */
-function hoyComoDia(): string {
-	const d = new Date();
-	const mm = String(d.getMonth() + 1).padStart(2, '0');
-	const dd = String(d.getDate()).padStart(2, '0');
-	return `${d.getFullYear()}-${mm}-${dd}`;
-}
-
 @Component({
 	selector: 'app-calificaciones-panel',
 	standalone: true,
-	imports: [DatePipe, EduButton, EduMenu, EduTooltip, EduTag, SkeletonLoaderComponent, PluralizePipe],
+	imports: [DatePipe, EduButton, EduMenu, EduTooltip, EduTag, SkeletonLoaderComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './calificaciones-panel.component.html',
 	styleUrl: './calificaciones-panel.component.scss',
 })
 export class CalificacionesPanelComponent {
 	readonly tipoLabel = tipoEvaluacionLabel;
+	readonly tipoVisual = tipoVisual;
+	readonly filtros = FILTROS_EVALUACION;
 
 	// #region Inputs
 	readonly calificacionesPorSemana = input.required<Map<number, CalificacionConNotasDto[]>>();
@@ -62,6 +67,8 @@ export class CalificacionesPanelComponent {
 	readonly calificacionConfig = input<ConfiguracionCalificacionListDto | null>(null);
 	/** Alumnos del salón (denominador del progreso). 0 = desconocido: no se muestra progreso ni chip de estado. */
 	readonly totalEstudiantes = input(0);
+	/** Peso usado y cupo restante del curso (lo calcula el servidor); `null` = no disponible, la tarjeta de peso se oculta. */
+	readonly cupoPeso = input<CupoPesoDto | null>(null);
 	/** Evaluación a ubicar (viene del Inicio); `null` = sin foco. Se ignora mientras carga. */
 	readonly focusEvaluacionId = input<number | null>(null);
 	// #endregion
@@ -95,6 +102,38 @@ export class CalificacionesPanelComponent {
 	});
 
 	readonly tiposEvaluacion = TIPOS_EVALUACION;
+
+	readonly filtro = signal<FiltroEvaluacion>('todas');
+	private readonly hoy = diaLocal(new Date());
+
+	private readonly todas = computed(() => [...this.calificacionesPorSemana().values()].flat());
+	readonly conteo = computed(() => contarPorEstado(this.todas(), this.totalEstudiantes(), this.hoy));
+
+	/** «Por calificar» = pendientes + atrasadas. */
+	readonly porCalificar = computed(() => this.conteo().pendiente + this.conteo().atrasada);
+
+	readonly pesoUsadoPercent = computed(() => {
+		const cupo = this.cupoPeso();
+		return cupo ? fraccionAPercent(cupo.pesoUsado) : null;
+	});
+	readonly cupoRestantePercent = computed(() => {
+		const cupo = this.cupoPeso();
+		return cupo ? fraccionAPercent(cupo.cupoRestante) : null;
+	});
+
+	/** Semanas con sus evaluaciones ya filtradas; las semanas sin coincidencias se omiten. */
+	readonly semanasVisibles = computed(() => {
+		const filtro = this.filtro();
+		const total = this.totalEstudiantes();
+		const mapa = this.calificacionesPorSemana();
+		return this.semanaKeys()
+			.map((numero) => {
+				const todas = mapa.get(numero) ?? [];
+				const evaluaciones = todas.filter((c) => coincideFiltro(estadoEvaluacion(c, total, this.hoy), filtro));
+				return { numero, evaluaciones, peso: pesoSemanaPercent(todas) };
+			})
+			.filter((s) => s.evaluaciones.length > 0);
+	});
 
 	private readonly menu = viewChild.required<EduMenu>('rowMenu');
 	private readonly menuTarget = signal<CalificacionConNotasDto | null>(null);
@@ -130,47 +169,28 @@ export class CalificacionesPanelComponent {
 	}
 
 	// #region Helpers
-	getTipoSeverity(tipo: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
-		switch (tipo) {
-			case 'Tarea':
-				return 'info';
-			case 'Examen':
-				return 'danger';
-			case 'Exposicion':
-				return 'warn';
-			case 'Participacion':
-				return 'success';
-			default:
-				return 'secondary';
-		}
-	}
-
 	getPesoPercent(peso: number): string {
-		return `${(peso * 100).toFixed(0)}%`;
+		return `${fraccionAPercent(peso)}%`;
 	}
 
-	/** Estudiantes distintos con nota. El BE omite a quien no tiene nota, así que no se compara con `null`. */
-	getNotasCount(cal: CalificacionConNotasDto): number {
-		return new Set(cal.notas.map((n) => n.estudianteId)).size;
-	}
+	getNotasCount = contarCalificados;
 
 	getProgresoPercent(cal: CalificacionConNotasDto): number {
 		const total = this.totalEstudiantes();
 		if (total <= 0) return 0;
-		return Math.min(100, Math.round((this.getNotasCount(cal) / total) * 100));
+		return Math.min(100, Math.round((contarCalificados(cal) / total) * 100));
 	}
 
-	/** «Vencida» es por estudiante y la decide el BE (INV-C12): acá solo Atrasada / Pendiente / Completa. */
 	getEstado(cal: CalificacionConNotasDto): EvaluacionEstado | null {
-		const total = this.totalEstudiantes();
-		if (total <= 0) return null;
-		if (this.getNotasCount(cal) >= total) return 'completa';
-		// La fecha llega con hora desde el BE: se compara por día, no por instante.
-		return cal.fechaEvaluacion.slice(0, 10) < hoyComoDia() ? 'atrasada' : 'pendiente';
+		return estadoEvaluacion(cal, this.totalEstudiantes(), this.hoy);
 	}
 
 	getEstadoLabel(estado: EvaluacionEstado): string {
 		return { atrasada: 'Atrasada', pendiente: 'Pendiente', completa: 'Completa' }[estado];
+	}
+
+	setFiltro(filtro: FiltroEvaluacion): void {
+		this.filtro.set(filtro);
 	}
 
 	/** Ubica y resalta la evaluación; si no existe (borrada, otro periodo) no hace nada salvo liberar el foco. */
