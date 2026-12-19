@@ -17,6 +17,7 @@ describe('CalificacionesFacade — hub', () => {
 	let store: CalificacionesStore;
 	let api: {
 		getCalificaciones: ReturnType<typeof vi.fn>;
+		getCupoPeso: ReturnType<typeof vi.fn>;
 		getPeriodos: ReturnType<typeof vi.fn>;
 		getEstudiantesSalon: ReturnType<typeof vi.fn>;
 	};
@@ -24,6 +25,7 @@ describe('CalificacionesFacade — hub', () => {
 	beforeEach(() => {
 		api = {
 			getCalificaciones: vi.fn().mockReturnValue(of([{ id: 1, titulo: 'A' }])),
+			getCupoPeso: vi.fn().mockReturnValue(of({ pesoUsado: 0.4, cupoRestante: 0.6 })),
 			getPeriodos: vi.fn().mockReturnValue(of([])),
 			getEstudiantesSalon: vi.fn(),
 		};

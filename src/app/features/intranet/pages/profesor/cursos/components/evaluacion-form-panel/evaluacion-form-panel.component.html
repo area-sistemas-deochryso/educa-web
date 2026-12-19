@@ -1,0 +1,140 @@
+<form class="eval-form" [attr.aria-label]="titulo()" (ngSubmit)="onSave()">
+	<h3 class="eval-form__titulo">{{ titulo() }}</h3>
+
+	<div class="eval-form__fila">
+		<div class="campo campo--titulo">
+			<label for="eval-titulo">Título</label>
+			<input
+				#tituloInput
+				eduInputText
+				id="eval-titulo"
+				name="titulo"
+				autocomplete="off"
+				[ngModel]="formData().titulo"
+				(ngModelChange)="updateField('titulo', $event)"
+				[placeholder]="tituloPlaceholder()"
+				class="w-full"
+			/>
+		</div>
+		<div class="campo campo--tipo">
+			<label for="eval-tipo">Tipo</label>
+			<edu-select
+				id="eval-tipo"
+				name="tipo"
+				data-info-anchor="profesor-evaluacion-tipo-select"
+				[options]="tiposOptions"
+				[ngModel]="formData().tipo"
+				(ngModelChange)="updateField('tipo', $event)"
+				optionLabel="label"
+				optionValue="value"
+				appendTo="body"
+				class="w-full"
+			/>
+		</div>
+		<div class="campo campo--peso">
+			<label for="eval-peso">Peso (%)</label>
+			<edu-input-number
+				id="eval-peso"
+				name="peso"
+				placeholder="Ej: 20"
+				[ngModel]="formData().peso"
+				(ngModelChange)="updateField('peso', $event)"
+				(onInput)="onPesoInput($event)"
+				(onBlur)="onPesoBlur()"
+				[min]="PORCENTAJE_MINIMO"
+				[max]="PORCENTAJE_MAXIMO"
+				[minFractionDigits]="0"
+				[maxFractionDigits]="0"
+				[step]="5"
+				mode="decimal"
+				class="w-full"
+			/>
+			@if (disponible() !== null) {
+				<p class="campo__ayuda" [class.campo__ayuda--alerta]="excedeCupo()" role="status">
+					Disponible: {{ disponible() }}%@if (excedeCupo()) {
+						<span> · el peso supera lo disponible</span>
+					}
+				</p>
+			} @else {
+				<p class="campo__ayuda">Entre {{ PORCENTAJE_MINIMO }}% y {{ PORCENTAJE_MAXIMO }}%</p>
+			}
+		</div>
+	</div>
+
+	<div class="eval-form__fila">
+		<div class="campo campo--semana">
+			<label for="eval-semana">Semana</label>
+			<edu-select
+				id="eval-semana"
+				name="semana"
+				data-info-anchor="profesor-evaluacion-semana-select"
+				[options]="semanaOptions()"
+				[ngModel]="formData().semanaId"
+				(ngModelChange)="onSemanaChange($event)"
+				optionLabel="label"
+				optionValue="value"
+				placeholder="Seleccionar semana"
+				appendTo="body"
+				class="w-full"
+			/>
+		</div>
+		<div class="campo campo--fecha">
+			<label for="eval-fecha">Fecha</label>
+			<edu-datepicker
+				id="eval-fecha"
+				name="fecha"
+				[ngModel]="formData().fechaEvaluacion"
+				(ngModelChange)="updateField('fechaEvaluacion', $event)"
+				[minDate]="rangoSemana()?.min"
+				[maxDate]="rangoSemana()?.max"
+				dateFormat="dd/mm/yy"
+				appendTo="body"
+				class="w-full"
+			/>
+			<p class="campo__ayuda">
+				@if (rangoSemana(); as rango) {
+					Dentro de la semana: {{ rango.min | date: 'dd/MM' }} – {{ rango.max | date: 'dd/MM' }}
+				} @else {
+					Debe caer dentro de la semana elegida.
+				}
+			</p>
+		</div>
+		<div class="campo campo--grupal">
+			<div class="grupal">
+				<edu-toggle
+					ariaLabel="Evaluación grupal"
+					name="esGrupal"
+					data-info-anchor="profesor-evaluacion-grupal-toggle"
+					[disabled]="isEditing()"
+					[ngModel]="formData().esGrupal"
+					(ngModelChange)="updateField('esGrupal', $event)"
+				/>
+				<span class="grupal__texto" (click)="!isEditing() && updateField('esGrupal', !formData().esGrupal)">Evaluación grupal</span>
+			</div>
+			@if (isEditing()) {
+				<p class="campo__ayuda">Para cambiar la modalidad usa «Cambiar a grupal/individual» en el menú ⋯ de la evaluación.</p>
+			}
+			@if (formData().tareaId !== null && !isEditing()) {
+				<p class="campo__ayuda">Queda enlazada a la tarea: la modalidad la define esta evaluación.</p>
+			}
+		</div>
+	</div>
+
+	<div class="eval-form__acciones">
+		<edu-button
+			type="button"
+			label="Cancelar"
+			[outlined]="true"
+			data-info-anchor="profesor-evaluacion-cancelar"
+			(click)="cancelar.emit()"
+		/>
+		<edu-button
+			type="submit"
+			[label]="isEditing() ? 'Guardar cambios' : 'Crear evaluación'"
+			icon="pi pi-check"
+			data-info-anchor="profesor-evaluacion-guardar"
+			[loading]="saving()"
+			[disabled]="!isFormValid() || saving()"
+		/>
+	</div>
+</form>

@@ -14,6 +14,7 @@ import { buildPeriodoCerradoMessage } from './periodo-cerrado-message';
 import {
 	CrearCalificacionDto,
 	CalificarLoteDto,
+	ActualizarCalificacionDto,
 	ActualizarNotaDto,
 	CrearPeriodoDto,
 	CalificacionConNotasDto,
@@ -91,6 +92,7 @@ export class CalificacionesFacade {
 			onData: (result) => {
 				this.store.setCalificaciones(result.calificaciones);
 				this.store.setPeriodos(result.periodos);
+				this.cargarCupoPeso(contenidoId);
 				if ('salon' in result && result.salon) {
 					this.store.setSalonEstudiantes(result.salon.estudiantes);
 					this.store.setSalonContexto({ grado: result.salon.grado, anio: result.salon.anio });
@@ -132,6 +134,9 @@ export class CalificacionesFacade {
 				this.store.setSaving(false);
 				this.store.closeCalificacionDialog();
 				this.refreshEntregasSiHayTarea(cal);
+				// El alta no refetchea la lista y el cupo lo calcula el servidor (INV-C04).
+				const contenidoId = this.contenidoStore.contenido()?.id;
+				if (contenidoId != null) this.cargarCupoPeso(contenidoId);
 			},
 			onError: (err) => {
 				if (this.isPeriodoCerrado(err)) {
@@ -264,6 +269,9 @@ export class CalificacionesFacade {
 			http$: () => this.api.eliminarCalificacion(calificacionId),
 			onCommit: () => {
 				this.store.setSaving(false);
+				// El borrado es optimista y no refetchea: el cupo de peso lo calcula el servidor.
+				const contenidoId = this.contenidoStore.contenido()?.id;
+				if (contenidoId != null) this.cargarCupoPeso(contenidoId);
 			},
 			onError: (err) => {
 				this.errHandler.handle(err,'eliminar evaluación');
@@ -276,6 +284,54 @@ export class CalificacionesFacade {
 				rollback: () => {
 					if (snapshot) this.store.addCalificacion(snapshot);
 				},
+			},
+		});
+	}
+
+	/**
+	 * Guarda el formulario de evaluación: PUT con los campos editables si se está editando (la modalidad y el
+	 * enlace con la tarea no cambian por acá), POST de alta si no. Nunca crea un duplicado al editar.
+	 */
+	guardarEvaluacion(dto: CrearCalificacionDto): void {
+		const editing = this.store.editingCalificacion();
+		if (!editing) {
+			this.crearCalificacion(dto);
+			return;
+		}
+		const { semanaId, titulo, peso, fechaEvaluacion, tipo } = dto;
+		this.actualizarCalificacion(editing.id, { semanaId, titulo, peso, fechaEvaluacion, tipo });
+	}
+
+	/**
+	 * Edita título, tipo, peso, semana y fecha → server-confirmed: el servidor decide cupo (INV-C04)
+	 * y ventana de edición (INV-T04), así que el formulario sigue abierto hasta que confirme.
+	 */
+	actualizarCalificacion(calificacionId: number, dto: ActualizarCalificacionDto): void {
+		this.store.setSaving(true);
+
+		this.wal.execute<CalificacionConNotasDto>({
+			operation: 'UPDATE',
+			resourceType: 'calificacion',
+			resourceId: calificacionId,
+			endpoint: `${this.calificacionUrl}/${calificacionId}`,
+			method: 'PUT',
+			payload: dto,
+			consistencyLevel: 'server-confirmed',
+			http$: () => this.api.actualizarCalificacion(calificacionId, dto),
+			onCommit: (cal) => {
+				this.store.replaceCalificacion(cal);
+				this.store.setSaving(false);
+				this.store.closeCalificacionDialog();
+				const contenidoId = this.contenidoStore.contenido()?.id;
+				if (contenidoId != null) this.cargarCupoPeso(contenidoId);
+			},
+			onError: (err) => {
+				this.errHandler.handle(err, 'editar evaluación');
+				this.store.setSaving(false);
+			},
+			optimistic: {
+				apply: () => {},
+				rollback: () => {},
 			},
 		});
 	}
@@ -497,8 +553,20 @@ export class CalificacionesFacade {
 				next: (cals) => {
 					this.store.setCalificaciones(cals);
 					this.store.setSaving(false);
+					this.cargarCupoPeso(contenidoId);
 				},
 				error: () => this.store.setSaving(false),
+			});
+	}
+
+	/** Peso usado / cupo restante del curso; lo calcula el servidor. Si falla, la tarjeta de peso se oculta. */
+	private cargarCupoPeso(contenidoId: number): void {
+		this.api
+			.getCupoPeso(contenidoId)
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: (cupo) => this.store.setCupoPeso(cupo),
+				error: () => this.store.setCupoPeso(null),
 			});
 	}
 

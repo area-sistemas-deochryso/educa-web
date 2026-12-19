@@ -16,9 +16,9 @@ import type {
 import { CalificacionesFacade } from '../services/calificaciones.facade';
 import { CursoContenidoUiFacade } from '../services/curso-contenido-ui.facade';
 import { CalificacionesPanelComponent } from '../components/calificaciones-panel/calificaciones-panel.component';
-import { EvaluacionFormDialogComponent } from '../components/evaluacion-form-dialog/evaluacion-form-dialog.component';
-import { CalificarDialogComponent } from '../components/calificar-dialog/calificar-dialog.component';
-import { PeriodosConfigDialogComponent } from '../components/periodos-config-dialog/periodos-config-dialog.component';
+import { EvaluacionFormPanelComponent } from '../components/evaluacion-form-panel/evaluacion-form-panel.component';
+import { CalificarPanelComponent } from '../components/calificar-panel/calificar-panel.component';
+import { PeriodosPanelComponent } from '../components/periodos-panel/periodos-panel.component';
 import { StudentTaskSubmissionsDialogComponent } from '../components/student-task-submissions-dialog/student-task-submissions-dialog.component';
 import { CursoHubCalificacionesLoader } from './curso-hub-calificaciones.loader';
 import { CursoHubEntregasService } from './curso-hub-entregas.service';
@@ -42,9 +42,9 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 		EduTooltip,
 		EmptyStateComponent,
 		CalificacionesPanelComponent,
-		EvaluacionFormDialogComponent,
-		CalificarDialogComponent,
-		PeriodosConfigDialogComponent,
+		EvaluacionFormPanelComponent,
+		CalificarPanelComponent,
+		PeriodosPanelComponent,
 		StudentTaskSubmissionsDialogComponent,
 	],
 	providers: [EduConfirmationService],
@@ -88,6 +88,7 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 					[totalEvaluaciones]="calVm().totalEvaluaciones"
 					[calificacionConfig]="calVm().calificacionConfig"
 					[totalEstudiantes]="calVm().salonEstudiantes.length"
+					[cupoPeso]="calVm().cupoPeso"
 					[focusEvaluacionId]="focusEvaluacionId()"
 					(focusConsumed)="onFocusConsumed()"
 					(crearEvaluacion)="onCrearEvaluacion()"
@@ -96,7 +97,47 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 					(eliminarEvaluacion)="onEliminarEvaluacion($event)"
 					(cambiarTipo)="onCambiarTipo($event)"
 					(configurarPeriodos)="onConfigurarPeriodos()"
-				/>
+				>
+					@if (calVm().calificacionDialogVisible) {
+						<app-evaluacion-form-panel
+							[saving]="calVm().saving"
+							[editing]="calVm().editingCalificacion"
+							[prefill]="calVm().calificacionPrefill"
+							[semanas]="vm().semanas"
+							[contenidoId]="vm().contenido?.id ?? null"
+							[cupoRestante]="calVm().cupoPeso?.cupoRestante ?? null"
+							(cancelar)="onCalificacionDialogVisibleChange(false)"
+							(save)="onSaveEvaluacion($event)"
+						/>
+					}
+					@if (calVm().calificarDialogVisible) {
+						<app-calificar-panel
+							[saving]="calVm().saving"
+							[calificacion]="calVm().selectedCalificacion"
+							[estudiantes]="estudiantesList()"
+							[grupos]="calVm().gruposForCalificar"
+							[calificacionConfig]="calVm().calificacionConfig"
+							[gruposCargados]="calVm().gruposForCalificarCargados"
+							[puedeVerEntregas]="true"
+							(cerrar)="onCerrarCalificar()"
+							(save)="onSaveCalificaciones($event)"
+							(saveGrupos)="onSaveCalificacionesGrupos($event)"
+							(verEntregas)="onVerEntregas()"
+							(irACrearGrupos)="onIrACrearGrupos()"
+						/>
+					}
+					@if (calVm().periodosDialogVisible) {
+						<app-periodos-panel
+							[saving]="calVm().saving"
+							[periodos]="calVm().periodos"
+							[contenidoId]="vm().contenido?.id ?? null"
+							[totalSemanas]="vm().contenido?.numeroSemanas ?? 16"
+							(cerrar)="onCerrarPeriodos()"
+							(crearPeriodo)="onCrearPeriodo($event)"
+							(eliminarPeriodo)="onEliminarPeriodo($event)"
+						/>
+					}
+				</app-calificaciones-panel>
 			} @else if (vm().error) {
 				<app-empty-state
 					icon="pi pi-exclamation-triangle"
@@ -112,33 +153,6 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 		</div>
 
 		<!-- #region Diálogos (siempre en el DOM, nunca dentro de @if) -->
-		<app-evaluacion-form-dialog
-			[visible]="calVm().calificacionDialogVisible"
-			[saving]="calVm().saving"
-			[editing]="calVm().editingCalificacion"
-			[prefill]="calVm().calificacionPrefill"
-			[semanas]="vm().semanas"
-			[contenidoId]="vm().contenido?.id ?? null"
-			(visibleChange)="onCalificacionDialogVisibleChange($event)"
-			(save)="onSaveEvaluacion($event)"
-		/>
-
-		<app-calificar-dialog
-			[visible]="calVm().calificarDialogVisible"
-			[saving]="calVm().saving"
-			[calificacion]="calVm().selectedCalificacion"
-			[estudiantes]="estudiantesList()"
-			[grupos]="calVm().gruposForCalificar"
-			[calificacionConfig]="calVm().calificacionConfig"
-			[gruposCargados]="calVm().gruposForCalificarCargados"
-			[puedeVerEntregas]="true"
-			(visibleChange)="onCalificarDialogVisibleChange($event)"
-			(save)="onSaveCalificaciones($event)"
-			(saveGrupos)="onSaveCalificacionesGrupos($event)"
-			(verEntregas)="onVerEntregas()"
-			(irACrearGrupos)="onIrACrearGrupos()"
-		/>
-
 		<app-student-task-submissions-dialog
 			[visible]="vm().taskSubmissionsDialogVisible"
 			[data]="vm().taskSubmissionsData"
@@ -147,17 +161,6 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 			[loading]="vm().taskSubmissionsLoading"
 			(visibleChange)="onEntregasVisibleChange($event)"
 			(calificarEvaluacion)="onCalificarDesdeEntregas($event)"
-		/>
-
-		<app-periodos-config-dialog
-			[visible]="calVm().periodosDialogVisible"
-			[saving]="calVm().saving"
-			[periodos]="calVm().periodos"
-			[contenidoId]="vm().contenido?.id ?? null"
-			[totalSemanas]="vm().contenido?.numeroSemanas ?? 16"
-			(visibleChange)="onPeriodosDialogVisibleChange($event)"
-			(crearPeriodo)="onCrearPeriodo($event)"
-			(eliminarPeriodo)="onEliminarPeriodo($event)"
 		/>
 
 		<edu-confirm-dialog />
@@ -293,13 +296,13 @@ export class ProfesorCursoHubCalificacionesComponent {
 	}
 
 	protected onSaveEvaluacion(dto: CrearCalificacionDto): void {
-		this.calFacade.crearCalificacion(dto);
+		this.calFacade.guardarEvaluacion(dto);
 	}
 	// #endregion
 
 	// #region Calificar
-	protected onCalificarDialogVisibleChange(visible: boolean): void {
-		if (!visible) this.calFacade.closeCalificarDialog();
+	protected onCerrarCalificar(): void {
+		this.calFacade.closeCalificarDialog();
 	}
 
 	protected onSaveCalificaciones(dto: CalificarLoteDto): void {
@@ -343,8 +346,8 @@ export class ProfesorCursoHubCalificacionesComponent {
 		this.calFacade.openPeriodosDialog();
 	}
 
-	protected onPeriodosDialogVisibleChange(visible: boolean): void {
-		if (!visible) this.calFacade.closePeriodosDialog();
+	protected onCerrarPeriodos(): void {
+		this.calFacade.closePeriodosDialog();
 	}
 
 	protected onCrearPeriodo(dto: CrearPeriodoDto): void {

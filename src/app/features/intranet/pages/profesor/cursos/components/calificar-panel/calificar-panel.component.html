@@ -1,0 +1,140 @@
+@if (calificacion(); as cal) {
+	<section class="calificar" [attr.aria-label]="'Calificar ' + cal.titulo">
+		<!-- #region Cabecera -->
+		<header class="calificar__cabecera">
+			<h3 class="calificar__titulo">{{ cal.esGrupal ? 'Calificar (grupal)' : 'Calificar' }}: {{ cal.titulo }}</h3>
+			<edu-button
+				icon="pi pi-times"
+				[text]="true"
+				[rounded]="true"
+				size="small"
+				data-info-anchor="profesor-calificar-cerrar"
+				[pt]="{ root: { 'aria-label': 'Cerrar calificación' } }"
+				(click)="cerrar.emit()"
+			/>
+		</header>
+
+		<div class="calificar__metadata">
+			<edu-tag [value]="tipoLabel(cal.tipo)" styleClass="tag-neutral" />
+			@if (cal.esGrupal) {
+				<edu-tag value="Grupal" severity="warn" icon="pi pi-users" />
+			}
+			<span class="calificar__dato"><i class="pi pi-percentage" aria-hidden="true"></i> Peso: {{ (cal.peso * 100).toFixed(0) }}%</span>
+			<span class="calificar__dato"><i class="pi pi-calendar" aria-hidden="true"></i> {{ cal.fechaEvaluacion | date: 'dd/MM/yyyy' }}</span>
+			<span class="calificar__dato"><i class="pi pi-bookmark" aria-hidden="true"></i> Semana {{ cal.numeroSemana }}</span>
+			@if (conTarea() && puedeVerEntregas()) {
+				<edu-button
+					label="Ver entregas de la tarea"
+					icon="pi pi-inbox"
+					[text]="true"
+					size="small"
+					data-info-anchor="profesor-calificar-ver-entregas"
+					(click)="verEntregas.emit()"
+				/>
+			}
+		</div>
+		<!-- #endregion -->
+
+		<!-- #region Buscador y resumen -->
+		<span class="calificar__buscar p-input-icon-left">
+			<i class="pi pi-search" aria-hidden="true"></i>
+			<input
+				eduInputText
+				[ngModel]="searchQuery()"
+				(ngModelChange)="searchQuery.set($event)"
+				[placeholder]="isGrupal() ? 'Buscar grupo o miembro...' : 'Buscar por nombre...'"
+				[attr.aria-label]="isGrupal() ? 'Buscar grupo o miembro' : 'Buscar estudiante'"
+				class="w-full"
+			/>
+		</span>
+
+		<div class="calificar__stats">
+			<span class="calificar__dato">
+				<i class="pi pi-users" aria-hidden="true"></i>
+				@if (isGrupal()) {
+					{{ stats().total }} estudiantes en {{ grupoStats().totalGrupos }} grupos
+				} @else {
+					{{ stats().total }} estudiantes
+				}
+			</span>
+			<span class="calificar__dato"><i class="pi pi-check-circle" aria-hidden="true"></i> {{ stats().conNota }} calificados</span>
+			@if (stats().conNota > 0) {
+				@if (!isLiteral()) {
+					<span class="calificar__dato"><i class="pi pi-chart-line" aria-hidden="true"></i> Prom: {{ stats().promedio.toFixed(1) }}</span>
+				}
+				<edu-tag [value]="stats().aprobados + ' aprobados'" severity="success" [rounded]="true" />
+				<edu-tag [value]="stats().desaprobados + ' desaprobados'" severity="danger" [rounded]="true" />
+			}
+			@if (stats().sinCalificar > 0) {
+				<edu-tag [value]="stats().sinCalificar + ' sin nota'" severity="secondary" [rounded]="true" />
+			}
+		</div>
+		<!-- #endregion -->
+
+		@if (isGrupal() && gruposIncompletos().length > 0) {
+			<p class="calificar__aviso" role="alert">
+				<i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+				Falta la nota de grupo o la de los demás miembros en: {{ gruposIncompletos().join(', ') }}.
+			</p>
+		}
+
+		<!-- #region Notas -->
+		@if (!isGrupal()) {
+			@if (filteredRows().length > 0) {
+				<app-calificar-individual-table
+					[rows]="filteredRows()"
+					[config]="calificacionConfig()"
+					[isLiteral]="isLiteral()"
+					[literales]="literalesOrdenados()"
+					[conTarea]="conTarea()"
+					(edited)="onEdited()"
+				/>
+			} @else {
+				<div class="calificar__vacio">
+					<i class="pi pi-search" aria-hidden="true"></i>
+					<p>No se encontraron estudiantes</p>
+				</div>
+			}
+		} @else if (sinGrupos()) {
+			<div class="calificar__vacio" data-info-anchor="profesor-calificar-sin-grupos">
+				<i class="pi pi-users" aria-hidden="true"></i>
+				<p>Esta evaluación es grupal y el curso todavía no tiene grupos.</p>
+				<p class="calificar__ayuda">Crea los grupos en Mis Salones y vuelve a calificar.</p>
+				<edu-button
+					label="Crear grupos en Mis Salones"
+					icon="pi pi-arrow-right"
+					size="small"
+					data-info-anchor="profesor-calificar-crear-grupos"
+					(click)="irACrearGrupos.emit()"
+				/>
+			</div>
+		} @else if (filteredGrupoRows().length > 0) {
+			<app-calificar-grupo-list
+				[rows]="filteredGrupoRows()"
+				[config]="calificacionConfig()"
+				[isLiteral]="isLiteral()"
+				[literales]="literalesOrdenados()"
+				(edited)="onEdited()"
+			/>
+		} @else {
+			<div class="calificar__vacio">
+				<i class="pi pi-users" aria-hidden="true"></i>
+				<p>No se encontraron grupos</p>
+			</div>
+		}
+		<!-- #endregion -->
+
+		<footer class="calificar__acciones">
+			<edu-button label="Cancelar" [text]="true" data-info-anchor="profesor-calificar-cancelar" (click)="cerrar.emit()" />
+			<edu-button
+				class="calificar__guardar"
+				[label]="isGrupal() ? 'Guardar notas grupales' : 'Guardar notas'"
+				icon="pi pi-check"
+				data-info-anchor="profesor-calificar-guardar"
+				[loading]="saving()"
+				[disabled]="!hasChanges()"
+				(click)="onSave()"
+			/>
+		</footer>
+	</section>
+}
