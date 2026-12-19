@@ -276,6 +276,10 @@ export interface EstadisticasAsistenciaDia {
 	falta: number;
 	justificado: number;
 	pendiente: number;
+	/** Server: asistió + tardanza. The client never sums it (INV-C19). */
+	presentes?: number;
+	/** Server: whole-number percent of present students. Absent when `total` is 0. */
+	porcentajePresentes?: number;
 }
 
 /**

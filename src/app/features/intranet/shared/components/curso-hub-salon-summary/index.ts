@@ -1,3 +1,3 @@
 // #region Implementation
-export { CursoHubSalonSummaryComponent } from './curso-hub-salon-summary.component';
+export { CursoHubSalonSummaryComponent, type CursoHubSalonGrupo } from './curso-hub-salon-summary.component';
 // #endregion

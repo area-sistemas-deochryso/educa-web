@@ -1,3 +1,5 @@
+import type { ConfiguracionCalificacionListDto } from './classroom.models';
+
 // #region Types
 export const TIPOS_EVALUACION = [
   'Tarea',
@@ -65,6 +67,12 @@ export interface EstudianteNotasResumenDto {
   nombreCompleto: string;
   notas: NotaResumenDto[];
   promedios: PromedioDto[];
+  /** Promedio general del estudiante en el curso. Lo calcula el BE; ausente en un BE anterior. */
+  promedioGeneral?: number | null;
+  /** Cantidad de evaluaciones del curso con nota del estudiante. Lo calcula el BE; ausente en un BE anterior. */
+  evaluacionesCalificadas?: number;
+  /** % del curso con nota (0-100, entero). Lo calcula el BE; ausente en un BE anterior. */
+  coberturaEvaluada?: number;
 }
 
 export interface SalonNotasResumenDto {
@@ -73,5 +81,11 @@ export interface SalonNotasResumenDto {
   evaluaciones: CalificacionDto[];
   periodos: PeriodoCalificacionDto[];
   estudiantes: EstudianteNotasResumenDto[];
+  /** Suma de los pesos de las evaluaciones, en fracción 0-1. Lo calcula el BE; ausente en un BE anterior. */
+  pesoTotalEvaluaciones?: number;
+  /** Misma suma en porcentaje 0-100 (lista para mostrar). Lo calcula el BE; ausente en un BE anterior. */
+  pesoTotalEvaluacionesPercent?: number;
+  /** Escala de calificación del salón; ausente si no hay configuración. */
+  escalaCalificacion?: ConfiguracionCalificacionListDto | null;
 }
 // #endregion

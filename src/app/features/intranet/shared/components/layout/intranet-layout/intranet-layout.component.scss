@@ -9,9 +9,9 @@
 
 // #region Header
 .intranet-header {
-	background-color: var(--intranet-background-color);
+	background-color: var(--surface-card);
 	padding: env(safe-area-inset-top, 0) 3rem 0 !important;
-	border-bottom: 1px solid var(--gray-300);
+	border-bottom: 1px solid var(--surface-border);
 	overflow: visible;
 	position: sticky;
 	top: 0;
@@ -23,7 +23,7 @@
 	align-items: center;
 	max-width: 1400px;
 	margin: 0 auto;
-	height: 60px;
+	height: 56px;
 	overflow: visible;
 }
 
@@ -44,9 +44,10 @@
 	flex-shrink: 0;
 }
 
-// Perfil se empuja a la derecha.
+// Perfil se empuja a la derecha (order: píldora 0 | nav 1 | buscador 2 | usuario 3).
 app-user-profile-menu {
-	margin-left: auto;
+	order: 3;
+	margin-left: 0.25rem;
 	flex-shrink: 0;
 }
 
@@ -61,9 +62,12 @@ app-user-profile-menu {
 // #region Nav links (overflow medido: los grupos que no entran caen al pill "Más")
 .nav-links {
 	display: flex;
-	align-items: center;
+	// stretch: cada ítem llena la altura de la barra y su subrayado activo cae sobre el borde inferior.
+	align-items: stretch;
 	gap: 0.25rem;
 	flex: 1 1 auto;
+	order: 1;
+	align-self: stretch;
 	min-width: 0;
 	// * overflow visible a propósito: el dropdown de cada pill (incl. "Más") se posiciona
 	// absoluto dentro de este contenedor. El recorte de qué grupos entran ya lo resuelve
@@ -79,6 +83,8 @@ app-user-profile-menu {
 	top: -9999px;
 	left: -9999px;
 	flex: 0 0 auto;
+	align-self: auto;
+	height: 56px;
 }
 
 .nav-links__measure-item {
@@ -288,8 +294,11 @@ app-user-profile-menu {
 
 .intranet-content {
 	flex: 1;
-	background-color: var(--intranet-background-color);
-	padding: 2rem;
+	background-color: var(--surface-ground);
+	// Contenedor único: los bordes del contenido coinciden con los de la cabecera (.header-container:
+	// max-width 1400px + relleno 1.75rem). Las páginas no fijan su propio ancho máximo.
+	padding-block: 2rem;
+	padding-inline: max(1rem, calc((100% - 1400px) / 2 + 1.75rem));
 }
 // #endregion
 

@@ -62,4 +62,34 @@ describe('CursoHubSalonSummaryComponent', () => {
 		expect(link(render({ salonesTarget: TARGET }))?.getAttribute('href')).toBe('/intranet/profesor/salones?horarioId=1');
 		expect(link(render({ salonesTarget: null }))).toBeNull();
 	});
+
+	describe('student variant', () => {
+		function renderStudent(grupo: { nombre: string; nombres: string[] } | null) {
+			TestBed.resetTestingModule();
+			TestBed.configureTestingModule({ providers: [provideRouter([])] });
+			const fixture = TestBed.createComponent(CursoHubSalonSummaryComponent);
+			const ref = fixture.componentRef as ComponentRef<CursoHubSalonSummaryComponent>;
+			ref.setInput('rol', 'estudiante');
+			ref.setInput('summary', SUMMARY);
+			ref.setInput('currentCursoId', 24);
+			ref.setInput('variant', 'student');
+			ref.setInput('grupo', grupo);
+			fixture.detectChanges();
+			return fixture.nativeElement as HTMLElement;
+		}
+
+		it('shows classmates and my group instead of the professor KPIs', () => {
+			const el = renderStudent({ nombre: 'Grupo 1', nombres: ['Ana (tú)', 'Luis', 'Eva'] });
+
+			expect(el.querySelector('[data-info-anchor="curso-hub-salon-companeros"]')?.textContent).toContain('28');
+			const group = el.querySelector('[data-info-anchor="curso-hub-salon-mi-grupo"]')?.textContent ?? '';
+			expect(group).toContain('Grupo 1 · 3 integrantes');
+			expect(group).toContain('Ana (tú), Luis y Eva');
+			expect(el.textContent).not.toContain('Tutoría');
+		});
+
+		it('omits the group card when the student has none', () => {
+			expect(renderStudent(null).querySelector('[data-info-anchor="curso-hub-salon-mi-grupo"]')).toBeNull();
+		});
+	});
 });

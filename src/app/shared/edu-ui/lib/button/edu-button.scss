@@ -137,7 +137,7 @@
 	&[data-severity='info'] { border-color: var(--eduui-sky-200); color: var(--eduui-sky-500); &:not(:disabled):hover { background: var(--eduui-sky-50); } &:not(:disabled):active { background: var(--eduui-sky-100); } }
 	&[data-severity='warn'] { border-color: var(--eduui-orange-200); color: var(--eduui-orange-500); &:not(:disabled):hover { background: var(--eduui-orange-50); } &:not(:disabled):active { background: var(--eduui-orange-100); } }
 	&[data-severity='danger'] { border-color: var(--eduui-red-200); color: var(--eduui-red-500); &:not(:disabled):hover { background: var(--eduui-red-50); } &:not(:disabled):active { background: var(--eduui-red-100); } }
-	&[data-severity='help'] { border-color: var(--eduui-purple-200); color: var(--eduui-purple-500); &:not(:disabled):hover { background: var(--eduui-purple-50); } &:not(:disabled):active { background: var(--eduui-purple-100); } }
+	&[data-severity='help'] { border-color: var(--eduui-purple-200); color: var(--eduui-purple-700); &:not(:disabled):hover { background: var(--eduui-purple-50); } &:not(:disabled):active { background: var(--eduui-purple-100); } }
 	&[data-severity='contrast'] { border-color: var(--eduui-surface-700); color: var(--eduui-surface-950); &:not(:disabled):hover { background: var(--eduui-surface-50); } &:not(:disabled):active { background: var(--eduui-surface-100); } }
 }
 
@@ -151,7 +151,7 @@
 	&[data-severity='info'] { color: var(--eduui-sky-500); &:not(:disabled):hover { background: var(--eduui-sky-50); } &:not(:disabled):active { background: var(--eduui-sky-100); } }
 	&[data-severity='warn'] { color: var(--eduui-orange-500); &:not(:disabled):hover { background: var(--eduui-orange-50); } &:not(:disabled):active { background: var(--eduui-orange-100); } }
 	&[data-severity='danger'] { color: var(--eduui-red-500); &:not(:disabled):hover { background: var(--eduui-red-50); } &:not(:disabled):active { background: var(--eduui-red-100); } }
-	&[data-severity='help'] { color: var(--eduui-purple-500); &:not(:disabled):hover { background: var(--eduui-purple-50); } &:not(:disabled):active { background: var(--eduui-purple-100); } }
+	&[data-severity='help'] { color: var(--eduui-purple-700); &:not(:disabled):hover { background: var(--eduui-purple-50); } &:not(:disabled):active { background: var(--eduui-purple-100); } }
 	&[data-severity='contrast'] { color: var(--eduui-surface-950); &:not(:disabled):hover { background: var(--eduui-surface-50); } &:not(:disabled):active { background: var(--eduui-surface-100); } }
 }
 
@@ -166,4 +166,7 @@
 		&:not(:disabled):hover { background: var(--eduui-surface-100); border-color: var(--eduui-surface-100); }
 		&:not(:disabled):active { background: var(--eduui-surface-200); border-color: var(--eduui-surface-200); }
 	}
+	// AA: purple-500 text is ~3.4:1 on light and ~4:1 on dark; light uses 700, dark uses 400.
+	.edu-button.edu-button--outlined[data-severity='help'],
+	.edu-button.edu-button--text[data-severity='help'] { color: var(--eduui-purple-400); }
 }

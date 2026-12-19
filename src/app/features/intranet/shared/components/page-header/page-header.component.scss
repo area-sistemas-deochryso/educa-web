@@ -5,14 +5,14 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.75rem;
-	padding: 0 2rem;
+	padding: 0;
 	margin-bottom: 1.5rem;
 	min-height: 40px;
 	contain: layout style;
 
+	// El prototipo usa solo título + subtítulo: el ícono sigue en el DOM (API estable) pero no se pinta.
 	> i {
-		font-size: 1.5rem;
-		color: var(--intranet-default-text-color);
+		display: none;
 	}
 
 	.title-container {
@@ -22,15 +22,17 @@
 		gap: 0.15rem;
 
 		h1 {
-			font-size: 1.5rem;
-			font-weight: 600;
-			color: var(--intranet-default-text-color);
+			font-size: 2.25rem;
+			font-weight: 700;
+			line-height: 1.15;
+			letter-spacing: -0.01em;
+			color: var(--eduui-brand-ink);
 			margin: 0;
 		}
 
 		p {
-			font-size: 0.875rem;
-			color: var(--intranet-soft-text-color, var(--text-color-secondary));
+			font-size: 0.9375rem;
+			color: var(--text-color-secondary);
 			margin: 0;
 		}
 	}
@@ -51,3 +53,9 @@
 	}
 }
 // #endregion
+
+@media screen and (max-width: 640px) {
+	.page-header .title-container h1 {
+		font-size: 1.75rem;
+	}
+}

@@ -24,6 +24,7 @@ import {
 	CalendarMonthRef,
 	daysInMonth,
 	describeCell,
+	describeDate,
 	formatMonthKey,
 	indexRecords,
 	latestRecordMonth,
@@ -42,8 +43,21 @@ interface CalendarCell {
 	readonly label: string;
 	readonly estado: AttendanceCalendarState | null;
 	readonly icon: string | null;
+	readonly stateLabel: string | null;
+	readonly hora: string | null;
+	readonly selected: boolean;
 	readonly esRecuperacion: boolean;
 	readonly focusable: boolean;
+}
+
+interface DayDetail {
+	readonly title: string;
+	readonly estado: AttendanceCalendarState | null;
+	readonly stateLabel: string;
+	readonly icon: string | null;
+	readonly hora: string | null;
+	readonly esRecuperacion: boolean;
+	readonly justificacion: string | null;
 }
 
 interface LegendItem {
@@ -69,6 +83,10 @@ interface LegendItem {
  * - **Teclado**: cuadrícula con un solo tab stop (roving tabindex); flechas, Home/End (fila),
  *   PageUp/PageDown (mes). Las flechas cruzan de mes cuando la navegación lo permite.
  *
+ * - **Celdas con palabra y hora** (`showCellText`) y **panel de detalle del día** (`showDetail`):
+ *   opt-in, apagados por defecto para quien ya lo usa. La hora y la justificación solo se
+ *   muestran si el día las trae; nunca se inventan. Click, Enter o Espacio eligen el día.
+ *
  * Pendiente de conectar: lo monta F25b (brief 819).
  */
 @Component({
@@ -87,6 +105,10 @@ export class AttendanceCalendarComponent {
 	readonly initialMonth = input<string | null>(null);
 	readonly minMonth = input<string | null>(null);
 	readonly maxMonth = input<string | null>(null);
+	/** Escribe el nombre del estado y la hora (si la hay) dentro de cada celda. */
+	readonly showCellText = input(false);
+	/** Muestra el panel con el detalle del día elegido. */
+	readonly showDetail = input(false);
 	readonly monthChange = output<string>();
 	// #endregion
 
@@ -102,6 +124,8 @@ export class AttendanceCalendarComponent {
 	// #region State
 	private readonly selectedMonth = signal<CalendarMonthRef | null>(null);
 	private readonly activeDay = signal<number | null>(null);
+	/** Clave `YYYY-MM-DD` del día elegido; al cambiar de mes deja de coincidir y el panel se oculta. */
+	private readonly selectedKey = signal<string | null>(null);
 
 	private readonly records = computed(() => indexRecords(this.days()));
 
@@ -129,6 +153,7 @@ export class AttendanceCalendarComponent {
 		const { year, month } = this.visibleMonth();
 		const records = this.records();
 		const focusable = this.focusableDay();
+		const selectedKey = this.selectedKey();
 		return buildMonthWeeks(year, month).map((week) =>
 			week.map((day) => {
 				if (day === null) return null;
@@ -139,6 +164,9 @@ export class AttendanceCalendarComponent {
 					label: describeCell(year, month, day, record),
 					estado: record?.estado ?? null,
 					icon: record ? ATTENDANCE_STATE_ICONS[record.estado] : null,
+					stateLabel: record ? ATTENDANCE_STATE_LABELS[record.estado] : null,
+					hora: record?.hora ?? null,
+					selected: key === selectedKey,
 					esRecuperacion: record?.esRecuperacion ?? false,
 					focusable: day === focusable,
 				};
@@ -147,6 +175,24 @@ export class AttendanceCalendarComponent {
 	});
 
 	readonly hasRecords = computed(() => this.weeks().some((week) => week.some((cell) => cell?.estado)));
+
+	readonly detail = computed<DayDetail | null>(() => {
+		const key = this.selectedKey();
+		if (!this.showDetail() || !key) return null;
+		const { year, month } = this.visibleMonth();
+		if (!key.startsWith(formatMonthKey({ year, month }))) return null;
+		const day = Number(key.slice(8, 10));
+		const record = this.records().get(key);
+		return {
+			title: describeDate(year, month, day),
+			estado: record?.estado ?? null,
+			stateLabel: record ? ATTENDANCE_STATE_LABELS[record.estado] : 'Sin registro',
+			icon: record ? ATTENDANCE_STATE_ICONS[record.estado] : null,
+			hora: record?.hora ?? null,
+			esRecuperacion: record?.esRecuperacion ?? false,
+			justificacion: record?.justificacion ?? null,
+		};
+	});
 
 	readonly canGoPrevious = computed(() => this.isMonthAllowed(monthIndex(this.visibleMonth()) - 1));
 	readonly canGoNext = computed(() => this.isMonthAllowed(monthIndex(this.visibleMonth()) + 1));
@@ -177,6 +223,10 @@ export class AttendanceCalendarComponent {
 				return this.handleRowEdge(event, day, -weekdayIndex(year, month, day));
 			case 'End':
 				return this.handleRowEdge(event, day, 6 - weekdayIndex(year, month, day));
+			case 'Enter':
+			case ' ':
+				event.preventDefault();
+				return this.selectDay(day);
 			case 'PageUp':
 				return this.handleMonthJump(event, day, -1);
 			case 'PageDown':
@@ -186,6 +236,13 @@ export class AttendanceCalendarComponent {
 
 	onCellFocus(day: number): void {
 		this.activeDay.set(day);
+	}
+
+	/** Elige el día (click, Enter o Espacio); el panel de detalle lo muestra si `showDetail`. */
+	selectDay(day: number): void {
+		const { year, month } = this.visibleMonth();
+		this.activeDay.set(day);
+		this.selectedKey.set(`${formatMonthKey({ year, month })}-${String(day).padStart(2, '0')}`);
 	}
 
 	private handleMove(event: KeyboardEvent, day: number, offset: number): void {

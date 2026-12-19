@@ -2,41 +2,31 @@
 .profile-trigger {
 	display: flex;
 	align-items: center;
-	gap: 0.75rem;
-	padding: 0.5rem 0.75rem;
-	background: var(--intranet-background-color, #eeeeee);
+	gap: 0.625rem;
+	padding: 0.25rem 0.875rem 0.25rem 0.25rem;
+	background: var(--surface-card);
 	border: 1px solid var(--surface-border);
-	border-radius: var(--border-radius);
+	border-radius: 999px;
 	cursor: pointer;
 	transition:
 		all 0.25s cubic-bezier(0.4, 0, 0.2, 1),
 		box-shadow 0.25s ease;
 
 	&:hover {
-		background: var(--surface-hover);
-		border-color: var(--accent-interactive);
-		box-shadow:
-			0 4px 12px rgba(0, 0, 0, 0.08),
-			0 0 0 1px var(--primary-200);
-		transform: translateY(-1px);
+		border-color: var(--eduui-brand-primary-soft-border);
 
 		.profile-avatar-wrapper {
 			transform: scale(1.05);
 		}
 
 		.chevron-icon {
-			color: var(--nav-active);
+			color: var(--text-color);
 		}
 	}
 
 	&:focus-visible {
 		outline: 2px solid var(--eduui-focus-ring-color, #1d4ed8);
 		outline-offset: 2px;
-	}
-
-	&:active {
-		transform: translateY(0);
-		box-shadow: var(--shadow-1);
 	}
 }
 
@@ -132,7 +122,7 @@
 .profile-trigger.open {
 	.chevron-icon {
 		transform: rotate(180deg);
-		color: var(--nav-active);
+		color: var(--text-color);
 	}
 }
 

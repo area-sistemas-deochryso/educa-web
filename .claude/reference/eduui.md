@@ -188,6 +188,30 @@ Familia `--eduui-status-{success|warn|danger|violet|info|neutral}-{bg|fg|border|
 
 Contraste WCAG medido con la fórmula de luminancia relativa (página clara `#ffffff`, oscura `#18181b`). Todo texto ≥ 4,5:1; todo `solid` ≥ 3:1. Los `--attendance-*` de la capa app **no** se usan: `falta #f44336` no llega a 4,5:1 como texto.
 
+### Tokens `--eduui-brand-*` (P127 F18, claro / oscuro)
+
+Fuente: prototipo del estudiante. Navy = identidad; verde = acción "en vivo / unirme". `primary`/`success` son **relleno** con su `on-*` como texto; `-text` es para texto/íconos sobre el fondo de página. `warn` (ámbar de "Tareas por entregar") **no** tiene token brand: se reutiliza `--eduui-status-warn-{bg,fg,border,solid}` (#fdf0cf/#5c3a00 ya coinciden con el prototipo).
+
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `--eduui-brand-primary` | #1f2a6b | #3a49a8 | fondo emblema, avatar usuario, tile de iniciales |
+| `--eduui-brand-on-primary` | #ffffff | #ffffff | texto sobre `brand-primary` |
+| `--eduui-brand-primary-hover` | #151d4f | #2f3d94 | hover del relleno |
+| `--eduui-brand-primary-text` | #1f2a6b | #b4bdf7 | texto/íconos navy sobre la página |
+| `--eduui-brand-primary-soft-bg` / `-soft-fg` / `-soft-border` | #eef0fb / #1f2a6b / #c3cff0 | #262b52 / #c9d0fa / #3c4690 | chip suave ("Hoy"), botón secundario |
+| `--eduui-brand-success` | #3b7a14 | #3b7a14 | botón «Unirme a la sala», progreso, En curso |
+| `--eduui-brand-on-success` | #ffffff | #ffffff | texto sobre `brand-success` |
+| `--eduui-brand-success-hover` | #2f6a0d | #2f6a0d | hover del relleno |
+| `--eduui-brand-success-text` | #3b7a14 | #9bd66a | texto verde sobre la página |
+| `--eduui-brand-success-soft-bg` / `-soft-fg` | #d7f0c2 / #1f4a08 | #234012 / #cdeeb2 | chip "Disponible ahora" |
+| `--eduui-brand-success-ring` | #86c955 | #86c955 | borde/anillo de tarjeta en vivo (decorativo; el significado lo lleva el texto) |
+| `--eduui-brand-ink` | #141a3d | #e4e4e7 | títulos fuertes |
+| `--eduui-brand-tint-base` | #ffffff | #18181b | base para teñir el color del curso |
+
+Tinte de avatar de curso: `curso-colors` ya da un color único por curso (relleno, texto blanco) y no se duplica una paleta pastel del prototipo (sus ink/tint son datos de ejemplo). Para tile pastel: `background: color-mix(in srgb, <color del curso> 14%, var(--eduui-brand-tint-base))` con texto del color del curso.
+
+Contraste medido (WCAG, página `#ffffff` / `#18181b`): claro: on-primary/primary 13,11; primary-text/página 13,11; soft-fg/soft-bg 11,55; on-success/success 5,28; success-text/página 5,28; hover 6,59; soft success 8,39; ink 16,87. Oscuro: on-primary/primary 7,78; primary-text/página 9,76; soft-fg/soft-bg 8,96; on-success/success 5,28; success vs página 3,36 (relleno, >= 3); success-text 10,31; soft success 9,08; ink 13,96. `success-ring` claro es 2,0:1 vs blanco (solo decorativo, nunca único portador de significado).
+
 ## Ver también
 
 - `src/app/shared/edu-ui/public-api.ts` — barrel completo, comentado por fase de migración (F1-F6).

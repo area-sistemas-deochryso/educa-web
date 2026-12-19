@@ -184,6 +184,11 @@
 	--eduui-overlay-popover-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
 	--eduui-overlay-modal-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
 	--eduui-overlay-navigation-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+	/* Tarjetas de listado clicables (hover): fondo del tema y elevación. */
+	--eduui-card-background: var(--surface-card, var(--eduui-content-background));
+	--eduui-card-hover-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+	--eduui-card-border-color: var(--surface-card-border, var(--eduui-content-border-color));
+	--eduui-card-shadow: var(--surface-card-shadow, 0 1px 3px 0 rgba(0, 0, 0, 0.1));
 	/* P127 F3 — status palette (attendance, task state). Text always sits on its own tint:
 	   fg/bg pairs are >= 4.5:1 (measured, see reference/eduui.md). `solid` is for non-text
 	   marks (bar segments, dots) and meets 3:1 against the page background. */
@@ -211,6 +216,27 @@
 	--eduui-status-neutral-fg: #3d4467;
 	--eduui-status-neutral-border: #b4b9d0;
 	--eduui-status-neutral-solid: #6b7194;
+
+	/* P127 F18 — brand tokens (student/teacher redesign). Navy = identity (emblem, user avatar,
+	   initials tile); green = "live / join" actions. `-primary`/`-success` are FILLS with their
+	   `-on-*` text; `-text` is the variant for text/icons placed on the page background. */
+	--eduui-brand-primary: #1f2a6b;
+	--eduui-brand-on-primary: #ffffff;
+	--eduui-brand-primary-hover: #151d4f;
+	--eduui-brand-primary-text: #1f2a6b;
+	--eduui-brand-primary-soft-bg: #eef0fb;
+	--eduui-brand-primary-soft-fg: #1f2a6b;
+	--eduui-brand-primary-soft-border: #c3cff0;
+	--eduui-brand-success: #3b7a14;
+	--eduui-brand-on-success: #ffffff;
+	--eduui-brand-success-hover: #2f6a0d;
+	--eduui-brand-success-text: #3b7a14;
+	--eduui-brand-success-soft-bg: #d7f0c2;
+	--eduui-brand-success-soft-fg: #1f4a08;
+	--eduui-brand-success-ring: #86c955;
+	--eduui-brand-ink: #141a3d;
+	/* Base for tinting a per-course color: color-mix(in srgb, <curso color> 14%, var(--eduui-brand-tint-base)). */
+	--eduui-brand-tint-base: #ffffff;
 }
 
 :root.dark-mode {
@@ -245,6 +271,7 @@
 	--eduui-text-muted-color: var(--eduui-surface-400);
 
 	--eduui-content-background: var(--eduui-surface-900);
+	--eduui-card-hover-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 	--eduui-content-border-color: var(--eduui-surface-700);
 
 	--eduui-form-field-background: var(--eduui-surface-950);
@@ -282,6 +309,23 @@
 	--eduui-status-neutral-fg: #d3d6e8;
 	--eduui-status-neutral-border: #51567a;
 	--eduui-status-neutral-solid: #9097bd;
+
+	--eduui-brand-primary: #3a49a8;
+	--eduui-brand-on-primary: #ffffff;
+	--eduui-brand-primary-hover: #2f3d94;
+	--eduui-brand-primary-text: #b4bdf7;
+	--eduui-brand-primary-soft-bg: #262b52;
+	--eduui-brand-primary-soft-fg: #c9d0fa;
+	--eduui-brand-primary-soft-border: #3c4690;
+	--eduui-brand-success: #3b7a14;
+	--eduui-brand-on-success: #ffffff;
+	--eduui-brand-success-hover: #2f6a0d;
+	--eduui-brand-success-text: #9bd66a;
+	--eduui-brand-success-soft-bg: #234012;
+	--eduui-brand-success-soft-fg: #cdeeb2;
+	--eduui-brand-success-ring: #86c955;
+	--eduui-brand-ink: #e4e4e7;
+	--eduui-brand-tint-base: #18181b;
 }
 
 /*

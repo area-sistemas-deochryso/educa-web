@@ -10,6 +10,10 @@ export interface TareaPendienteDto {
 	cursoId?: number | null;
 	/** El estudiante no la abrió y se publicó hace menos de 14 días. */
 	esNueva: boolean;
+	/** Tarea grupal (dato del servidor). */
+	esGrupal?: boolean;
+	/** `fechaLimite` anterior a la hora Perú del servidor; `false` sin fecha. Incluye las vencidas sin entregar. */
+	vencida?: boolean;
 }
 // #endregion
 
