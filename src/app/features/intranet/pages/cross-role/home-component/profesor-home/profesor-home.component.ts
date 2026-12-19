@@ -1,5 +1,5 @@
 // #region Imports
-import { DatePipe } from '@angular/common';
+import { DatePipe, LowerCasePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -23,6 +23,8 @@ import { enlaceAsistencia, enlaceCalificaciones, enlaceCurso, repartoSalon } fro
 	standalone: true,
 	imports: [
 		DatePipe,
+		LowerCasePipe,
+		NgTemplateOutlet,
 		RouterLink,
 		EduStateBlock,
 		EduStatusChip,
@@ -39,6 +41,8 @@ export class ProfesorHomeComponent implements OnInit {
 	protected readonly inicio = inject(ProfesorInicioFacade);
 
 	readonly title = input.required<string>();
+	/** Muestra la tarjeta «Accesos rápidos» vacía (sin favoritos); con favoritos los muestra la sección compartida del inicio. */
+	readonly accesosVacios = input(false);
 
 	protected readonly reparto = repartoSalon;
 	protected readonly enlaceAsistencia = enlaceAsistencia;

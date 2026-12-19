@@ -1,7 +1,5 @@
 .home-container {
 	padding: 1.5rem 0;
-	max-width: 1200px;
-	margin: 0 auto;
 	position: relative;
 	font-family: var(--intranet-font-family, 'Inter', sans-serif);
 }
@@ -9,7 +7,7 @@
 // #region ACCESOS RÁPIDOS
 
 .quick-access {
-	padding: 0 2rem;
+	padding: 0;
 	margin-bottom: 2.5rem;
 
 	h2 {

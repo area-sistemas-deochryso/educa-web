@@ -21,6 +21,13 @@ describe('formatPorcentaje', () => {
 	});
 });
 
+describe('formatPorcentaje — global del servidor', () => {
+	it('redondea la cifra recibida sin recalcular y ausente es «Sin registros»', () => {
+		expect(formatPorcentaje(87.6)).toEqual({ text: '88 %', severity: 'success' });
+		expect(formatPorcentaje(undefined)).toEqual({ text: 'Sin registros', severity: 'secondary' });
+	});
+});
+
 describe('sumarConteos', () => {
 	const resumen: AsistenciaCursoResumenDto = {
 		horarioId: 1,
@@ -32,6 +39,10 @@ describe('sumarConteos', () => {
 			{ estudianteId: 2, nombreCompleto: 'B', dni: '2', totalPresente: 9, totalTarde: 0, totalFalto: 1, totalClases: 10 },
 		],
 	};
+
+	it('no deriva el % global de los conteos (viene del servidor)', () => {
+		expect(sumarConteos({ ...resumen, porcentajeAsistenciaGlobal: 50 })).not.toHaveProperty('porcentajeAsistenciaGlobal');
+	});
 
 	it('suma P, T, F y J; J ausente cuenta 0', () => {
 		expect(sumarConteos(resumen)).toEqual({ totalClases: 10, presentes: 15, tardes: 1, faltas: 4, justificadas: 2 });

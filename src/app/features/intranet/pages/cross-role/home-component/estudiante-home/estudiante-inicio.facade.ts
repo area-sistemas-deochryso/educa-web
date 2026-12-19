@@ -14,7 +14,7 @@ import { EstudianteApiService } from '@features/intranet/pages/estudiante/servic
 
 import { Bloque } from '../helpers/bloque';
 import type { EstadoBloque } from '../helpers/bloque';
-import { asistenciaDeHoy, clasesDeHoy, faltaMomentoDelServidor, porEntregar, ultimaCalificacion } from './estudiante-inicio.mapper';
+import { asistenciaDeHoy, clasesDeHoy, faltaMomentoDelServidor, porEntregar, semanaDelCurso, ultimaCalificacion } from './estudiante-inicio.mapper';
 // #endregion
 
 const REFRESCO_CLASES_MS = 60_000;
@@ -59,6 +59,8 @@ export class EstudianteInicioFacade {
 	});
 	readonly clases = computed(() => clasesDeHoy(this.horarios.data() ?? []));
 	readonly salon = computed(() => this.horarios.data()?.[0]?.salonDescripcion ?? null);
+	/** «Semana N de M»: solo si el servidor la envía. */
+	readonly semana = computed(() => semanaDelCurso(this.horarios.data() ?? []));
 
 	readonly estadoTareas = computed<EstadoBloque>(() => {
 		if (!this.tareasService.loaded()) return 'loading';

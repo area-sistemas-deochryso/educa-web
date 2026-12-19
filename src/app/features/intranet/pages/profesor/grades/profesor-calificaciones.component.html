@@ -1,4 +1,8 @@
-<app-page-header icon="pi pi-chart-bar" title="Calificaciones" />
+<app-page-header
+	icon="pi pi-chart-bar"
+	title="Calificaciones"
+	subtitle="Crea evaluaciones por semana y registra las notas de tus estudiantes."
+/>
 
 <div class="grades-page p-4 pt-0">
 	@if (pageLoading()) {
@@ -10,53 +14,85 @@
 		<!-- #endregion -->
 	} @else if (cursoOptions().length === 0) {
 		<!-- #region Empty state — profesor sin cursos asignados -->
-		<div class="flex flex-column align-items-center p-5 text-color-secondary">
-			<i class="pi pi-chart-bar text-4xl mb-3"></i>
-			<p>No tienes cursos asignados</p>
+		<div class="grades-empty">
+			<span class="grades-empty__icono" aria-hidden="true"><i class="pi pi-chart-bar"></i></span>
+			<p class="grades-empty__titulo">No tienes cursos asignados</p>
 		</div>
 		<!-- #endregion -->
 	} @else {
-		<!-- #region Selector de curso -->
-		<div class="filters-row mb-3">
-			<app-picker-grid
-				data-info-anchor="curso-picker-grid"
-				[options]="cursoOptions()"
-				[selected]="selectedHorarioId()"
-				searchPlaceholder="Buscar curso..."
-				emptyMessage="Sin cursos"
-				ariaLabel="Seleccionar curso"
-				(selectionChange)="onCursoChange($event)"
-			/>
-		</div>
-		<!-- #endregion -->
+		<div class="grades-shell">
+			<!-- #region Selector de curso — lista lateral -->
+			<aside class="grades-sidebar" data-info-anchor="curso-picker-grid">
+				<span class="grades-sidebar__label">Curso</span>
+				<label class="grades-search">
+					<i class="pi pi-search" aria-hidden="true"></i>
+					<input
+						type="search"
+						class="grades-search__input"
+						placeholder="Buscar curso..."
+						aria-label="Buscar curso"
+						[value]="search()"
+						(input)="onSearch($event)"
+					/>
+				</label>
+				<ul class="grades-courses" role="listbox" aria-label="Seleccionar curso">
+					@for (c of filteredCursos(); track c.value) {
+						<li>
+							<button
+								type="button"
+								class="grades-course"
+								role="option"
+								[class.grades-course--active]="c.value === selectedHorarioId()"
+								[attr.aria-selected]="c.value === selectedHorarioId()"
+								(click)="onCursoChange(c.value)"
+							>
+								<span class="grades-course__avatar" aria-hidden="true">{{ c.initials }}</span>
+								<span class="grades-course__text">
+									<span class="grades-course__name">{{ c.cursoNombre }}</span>
+									<span class="grades-course__salon">{{ c.salon }}</span>
+								</span>
+							</button>
+						</li>
+					} @empty {
+						<li class="grades-courses__empty">Sin cursos</li>
+					}
+				</ul>
+			</aside>
+			<!-- #endregion -->
 
-		@if (contenidoLoading()) {
-			<!-- #region Loading contenido — esperando calificaciones del curso seleccionado -->
-			<div class="grades-skeleton" style="min-height: 320px">
-				<app-skeleton-loader variant="rect" width="240px" height="32px" />
-				<app-skeleton-loader variant="card" height="280px" />
-			</div>
-			<!-- #endregion -->
-		} @else if (contenido()) {
-			<!-- #region Panel — requiere contenido() no-null -->
-			<app-calificaciones-panel
-				class="motion-fade-in"
-				[calificacionesPorSemana]="calVm().calificacionesPorSemana"
-				[periodos]="calVm().periodos"
-				[loading]="calVm().loading"
-				[saving]="calVm().saving"
-				[totalEvaluaciones]="calVm().totalEvaluaciones"
-				[calificacionConfig]="calVm().calificacionConfig"
-				[totalEstudiantes]="calVm().salonEstudiantes.length"
-				(crearEvaluacion)="calFacade.openCalificacionDialog()"
-				(editarEvaluacion)="calFacade.openCalificacionDialog($event)"
-				(calificarEstudiantes)="calFacade.openCalificarDialog($event)"
-				(eliminarEvaluacion)="onEliminar($event)"
-				(cambiarTipo)="onCambiarTipo($event)"
-				(configurarPeriodos)="calFacade.openPeriodosDialog()"
-			/>
-			<!-- #endregion -->
-		}
+			<section class="grades-main">
+				@if (contenidoLoading()) {
+					<!-- #region Loading contenido — esperando calificaciones del curso seleccionado -->
+					<div class="grades-skeleton" style="min-height: 320px">
+						<app-skeleton-loader variant="rect" width="240px" height="32px" />
+						<app-skeleton-loader variant="card" height="280px" />
+					</div>
+					<!-- #endregion -->
+				} @else if (contenido()) {
+					<!-- #region Panel — requiere contenido() no-null -->
+					<app-calificaciones-panel
+						class="motion-fade-in"
+						[calificacionesPorSemana]="calVm().calificacionesPorSemana"
+						[periodos]="calVm().periodos"
+						[cursoNombre]="cursoNombreSeleccionado()"
+						[loading]="calVm().loading"
+						[saving]="calVm().saving"
+						[totalEvaluaciones]="calVm().totalEvaluaciones"
+						[calificacionConfig]="calVm().calificacionConfig"
+						[totalEstudiantes]="calVm().salonEstudiantes.length"
+						(crearEvaluacion)="calFacade.openCalificacionDialog()"
+						(editarEvaluacion)="calFacade.openCalificacionDialog($event)"
+						(calificarEstudiantes)="calFacade.openCalificarDialog($event)"
+						(eliminarEvaluacion)="onEliminar($event)"
+						(cambiarTipo)="onCambiarTipo($event)"
+						(configurarPeriodos)="calFacade.openPeriodosDialog()"
+					/>
+					<!-- #endregion -->
+				} @else {
+					<p class="grades-main__hint">Selecciona un curso para ver sus evaluaciones.</p>
+				}
+			</section>
+		</div>
 
 		<!-- #region Dialogs — siempre en el DOM (dialogs-sync.md) -->
 		<app-evaluacion-form-dialog

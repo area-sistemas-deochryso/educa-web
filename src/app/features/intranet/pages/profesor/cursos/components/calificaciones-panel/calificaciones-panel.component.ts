@@ -51,7 +51,7 @@ const FOCUS_HIGHLIGHT_MS = 6000;
 	imports: [DatePipe, EduButton, EduMenu, EduTooltip, EduTag, SkeletonLoaderComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './calificaciones-panel.component.html',
-	styleUrl: './calificaciones-panel.component.scss',
+	styleUrls: ['./calificaciones-panel.component.scss', './calificaciones-panel-evaluaciones.scss'],
 })
 export class CalificacionesPanelComponent {
 	readonly tipoLabel = tipoEvaluacionLabel;
@@ -61,6 +61,7 @@ export class CalificacionesPanelComponent {
 	// #region Inputs
 	readonly calificacionesPorSemana = input.required<Map<number, CalificacionConNotasDto[]>>();
 	readonly periodos = input.required<PeriodoCalificacionDto[]>();
+	readonly cursoNombre = input('');
 	readonly loading = input(false);
 	readonly saving = input(false);
 	readonly totalEvaluaciones = input(0);
@@ -113,12 +114,10 @@ export class CalificacionesPanelComponent {
 	readonly porCalificar = computed(() => this.conteo().pendiente + this.conteo().atrasada);
 
 	readonly pesoUsadoPercent = computed(() => {
-		const cupo = this.cupoPeso();
-		return cupo ? fraccionAPercent(cupo.pesoUsado) : null;
+		return this.cupoPeso()?.pesoAsignadoPercent ?? null;
 	});
 	readonly cupoRestantePercent = computed(() => {
-		const cupo = this.cupoPeso();
-		return cupo ? fraccionAPercent(cupo.cupoRestante) : null;
+		return this.cupoPeso()?.cupoRestantePercent ?? null;
 	});
 
 	/** Semanas con sus evaluaciones ya filtradas; las semanas sin coincidencias se omiten. */
@@ -226,10 +225,8 @@ export class CalificacionesPanelComponent {
 	}
 
 	getPromedio(cal: CalificacionConNotasDto): string {
-		if (cal.notas.length === 0) return '-';
-		const sum = cal.notas.reduce((acc, n) => acc + n.nota, 0);
-		const promedio = Math.round((sum / cal.notas.length) * 10) / 10;
-		return formatNotaConConfig(promedio, this.calificacionConfig());
+		if (cal.promedio == null) return '-';
+		return formatNotaConConfig(cal.promedio, this.calificacionConfig());
 	}
 	// #endregion
 }

@@ -1,14 +1,115 @@
 // #region Styles
-.month-nav {
-	display: flex;
-	justify-content: flex-end;
-	margin-bottom: 1rem;
-}
-
 .calendar-hint {
 	margin: 0.75rem 0 0;
-	font-size: 0.85rem;
-	color: var(--intranet-alternative-text-color, #565d7a);
+	font-size: 0.78rem;
+	color: var(--text-color-secondary);
+}
+
+// Estado vacío (sin asistencia biométrica): tarjeta blanca con ícono, sin panel gris.
+.empty-card {
+	display: flex;
+	align-items: flex-start;
+	gap: 1rem;
+	padding: 1.25rem 1.5rem;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 1rem;
+	background: var(--surface-card);
+	color: var(--text-color);
+
+	h2,
+	p {
+		margin: 0;
+	}
+}
+
+.empty-card__icon {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 50%;
+	font-size: 1.25rem;
+	background: var(--eduui-status-info-bg);
+	color: var(--eduui-status-info-fg);
+}
+
+.empty-card__title {
+	font-size: 1rem;
+	font-weight: 700;
+	color: var(--eduui-brand-ink);
+}
+
+.empty-card__body {
+	margin-top: 0.35rem !important;
+	font-size: 0.9rem;
+	line-height: 1.55;
+	color: var(--text-color-secondary);
+}
+
+// Calendario y detalle como dos tarjetas blancas (el componente base de edu-ui solo trae la rejilla).
+:host ::ng-deep {
+	.edu-month-calendar {
+		gap: 0.75rem;
+
+		@media (min-width: 700px) {
+			grid-template-columns: minmax(0, 1fr) 15.5rem;
+		}
+	}
+
+	.edu-month-calendar__grid {
+		padding: 0.9rem;
+		border: 1px solid var(--surface-card-border);
+		border-radius: 1rem;
+		background: var(--surface-card);
+	}
+
+	.edu-month-calendar__head {
+		color: var(--text-color-secondary);
+	}
+
+	.edu-month-calendar__grid .edu-month-calendar__day {
+		align-items: flex-start;
+		justify-content: flex-start;
+		gap: 0.2rem;
+		min-height: 3.6rem;
+		padding: 0.4rem 0.5rem;
+		text-align: left;
+		border-radius: 0.6rem;
+
+		&:disabled {
+			opacity: 1;
+			cursor: default;
+			border-style: dashed;
+			background: transparent;
+			border-color: var(--surface-card-border);
+			color: var(--text-color-secondary);
+		}
+	}
+
+	.edu-month-calendar__grid .edu-month-calendar__num {
+		font-size: 0.8rem;
+		font-weight: 700;
+	}
+
+	// La palabra del estado reemplaza a la letra suelta.
+	.edu-month-calendar__mark {
+		display: none;
+	}
+
+	.edu-month-calendar__grid .edu-month-calendar__secondary {
+		white-space: pre-line;
+		text-align: left;
+		text-overflow: clip;
+		font-size: 0.7rem;
+		font-weight: 600;
+		line-height: 1.25;
+	}
+
+	.edu-month-calendar__cell--blank {
+		min-height: 3.6rem;
+	}
 }
 
 .day-detail {
@@ -16,10 +117,10 @@
 	flex-direction: column;
 	gap: 0.75rem;
 	align-items: flex-start;
-	padding: 1.25rem;
-	border: 1px solid var(--p-content-border-color, #e3e6f0);
-	border-radius: 1.25rem;
-	background: var(--p-content-background, #fff);
+	padding: 1rem 1.1rem;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 1rem;
+	background: var(--surface-card);
 
 	p,
 	h2,
@@ -29,43 +130,46 @@
 }
 
 .day-detail__eyebrow {
-	font-size: 0.8rem;
+	font-size: 0.72rem;
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	color: var(--intranet-alternative-text-color, #565d7a);
+	color: var(--text-color-secondary);
 }
 
 .day-detail__title {
-	font-size: 1.35rem;
+	font-size: 1.2rem;
 	font-weight: 700;
+	color: var(--eduui-brand-ink);
 
 	&::first-letter {
-		text-transform: uppercase;
+		text-transform: lowercase;
 	}
 }
 
 .day-detail__times {
 	display: flex;
 	flex-direction: column;
-	gap: 0.5rem;
+	gap: 0.4rem;
 	align-self: stretch;
 
 	div {
 		display: flex;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 0.7rem 0.9rem;
-		border-radius: 0.75rem;
+		padding: 0.55rem 0.8rem;
+		border-radius: 0.6rem;
+		font-size: 0.85rem;
 		background: color-mix(in srgb, var(--eduui-status-neutral-solid) 10%, transparent);
 	}
 
 	dt {
-		color: var(--intranet-alternative-text-color, #565d7a);
+		color: var(--text-color-secondary);
 	}
 
 	dd {
 		margin: 0;
+		color: var(--text-color);
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 	}
@@ -73,7 +177,8 @@
 
 .day-detail__observation,
 .day-detail__note {
-	font-size: 0.9rem;
+	font-size: 0.8rem;
 	line-height: 1.55;
+	color: var(--text-color-secondary);
 }
 // #endregion

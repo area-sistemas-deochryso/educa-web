@@ -24,7 +24,7 @@ interface DropListData {
 	imports: [FormsModule, CdkDropList, CdkDrag, CdkDragHandle, EduButton, EduInputText, EduSelect, EduTag, EduTooltip, EduDialog, EduConfirmDialog, EduSkeleton, EduCheckbox],
 	providers: [EduConfirmationService],
 	templateUrl: './salon-grupos-tab.component.html',
-	styleUrl: './salon-grupos-tab.component.scss',
+	styleUrls: ['./salon-grupos-tab.component.scss', './salon-grupos-tab-dnd.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalonGruposTabComponent {

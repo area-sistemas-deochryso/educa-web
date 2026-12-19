@@ -12,7 +12,7 @@ import { FormsModule } from '@angular/forms';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { logger, withRetry } from '@core/helpers';
-import { PageHeaderComponent, PickerGridComponent } from '@intranet-shared/components';
+import { PageHeaderComponent } from '@intranet-shared/components';
 import { SkeletonLoaderComponent } from '@shared/components';
 import { ProfesorFacade } from '../services/profesor.facade';
 import { CalificacionesFacade } from '../cursos/services/calificaciones.facade';
@@ -31,6 +31,13 @@ import {
 } from '../models';
 import { EduConfirmationService, EduConfirmDialog } from '@edu-ui';
 
+/** Iniciales de 2 letras del nombre del curso (solo presentación). */
+function buildInitials(name: string): string {
+	const words = name.split(/\s+/).filter((w) => w.length > 2);
+	const letters = words.length >= 2 ? words[0][0] + words[1][0] : (words[0] ?? name).slice(0, 2);
+	return letters.toUpperCase();
+}
+
 @Component({
 	selector: 'app-teacher-grades',
 	standalone: true,
@@ -38,7 +45,6 @@ import { EduConfirmationService, EduConfirmDialog } from '@edu-ui';
 		FormsModule,
 		EduConfirmDialog,
 		PageHeaderComponent,
-		PickerGridComponent,
 		SkeletonLoaderComponent,
 		CalificacionesPanelComponent,
 		CalificarDialogComponent,
@@ -60,6 +66,7 @@ export class TeacherGradesComponent implements OnInit, OnDestroy {
 
 	// #region Estado local
 	selectedHorarioId = signal<number | null>(null);
+	readonly search = signal('');
 	private readonly _contenidoLoading = signal(false);
 	private readonly _contenido = signal<CursoContenidoDetalleDto | null>(null);
 
@@ -76,7 +83,14 @@ export class TeacherGradesComponent implements OnInit, OnDestroy {
 	readonly cursoOptions = computed(() => {
 		const horarios = this.facade.vm().horarios;
 		const seen = new Map<string, boolean>();
-		const options: { label: string; value: number; cursoId: number }[] = [];
+		const options: {
+			label: string;
+			value: number;
+			cursoId: number;
+			cursoNombre: string;
+			salon: string;
+			initials: string;
+		}[] = [];
 
 		for (const h of horarios) {
 			const key = `${h.cursoId}-${h.salonId}`;
@@ -86,11 +100,26 @@ export class TeacherGradesComponent implements OnInit, OnDestroy {
 					label: `${h.cursoNombre} - ${h.salonDescripcion}`,
 					value: h.id,
 					cursoId: h.cursoId,
+					cursoNombre: h.cursoNombre,
+					salon: h.salonDescripcion,
+					initials: buildInitials(h.cursoNombre),
 				});
 			}
 		}
 
 		return options.sort((a, b) => a.label.localeCompare(b.label));
+	});
+
+	readonly filteredCursos = computed(() => {
+		const q = this.search().trim().toLowerCase();
+		const all = this.cursoOptions();
+		return q ? all.filter((c) => c.label.toLowerCase().includes(q)) : all;
+	});
+
+	/** Nombre del curso seleccionado (para el vacío del panel de evaluaciones). */
+	readonly cursoNombreSeleccionado = computed(() => {
+		const id = this.selectedHorarioId();
+		return this.facade.vm().horarios.find((h) => h.id === id)?.cursoNombre ?? '';
 	});
 
 	/** Mapea estudiantes del salón al formato simplificado que espera el componente de calificaciones */
@@ -115,6 +144,10 @@ export class TeacherGradesComponent implements OnInit, OnDestroy {
 	// #endregion
 
 	// #region Handlers
+	onSearch(event: Event): void {
+		this.search.set((event.target as HTMLInputElement).value);
+	}
+
 	onCursoChange(horarioId: number | null): void {
 		if (horarioId === null) return;
 		this.selectedHorarioId.set(horarioId);

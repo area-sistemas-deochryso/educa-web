@@ -25,6 +25,11 @@ export interface OpcionDia {
 }
 // #endregion
 
+/** El servidor dice si la clase es hoy (`tieneClaseHoy`); `momentoHoy` cubre respuestas que aún no lo traen. */
+function esDeHoy(h: HorarioProfesorDto): boolean {
+	return h.tieneClaseHoy ?? h.momentoHoy !== undefined;
+}
+
 function claveDePar(h: HorarioProfesorDto): string {
 	return `${h.cursoId}-${h.salonId}`;
 }
@@ -40,6 +45,23 @@ export function resumenCursos(horarios: readonly HorarioProfesorDto[]): ResumenC
 		estudiantes: [...porSalon.values()].reduce((suma, n) => suma + n, 0),
 		clasesSinContenido: horarios.filter((h) => !h.contenidoResumen).length,
 	};
+}
+// #endregion
+
+// #region Avance de la tarjeta
+export interface ProgresoPar {
+	readonly hecho: number;
+	readonly total: number;
+	readonly porcentaje: number;
+}
+
+/** Semanas con material del curso: la franja más avanzada del par; `null` si ninguna franja trae resumen del servidor. */
+export function progresoPar(group: CursoHubPairGroup): ProgresoPar | null {
+	const resumenes = group.slots.flatMap((s) => (s.contenidoResumen ? [s.contenidoResumen] : []));
+	if (resumenes.length === 0) return null;
+	const mejor = resumenes.reduce((a, b) => (b.semanasConMaterial > a.semanasConMaterial ? b : a));
+	const { semanasConMaterial: hecho, numeroSemanas: total } = mejor;
+	return { hecho, total, porcentaje: total > 0 ? Math.min(100, (hecho / total) * 100) : 0 };
 }
 // #endregion
 
@@ -60,7 +82,7 @@ export function opcionesDia(horarios: readonly HorarioProfesorDto[]): OpcionDia[
 			dia,
 			etiqueta,
 			cantidad: new Set(horarios.filter((h) => h.diaSemana === dia).map(claveDePar)).size,
-			esHoy: horarios.some((h) => h.diaSemana === dia && h.momentoHoy !== undefined),
+			esHoy: horarios.some((h) => h.diaSemana === dia && esDeHoy(h)),
 		}));
 	return [todos, ...porDia];
 }

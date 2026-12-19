@@ -33,6 +33,8 @@ function evaluacion(fechaEvaluacion: string, calificados: number[], esGrupal = f
 		esGrupal,
 		fechaEvaluacion,
 		notas: calificados.map(nota),
+		calificados: calificados.length,
+		promedio: calificados.length ? 15 : undefined,
 	} as unknown as CalificacionConNotasDto;
 }
 // #endregion
@@ -168,11 +170,17 @@ describe('CalificacionesPanelComponent', () => {
 		it('la tarjeta de peso sale del cupo del servidor y se oculta si no hay cupo', () => {
 			const { fixture, cmp } = create(2, dos);
 			expect(fixture.nativeElement.querySelector('.resumen__card--peso')).toBeNull();
-			fixture.componentRef.setInput('cupoPeso', { pesoUsado: 0.4, cupoRestante: 0.6 });
+			fixture.componentRef.setInput('cupoPeso', { pesoUsado: 0.4, cupoRestante: 0.6, pesoAsignadoPercent: 40, cupoRestantePercent: 60 });
 			fixture.detectChanges();
 			expect(cmp.pesoUsadoPercent()).toBe(40);
 			expect(cmp.cupoRestantePercent()).toBe(60);
 			expect(fixture.nativeElement.querySelector('.resumen__card--peso')?.textContent).toContain('Quedan 60% por asignar');
+		});
+
+		it('el promedio sale del servidor; sin promedio muestra un guion', () => {
+			const { cmp } = create(2, dos);
+			expect(cmp.getPromedio({ ...dos[0], promedio: 16.5 })).toContain('16');
+			expect(cmp.getPromedio({ ...dos[0], promedio: undefined })).toBe('-');
 		});
 
 		it('cuenta por calificar y atrasadas', () => {

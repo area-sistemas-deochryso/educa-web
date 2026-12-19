@@ -26,6 +26,8 @@ export interface ClaseDeHoy {
 	readonly estado: EduStatusDescriptor;
 	readonly enCurso: boolean;
 	readonly salaAbierta: boolean;
+	/** Avance 0-100 de la clase en curso (reloj del servidor); `null` si no está en curso o no llegó. */
+	readonly progreso: number | null;
 }
 
 export interface TareaPorEntregar {
@@ -34,6 +36,8 @@ export interface TareaPorEntregar {
 	readonly cursoId: number | null;
 	readonly cursoNombre: string;
 	readonly esNueva: boolean;
+	/** Dato del servidor; `null` si el servidor desplegado aún no lo envía. */
+	readonly esGrupal: boolean | null;
 	readonly plazo: string;
 	readonly tono: EduStatusTone;
 	readonly vencida: boolean;
@@ -87,10 +91,20 @@ export function clasesDeHoy(horarios: readonly HorarioProfesorDto[]): ClaseDeHoy
 					estado,
 					enCurso: h.momentoHoy === 'en_curso',
 					salaAbierta: h.salaAbierta === true,
+					progreso: h.momentoHoy === 'en_curso' && typeof h.progresoClase === 'number' ? h.progresoClase : null,
 				},
 			];
 		})
 		.sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
+}
+
+/** «Semana N de M» solo si el servidor manda ambos datos; si no, no se inventa. */
+export function semanaDelCurso(horarios: readonly HorarioProfesorDto[]): { actual: number; total: number } | null {
+	for (const h of horarios) {
+		const r = h.contenidoResumen;
+		if (r?.semanaActual != null && r.numeroSemanas > 0) return { actual: r.semanaActual, total: r.numeroSemanas };
+	}
+	return null;
 }
 // #endregion
 
@@ -101,13 +115,19 @@ function dayStart(date: Date): number {
 	return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
-function plazoDe(fechaLimite: string | null | undefined, hoy: Date): Pick<TareaPorEntregar, 'plazo' | 'tono' | 'vencida'> {
+/** Si la tarea venció lo dice el servidor (`vencida`); aquí solo se redacta el plazo. */
+function plazoDe(
+	fechaLimite: string | null | undefined,
+	vencida: boolean,
+	hoy: Date,
+): Pick<TareaPorEntregar, 'plazo' | 'tono' | 'vencida'> {
 	const limite = fechaLimite ? new Date(fechaLimite) : null;
 	if (!limite || Number.isNaN(limite.getTime())) return { plazo: 'Sin fecha límite', tono: 'neutral', vencida: false };
 
-	const dias = Math.round((dayStart(limite) - dayStart(hoy)) / MS_PER_DAY);
 	const corta = `${String(limite.getDate()).padStart(2, '0')}/${String(limite.getMonth() + 1).padStart(2, '0')}`;
-	if (dias < 0) return { plazo: `Venció el ${corta}`, tono: 'danger', vencida: true };
+	if (vencida) return { plazo: `Venció el ${corta}`, tono: 'danger', vencida: true };
+
+	const dias = Math.max(0, Math.round((dayStart(limite) - dayStart(hoy)) / MS_PER_DAY));
 	if (dias === 0) return { plazo: 'Vence hoy', tono: 'warn', vencida: false };
 	if (dias === 1) return { plazo: 'Vence mañana', tono: 'warn', vencida: false };
 	return { plazo: `Vence el ${corta}`, tono: 'info', vencida: false };
@@ -121,7 +141,8 @@ export function porEntregar(tareas: readonly TareaPendienteDto[], hoy: Date): Ta
 		cursoId: t.cursoId ?? null,
 		cursoNombre: t.cursoNombre,
 		esNueva: t.esNueva,
-		...plazoDe(t.fechaLimite, hoy),
+		esGrupal: t.esGrupal ?? null,
+		...plazoDe(t.fechaLimite, t.vencida === true, hoy),
 	}));
 }
 // #endregion

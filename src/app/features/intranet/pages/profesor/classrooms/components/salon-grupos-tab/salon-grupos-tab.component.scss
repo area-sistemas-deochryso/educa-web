@@ -4,9 +4,10 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.75rem;
-	padding: 0.6rem 0.75rem;
-	background: var(--surface-ground);
-	border-radius: var(--border-radius);
+	padding: 1rem 1.25rem;
+	background: var(--surface-card);
+	border: 1px solid var(--surface-border);
+	border-radius: 20px;
 	flex-wrap: wrap;
 }
 
@@ -16,9 +17,9 @@
 	gap: 0.5rem;
 
 	label {
-		font-size: 0.8rem;
-		font-weight: 500;
-		color: var(--text-color-secondary);
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--text-color);
 		white-space: nowrap;
 	}
 
@@ -41,14 +42,15 @@
 .grupos-list {
 	display: flex;
 	flex-direction: column;
-	gap: 0.5rem;
+	gap: 1rem;
 }
 // #endregion
 
 // #region Grupo card
 .grupo-card {
 	border: 1px solid var(--surface-border);
-	border-radius: var(--border-radius);
+	border-radius: 20px;
+	background: var(--surface-card);
 	overflow: hidden;
 	transition: box-shadow 0.2s;
 
@@ -61,10 +63,10 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 0.5rem 0.75rem;
-	background: var(--surface-ground);
+	padding: 0.875rem 1.25rem;
+	background: var(--eduui-surface-100);
 	border-bottom: 1px solid var(--surface-border);
-	min-height: 40px;
+	min-height: 56px;
 }
 
 .grupo-title {
@@ -73,13 +75,14 @@
 	gap: 0.5rem;
 
 	.grupo-icon {
-		color: var(--accent-interactive);
-		font-size: 0.9rem;
+		color: var(--eduui-brand-primary-text);
+		font-size: 1rem;
 	}
 
 	.grupo-nombre {
-		font-weight: 600;
-		font-size: 0.9rem;
+		font-weight: 700;
+		font-size: 1rem;
+		color: var(--text-color);
 	}
 }
 
@@ -91,7 +94,7 @@
 
 .grupo-body {
 	padding: 0.5rem 0.75rem;
-	min-height: 2.5rem;
+	min-height: 3rem;
 	transition: background 0.2s;
 }
 
@@ -99,8 +102,9 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding: 0.25rem 0.35rem;
-	border-radius: var(--border-radius);
+	min-height: 44px;
+	padding: 0.25rem 0.5rem;
+	border-radius: 10px;
 	transition: background 0.15s;
 
 	&:hover {
@@ -127,16 +131,16 @@
 	}
 
 	.miembro-nombre {
-		font-size: 0.85rem;
+		font-size: 0.875rem;
+		font-weight: 500;
 	}
 }
 
 .grupo-empty {
-	padding: 0.5rem 0;
+	padding: 1rem 0;
 	text-align: center;
 	color: var(--text-color-secondary);
-	font-size: 0.8rem;
-	font-style: italic;
+	font-size: 0.875rem;
 }
 // #endregion
 
@@ -145,10 +149,10 @@
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
-	padding: 0.75rem;
-	border: 2px dashed var(--surface-border);
-	border-radius: var(--border-radius);
-	background: var(--surface-ground);
+	padding: 0.875rem 1.25rem;
+	border: 1.5px dashed var(--eduui-brand-primary-soft-border);
+	border-radius: 20px;
+	background: var(--surface-card);
 	transition: border-color 0.2s;
 
 	&:focus-within {
@@ -157,94 +161,11 @@
 }
 // #endregion
 
-// #region Drag & Drop
-.drag-handle {
-	cursor: grab;
-	color: var(--text-color-secondary);
-	font-size: 0.7rem;
-	opacity: 0.3;
-	transition: opacity 0.2s, color 0.2s;
-
-	&:hover {
-		opacity: 1;
-		color: var(--accent-interactive);
-	}
-
-	&:active {
-		cursor: grabbing;
-		opacity: 1;
-		color: var(--accent-interactive);
-	}
-}
-
-// Draggable items - base interactive state
-.miembro-row,
-.sin-grupo-item {
-	cursor: grab;
-	transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
-
-	&:active {
-		cursor: grabbing;
-	}
-}
-
-.cdk-drag-preview {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	background: var(--surface-card);
-	border: 2px solid var(--accent-interactive);
-	border-radius: var(--border-radius);
-	padding: 0.4rem 0.85rem;
-	box-shadow:
-		0 8px 25px color-mix(in srgb, var(--accent-interactive-light) 20%, transparent),
-		0 4px 10px rgba(0, 0, 0, 0.12);
-	font-size: 0.85rem;
-	transform: scale(1.04) rotate(-1deg);
-	cursor: grabbing;
-	z-index: 1000;
-
-	.drag-handle {
-		opacity: 1;
-		color: var(--accent-interactive);
-	}
-}
-
-.cdk-drag-placeholder {
-	background: color-mix(in srgb, var(--accent-interactive-light) 6%, transparent);
-	border: 2px dashed var(--accent-interactive);
-	border-radius: var(--border-radius);
-	min-height: 2rem;
-	opacity: 0.6;
-	transition: opacity 0.2s;
-}
-
-.cdk-drag-animating {
-	transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-.grupo-body.cdk-drop-list-dragging .miembro-row:not(.cdk-drag-placeholder) {
-	transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-.sin-grupo-section.cdk-drop-list-dragging .sin-grupo-item:not(.cdk-drag-placeholder) {
-	transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
-}
-
-.grupo-body.cdk-drop-list-receiving,
-.sin-grupo-section.cdk-drop-list-receiving {
-	background: color-mix(in srgb, var(--accent-interactive-light) 6%, transparent);
-	box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent-interactive-light) 15%, transparent);
-	border-radius: var(--border-radius);
-	transition: background 0.2s, box-shadow 0.2s;
-}
-// #endregion
-
 // #region Sin grupo
 .sin-grupo-section {
-	padding: 0.75rem;
-	background: var(--surface-ground);
-	border-radius: var(--border-radius);
+	padding: 1.25rem;
+	background: var(--surface-card);
+	border-radius: 20px;
 	border: 1px solid var(--surface-border);
 	min-height: 3rem;
 	transition: background 0.2s, border-color 0.2s;
@@ -254,19 +175,17 @@
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
-	margin-bottom: 0.5rem;
-	font-size: 0.8rem;
-	font-weight: 600;
-	color: var(--text-color-secondary);
+	margin-bottom: 0.75rem;
+	font-size: 1.0625rem;
+	font-weight: 700;
+	color: var(--text-color);
 }
 
 .sin-grupo-empty {
-	padding: 0.5rem 0;
+	padding: 1rem 0;
 	text-align: center;
 	color: var(--text-color-secondary);
-	font-size: 0.75rem;
-	font-style: italic;
-	opacity: 0.6;
+	font-size: 0.875rem;
 }
 
 .sin-grupo-list {
@@ -279,8 +198,9 @@
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
-	padding: 0.3rem 0.5rem;
-	border-radius: var(--border-radius);
+	min-height: 44px;
+	padding: 0.3rem 0.75rem;
+	border-radius: 12px;
 	transition: background 0.15s;
 
 	&:hover {
@@ -288,7 +208,8 @@
 	}
 
 	.sin-grupo-nombre {
-		font-size: 0.85rem;
+		font-size: 0.875rem;
+		font-weight: 500;
 	}
 
 	.sin-grupo-dni {
@@ -304,20 +225,30 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	padding: 2rem 1rem;
+	padding: 3rem 1.5rem;
+	border: 1.5px dashed var(--eduui-brand-primary-soft-border);
+	border-radius: 20px;
+	background: var(--surface-card);
 	color: var(--text-color-secondary);
 	text-align: center;
 
 	// Solo el icono ilustrativo: el botón de acción trae su propio icono.
 	> i {
-		font-size: 2.5rem;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 52px;
+		height: 52px;
 		margin-bottom: 0.5rem;
-		opacity: 0.35;
+		border-radius: 16px;
+		background: var(--eduui-brand-primary-soft-bg);
+		color: var(--eduui-brand-primary-soft-fg);
+		font-size: 1.5rem;
 	}
 
 	p {
 		margin: 0;
-		font-size: 0.85rem;
+		font-size: 0.9375rem;
 		line-height: 1.5;
 	}
 

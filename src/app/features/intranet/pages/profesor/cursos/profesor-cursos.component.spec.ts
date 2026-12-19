@@ -95,7 +95,7 @@ describe('ProfesorCursosComponent', () => {
 		const { fixture, el } = montar({ horarios });
 		expect(el.querySelector('.cursos__dias')?.textContent).toContain('HOY');
 
-		const martes = [...el.querySelectorAll<HTMLButtonElement>('.cursos__dia')].find((b) => b.textContent?.includes('Martes'));
+		const martes = [...el.querySelectorAll<HTMLButtonElement>('.cursos__dia')].find((b) => b.textContent?.includes('Mar'));
 		martes?.click();
 		fixture.detectChanges();
 

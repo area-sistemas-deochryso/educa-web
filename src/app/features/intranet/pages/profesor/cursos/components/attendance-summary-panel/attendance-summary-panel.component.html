@@ -31,13 +31,14 @@
 		/>
 	</div>
 
-	@if (globalStats(); as stats) {
+	@if (metricas(); as items) {
 		<div class="global-stats" role="group" aria-label="Totales del rango" aria-live="polite">
-			<edu-tag [value]="'Clases: ' + stats.totalClases" severity="secondary" />
-			<edu-tag [value]="'Presentes: ' + stats.presentes" severity="success" />
-			<edu-tag [value]="'Tardes: ' + stats.tardes" severity="warn" />
-			<edu-tag [value]="'Faltas: ' + stats.faltas" severity="danger" />
-			<edu-tag [value]="'Justificadas: ' + stats.justificadas" severity="secondary" />
+			@for (m of items; track m.label) {
+				<div class="metric" [class]="'metric metric--' + m.tone">
+					<span class="metric-value">{{ m.value }}</span>
+					<span class="metric-label">{{ m.label }}</span>
+				</div>
+			}
 		</div>
 	}
 </div>

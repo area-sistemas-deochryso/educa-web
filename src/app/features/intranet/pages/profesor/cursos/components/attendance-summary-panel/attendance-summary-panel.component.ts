@@ -8,6 +8,12 @@ import { SkeletonColumnDef, TableSkeletonComponent } from '@intranet-shared/comp
 import { EduButton, EduDatePicker, EduTable, EduTag } from '@edu-ui';
 import { formatPorcentaje, sumarConteos } from './attendance-summary-panel.helpers';
 
+interface MetricCard {
+	label: string;
+	value: string;
+	tone: 'brand' | 'success' | 'warn' | 'danger' | 'neutral';
+}
+
 @Component({
 	selector: 'app-attendance-summary-panel',
 	standalone: true,
@@ -65,9 +71,20 @@ export class AttendanceSummaryPanelComponent {
 		return r !== null && r.estudiantes.length > 0;
 	});
 
-	readonly globalStats = computed(() => {
+	/** Tarjetas de totales: conteos sumados del resumen; el % global es cifra del servidor (`INV-AC11`), sin recalcular. */
+	readonly metricas = computed<MetricCard[] | null>(() => {
 		const r = this.resumen();
-		return r && r.estudiantes.length > 0 ? sumarConteos(r) : null;
+		if (!r || r.estudiantes.length === 0) return null;
+		const stats = sumarConteos(r);
+		const global = formatPorcentaje(r.porcentajeAsistenciaGlobal);
+		return [
+			{ label: 'Clases', value: String(stats.totalClases), tone: 'brand' },
+			{ label: 'Presentes', value: String(stats.presentes), tone: 'success' },
+			{ label: 'Tardes', value: String(stats.tardes), tone: 'warn' },
+			{ label: 'Faltas', value: String(stats.faltas), tone: 'danger' },
+			{ label: 'Justificadas', value: String(stats.justificadas), tone: 'neutral' },
+			{ label: 'Asistencia', value: global.text, tone: global.severity === 'secondary' ? 'neutral' : global.severity },
+		];
 	});
 
 	/** El rango no tiene clases registradas: no hay base para ningún porcentaje (`INV-C19`). */

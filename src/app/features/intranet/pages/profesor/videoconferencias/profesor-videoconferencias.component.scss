@@ -5,11 +5,24 @@
 	padding: 0 1rem 1.5rem;
 }
 
-.vc__grilla {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-	gap: 1rem;
-	align-items: stretch;
+.vc__lista {
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+}
+
+.vc__barra {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+}
+
+.vc__resumen {
+	margin: 0;
+	font-size: 0.8rem;
+	color: var(--text-color-secondary);
 }
 
 .vc__filtros {
@@ -19,24 +32,43 @@
 }
 
 .vc__filtro {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
 	min-height: 2.75rem;
 	padding: 0 1rem;
-	border: 1.5px solid var(--surface-border, #e5e7eb);
+	border: 1.5px solid var(--surface-border);
 	border-radius: 999px;
-	background: var(--surface-card, #fff);
+	background: var(--surface-card);
 	color: var(--text-color);
 	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
 
 	&[aria-pressed='true'] {
-		border-color: var(--primary-color);
-		background: var(--eduui-status-info-bg, #eef2ff);
-		color: var(--eduui-status-info-fg, #1f2a6b);
+		border-color: var(--eduui-brand-primary);
+		background: var(--eduui-brand-primary);
+		color: var(--eduui-brand-on-primary);
 	}
 
 	&:focus-visible {
 		outline: 3px solid var(--primary-color);
 		outline-offset: 2px;
 	}
+}
+
+.vc__hoy {
+	padding: 0.1rem 0.4rem;
+	border-radius: 6px;
+	background: var(--eduui-brand-success-soft-bg);
+	color: var(--eduui-brand-success-soft-fg);
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.vc__conteo {
+	font-size: 0.8rem;
+	font-weight: 700;
 }

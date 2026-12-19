@@ -61,11 +61,21 @@ describe('ProfesorForoComponent', () => {
 		expect(bloque(fixture, 'empty').getAttribute('title')).toBe('No tienes salones asignados');
 	});
 
-	it('shows the classroom picker when there are classrooms', () => {
+	it('lists the classrooms and selects the first one when there are classrooms', () => {
 		vm.update((v) => ({ ...v, horarios: [{}], salonesConEstudiantes: [SALON] }));
 		const fixture = create();
 
-		expect(fixture.nativeElement.querySelector('app-picker-grid')).not.toBeNull();
+		expect(fixture.nativeElement.querySelectorAll('[data-testid="foro-salones"] button').length).toBe(1);
+		expect(fixture.nativeElement.querySelector('[data-testid="foro-salon-resumen"]').textContent).toContain('3ro A');
 		expect(bloque(fixture, 'error')).toBeNull();
+	});
+
+	it('shows the classroom summary from server figures once a classroom is chosen', () => {
+		vm.update((v) => ({ ...v, horarios: [{}], salonesConEstudiantes: [{ ...SALON, anio: 2026, cantidadEstudiantes: 28 }] }));
+		const fixture = create();
+		fixture.componentInstance.selectedSalonId.set(7);
+		fixture.detectChanges();
+
+		expect(fixture.nativeElement.querySelector('[data-testid="foro-salon-resumen"]').textContent).toContain('3ro A · 2026 · 28 estudiantes');
 	});
 });

@@ -25,7 +25,7 @@ interface Figure {
 	styleUrl: './attendance-student-summary.component.scss',
 })
 export class AttendanceStudentSummaryComponent {
-	/** Mes en texto, p. ej. «diciembre de 2026». */
+	/** Mes en texto, p. ej. «diciembre». */
 	readonly monthLabel = input.required<string>();
 	readonly resumen = input<ResumenAsistenciaDiaria | null | undefined>(null);
 

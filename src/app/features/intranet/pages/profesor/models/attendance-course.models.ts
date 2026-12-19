@@ -65,6 +65,8 @@ export interface AsistenciaCursoResumenDto {
 	cursoNombre: string;
 	salonDescripcion: string;
 	totalClases: number;
+	/** Server figure 0-100 of the whole range. Absent = no records (not 0 %). */
+	porcentajeAsistenciaGlobal?: number;
 	estudiantes: AsistenciaCursoResumenEstudianteDto[];
 }
 // #endregion

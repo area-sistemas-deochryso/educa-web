@@ -21,6 +21,7 @@ import { EduButton, EduConfirmDialog, EduConfirmationService, EduTooltip } from 
 	template: `
 		<!-- #region Header + Acciones -->
 		<div class="health-tab-header">
+			<p class="health-tab-intro">Registra salidas por salud durante la jornada y justifica inasistencias con un documento médico.</p>
 			<div class="health-tab-actions">
 				<edu-button
 					label="Permiso de Salida"
@@ -48,21 +49,25 @@ import { EduButton, EduConfirmDialog, EduConfirmationService, EduTooltip } from 
 		<!-- #endregion -->
 
 		<!-- #region Lista Permisos de Salida -->
-		<h4 class="section-title">Permisos de Salida</h4>
-		<app-health-exit-list
-			[permisos]="permisosSalida()"
-			[loading]="loading()"
-			(anular)="anularPermiso.emit($event)"
-		/>
+		<section class="health-card" aria-label="Permisos de salida">
+			<h2 class="section-title">Permisos de salida <span class="section-count">{{ permisosSalida().length }}</span></h2>
+			<app-health-exit-list
+				[permisos]="permisosSalida()"
+				[loading]="loading()"
+				(anular)="anularPermiso.emit($event)"
+			/>
+		</section>
 		<!-- #endregion -->
 
 		<!-- #region Lista Justificaciones -->
-		<h4 class="section-title" style="margin-top: 1.5rem">Justificaciones Médicas</h4>
-		<app-health-justification-list
-			[justificaciones]="justificaciones()"
-			[loading]="loading()"
-			(anular)="anularJustificacion.emit($event)"
-		/>
+		<section class="health-card" aria-label="Justificaciones médicas">
+			<h2 class="section-title">Justificaciones médicas <span class="section-count">{{ justificaciones().length }}</span></h2>
+			<app-health-justification-list
+				[justificaciones]="justificaciones()"
+				[loading]="loading()"
+				(anular)="anularJustificacion.emit($event)"
+			/>
+		</section>
 		<!-- #endregion -->
 
 		<!-- #region Dialogs -->
@@ -92,20 +97,48 @@ import { EduButton, EduConfirmDialog, EduConfirmationService, EduTooltip } from 
 		`
 			.health-tab-header {
 				display: flex;
-				justify-content: flex-end;
-				margin-bottom: 1rem;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.75rem;
+				margin-bottom: 1.25rem;
+			}
+
+			.health-tab-intro {
+				margin: 0;
+				max-width: 620px;
+				font-size: 0.9375rem;
+				color: var(--text-color-secondary);
 			}
 
 			.health-tab-actions {
 				display: flex;
-				gap: 0.5rem;
+				flex-wrap: wrap;
+				gap: 0.625rem;
+			}
+
+			.health-card {
+				margin-bottom: 1.25rem;
+				padding: 1.25rem 1.375rem;
+				border: 1px solid var(--surface-border);
+				border-radius: 20px;
+				background: var(--surface-card);
 			}
 
 			.section-title {
-				margin: 0 0 0.5rem;
+				margin: 0 0 0.75rem;
 				color: var(--text-color);
-				font-size: 1rem;
-				font-weight: 600;
+				font-size: 1.0625rem;
+				font-weight: 700;
+			}
+
+			.section-count {
+				margin-left: 0.375rem;
+				padding: 0.125rem 0.5625rem;
+				border-radius: 999px;
+				background: var(--eduui-surface-100);
+				color: var(--text-color);
+				font-size: 0.8125rem;
 			}
 		`],
 })

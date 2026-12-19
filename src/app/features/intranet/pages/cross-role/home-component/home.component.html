@@ -3,7 +3,7 @@
 	@if (showEstudianteWidgets()) {
 		<app-estudiante-home [title]="welcomeTitle()" [showPagos]="showPagosWidget()" />
 	} @else if (showProfesorWidget()) {
-		<app-profesor-home [title]="welcomeTitle()" />
+		<app-profesor-home [title]="profesorTitle()" [accesosVacios]="profesorAccesosVacios()" />
 	} @else {
 		<app-welcome-section [title]="welcomeTitle()" />
 	}
@@ -12,7 +12,7 @@
 		<app-attendance-summary-widget />
 	}
 
-	@if (showQuickAccess()) {
+	@if (showQuickAccess() && !profesorAccesosVacios()) {
 		<section class="quick-access">
 			<div class="quick-access-header">
 				<h2>Accesos Rápidos</h2>

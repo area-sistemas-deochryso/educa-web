@@ -14,6 +14,7 @@ import { WelcomeSectionComponent } from '@features/intranet/components/welcome-s
 import { AttendanceSummaryWidgetComponent } from './components/attendance-summary-widget/attendance-summary-widget.component';
 import { EstudianteHomeComponent } from './estudiante-home/estudiante-home.component';
 import { ProfesorHomeComponent } from './profesor-home/profesor-home.component';
+import { nombreDePila } from './profesor-home/profesor-inicio.logic';
 
 // #endregion
 // #region Implementation
@@ -69,6 +70,17 @@ export class HomeComponent {
 		}
 		return 'Bienvenido a tu Intranet';
 	});
+
+	/** Saludo del profesor: «Hola, {nombre de pila}». */
+	readonly profesorTitle = computed(() => {
+		const nombre = nombreDePila(this.storage.getUser()?.nombreCompleto);
+		return nombre ? `Hola, ${nombre}` : 'Hola';
+	});
+
+	/** El profesor sin favoritos ve la tarjeta vacía dentro de su panel, no el aviso suelto al final. */
+	readonly profesorAccesosVacios = computed(
+		() => this.showProfesorWidget() && this.showQuickAccess() && this.resolvedSlots().length === 0,
+	);
 
 	/** Layout personalizado del usuario. Vacío hasta que marque accesos con el buscador Ctrl+K. */
 	readonly resolvedSlots = computed<ResolvedQuickAccessSlot[]>(() =>

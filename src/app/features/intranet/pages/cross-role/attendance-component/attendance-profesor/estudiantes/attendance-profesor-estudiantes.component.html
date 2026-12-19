@@ -1,6 +1,10 @@
 <!-- #region Template -->
 @if (salones().length > 0) {
-	<div class="toolbar">
+	<app-page-header
+		icon="pi pi-clipboard"
+		title="Cuaderno de asistencia"
+		[subtitle]="subtitleText()"
+	>
 		<app-salon-selector
 			[salones]="salones()"
 			[selectedSalonId]="selectedSalonId()"
@@ -29,7 +33,7 @@
 		@if (!salonFueraAlcance()) {
 			<app-teacher-register-export [month]="monthNumber()" [year]="year()" />
 		}
-	</div>
+	</app-page-header>
 
 	@if (salonFueraAlcance()) {
 		<!-- Plan 27 · INV-C11 — salón sin data biométrica -->
@@ -41,8 +45,6 @@
 	} @else if (rows().length === 0) {
 		<edu-state-block kind="empty" title="No se encontraron estudiantes en este salón." />
 	} @else {
-		<p class="subtitle">{{ selectedSalon()?.nombreSalon }} · {{ rows().length }} estudiantes</p>
-
 		<dl class="totals" aria-label="Resumen del mes">
 			<div class="totals__item" data-tone="warn">
 				<dt>Tardanzas</dt>
@@ -59,6 +61,7 @@
 		</dl>
 
 		<ul class="legend" aria-label="Cómo leer la matriz">
+			<li class="legend__title"><strong>Cómo leerlo:</strong></li>
 			@for (item of legend; track item.label) {
 				<li>
 					<span class="legend__swatch" [class.legend__swatch--empty]="!item.letter" [attr.data-tone]="item.tone" aria-hidden="true">

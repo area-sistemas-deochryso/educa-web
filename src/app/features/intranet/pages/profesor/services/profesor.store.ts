@@ -158,6 +158,7 @@ export class ProfesorStore {
 			return {
 				...s,
 				seccion: data?.seccion ?? s.seccion,
+				anio: data?.anio ?? s.anio,
 				cantidadEstudiantes: data?.cantidadEstudiantes ?? 0,
 				estudiantes: data?.estudiantes ?? [],
 			};

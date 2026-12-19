@@ -11,6 +11,7 @@ import {
 	enlaceCalificaciones,
 	faltaMomentoDelServidor,
 	marcacionPropia,
+	nombreDePila,
 	pendientesVista,
 	repartoSalon,
 } from './profesor-inicio.logic';
@@ -43,6 +44,19 @@ function stats(parcial: Partial<EstadisticasAsistenciaDia>): EstadisticasAsisten
 // #endregion
 
 describe('profesor-inicio.logic', () => {
+	describe('nombreDePila', () => {
+		it('toma el nombre tras los dos apellidos y lo deja en tipo título', () => {
+			expect(nombreDePila('MENDO CALDERON MARIELA')).toBe('Mariela');
+			expect(nombreDePila('GARCIA LOPEZ JUAN CARLOS')).toBe('Juan');
+		});
+
+		it('con dos palabras toma la última y sin nombre devuelve vacío', () => {
+			expect(nombreDePila('PEREZ ANA')).toBe('Ana');
+			expect(nombreDePila('  ')).toBe('');
+			expect(nombreDePila(undefined)).toBe('');
+		});
+	});
+
 	describe('clasesDeHoy / claseDestacada', () => {
 		it('solo cuenta las clases que el servidor marca como de hoy, ordenadas por hora', () => {
 			const clases = clasesDeHoy([
@@ -142,6 +156,56 @@ describe('profesor-inicio.logic', () => {
 				['Justificada', 2],
 				['Sin marcar', 3],
 			]);
+		});
+	});
+
+	describe('presentes y porcentaje del servidor', () => {
+		it('expone presentes y porcentaje tal como llegan, sin recalcular', () => {
+			const r = repartoSalon(stats({ asistio: 8, tardanza: 10, pendiente: 6, presentes: 18, porcentajePresentes: 75 }));
+			expect(r.presentes).toBe(18);
+			expect(r.porcentaje).toBe(75);
+		});
+
+		it('si el servidor no los envía quedan en null (no se suman asistió y tardanza)', () => {
+			const r = repartoSalon(stats({ asistio: 8, tardanza: 10, pendiente: 6 }));
+			expect(r.presentes).toBeNull();
+			expect(r.porcentaje).toBeNull();
+		});
+
+		it('la dona omite «sin marcar» y los tramos con cero', () => {
+			const r = repartoSalon(stats({ total: 20, asistio: 10, tardanza: 5, pendiente: 5 }));
+			expect(r.segmentos.map((x) => [x.clave, x.largo, x.desplazamiento])).toEqual([
+				['asistio', 50, 0],
+				['tardanza', 25, -50],
+			]);
+		});
+
+		it('sin estudiantes no hay tramos', () => {
+			expect(repartoSalon(stats({ total: 0 })).segmentos).toEqual([]);
+		});
+	});
+
+	describe('grado/sección y tiempo restante del servidor', () => {
+		it('usa gradoSeccionDescripcion y cae al salón si falta', () => {
+			const [con] = clasesDeHoy([horario({ momentoHoy: 'proxima', gradoSeccionDescripcion: '3ro Secundaria B' })]);
+			const [sin] = clasesDeHoy([horario({ momentoHoy: 'proxima' })]);
+			expect(con.gradoSeccion).toBe('3ro Secundaria B');
+			expect(sin.gradoSeccion).toBe('3ro Secundaria A');
+		});
+
+		it('clase en curso dice cuánto falta para terminar', () => {
+			const [c] = clasesDeHoy([horario({ momentoHoy: 'en_curso', minutosParaFin: 35 })]);
+			expect(c.tiempoRestante).toBe('Termina en 35 min');
+		});
+
+		it('clase próxima dice cuánto falta para empezar, con horas', () => {
+			const [c] = clasesDeHoy([horario({ momentoHoy: 'proxima', minutosParaInicio: 125 })]);
+			expect(c.tiempoRestante).toBe('Empieza en 2 h 5 min');
+		});
+
+		it('sin minutos del servidor no inventa tiempo', () => {
+			const [c] = clasesDeHoy([horario({ momentoHoy: 'en_curso' })]);
+			expect(c.tiempoRestante).toBeNull();
 		});
 	});
 

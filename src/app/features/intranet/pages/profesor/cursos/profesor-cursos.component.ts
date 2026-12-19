@@ -12,6 +12,7 @@ import {
 	filtrarPorDia,
 	opcionesDia,
 	resumenCursos,
+	progresoPar,
 	textoMostrando,
 	type DiaFiltro,
 } from './profesor-cursos.logic';
@@ -67,6 +68,8 @@ export class ProfesorCursosComponent implements OnInit {
 	protected reintentar(): void {
 		this.facade.loadData();
 	}
+
+	protected readonly progreso = progresoPar;
 
 	protected elegirVista(vista: 'tarjetas' | 'horario'): void {
 		this.vista.set(vista);

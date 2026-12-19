@@ -16,13 +16,12 @@ import { CreateHealthExitRequest } from '../models';
 import { SalonMensajeriaFacade } from '@features/intranet/pages/cross-role/mensajeria/services/mensajeria.facade';
 import { SalonEstudiantesDialogComponent } from './components/salon-estudiantes-dialog/salon-estudiantes-dialog.component';
 import { NotaSaveEvent } from './components/salon-notas-estudiante-tab/salon-notas-estudiante-tab.component';
-import { EduStateBlock, EduTag, EduTooltip } from '@edu-ui';
+import { EduStateBlock, EduTooltip } from '@edu-ui';
 
 @Component({
 	selector: 'app-teacher-classrooms',
 	standalone: true,
 	imports: [
-		EduTag,
 		EduTooltip,
 		EduStateBlock,
 		CursoChipComponent,
@@ -81,6 +80,12 @@ export class TeacherClassroomsComponent implements OnInit {
 
 	ngOnInit(): void {
 		this.facade.loadData();
+	}
+
+	/** Iniciales del emblema: grado numérico + sección («3ro Secundaria A» → «3A»). Solo presentación. */
+	protected iniciales(salon: ProfesorSalonConEstudiantes): string {
+		const grado = salon.salonDescripcion.match(/\d+/)?.[0] ?? salon.salonDescripcion.trim().charAt(0);
+		return `${grado}${salon.seccion}`.toUpperCase();
 	}
 
 	protected reintentar(): void {

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { CursoHubPairGroup } from '@intranet-shared/helpers';
 import type { HorarioProfesorDto } from '../models';
-import { filtrarPorDia, opcionesDia, rejillaSemana, resumenCursos, textoMostrando } from './profesor-cursos.logic';
+import {
+	filtrarPorDia,
+	opcionesDia,
+	progresoPar,
+	rejillaSemana,
+	resumenCursos,
+	textoMostrando,
+} from './profesor-cursos.logic';
 
 function h(over: Partial<HorarioProfesorDto>): HorarioProfesorDto {
 	return {
@@ -72,6 +79,30 @@ describe('opcionesDia', () => {
 
 	it('marks no day when the server sends no moment', () => {
 		expect(opcionesDia([h({})]).some((x) => x.esHoy)).toBe(false);
+	});
+
+	it('prefers the server flag tieneClaseHoy over the moment', () => {
+		const o = opcionesDia([
+			h({ id: 1, diaSemana: 3, diaSemanaDescripcion: 'Miércoles', tieneClaseHoy: true }),
+			h({ id: 2, diaSemana: 4, diaSemanaDescripcion: 'Jueves', tieneClaseHoy: false, momentoHoy: 'proxima' }),
+		]);
+		expect(o.find((x) => x.etiqueta === 'Miércoles')?.esHoy).toBe(true);
+		expect(o.find((x) => x.etiqueta === 'Jueves')?.esHoy).toBe(false);
+	});
+});
+
+describe('progresoPar', () => {
+	const grupo = (...slots: Partial<HorarioProfesorDto>[]) =>
+		({ slots: slots.map((o) => h(o)) }) as unknown as CursoHubPairGroup;
+	const resumen = (done: number, total: number) =>
+		({ contenidoResumen: { semanasConMaterial: done, numeroSemanas: total } }) as Partial<HorarioProfesorDto>;
+
+	it('uses the most advanced slot of the pair', () => {
+		expect(progresoPar(grupo(resumen(3, 41), resumen(5, 41)))).toEqual({ hecho: 5, total: 41, porcentaje: (5 / 41) * 100 });
+	});
+
+	it('returns null when no slot has a content summary', () => {
+		expect(progresoPar(grupo({ contenidoResumen: undefined }))).toBeNull();
 	});
 });
 

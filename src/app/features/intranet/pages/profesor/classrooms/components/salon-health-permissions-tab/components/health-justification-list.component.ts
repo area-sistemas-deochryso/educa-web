@@ -17,8 +17,7 @@ import { EduButton, EduSkeleton, EduTable, EduTag, EduTooltip } from '@edu-ui';
 			</div>
 		} @else if (justificaciones().length === 0) {
 			<div class="empty-state">
-				<i class="pi pi-info-circle"></i>
-				<span>No hay justificaciones médicas registradas</span>
+				<span>No hay justificaciones médicas registradas. Al registrar una, las faltas de esos días pasan a justificadas en Asistencia.</span>
 			</div>
 		} @else {
 			<edu-table [value]="justificaciones()" [rows]="5" [paginator]="justificaciones().length > 5" styleClass="p-datatable-sm">
@@ -75,12 +74,10 @@ import { EduButton, EduSkeleton, EduTable, EduTag, EduTooltip } from '@edu-ui';
 	styles: [
 		`
 			.empty-state {
-				display: flex;
-				align-items: center;
-				gap: 0.5rem;
-				padding: 1rem;
+				padding: 1rem 0;
+				font-size: 0.875rem;
+				line-height: 1.5;
 				color: var(--text-color-secondary);
-				font-style: italic;
 			}
 
 			.skeleton-container {

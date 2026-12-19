@@ -8,6 +8,8 @@ import { ChangeDetectionStrategy, Component, ViewChild, AfterViewInit, computed,
 import { ActivatedRoute, Router } from '@angular/router';
 import { EduButton } from '@edu-ui';
 
+import { PageHeaderComponent } from '@features/intranet/shared/components/page-header/page-header.component';
+
 import { AttendanceApoderadoComponent } from './attendance-apoderado/attendance-apoderado.component';
 import { AttendanceDirectorComponent } from './attendance-director/attendance-director.component';
 import { AttendanceEstudianteComponent } from './attendance-estudiante/attendance-estudiante.component';
@@ -32,7 +34,7 @@ import { ViewAsContextService } from '@core/services/view-as';
 	selector: 'app-attendance',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [AttendanceHeaderComponent, AttendanceApoderadoComponent, AttendanceProfesorComponent, AttendanceDirectorComponent, AttendanceEstudianteComponent, EduButton],
+	imports: [AttendanceHeaderComponent, AttendanceApoderadoComponent, AttendanceProfesorComponent, AttendanceDirectorComponent, AttendanceEstudianteComponent, EduButton, PageHeaderComponent],
 	templateUrl: './attendance.component.html',
 	styleUrl: './attendance.component.scss',
 })
@@ -66,6 +68,9 @@ export class AttendanceComponent implements AfterViewInit {
 	// * El pill día/mes es solo del panel director (roles de staff), y nunca bajo "ver como":
 	//   un admin impersonando no debe ver el suyo. Profesor, estudiante y apoderado ven por mes.
 	readonly showModeSelector = computed(() => !this.isViewingAs() && !!this.userProfile.rol()?.esStaff);
+
+	/** Panel de staff (Administrador y demás roles con selector día/mes): título «Asistencia de hoy» con controles a la derecha. */
+	readonly isStaffDay = computed(() => this.showModeSelector() && this.effectiveRole() !== 'Profesor');
 
 	ngAfterViewInit(): void {
 		// Leer salonId de query params (viene desde horarios del profesor)

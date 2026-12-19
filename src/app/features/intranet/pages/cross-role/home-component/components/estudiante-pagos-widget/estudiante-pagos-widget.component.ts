@@ -2,7 +2,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { formatFecha, formatSoles } from '@features/intranet/pages/estudiante/mis-pagos/mis-pagos.logic';
+import { formatFecha, formatFechaCorta, formatSoles } from '@features/intranet/pages/estudiante/mis-pagos/mis-pagos.logic';
 import { EduButton } from '@edu-ui';
 import { MisPagosFacade } from '@features/intranet/pages/estudiante/mis-pagos/services/mis-pagos.facade';
 import { SkeletonLoaderComponent } from '@shared/components';
@@ -30,6 +30,7 @@ export class EstudiantePagosWidgetComponent implements OnInit {
 
 	protected readonly soles = formatSoles;
 	protected readonly fecha = formatFecha;
+	protected readonly fechaCorta = formatFechaCorta;
 
 	ngOnInit(): void {
 		this.facade.cargar();

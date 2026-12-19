@@ -1,0 +1,175 @@
+// #region Hero «clase actual» — brand surface; every text pair is on-primary (AA in light and dark)
+.card.card--hero {
+	background: var(--eduui-brand-primary);
+	border-color: var(--eduui-brand-primary);
+	border-radius: 24px;
+	padding: 2rem 2.25rem;
+	color: var(--eduui-brand-on-primary);
+
+	.clase-curso {
+		color: var(--eduui-brand-on-primary);
+	}
+
+	.secundario {
+		color: color-mix(in srgb, var(--eduui-brand-on-primary) 88%, transparent);
+	}
+}
+
+.clase-destacada {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1.5rem;
+
+	p {
+		margin: 0;
+	}
+}
+
+.clase-info {
+	flex: 1 1 18rem;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.25rem;
+}
+
+.chip-hero {
+	padding: 0.3rem 0.75rem;
+	border-radius: 999px;
+	background: var(--eduui-brand-success-soft-bg);
+	color: var(--eduui-brand-success-soft-fg);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+}
+
+.clase-curso {
+	margin: 0.75rem 0 0.25rem;
+	font-size: 2.25rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1.1;
+	color: var(--text-color);
+	overflow-wrap: anywhere;
+}
+
+.clase-accion {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 0.75rem;
+}
+
+// Dark navy label on the brand green: the same mix reads on both themes.
+.boton-accion {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 52px;
+	padding: 0 1.625rem;
+	border-radius: 14px;
+	background: var(--eduui-brand-success-ring);
+	color: color-mix(in srgb, var(--eduui-brand-primary) 40%, black);
+	font-size: 1rem;
+	font-weight: 700;
+	text-decoration: none;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
+.marcacion {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+	margin: 0;
+}
+
+.marcacion-pie {
+	margin-top: 1rem;
+}
+
+.marcacion-reintentar {
+	border: 0;
+	background: none;
+	padding: 0;
+	font: inherit;
+	font-weight: 600;
+	color: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+// #endregion
+
+// #region Calificaciones al día
+.al-dia {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 1rem;
+}
+
+.al-dia-icono {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: 12px;
+	background: var(--eduui-brand-success-soft-bg);
+	color: var(--eduui-brand-success-soft-fg);
+}
+
+.al-dia-texto {
+	flex: 1 1 12rem;
+	min-width: 0;
+
+	p {
+		margin: 0.125rem 0 0;
+	}
+}
+// #endregion
+
+// #region Accesos rápidos vacío
+.accesos-vacio {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
+	margin-top: 1rem;
+	padding: 1.5rem 1.25rem;
+	border: 2px dashed var(--surface-border);
+	border-radius: 14px;
+	text-align: center;
+
+	p {
+		margin: 0;
+	}
+
+	kbd {
+		padding: 0.125rem 0.375rem;
+		border: 1px solid var(--surface-border);
+		border-radius: 6px;
+		font: inherit;
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+}
+
+.accesos-icono {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 10px;
+	background: var(--eduui-brand-primary-soft-bg);
+	color: var(--eduui-brand-primary-soft-fg);
+}
+// #endregion

@@ -118,4 +118,20 @@ describe('TeacherClassroomsComponent', () => {
 		expect(el.querySelector('.salon-grid')).toBeNull();
 		expect(el.querySelector('[data-test="detalle"]')).not.toBeNull();
 	});
+
+	describe('iniciales', () => {
+		const iniciales = (descripcion: string, seccion: string) => {
+			const { fixture } = montar({ salones: [] });
+			const comp = fixture.componentInstance as unknown as { iniciales(s: unknown): string };
+			return comp.iniciales({ salonDescripcion: descripcion, seccion });
+		};
+
+		it('joins the numeric grade with the section', () => {
+			expect(iniciales('3ro Secundaria', 'a')).toBe('3A');
+		});
+
+		it('falls back to the first letter when the grade has no digit', () => {
+			expect(iniciales(' Inicial', 'b')).toBe('IB');
+		});
+	});
 });

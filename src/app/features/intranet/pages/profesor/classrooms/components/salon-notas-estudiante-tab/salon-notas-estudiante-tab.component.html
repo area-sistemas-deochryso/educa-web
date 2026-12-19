@@ -183,6 +183,13 @@
 		<div class="promedios-section">
 			<div class="section-header">
 				<span class="section-title">Promedios</span>
+				@if (selectedEstudianteData(); as est) {
+					@if (est.evaluacionesCalificadas !== undefined) {
+						<span class="calificadas" data-info-anchor="profesor-notas-estudiante-calificadas">
+							{{ est.evaluacionesCalificadas }} de {{ evaluacionRows().length }} evaluaciones con nota
+						</span>
+					}
+				}
 			</div>
 			<div class="promedios-grouped">
 				@for (group of promediosAgrupados(); track group.grupo) {

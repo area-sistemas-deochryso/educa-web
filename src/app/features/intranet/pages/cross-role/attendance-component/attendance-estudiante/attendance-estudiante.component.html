@@ -1,4 +1,22 @@
 <!-- #region Template -->
+<app-page-header
+	icon="pi pi-clipboard"
+	title="Mi asistencia"
+	subtitle="A qué hora entraste y saliste, registrado por el lector del colegio"
+>
+	@if (response() && !fueraDeAlcance() && state() !== 'error') {
+		<edu-period-nav
+			[label]="monthLabel()"
+			prevLabel="Mes anterior"
+			nextLabel="Mes siguiente"
+			[prevDisabled]="prevDisabled()"
+			[nextDisabled]="nextDisabled()"
+			(prev)="previousMonth()"
+			(next)="nextMonth()"
+		/>
+	}
+</app-page-header>
+
 @if (state() === 'loading' && !response()) {
 	<edu-state-block kind="loading" title="Cargando tu asistencia…" loadingStyle="card" />
 } @else if (state() === 'error') {
@@ -10,24 +28,21 @@
 	/>
 } @else if (fueraDeAlcance()) {
 	<!-- Plan 27 · INV-C11: estudiante con GRA_Orden < 5 — sin porcentaje ni calendario. -->
-	<app-attendance-scope-student-notice audience="self" />
+	<section class="empty-card" role="note">
+		<span class="empty-card__icon" aria-hidden="true"><i class="pi pi-info-circle"></i></span>
+		<div>
+			<h2 class="empty-card__title">Aún no usas la asistencia biométrica.</h2>
+			<p class="empty-card__body">
+				El colegio habilitó el CrossChex solo desde <strong>2do Primaria en adelante</strong>. Tu asistencia diaria se
+				sigue llevando con el cuaderno del salón.
+			</p>
+		</div>
+	</section>
 } @else {
-	<div class="month-nav">
-		<edu-period-nav
-			[label]="monthLabel()"
-			prevLabel="Mes anterior"
-			nextLabel="Mes siguiente"
-			[prevDisabled]="prevDisabled()"
-			[nextDisabled]="nextDisabled()"
-			(prev)="previousMonth()"
-			(next)="nextMonth()"
-		/>
-	</div>
-
 	@if (state() === 'loading') {
 		<edu-state-block kind="loading" title="Cargando tu asistencia…" loadingStyle="card" />
 	} @else {
-		<app-attendance-student-summary [monthLabel]="monthLabel()" [resumen]="resumen()" />
+		<app-attendance-student-summary [monthLabel]="monthName()" [resumen]="resumen()" />
 
 		<edu-month-calendar
 			[month]="month()"

@@ -36,12 +36,17 @@
 	flex-direction: column;
 	gap: 0.75rem;
 	min-width: 0;
+	padding: 1rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 12px;
+	background: var(--surface-card);
 }
 
 .detail__title {
 	margin: 0;
 	font-size: 1.25rem;
-	color: var(--text-color);
+	font-weight: 700;
+	color: var(--eduui-brand-ink);
 }
 
 @media (max-width: 900px) {

@@ -35,9 +35,9 @@ export function diaLocal(fecha: Date): string {
 	return `${fecha.getFullYear()}-${mm}-${dd}`;
 }
 
-/** Estudiantes distintos con nota. El BE omite a quien no tiene nota, así que no se compara con `null`. */
+/** Estudiantes con nota: cifra del servidor (INV-C19), no se recuenta en el cliente. */
 export function contarCalificados(cal: CalificacionConNotasDto): number {
-	return new Set(cal.notas.map((n) => n.estudianteId)).size;
+	return cal.calificados ?? 0;
 }
 
 /** «Vencida» es por estudiante y la decide el BE (INV-C12): acá solo Atrasada / Pendiente / Completa. */

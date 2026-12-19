@@ -37,7 +37,19 @@ export class ProfesorCursoHubComponent extends CursoHubShellBase {
 	private readonly asistenciaFacade = inject(AttendanceCourseFacade);
 
 	protected readonly rol: CursoHubRol = 'profesor';
+	protected override readonly richHub = true;
+	protected override readonly liveInfo = false;
+	protected override readonly plainTabs = true;
 	protected readonly chipsComponent = ProfesorCursoHubChipsComponent;
+	/** «3ro Secundaria A · Año escolar 2026 · 24 estudiantes»: datos del servidor, omite lo que no llega. */
+	protected override readonly metaText = computed(() => {
+		const slot = this.slot();
+		if (!slot) return null;
+		const parts: string[] = [slot.gradoSeccionDescripcion ?? slot.salonDescripcion];
+		if (slot.anio) parts.push(`Año escolar ${slot.anio}`);
+		parts.push(`${slot.cantidadEstudiantes} ${slot.cantidadEstudiantes === 1 ? 'estudiante' : 'estudiantes'}`);
+		return parts.join(' · ');
+	});
 	protected readonly horarios = computed(() => this.facade.vm().horarios);
 	protected readonly loading = computed(() => this.facade.vm().loading);
 	protected readonly loadError = computed(() => this.facade.vm().error);

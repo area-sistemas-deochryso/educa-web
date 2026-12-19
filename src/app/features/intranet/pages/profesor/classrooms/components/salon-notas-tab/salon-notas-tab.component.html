@@ -42,6 +42,10 @@
 </div>
 <!-- #endregion -->
 
+@if (notasData()?.pesoTotalEvaluacionesPercent; as pesoTotal) {
+	<p class="peso-total" data-info-anchor="profesor-notas-salon-peso-total">Peso sumado de las evaluaciones: {{ pesoTotal }} %</p>
+}
+
 <!-- #region Content -->
 @if (loading()) {
 	<div class="flex flex-column gap-2 p-2">
