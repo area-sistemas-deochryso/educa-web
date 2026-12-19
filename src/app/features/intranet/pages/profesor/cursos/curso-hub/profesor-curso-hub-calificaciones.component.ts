@@ -16,7 +16,7 @@ import type {
 import { CalificacionesFacade } from '../services/calificaciones.facade';
 import { CursoContenidoUiFacade } from '../services/curso-contenido-ui.facade';
 import { CalificacionesPanelComponent } from '../components/calificaciones-panel/calificaciones-panel.component';
-import { EvaluacionFormDialogComponent } from '../components/evaluacion-form-dialog/evaluacion-form-dialog.component';
+import { EvaluacionFormPanelComponent } from '../components/evaluacion-form-panel/evaluacion-form-panel.component';
 import { CalificarDialogComponent } from '../components/calificar-dialog/calificar-dialog.component';
 import { PeriodosConfigDialogComponent } from '../components/periodos-config-dialog/periodos-config-dialog.component';
 import { StudentTaskSubmissionsDialogComponent } from '../components/student-task-submissions-dialog/student-task-submissions-dialog.component';
@@ -42,7 +42,7 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 		EduTooltip,
 		EmptyStateComponent,
 		CalificacionesPanelComponent,
-		EvaluacionFormDialogComponent,
+		EvaluacionFormPanelComponent,
 		CalificarDialogComponent,
 		PeriodosConfigDialogComponent,
 		StudentTaskSubmissionsDialogComponent,
@@ -88,6 +88,7 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 					[totalEvaluaciones]="calVm().totalEvaluaciones"
 					[calificacionConfig]="calVm().calificacionConfig"
 					[totalEstudiantes]="calVm().salonEstudiantes.length"
+					[cupoPeso]="calVm().cupoPeso"
 					[focusEvaluacionId]="focusEvaluacionId()"
 					(focusConsumed)="onFocusConsumed()"
 					(crearEvaluacion)="onCrearEvaluacion()"
@@ -96,7 +97,20 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 					(eliminarEvaluacion)="onEliminarEvaluacion($event)"
 					(cambiarTipo)="onCambiarTipo($event)"
 					(configurarPeriodos)="onConfigurarPeriodos()"
-				/>
+				>
+					@if (calVm().calificacionDialogVisible) {
+						<app-evaluacion-form-panel
+							[saving]="calVm().saving"
+							[editing]="calVm().editingCalificacion"
+							[prefill]="calVm().calificacionPrefill"
+							[semanas]="vm().semanas"
+							[contenidoId]="vm().contenido?.id ?? null"
+							[cupoRestante]="calVm().cupoPeso?.cupoRestante ?? null"
+							(cancelar)="onCalificacionDialogVisibleChange(false)"
+							(save)="onSaveEvaluacion($event)"
+						/>
+					}
+				</app-calificaciones-panel>
 			} @else if (vm().error) {
 				<app-empty-state
 					icon="pi pi-exclamation-triangle"
@@ -112,17 +126,6 @@ import { buildImpactoCambioTipoMensaje } from './impacto-cambio-tipo';
 		</div>
 
 		<!-- #region Diálogos (siempre en el DOM, nunca dentro de @if) -->
-		<app-evaluacion-form-dialog
-			[visible]="calVm().calificacionDialogVisible"
-			[saving]="calVm().saving"
-			[editing]="calVm().editingCalificacion"
-			[prefill]="calVm().calificacionPrefill"
-			[semanas]="vm().semanas"
-			[contenidoId]="vm().contenido?.id ?? null"
-			(visibleChange)="onCalificacionDialogVisibleChange($event)"
-			(save)="onSaveEvaluacion($event)"
-		/>
-
 		<app-calificar-dialog
 			[visible]="calVm().calificarDialogVisible"
 			[saving]="calVm().saving"
@@ -293,7 +296,7 @@ export class ProfesorCursoHubCalificacionesComponent {
 	}
 
 	protected onSaveEvaluacion(dto: CrearCalificacionDto): void {
-		this.calFacade.crearCalificacion(dto);
+		this.calFacade.guardarEvaluacion(dto);
 	}
 	// #endregion
 

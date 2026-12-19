@@ -53,6 +53,8 @@ const mockEstudianteSalon = { id: 1, nombre: 'Estudiante 1', dni: '12345678' } a
 function createMockApi() {
 	return {
 		getCalificaciones: vi.fn().mockReturnValue(of([mockCalificacion])),
+		actualizarCalificacion: vi.fn().mockReturnValue(of(mockCalificacion)),
+		getCupoPeso: vi.fn().mockReturnValue(of({ pesoUsado: 0.4, cupoRestante: 0.6 })),
 		getPeriodos: vi.fn().mockReturnValue(of([mockPeriodo])),
 		getEstudiantesSalon: vi
 			.fn()
@@ -198,6 +200,17 @@ describe('CalificacionesFacade', () => {
 			expect(config.payload).toEqual(dto);
 		});
 
+		it('should reload the weight quota after the create commits', () => {
+			api.getCupoPeso.mockClear();
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
+				config.onCommit?.(mockCalificacion);
+			});
+
+			facade.crearCalificacion(dto);
+
+			expect(api.getCupoPeso).toHaveBeenCalledWith(mockContenido.id);
+		});
+
 		it('should add calificacion on commit', () => {
 			let commitFn: ((cal: CalificacionConNotasDto) => void) | undefined;
 
@@ -338,6 +351,17 @@ describe('CalificacionesFacade', () => {
 			expect(store.calificaciones()).toHaveLength(0);
 		});
 
+		it('should reload the weight quota after the delete commits', () => {
+			api.getCupoPeso.mockClear();
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
+				config.http$?.().subscribe({ next: () => config.onCommit?.() });
+			});
+
+			facade.eliminarCalificacion(1);
+
+			expect(api.getCupoPeso).toHaveBeenCalledWith(mockContenido.id);
+		});
+
 		it('should rollback by re-adding the snapshot on error', () => {
 			store.setCalificaciones([mockCalificacion]);
 			let rollbackFn: (() => void) | undefined;
@@ -356,6 +380,67 @@ describe('CalificacionesFacade', () => {
 	// #endregion
 
 	// #region cambiarTipo
+	describe('guardarEvaluacion', () => {
+		const dto = {
+			cursoContenidoId: 8,
+			tareaId: 4,
+			semanaId: 3,
+			titulo: 'Examen',
+			peso: 0.2,
+			fechaEvaluacion: '2026-12-02T00:00:00',
+			tipo: 'Examen',
+			esGrupal: true,
+		} as never;
+
+		it('creates when no evaluation is being edited', () => {
+			store.openCalificacionDialog(null);
+
+			facade.guardarEvaluacion(dto);
+
+			expect(wal.execute.mock.calls[0][0].method).toBe('POST');
+		});
+
+		it('edits with a PUT of only the editable fields, never creating a duplicate', () => {
+			store.openCalificacionDialog({ id: 55 } as never);
+
+			facade.guardarEvaluacion(dto);
+
+			const config = wal.execute.mock.calls[0][0];
+			expect(config.method).toBe('PUT');
+			expect(api.actualizarCalificacion).toHaveBeenCalledWith(55, {
+				semanaId: 3,
+				titulo: 'Examen',
+				peso: 0.2,
+				fechaEvaluacion: '2026-12-02T00:00:00',
+				tipo: 'Examen',
+			});
+		});
+	});
+
+	describe('actualizarCalificacion', () => {
+		const dto = { semanaId: 3, titulo: 'Examen', peso: 0.2, fechaEvaluacion: '2026-12-02T00:00:00', tipo: 'Examen' } as never;
+
+		it('should PUT server-confirmed so the server decides quota and edit window', () => {
+			facade.actualizarCalificacion(1, dto);
+
+			const config = wal.execute.mock.calls[0][0];
+			expect(config.method).toBe('PUT');
+			expect(config.consistencyLevel).toBe('server-confirmed');
+			expect(api.actualizarCalificacion).toHaveBeenCalledWith(1, dto);
+		});
+
+		it('should replace the evaluation, close the form and reload the quota on commit', () => {
+			api.getCupoPeso.mockClear();
+			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
+				config.http$?.().subscribe({ next: (cal) => config.onCommit?.(cal) });
+			});
+
+			facade.actualizarCalificacion(1, dto);
+
+			expect(api.getCupoPeso).toHaveBeenCalledWith(mockContenido.id);
+		});
+	});
+
 	describe('cambiarTipo', () => {
 		const dto: CambiarTipoCalificacionDto = { tipo: 'examen' } as never;
 

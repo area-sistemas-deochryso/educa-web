@@ -23,6 +23,7 @@ import {
 	EvaluacionPorCongelarseDto,
 	CrearCalificacionDto,
 	CalificarLoteDto,
+	ActualizarCalificacionDto,
 	ActualizarNotaDto,
 	PeriodoCalificacionDto,
 	CrearPeriodoDto,
@@ -178,6 +179,10 @@ export class ProfesorCursosApiService {
 
 	crearCalificacion(dto: CrearCalificacionDto): Observable<CalificacionConNotasDto> {
 		return this.http.post<CalificacionConNotasDto>(this.calificacionUrl, dto);
+	}
+
+	actualizarCalificacion(calificacionId: number, dto: ActualizarCalificacionDto): Observable<CalificacionConNotasDto> {
+		return this.http.put<CalificacionConNotasDto>(`${this.calificacionUrl}/${calificacionId}`, dto);
 	}
 
 	calificarLote(calificacionId: number, dto: CalificarLoteDto): Observable<void> {

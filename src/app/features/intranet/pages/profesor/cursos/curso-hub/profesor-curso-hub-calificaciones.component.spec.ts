@@ -45,6 +45,7 @@ interface Handlers {
 	onSaveCalificaciones(dto: unknown): void;
 	onSaveCalificacionesGrupos(dto: unknown): void;
 	onCrearEvaluacion(): void;
+	onSaveEvaluacion(dto: unknown): void;
 	onCalificacionDialogVisibleChange(visible: boolean): void;
 	estudiantesList(): { id: number; nombre: string }[];
 }
@@ -57,6 +58,7 @@ describe('ProfesorCursoHubCalificacionesComponent', () => {
 	const calFacade = {
 		vm: calVm,
 		openCalificacionDialog: vi.fn(),
+		guardarEvaluacion: vi.fn(),
 		openCalificarDialog: vi.fn(),
 		closeCalificacionDialog: vi.fn(),
 		eliminarCalificacion: vi.fn(),
@@ -242,12 +244,36 @@ describe('ProfesorCursoHubCalificacionesComponent', () => {
 			expect(fixture.nativeElement.querySelector('app-empty-state')).not.toBeNull();
 		});
 
-		it('keeps the three dialogs in the DOM even without content', () => {
+		it('keeps the remaining dialogs in the DOM even without content', () => {
 			const { fixture } = create();
 
-			for (const selector of ['app-evaluacion-form-dialog', 'app-calificar-dialog', 'app-periodos-config-dialog']) {
+			for (const selector of ['app-calificar-dialog', 'app-periodos-config-dialog']) {
 				expect(fixture.nativeElement.querySelector(selector)).not.toBeNull();
 			}
+		});
+
+		it('shows the evaluation form inline only while it is open, never as a dialog', () => {
+			vm.set({ ...baseVm, contenido: { id: 8, numeroSemanas: 16 } });
+			const { fixture } = create();
+			expect(fixture.nativeElement.querySelector('app-evaluacion-form-panel')).toBeNull();
+			expect(fixture.nativeElement.querySelector('app-evaluacion-form-dialog')).toBeNull();
+
+			calVm.set({ ...baseCalVm, calificacionDialogVisible: true });
+			fixture.detectChanges();
+
+			expect(fixture.nativeElement.querySelector('app-evaluacion-form-panel')).not.toBeNull();
+		});
+	});
+
+	describe('guardar evaluación', () => {
+		it('delegates to the facade, which decides between creating and editing', () => {
+			vm.set({ ...baseVm, contenido: { id: 8, numeroSemanas: 16 } });
+			const { handlers } = create();
+			const dto = { titulo: 'Examen' };
+
+			handlers.onSaveEvaluacion(dto);
+
+			expect(calFacade.guardarEvaluacion).toHaveBeenCalledWith(dto);
 		});
 	});
 

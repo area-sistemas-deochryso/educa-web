@@ -154,8 +154,46 @@ describe('CalificacionesPanelComponent', () => {
 			const { fixture } = create(3, [evaluacion('2026-10-13T00:00:00', [])]);
 			const btn = fixture.nativeElement.querySelector('[data-info-anchor="profesor-calificaciones-mas-acciones"]');
 			expect(btn.getAttribute('aria-label') ?? btn.querySelector('[aria-label]')?.getAttribute('aria-label')).toBe(
-				'Más acciones de la evaluación',
+				'Más acciones de Práctica 1',
 			);
+		});
+	});
+
+	describe('resumen y filtros', () => {
+		const dos = [
+			{ ...evaluacion('2026-10-01T00:00:00', [1]), id: 1 },
+			{ ...evaluacion('2026-10-30T00:00:00', [1, 2]), id: 2, titulo: 'Examen final' },
+		] as CalificacionConNotasDto[];
+
+		it('la tarjeta de peso sale del cupo del servidor y se oculta si no hay cupo', () => {
+			const { fixture, cmp } = create(2, dos);
+			expect(fixture.nativeElement.querySelector('.resumen__card--peso')).toBeNull();
+			fixture.componentRef.setInput('cupoPeso', { pesoUsado: 0.4, cupoRestante: 0.6 });
+			fixture.detectChanges();
+			expect(cmp.pesoUsadoPercent()).toBe(40);
+			expect(cmp.cupoRestantePercent()).toBe(60);
+			expect(fixture.nativeElement.querySelector('.resumen__card--peso')?.textContent).toContain('Quedan 60% por asignar');
+		});
+
+		it('cuenta por calificar y atrasadas', () => {
+			const { cmp } = create(2, dos);
+			expect(cmp.porCalificar()).toBe(1);
+			expect(cmp.conteo().atrasada).toBe(1);
+		});
+
+		it('el filtro deja solo las evaluaciones con ese estado', () => {
+			const { fixture, cmp } = create(2, dos);
+			cmp.setFiltro('completa');
+			fixture.detectChanges();
+			const titulos = [...fixture.nativeElement.querySelectorAll('.eval-title')].map((e: Element) => e.textContent?.trim());
+			expect(titulos).toEqual(['Examen final']);
+		});
+
+		it('un filtro sin coincidencias lo dice con texto', () => {
+			const { fixture, cmp } = create(2, [dos[0]]);
+			cmp.setFiltro('completa');
+			fixture.detectChanges();
+			expect(fixture.nativeElement.textContent).toContain('Ninguna evaluación coincide');
 		});
 	});
 

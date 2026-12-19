@@ -31,6 +31,7 @@ import {
 	CalificacionConNotasDto,
 	CrearCalificacionDto,
 	CalificarLoteDto,
+	ActualizarCalificacionDto,
 	ActualizarNotaDto,
 	PeriodoCalificacionDto,
 	CrearPeriodoDto,
@@ -158,6 +159,9 @@ export class ProfesorApiService {
 	}
 	eliminarNotaEstudiante(calificacionId: number, estudianteId: number): Observable<void> {
 		return this.cursos.eliminarNotaEstudiante(calificacionId, estudianteId);
+	}
+	actualizarCalificacion(calificacionId: number, dto: ActualizarCalificacionDto): Observable<CalificacionConNotasDto> {
+		return this.cursos.actualizarCalificacion(calificacionId, dto);
 	}
 	cambiarTipoCalificacion(calificacionId: number, dto: CambiarTipoCalificacionDto): Observable<CalificacionConNotasDto> {
 		return this.cursos.cambiarTipoCalificacion(calificacionId, dto);
