@@ -42,10 +42,11 @@
 			font-weight: 600;
 			text-decoration: none;
 
+			// Texto claro sobre fondo oscuro: el color primario del tema es claro y no da contraste con texto blanco.
 			&[aria-current='page'] {
-				background: var(--primary-color);
-				border-color: var(--primary-color);
-				color: var(--primary-color-text, #fff);
+				background: var(--text-color);
+				border-color: var(--text-color);
+				color: var(--surface-0, #fff);
 			}
 
 			&:focus-visible {
