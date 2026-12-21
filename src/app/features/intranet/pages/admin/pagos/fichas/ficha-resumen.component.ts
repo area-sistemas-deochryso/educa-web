@@ -26,10 +26,12 @@ export const SECCIONES: readonly { id: SeccionFicha; etiqueta: string }[] = [
 		<details class="resumen" [open]="abierto()">
 			<summary>
 				Resumen de la ficha
-				@if (exigidos().length > 0) {
-					<span class="resumen__cuenta">{{ exigidos().length }} por completar para promover</span>
-				} @else {
-					<span class="resumen__ok">Lista para promover</span>
+				@if (promocion()) {
+					@if (exigidos().length > 0) {
+						<span class="resumen__cuenta">{{ exigidos().length }} por completar para promover</span>
+					} @else {
+						<span class="resumen__ok">Lista para promover</span>
+					}
 				}
 			</summary>
 
@@ -41,6 +43,7 @@ export const SECCIONES: readonly { id: SeccionFicha; etiqueta: string }[] = [
 				</ol>
 			</nav>
 
+			@if (promocion()) {
 			<section aria-labelledby="falta-titulo">
 				<h3 id="falta-titulo">Para poder promoverla a estudiante</h3>
 				@if (exigidos().length === 0) {
@@ -63,6 +66,7 @@ export const SECCIONES: readonly { id: SeccionFicha; etiqueta: string }[] = [
 				}
 				<p class="resumen__nota">Puedes guardar con menos: solo el año, los nombres y el apellido paterno son obligatorios.</p>
 			</section>
+			}
 		</details>
 	`,
 	styles: `
@@ -126,6 +130,8 @@ export class FichaResumenComponent {
 	readonly faltan = input<FaltaParaPromover[]>([]);
 	/** Abierto por defecto en escritorio; el padre lo pliega en móvil. */
 	readonly abierto = input(true);
+	/** `false` en la ficha de un alumno: ya es estudiante, no hay nada que promover y el panel solo sirve de índice. */
+	readonly promocion = input(true);
 
 	readonly ir = output<SeccionFicha>();
 
