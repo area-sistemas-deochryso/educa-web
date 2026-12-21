@@ -1,20 +1,30 @@
 <!-- #region Template -->
-<div class="permisos-container">
-	<!-- #region Header -->
-	<app-page-header
-		icon="pi pi-lock"
-		title="Permisos por Rol"
-		subtitle="Administre capabilities por rol y gestione el catálogo de capabilities del sistema"
-	>
-		<edu-button
-			label="Refrescar"
-			icon="pi pi-refresh"
-			[outlined]="true"
-			data-info-anchor="admin-permissions-refresh-btn"
+<app-page-container heading="Permisos por rol">
+	<app-permisos-nav active="roles">
+		<button
+			type="button"
+			class="page-btn"
+			[disabled]="vm().loading"
 			(click)="refresh()"
-		/>
-	</app-page-header>
-	<!-- #endregion -->
+			data-info-anchor="admin-permissions-refresh-btn"
+		>
+			<i
+				class="pi"
+				[class.pi-refresh]="!vm().loading"
+				[class.pi-spinner]="vm().loading"
+				[class.pi-spin]="vm().loading"
+				aria-hidden="true"
+			></i>
+			Actualizar
+		</button>
+	</app-permisos-nav>
+
+	<app-conclusion-block
+		[tone]="conclusion().tone"
+		eyebrow="Roles · ahora"
+		[conclusion]="conclusion().conclusion"
+		[explanation]="conclusion().explanation"
+	/>
 
 	@if (vm().error) {
 		<div class="error-banner">
@@ -23,27 +33,9 @@
 		</div>
 	}
 
-	<!-- #region Tabs -->
-	<edu-tabs [value]="'roles'">
-		
-			<edu-tab value="roles" data-info-anchor="tab-switch">
-				<i class="pi pi-id-card"></i>
-				Por Rol
-			</edu-tab>
-			<edu-tab value="catalogo" data-info-anchor="tab-switch">
-				<i class="pi pi-shield"></i>
-				Catálogo
-			</edu-tab>
-		
-
-		<edu-tabpanel value="roles">
-			<!-- #region Stats cards -->
-			<app-kpi-stats [items]="statsItems()" />
-			<!-- #endregion -->
-
-			<!-- #region Table -->
-			<section class="table-section">
-				<edu-table
+	<!-- #region Table -->
+	<section class="page-card table-section" aria-label="Roles del sistema">
+		<edu-table
 					[value]="vm().matrixRows"
 					[dataKey]="'rolId'"
 					[loading]="vm().loading"
@@ -67,37 +59,7 @@
 									<span class="count-badge">{{ row.capabilityIds.length }}</span>
 								</td>
 								<td>
-									<span class="role-description">
-										@switch (row.rolNombre) {
-											@case ('Director') {
-												Acceso completo al sistema administrativo
-											}
-											@case ('Asistente Administrativo') {
-												Apoyo en gestión administrativa y operativa
-											}
-											@case ('Promotor') {
-												Promotor de la institución
-											}
-											@case ('Profesor') {
-												Gestión de clases, asistencia y calificaciones
-											}
-											@case ('Estudiante') {
-												Acceso a información académica personal
-											}
-											@case ('Coordinador Académico') {
-												Coordinación académica y seguimiento pedagógico
-											}
-											@case ('Apoderado') {
-												Seguimiento académico de sus hijos
-											}
-											@case ('Administrador') {
-												Acceso universal a herramientas de sistema
-											}
-											@default {
-												Rol del sistema
-											}
-										}
-									</span>
+									<span class="role-description">{{ roleDescription(row.rolNombre) }}</span>
 								</td>
 								<td>
 									<div class="actions">
@@ -137,16 +99,9 @@
 							</tr>
 						</ng-template>
 					</edu-table>
-				</section>
-			<!-- #endregion -->
-		</edu-tabpanel>
-
-		<edu-tabpanel value="catalogo">
-			<app-vistas />
-		</edu-tabpanel>
-	</edu-tabs>
+	</section>
 	<!-- #endregion -->
-</div>
+</app-page-container>
 
 <!-- #region Detail Drawer -->
 <edu-drawer

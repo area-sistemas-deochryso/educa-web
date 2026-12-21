@@ -1,28 +1,31 @@
 <!-- #region Template -->
-<div class="permisos-container">
-	<!-- #region Header -->
-	<app-page-header
-		icon="pi pi-shield"
-		title="Permisos por Usuario"
-		subtitle="Configure overrides de capabilities por usuario (grants y denies sobre su rol)"
-	>
-		<edu-button
-			label="Registro de Vistas"
-			icon="pi pi-list"
-			[outlined]="true"
-			data-info-anchor="admin-permissions-users-registro-vistas-link"
-			routerLink="/intranet/admin/registro-vistas"
-		/>
-		<edu-button
-			label="Refrescar"
-			icon="pi pi-refresh"
-			[outlined]="true"
+<app-page-container heading="Permisos por usuario">
+	<app-permisos-nav active="usuarios">
+		<button
+			type="button"
+			class="page-btn"
+			[disabled]="vm().loading"
 			aria-label="Refrescar datos"
 			data-info-anchor="admin-permissions-refresh-btn"
 			(click)="refresh()"
-		/>
-	</app-page-header>
-	<!-- #endregion -->
+		>
+			<i
+				class="pi"
+				[class.pi-refresh]="!vm().loading"
+				[class.pi-spinner]="vm().loading"
+				[class.pi-spin]="vm().loading"
+				aria-hidden="true"
+			></i>
+			Actualizar
+		</button>
+	</app-permisos-nav>
+
+	<app-conclusion-block
+		[tone]="conclusion().tone"
+		[eyebrow]="conclusion().eyebrow"
+		[conclusion]="conclusion().text"
+		[explanation]="conclusion().detail"
+	/>
 
 	@if (vm().error) {
 		<div class="error-banner">
@@ -32,7 +35,7 @@
 	}
 
 	<!-- #region Search section -->
-	<section class="search-section">
+	<section class="page-card search-section">
 		<div class="search-row">
 			<div class="search-field">
 				<label for="rolSelect">Rol</label>
@@ -103,54 +106,6 @@
 		</div>
 	} @else if (vm().overview) {
 		<section class="overview-section">
-			<!-- #region Stats -->
-			<div class="stats-section">
-				<div class="stat-card">
-					<div class="stat-content">
-						<span class="stat-label">Heredadas</span>
-						<span class="stat-value">{{ vm().overrideSummary.inherited }}</span>
-						<span class="stat-sublabel">del rol</span>
-					</div>
-					<div class="stat-icon inherited">
-						<i class="pi pi-id-card"></i>
-					</div>
-				</div>
-
-				<div class="stat-card">
-					<div class="stat-content">
-						<span class="stat-label">Grants</span>
-						<span class="stat-value">{{ vm().overrideSummary.grants }}</span>
-						<span class="stat-sublabel">adicionales</span>
-					</div>
-					<div class="stat-icon grants">
-						<i class="pi pi-plus-circle"></i>
-					</div>
-				</div>
-
-				<div class="stat-card">
-					<div class="stat-content">
-						<span class="stat-label">Denies</span>
-						<span class="stat-value">{{ vm().overrideSummary.denies }}</span>
-						<span class="stat-sublabel">restringidas</span>
-					</div>
-					<div class="stat-icon denies">
-						<i class="pi pi-minus-circle"></i>
-					</div>
-				</div>
-
-				<div class="stat-card">
-					<div class="stat-content">
-						<span class="stat-label">Efectivas</span>
-						<span class="stat-value">{{ vm().overrideSummary.effective }}</span>
-						<span class="stat-sublabel">resultado final</span>
-					</div>
-					<div class="stat-icon effective">
-						<i class="pi pi-shield"></i>
-					</div>
-				</div>
-			</div>
-			<!-- #endregion -->
-
 			<!-- #region Effective list -->
 			<div class="effective-section">
 				<div class="effective-header">
@@ -212,7 +167,7 @@
 		</div>
 	}
 	<!-- #endregion -->
-</div>
+</app-page-container>
 
 <!-- #region Edit Dialog -->
 <edu-dialog

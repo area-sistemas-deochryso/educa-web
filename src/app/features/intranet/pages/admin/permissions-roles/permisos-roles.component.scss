@@ -1,67 +1,3 @@
-.permisos-container {
-	padding: 1.5rem;
-	max-width: 1400px;
-	margin: 0 auto;
-}
-
-// #region STATS CARDS
-.stats-section {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-	gap: 1rem;
-	margin-bottom: 1.5rem;
-
-	.stat-card {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 1.25rem;
-		border-radius: 12px;
-
-		.stat-content {
-			display: flex;
-			flex-direction: column;
-			gap: 0.25rem;
-
-			.stat-label {
-				font-size: 0.85rem;
-				color: var(--text-color-secondary);
-				font-weight: 500;
-			}
-
-			.stat-value {
-				font-size: 1.75rem;
-				font-weight: 700;
-				color: var(--text-color);
-			}
-
-			.stat-sublabel {
-				font-size: 0.75rem;
-				color: var(--text-color-secondary);
-			}
-		}
-
-		.stat-icon {
-			width: 48px;
-			height: 48px;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			border-radius: 12px;
-			// Brief 523: era --surface-200 (primitivo fijo, sin variante dark) --
-			// el ícono usa --text-color, que sí varía, y en dark quedaban casi
-			// idénticos. --surface-100 sí tiene variante dark real (_tokens.scss).
-			background: var(--surface-100);
-
-			i {
-				font-size: 1.25rem;
-				color: var(--text-color);
-			}
-		}
-	}
-}
-
-// #endregion
 // #region LOADING
 .loading-container {
 	display: flex;
@@ -75,10 +11,8 @@
 // #endregion
 // #region TABLE
 .table-section {
-	background: transparent;
-	border-radius: 12px;
-	border: 1px solid var(--surface-300);
 	overflow: hidden;
+	padding: 0;
 
 	.text-center {
 		text-align: center;
@@ -522,14 +456,6 @@
 // #endregion
 // #region RESPONSIVE
 @media (max-width: 768px) {
-	.permisos-container {
-		padding: 1rem;
-	}
-
-	.stats-section {
-		grid-template-columns: 1fr 1fr;
-	}
-
 	.dialog-content {
 		.modules-tabs-container .vistas-content .vistas-grid {
 			grid-template-columns: 1fr;
@@ -537,9 +463,4 @@
 	}
 }
 
-@media (max-width: 480px) {
-	.stats-section {
-		grid-template-columns: 1fr;
-	}
-}
 // #endregion

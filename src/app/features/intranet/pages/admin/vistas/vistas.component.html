@@ -7,32 +7,6 @@
 		</div>
 	}
 
-	<!-- #region Stats cards -->
-	<section class="stats-section">
-		<div class="stat-card">
-			<div class="stat-content">
-				<span class="stat-label">Total Capabilities</span>
-				<span class="stat-value">{{ vm().estadisticas.total }}</span>
-				<span class="stat-sublabel">registradas</span>
-			</div>
-			<div class="stat-icon">
-				<i class="pi pi-shield"></i>
-			</div>
-		</div>
-
-		<div class="stat-card">
-			<div class="stat-content">
-				<span class="stat-label">Módulos</span>
-				<span class="stat-value">{{ vm().estadisticas.totalModulos }}</span>
-				<span class="stat-sublabel">categorías</span>
-			</div>
-			<div class="stat-icon">
-				<i class="pi pi-folder"></i>
-			</div>
-		</div>
-	</section>
-	<!-- #endregion -->
-
 	<!-- #region Filters -->
 	<section class="filters-section" #filtersEl>
 		<div class="search-box">
@@ -127,7 +101,7 @@
 	</app-sticky-filter-bar>
 
 	<!-- #region Table -->
-	<section class="table-section">
+	<section class="page-card table-section">
 		@if (isMobile()) {
 			@if (vm().loading) {
 				<p class="cards-state" aria-live="polite">Cargando capabilities…</p>

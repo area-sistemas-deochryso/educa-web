@@ -1,17 +1,29 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { PageHeaderComponent, KpiStatsComponent, type KpiStatItem } from '@intranet-shared/components';
+import { ConclusionBlockComponent, PageContainerComponent } from '@shared/components';
 
 import { PermissionsRolesFacade } from './services';
 import type { RolCapabilityMatrixRow } from '@core/services';
-import { VistasComponent } from '../vistas';
-import { EduButton, EduCheckbox, EduDialog, EduDrawer, EduInputText, EduTab, EduTabPanel, EduTable, EduTabs, EduTag, EduTooltip } from '@edu-ui';
+import { PermisosNavComponent } from '../permisos-hub';
+import { buildConclusion } from '../permisos-hub/permisos-hub.summary';
+import { EduButton, EduCheckbox, EduDialog, EduDrawer, EduInputText, EduTable, EduTag, EduTooltip } from '@edu-ui';
+
+const ROLE_DESCRIPTIONS: Record<string, string> = {
+	Director: 'Acceso completo al sistema administrativo',
+	'Asistente Administrativo': 'Apoyo en gestión administrativa y operativa',
+	Promotor: 'Promotor de la institución',
+	Profesor: 'Gestión de clases, asistencia y calificaciones',
+	Estudiante: 'Acceso a información académica personal',
+	'Coordinador Académico': 'Coordinación académica y seguimiento pedagógico',
+	Apoderado: 'Seguimiento académico de sus hijos',
+	Administrador: 'Acceso universal a herramientas de sistema',
+};
 
 @Component({
 	selector: 'app-permissions-roles',
 	standalone: true,
-	imports: [FormsModule, EduTable, EduButton, EduDialog, EduTooltip, EduTag, EduInputText, EduCheckbox, EduDrawer, EduTabs, EduTab, EduTabPanel, PageHeaderComponent, KpiStatsComponent, VistasComponent],
+	imports: [FormsModule, EduTable, EduButton, EduDialog, EduTooltip, EduTag, EduInputText, EduCheckbox, EduDrawer, PageContainerComponent, ConclusionBlockComponent, PermisosNavComponent],
 	templateUrl: './permisos-roles.component.html',
 	styleUrl: './permisos-roles.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,13 +33,23 @@ export class PermissionsRolesComponent implements OnInit {
 	readonly vm = this.facade.vm;
 	readonly saving = signal(false);
 
-	readonly statsItems = computed<KpiStatItem[]>(() => {
-		const stats = this.vm().estadisticas;
-		return [
-			{ icon: 'pi pi-id-card', label: 'Roles', value: stats.totalRoles, sublabel: 'en el sistema' },
-			{ icon: 'pi pi-th-large', label: 'Módulos', value: stats.totalModulos, sublabel: 'categorías' },
-			{ icon: 'pi pi-shield', label: 'Capabilities', value: stats.totalCapabilities, sublabel: 'disponibles' }];
+	/** Sin dato (error de carga) nunca se presenta como «en orden» (INV-S07). */
+	readonly conclusion = computed(() => {
+		const { loading, error, estadisticas, matrixRows } = this.vm();
+		const stats = error
+			? null
+			: {
+					roles: estadisticas.totalRoles,
+					capabilities: estadisticas.totalCapabilities,
+					modulos: estadisticas.totalModulos,
+					rolesSinCapabilities: matrixRows.filter((r) => r.capabilityIds.length === 0).map((r) => r.rolNombre),
+				};
+		return buildConclusion(stats, loading);
 	});
+
+	roleDescription(rolNombre: string): string {
+		return ROLE_DESCRIPTIONS[rolNombre] ?? 'Rol del sistema';
+	}
 
 	ngOnInit(): void {
 		this.facade.loadAll();

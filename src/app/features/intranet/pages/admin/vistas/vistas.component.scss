@@ -1,65 +1,11 @@
 .vistas-container {
-	padding: 1.5rem;
-	max-width: 1400px;
-	margin: 0 auto;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
 }
 
 // #endregion
 // #region STATS CARDS
-.stats-section {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-	gap: 1rem;
-	margin-bottom: 1.5rem;
-
-	.stat-card {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 1.25rem;
-		border-radius: 12px;
-
-		.stat-content {
-			display: flex;
-			flex-direction: column;
-			gap: 0.25rem;
-
-			.stat-label {
-				font-size: 0.85rem;
-				color: var(--text-color-secondary);
-				font-weight: 500;
-			}
-
-			.stat-value {
-				font-size: 1.75rem;
-				font-weight: 700;
-				color: var(--text-color);
-			}
-
-			.stat-sublabel {
-				font-size: 0.75rem;
-				color: var(--text-color-secondary);
-			}
-		}
-
-		.stat-icon {
-			width: 48px;
-			height: 48px;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			border-radius: 12px;
-			// Brief 523: --surface-200 (fijo, sin variante dark) -> --surface-100.
-			background: var(--surface-100);
-
-			i {
-				font-size: 1.25rem;
-				color: var(--text-color);
-			}
-		}
-	}
-}
-
 // #endregion
 // #region FILTERS
 .filters-section {
@@ -243,9 +189,6 @@
 // #endregion
 // #region RESPONSIVE
 @media (max-width: 768px) {
-	.vistas-container {
-		padding: 1rem;
-	}
 
 	.filters-section {
 		flex-direction: column;
@@ -260,16 +203,10 @@
 		}
 	}
 
-	.stats-section {
-		grid-template-columns: 1fr 1fr;
 	}
-}
 
 @media (max-width: 480px) {
-	.stats-section {
-		grid-template-columns: 1fr;
 	}
-}
 // #endregion
 
 // #region Cards móvil
