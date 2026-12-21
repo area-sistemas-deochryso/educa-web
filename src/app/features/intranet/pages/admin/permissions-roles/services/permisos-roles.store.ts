@@ -72,7 +72,7 @@ export class PermissionsRolesStore {
 
 	readonly capsCountLabel = computed(() => {
 		const count = this._selectedCapIds().length;
-		return `${count} capability${count !== 1 ? 's' : ''} seleccionada${count !== 1 ? 's' : ''}`;
+		return `${count} ${count !== 1 ? 'capabilities' : 'capability'} seleccionada${count !== 1 ? 's' : ''}`;
 	});
 	// #endregion
 

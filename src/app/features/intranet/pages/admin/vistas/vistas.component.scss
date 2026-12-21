@@ -61,7 +61,9 @@
 	background: transparent;
 	border-radius: 12px;
 	border: 1px solid var(--surface-300);
-	overflow: hidden;
+	// Con la columna de nivel la tabla puede superar el ancho: que haga scroll en vez de cortar las acciones.
+	overflow-x: auto;
+	overflow-y: hidden;
 
 	.text-center {
 		text-align: center;
@@ -103,6 +105,8 @@
 		font-family: monospace;
 		font-size: 0.85rem;
 		color: var(--text-color-secondary);
+		// Códigos largos (SISTEMA_RUNTIME_HEALTH_API_MANAGE) no deben ensanchar la tabla y cortar las acciones.
+		overflow-wrap: anywhere;
 	}
 
 	.actions {

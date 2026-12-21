@@ -177,6 +177,7 @@
 	color: var(--text-color-secondary);
 
 	li {
+		font-size: inherit;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;

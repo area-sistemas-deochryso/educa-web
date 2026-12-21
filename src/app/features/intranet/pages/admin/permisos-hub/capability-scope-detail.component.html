@@ -28,7 +28,7 @@
 							<ul class="scope-endpoints">
 								@for (ep of group.endpoints; track ep.method + ep.route + ep.action) {
 									<li>
-										<code class="scope-mono">{{ ep.method.toUpperCase() }} {{ ep.route }}</code>
+										<code class="scope-mono">{{ ep.route }}</code>
 									</li>
 								}
 							</ul>
