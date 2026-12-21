@@ -26,6 +26,7 @@ import {
 import { ModuloMenu, buildModuloMenus, detectModuloFromUrl } from './intranet-menu.config';
 import { resolveRouteBreadcrumbLabel } from './route-breadcrumb-label';
 import { findMenuItemDefByUrl, resolveMenuItemLabel } from '@intranet-shared/config/intranet-menu.config';
+import { parseHubUrl } from '@intranet-shared/config/intranet-menu-hubs';
 import { ModuloId, MODULOS } from '@shared/constants';
 import { FeatureFlagsFacade } from '@core/services/feature-flags';
 import { QuickAccessLayoutService, ForoUnreadService, TareasPendientesService } from '@intranet-shared/services';
@@ -152,7 +153,7 @@ export class IntranetLayoutComponent implements OnInit, AfterViewInit, OnDestroy
 		if (!item?.group) return [];
 		const group = item.group;
 		const chain: NavMenuItem[] = [];
-		const topNode = this._allItems().find((n) => n.label === group.label && n.children);
+		const topNode = this._searchItems().find((n) => n.label === group.label && n.children);
 		if (!topNode) return [];
 		chain.push(topNode);
 		let siblings = topNode.children ?? [];
@@ -165,10 +166,22 @@ export class IntranetLayoutComponent implements OnInit, AfterViewInit, OnDestroy
 		return chain;
 	});
 
+	/** Ruta del hub (hoja del menú) del grupo de tope de la página activa; `undefined` si no hay grupo. */
+	private readonly _activeHubRoute = computed((): string | undefined => {
+		const top = this._groupNodeChain()[0];
+		return top ? this._allItems().find((n) => n.label === top.label)?.route : undefined;
+	});
+
 	readonly breadcrumb = computed((): BreadcrumbPart[] => {
 		const modulo = MODULOS[this._selectedModuloId()];
-		const item = findMenuItemDefByUrl(this._currentUrl(), this._selectedModuloId());
 		const parts: BreadcrumbPart[] = [{ label: modulo.label, kind: 'modulo' }];
+		// El hub genérico no es un MenuItemDef: su miga es Módulo > Nombre del grupo.
+		if (parseHubUrl(this._currentUrl())) {
+			const hubLabel = this._allItems().find((n) => this._currentUrl().split(/[?#]/)[0] === n.route)?.label;
+			if (hubLabel) parts.push({ label: hubLabel, kind: 'pagina' });
+			return parts;
+		}
+		const item = findMenuItemDefByUrl(this._currentUrl(), this._selectedModuloId());
 		// Un nivel de subgroup puede ser un wrapper puramente estructural del árbol del sidebar
 		// (ej. "Admin" agrupa Asistencias + Permisos Salud bajo "Asistencia") sin aportar nada
 		// nuevo al breadcrumb si ya es prefijo/abreviatura de un tramo anterior (Admin ⊂ Administrador,
@@ -204,18 +217,30 @@ export class IntranetLayoutComponent implements OnInit, AfterViewInit, OnDestroy
 		return items.flatMap((n) => (n.children && n.children.length > 0 ? this.flattenToLeaves(n.children) : [n]));
 	}
 
-	// Todas las items (grupos) del módulo seleccionado, sin recortar.
+	// Todas las items (hubs y hojas) del módulo seleccionado, sin recortar.
 	private readonly _allItems = computed((): NavMenuItem[] => {
 		const id = this._selectedModuloId();
 		if (id === 'inicio') return [];
 		return this._modulos().find((m) => m.id === id)?.items ?? [];
 	});
 
+	// Árbol completo (grupo > subgrupo > página) del módulo activo: breadcrumb y grupo activo lo necesitan porque `_allItems` solo trae hubs.
+	private readonly _searchItems = computed((): NavMenuItem[] => {
+		const id = this._selectedModuloId();
+		if (id === 'inicio') return [];
+		return this._modulos().find((m) => m.id === id)?.searchItems ?? [];
+	});
+
 	// #region Overflow del menú de navegación (reemplaza la antigua ventana circular)
 	// * Grupo activo según la URL actual — se pinea siempre visible aunque no entre por ancho.
 	private readonly _activeGroupIndex = computed(() => {
 		const url = this._currentUrl();
-		return this._allItems().findIndex((item) => this.matchesUrl(item, url));
+		const items = this._allItems();
+		const direct = items.findIndex((item) => this.matchesUrl(item, url));
+		if (direct >= 0) return direct;
+		// Página hija de un hub: el hub activo es el del grupo de esa página.
+		const groupLabel = findMenuItemDefByUrl(url, this._selectedModuloId())?.group?.label;
+		return groupLabel ? items.findIndex((item) => item.label === groupLabel) : -1;
 	});
 
 	/** Recorre `item` y sus hijos (a cualquier profundidad) buscando una route que matchee la URL actual. */
@@ -411,6 +436,10 @@ export class IntranetLayoutComponent implements OnInit, AfterViewInit, OnDestroy
 			event.stopPropagation();
 			this._groupDropdownOpenIndex.set(null);
 			this.moduleSelector()?.open();
+		} else if (part.kind === 'grupo' && part.groupIndex === 0 && this._activeHubRoute()) {
+			// El tramo de grupo de tope ES el hub: navega a él (Hub > Página).
+			this._groupDropdownOpenIndex.set(null);
+			void this.router.navigateByUrl(this._activeHubRoute() as string);
 		} else if (part.kind === 'grupo' && part.groupIndex !== undefined) {
 			const idx = part.groupIndex;
 			this._groupDropdownOpenIndex.update((open) => (open === idx ? null : idx));

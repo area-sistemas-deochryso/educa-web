@@ -6,6 +6,8 @@ import type { ViewAsRol } from '@core/services/view-as';
 
 import { IntranetLayoutComponent } from '@intranet-shared/components/layout/intranet-layout';
 import { environment } from '@config/environment';
+
+import { sectionHubGuard } from './pages/section-hub/section-hub.access';
 // #endregion
 
 // #region "Ver como" (P92 F2)
@@ -510,6 +512,16 @@ export const INTRANET_ROUTES: Routes = [
 				title: 'Intranet - Ver como',
 			},
 			{
+				// Hub genérico de sección (`hub/:modulo/:grupo`, dirigido por MENU_ITEMS). Sin `CAP_Ruta` propia:
+				// `permissionPath: 'intranet'` (capability genérica que tiene todo rol logueado) solo deja pasar a
+				// `permissionsGuard`; la autorización real la decide `sectionHubGuard` (≥1 página accesible del grupo).
+				path: 'hub/:modulo/:grupo',
+				canActivate: [sectionHubGuard],
+				loadComponent: () => import('./pages/section-hub').then((m) => m.SectionHubComponent),
+				data: { permissionPath: 'intranet' },
+				title: 'Intranet - Sección',
+			},
+			{
 				// Hub del área Permisos + Catálogo (antes pestaña de Roles): no tienen `CAP_Ruta`
 				// propia; reusan la de Roles (`PERMISOS_ROL_API_MANAGE`) por ser vistas del mismo
 				// administrador de permisos (ver `reference/route-permission-sharing.md`).
@@ -531,6 +543,7 @@ export const INTRANET_ROUTES: Routes = [
 				loadComponent: () =>
 					import('./pages/admin/permissions-roles').then((m) => m.PermissionsRolesComponent),
 				title: 'Intranet - Permisos por Rol',
+				canDeactivate: [pendingChangesGuard],
 			},
 			{
 				path: 'admin/permisos/usuarios',
@@ -539,6 +552,7 @@ export const INTRANET_ROUTES: Routes = [
 						(m) => m.PermissionsUsersComponent,
 					),
 				title: 'Intranet - Permisos por Usuario',
+				canDeactivate: [pendingChangesGuard],
 			},
 			{
 				path: 'admin/usuarios',
