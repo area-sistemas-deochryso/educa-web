@@ -1,0 +1,59 @@
+<app-page-container heading="Permisos" [narrow]="true">
+	<app-permisos-nav>
+		<button
+			type="button"
+			class="page-btn"
+			[disabled]="loading()"
+			(click)="refresh()"
+			data-info-anchor="admin-permissions-refresh-btn"
+		>
+			<i
+				class="pi"
+				[class.pi-refresh]="!loading()"
+				[class.pi-spinner]="loading()"
+				[class.pi-spin]="loading()"
+				aria-hidden="true"
+			></i>
+			Actualizar
+		</button>
+	</app-permisos-nav>
+
+	<app-conclusion-block
+		[roomy]="true"
+		[tone]="conclusion().tone"
+		eyebrow="Permisos · ahora"
+		[conclusion]="conclusion().conclusion"
+		[explanation]="conclusion().explanation"
+		[actionLabel]="conclusion().actionSection ? 'Revisar roles' : null"
+		actionLink="/intranet/admin/permisos/roles"
+	/>
+
+	<ul class="cards" aria-label="Secciones de Permisos">
+		@for (card of cards(); track card.id) {
+			<li class="page-card card">
+				<i class="card__icon" [class]="card.icon" aria-hidden="true"></i>
+				<div class="card__body">
+					<h2 class="card__title">{{ card.label }}</h2>
+					<p class="card__desc">{{ card.description }}</p>
+					@if (card.metric) {
+						<span class="card__metric">{{ card.metric }}</span>
+					}
+				</div>
+				<a
+					class="page-btn"
+					[routerLink]="card.route"
+					[attr.aria-label]="'Abrir ' + card.label"
+					data-info-anchor="admin-permisos-hub-card"
+				>
+					Abrir
+				</a>
+			</li>
+		} @empty {
+			<li class="page-card no-access">
+				<i class="pi pi-lock" aria-hidden="true"></i>
+				<h2>Sin acceso a Permisos</h2>
+				<p>No tienes permisos para ver ninguna sección de este módulo.</p>
+			</li>
+		}
+	</ul>
+</app-page-container>

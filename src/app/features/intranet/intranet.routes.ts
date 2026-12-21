@@ -510,6 +510,23 @@ export const INTRANET_ROUTES: Routes = [
 				title: 'Intranet - Ver como',
 			},
 			{
+				// Hub del área Permisos + Catálogo (antes pestaña de Roles): no tienen `CAP_Ruta`
+				// propia; reusan la de Roles (`PERMISOS_ROL_API_MANAGE`) por ser vistas del mismo
+				// administrador de permisos (ver `reference/route-permission-sharing.md`).
+				path: 'admin/permisos',
+				pathMatch: 'full' as const,
+				loadComponent: () => import('./pages/admin/permisos-hub').then((m) => m.PermisosHubComponent),
+				data: { permissionPath: 'intranet/admin/permisos/roles' },
+				title: 'Intranet - Permisos',
+			},
+			{
+				path: 'admin/permisos/catalogo',
+				loadComponent: () =>
+					import('./pages/admin/permisos-catalogo').then((m) => m.PermisosCatalogoComponent),
+				data: { permissionPath: 'intranet/admin/permisos/roles' },
+				title: 'Intranet - Catálogo de Capabilities',
+			},
+			{
 				path: 'admin/permisos/roles',
 				loadComponent: () =>
 					import('./pages/admin/permissions-roles').then((m) => m.PermissionsRolesComponent),

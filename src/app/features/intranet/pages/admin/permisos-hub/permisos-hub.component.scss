@@ -1,0 +1,77 @@
+:host {
+	display: block;
+}
+
+.cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 16px;
+}
+
+.card__icon {
+	font-size: 1.25rem;
+	color: var(--eduui-brand-primary-soft-fg);
+}
+
+.card__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.card__title {
+	margin: 0;
+	font-size: 1.0625rem;
+	font-weight: 700;
+	color: var(--eduui-brand-ink);
+}
+
+.card__desc {
+	margin: 0;
+	font-size: 0.8125rem;
+	color: var(--text-color-secondary);
+}
+
+.card__metric {
+	margin-top: 4px;
+	font-size: 0.8125rem;
+	font-weight: 700;
+	color: var(--eduui-brand-ink);
+}
+
+.no-access {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 32px 16px;
+	text-align: center;
+
+	h2,
+	p {
+		margin: 0;
+	}
+}
+
+a:focus-visible {
+	outline: 2px solid var(--eduui-brand-primary-text);
+	outline-offset: 2px;
+}
+
+.refresh__time {
+	font-size: 0.75rem;
+	color: var(--text-color-secondary);
+}

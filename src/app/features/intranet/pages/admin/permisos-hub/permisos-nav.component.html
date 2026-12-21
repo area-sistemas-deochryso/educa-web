@@ -1,0 +1,27 @@
+<div class="nav-row">
+	<nav class="areas" aria-label="Secciones de Permisos">
+		@if (showSummary()) {
+			<a
+				class="area"
+				routerLink="/intranet/admin/permisos"
+				[class.area--active]="!active()"
+				[attr.aria-current]="active() ? null : 'page'"
+				data-info-anchor="tab-switch"
+			>
+				Resumen
+			</a>
+		}
+		@for (section of sections(); track section.id) {
+			<a
+				class="area"
+				[routerLink]="section.route"
+				[class.area--active]="section.id === active()"
+				[attr.aria-current]="section.id === active() ? 'page' : null"
+				data-info-anchor="tab-switch"
+			>
+				{{ section.label }}
+			</a>
+		}
+	</nav>
+	<ng-content />
+</div>
