@@ -263,7 +263,7 @@ describe('PermissionsRolesStore', () => {
 
 		it('should show plural for multiple capabilities', () => {
 			store.selectRole({ rolId: 3, rolNombre: 'Promotor', capabilityIds: [1, 2, 3] });
-			expect(store.capsCountLabel()).toBe('3 capabilitys seleccionadas');
+			expect(store.capsCountLabel()).toBe('3 capabilities seleccionadas');
 		});
 	});
 	// #endregion
