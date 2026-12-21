@@ -6,7 +6,7 @@ import {
 	UsuarioBusqueda,
 	UsuarioCapabilityOverview,
 } from '@core/services';
-import { capitalize, groupBy, sortedEntries } from '@core/helpers';
+import { groupByModulo } from '../../permisos-hub/permisos-modulo';
 import type { ModuloCapabilities } from './permisos-usuarios.models';
 
 @Injectable({ providedIn: 'root' })
@@ -23,12 +23,11 @@ export class PermissionsUsersStore {
 	private readonly _selectedRolId = signal<number | null>(null);
 	private readonly _overview = signal<UsuarioCapabilityOverview | null>(null);
 
-	private readonly _dialogVisible = signal(false);
 	private readonly _grantIds = signal<number[]>([]);
 	private readonly _denyIds = signal<number[]>([]);
 
-	private readonly _activeModuloIndex = signal(0);
 	private readonly _capBusqueda = signal('');
+	private readonly _soloExcepcion = signal(false);
 	// #endregion
 
 	// #region Public readonly
@@ -40,11 +39,10 @@ export class PermissionsUsersStore {
 	readonly selectedUsuario = this._selectedUsuario.asReadonly();
 	readonly selectedRolId = this._selectedRolId.asReadonly();
 	readonly overview = this._overview.asReadonly();
-	readonly dialogVisible = this._dialogVisible.asReadonly();
 	readonly grantIds = this._grantIds.asReadonly();
 	readonly denyIds = this._denyIds.asReadonly();
-	readonly activeModuloIndex = this._activeModuloIndex.asReadonly();
 	readonly capBusqueda = this._capBusqueda.asReadonly();
+	readonly soloExcepcion = this._soloExcepcion.asReadonly();
 	// #endregion
 
 	// #region Computed
@@ -56,26 +54,44 @@ export class PermissionsUsersStore {
 		const catalog = this._catalog();
 		if (!catalog.length) return [];
 
-		const grouped = groupBy(catalog, (c) => capitalize(c.modulo));
-		return sortedEntries(grouped).map(([nombre, caps]) => ({
+		return groupByModulo(catalog).map(({ label: nombre, items: caps }) => ({
 			nombre,
 			capabilities: caps.sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre)),
 			total: caps.length,
 		}));
 	});
 
-	readonly capsFiltradas = computed(() => {
-		const modulos = this.moduloCapabilities();
+	/** Módulos con solo las capabilities que pasan búsqueda y filtro de excepciones; sin módulos vacíos. */
+	readonly modulosFiltrados = computed<ModuloCapabilities[]>(() => {
 		const busqueda = this._capBusqueda();
-		const activeIndex = this._activeModuloIndex();
+		const soloExcepcion = this._soloExcepcion();
+		const grants = this._grantIds();
+		const denies = this._denyIds();
 
-		if (activeIndex >= modulos.length) return [];
-		const modulo = modulos[activeIndex];
-		if (!busqueda) return modulo.capabilities;
+		return this.moduloCapabilities()
+			.map((modulo) => {
+				const capabilities = modulo.capabilities.filter(
+					(c) =>
+						(!soloExcepcion || grants.includes(c.id) || denies.includes(c.id)) &&
+						(!busqueda || searchMatchAny([c.nombre, c.codigo, c.descripcion ?? ''], busqueda)),
+				);
+				return { nombre: modulo.nombre, capabilities, total: capabilities.length };
+			})
+			.filter((modulo) => modulo.total > 0);
+	});
 
-		return modulo.capabilities.filter((c) =>
-			searchMatchAny([c.nombre, c.codigo, c.descripcion ?? ''], busqueda),
-		);
+	/** Cantidad de capabilities cuyo override difiere de lo guardado en el servidor. */
+	readonly pendingChanges = computed(() => {
+		const overview = this._overview();
+		if (!overview) return 0;
+		const changed = new Set<number>();
+		const diff = (current: number[], saved: number[]) => {
+			for (const id of current) if (!saved.includes(id)) changed.add(id);
+			for (const id of saved) if (!current.includes(id)) changed.add(id);
+		};
+		diff(this._grantIds(), overview.grantIds);
+		diff(this._denyIds(), overview.denyIds);
+		return changed.size;
 	});
 
 	readonly effectiveCaps = computed(() => {
@@ -102,14 +118,14 @@ export class PermissionsUsersStore {
 		selectedUsuario: this._selectedUsuario(),
 		selectedRolId: this._selectedRolId(),
 		overview: this._overview(),
-		dialogVisible: this._dialogVisible(),
 		grantIds: this._grantIds(),
 		denyIds: this._denyIds(),
 		roles: this.roles(),
 		moduloCapabilities: this.moduloCapabilities(),
-		activeModuloIndex: this._activeModuloIndex(),
 		capBusqueda: this._capBusqueda(),
-		capsFiltradas: this.capsFiltradas(),
+		soloExcepcion: this._soloExcepcion(),
+		modulosFiltrados: this.modulosFiltrados(),
+		pendingChanges: this.pendingChanges(),
 		effectiveCaps: this.effectiveCaps(),
 		overrideSummary: this.overrideSummary(),
 	}));
@@ -157,23 +173,13 @@ export class PermissionsUsersStore {
 	}
 	// #endregion
 
-	// #region Dialog commands
-	openDialog(): void {
-		this._dialogVisible.set(true);
-	}
-
-	closeDialog(): void {
-		this._dialogVisible.set(false);
-		this._activeModuloIndex.set(0);
-		this._capBusqueda.set('');
-	}
-
-	setActiveModuloIndex(index: number): void {
-		this._activeModuloIndex.set(index);
-	}
-
+	// #region Filter commands
 	setCapBusqueda(term: string): void {
 		this._capBusqueda.set(term);
+	}
+
+	setSoloExcepcion(value: boolean): void {
+		this._soloExcepcion.set(value);
 	}
 	// #endregion
 
@@ -199,6 +205,28 @@ export class PermissionsUsersStore {
 	}
 	// #endregion
 
+	// #region Override commands
+	/** Lleva la capability a "usar lo del rol", "conceder" o "negar" reutilizando la semántica de los toggles. */
+	setOverride(capId: number, mode: 'role' | 'grant' | 'deny'): void {
+		const granted = this._grantIds().includes(capId);
+		const denied = this._denyIds().includes(capId);
+		if (mode === 'grant' && !granted) this.toggleGrant(capId);
+		else if (mode === 'deny' && !denied) this.toggleDeny(capId);
+		else if (mode === 'role') {
+			if (granted) this.toggleGrant(capId);
+			if (denied) this.toggleDeny(capId);
+		}
+	}
+
+	/** Descarta las ediciones sin guardar volviendo a lo que tiene el servidor. */
+	discardChanges(): void {
+		const overview = this._overview();
+		if (!overview) return;
+		this._grantIds.set([...overview.grantIds]);
+		this._denyIds.set([...overview.denyIds]);
+	}
+	// #endregion
+
 	// #region Reset
 	resetSelection(): void {
 		this._selectedUsuario.set(null);
@@ -207,6 +235,8 @@ export class PermissionsUsersStore {
 		this._grantIds.set([]);
 		this._denyIds.set([]);
 		this._usuariosSugeridos.set([]);
+		this._capBusqueda.set('');
+		this._soloExcepcion.set(false);
 	}
 	// #endregion
 }

@@ -4,7 +4,9 @@ import { environment } from '@config/environment';
 import { ModuloId, MODULOS } from '@shared/constants';
 import { CapabilityCode } from '@shared/types';
 import { UserRole } from '@core/services/auth';
-import { isMonitoreoItemReachable, type MenuRouteAccess } from './intranet-menu-access';
+import type { MenuRouteAccess } from './intranet-menu-access';
+import { filterMenuItems } from './intranet-menu-hubs';
+import { groupItems, hubItems } from './intranet-menu-tree';
 
 // #endregion
 
@@ -74,7 +76,13 @@ export interface ModuloMenu {
 	id: ModuloId;
 	label: string;
 	icon: string;
+	/** Lo que muestra el menú: cada `group` colapsa en UNA hoja que apunta a su hub; items sin group quedan como hojas. */
 	items: NavMenuItem[];
+	/**
+	 * Árbol completo (grupos > subgrupos > páginas) con TODAS las páginas accesibles. No se muestra como menú:
+	 * alimenta la búsqueda/Ctrl+K, el breadcrumb y la detección de módulo por URL.
+	 */
+	searchItems: NavMenuItem[];
 }
 // #endregion
 
@@ -144,7 +152,9 @@ export const MENU_ITEMS: MenuItemDef[] = [
 	{ route: '/intranet/admin/pagos/estado-cuenta', label: 'Estado de cuenta', icon: 'pi pi-file', capability: 'PAGOS_API_MANAGE', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Pagos', icon: 'pi pi-wallet' }, preview: 'admin-table', description: 'Cargos, pagos y ajustes de un alumno' },
 	{ route: '/intranet/admin/pagos/sin-dato', label: 'Sin dato', icon: 'pi pi-question-circle', capability: 'PAGOS_API_MANAGE', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Pagos', icon: 'pi pi-wallet' }, preview: 'admin-table', description: 'Cargos con deuda aún no confirmada' },
 	{ route: '/intranet/admin/usuarios', label: 'Usuarios', icon: 'pi pi-user-edit', capability: 'USUARIOS_API_MANAGE', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Académico', icon: 'pi pi-graduation-cap' }, preview: 'admin-table', description: 'Gestionar cuentas de usuarios' },
+	{ route: '/intranet/admin/permisos', label: 'Resumen', icon: 'pi pi-th-large', capability: 'PERMISOS_ROL_API_MANAGE', modulo: 'administrador', soloParaRol: ADMIN_ROLES, exact: true, group: { label: 'Permisos', icon: 'pi pi-lock' }, preview: 'hub-tiles', description: 'Resumen de permisos: roles, catálogo y usuarios' },
 	{ route: '/intranet/admin/permisos/roles', label: 'Por Rol', icon: 'pi pi-id-card', capability: 'PERMISOS_ROL_API_MANAGE', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Permisos', icon: 'pi pi-lock' }, preview: 'admin-table', description: 'Gestionar permisos por rol' },
+	{ route: '/intranet/admin/permisos/catalogo', label: 'Catálogo', icon: 'pi pi-shield', capability: 'PERMISOS_ROL_API_MANAGE', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Permisos', icon: 'pi pi-lock' }, preview: 'admin-table', description: 'Catálogo de capabilities del sistema' },
 	{ route: '/intranet/admin/permisos/usuarios', label: 'Por Usuario', icon: 'pi pi-users', capability: 'PERMISOS_USUARIO_API_MANAGE', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Permisos', icon: 'pi pi-lock' }, preview: 'admin-table', description: 'Gestionar permisos por usuario' },
 	{ route: '/intranet/admin/ayuda/faq', label: 'FAQ', icon: 'pi pi-question-circle', capability: 'AYUDA_FAQ_API_MANAGE', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Ayuda', icon: 'pi pi-question-circle' }, preview: 'admin-table', description: 'Administrar preguntas frecuentes y wizards del panel de ayuda' },
 	{ route: '/intranet/admin/explicaciones', label: 'Modo informativo', icon: 'pi pi-info-circle', capability: 'EXPLICACIONES_API_MANAGE', modulo: 'administrador', soloParaRol: ADMIN_ROLES, group: { label: 'Ayuda', icon: 'pi pi-question-circle' }, preview: 'admin-table', description: 'Administrar el contenido explicativo del modo informativo' },
@@ -234,22 +244,10 @@ export function buildModuloMenus(
 	badgesByRoute?: Record<string, number>,
 	routeAccess?: MenuRouteAccess,
 ): ModuloMenu[] {
-	const hasPermisos = userCapabilities.size > 0;
-
-	const enabledItems = MENU_ITEMS.filter(
-		(item) => !item.featureFlag || environment.features[item.featureFlag],
-	);
-
-	const permittedItems = (
-		hasPermisos
-			? enabledItems.filter(
-					(item) =>
-						userCapabilities.has(item.capability) &&
-						(!item.soloParaRol || (rol && item.soloParaRol.includes(rol))) &&
-						isMonitoreoItemReachable(item, routeAccess),
-				)
-			: enabledItems
-	).map((item) => ({ ...item, label: resolveMenuItemLabel(item, rol) }));
+	const permittedItems = filterMenuItems(MENU_ITEMS, { userCapabilities, rol, routeAccess }).map((item) => ({
+		...item,
+		label: resolveMenuItemLabel(item, rol),
+	}));
 
 	const itemsByModulo = new Map<ModuloId, MenuItemDef[]>();
 	for (const item of permittedItems) {
@@ -269,7 +267,8 @@ export function buildModuloMenus(
 			id: modulo.id,
 			label: modulo.label,
 			icon: modulo.icon,
-			items: groupItems(items, modulo.id, badgesByRoute),
+			items: hubItems(items, modulo.id, badgesByRoute),
+			searchItems: groupItems(items, modulo.id, badgesByRoute),
 		});
 	}
 
@@ -337,7 +336,7 @@ function treeHasMatch(items: NavMenuItem[], url: string): boolean {
 export function detectModuloFromUrl(url: string, modulos: ModuloMenu[]): ModuloId {
 	for (const modulo of modulos) {
 		if (modulo.id === 'inicio') continue;
-		if (treeHasMatch(modulo.items, url)) return modulo.id;
+		if (treeHasMatch(modulo.items, url) || treeHasMatch(modulo.searchItems, url)) return modulo.id;
 	}
 	return 'inicio';
 }
@@ -361,92 +360,4 @@ export function modulosToNavItems(modulos: ModuloMenu[]): NavMenuItem[] {
 	return result;
 }
 
-/** Nodo hoja: item navegable sin hijos. */
-function toLeaf(item: MenuItemDef, badgesByRoute?: Record<string, number>): NavMenuItem {
-	const badge = badgesByRoute?.[item.route];
-	return {
-		route: item.route,
-		label: item.label,
-		icon: item.icon,
-		exact: item.exact,
-		queryParams: item.queryParams,
-		...(badge ? { badge } : {}),
-	};
-}
-
-/**
- * Arma los hijos de un grupo, anidando tantos niveles como indique `subgroup` (una cadena de
- * `{label, icon}` por item — `depth` recorre esa cadena). Items sin más niveles a ese `depth`
- * quedan como hoja; los que comparten el label del nivel actual se agrupan en un submenú y
- * siguen recursando para el próximo nivel.
- */
-function groupChildren(
-	groupedItems: MenuItemDef[],
-	depth = 0,
-	badgesByRoute?: Record<string, number>,
-): NavMenuItem[] {
-	const flat: MenuItemDef[] = [];
-	const subgroups = new Map<string, { icon: string; items: MenuItemDef[] }>();
-
-	for (const item of groupedItems) {
-		const level = item.subgroup?.[depth];
-		if (level) {
-			const existing = subgroups.get(level.label);
-			if (existing) {
-				existing.items.push(item);
-			} else {
-				subgroups.set(level.label, { icon: level.icon, items: [item] });
-			}
-		} else {
-			flat.push(item);
-		}
-	}
-
-	const children: NavMenuItem[] = flat.map((item) => toLeaf(item, badgesByRoute));
-	for (const [label, { icon, items: subItems }] of subgroups) {
-		children.push({ label, icon, children: groupChildren(subItems, depth + 1, badgesByRoute) });
-	}
-
-	return children.sort((a, b) => a.label.localeCompare(b.label, 'es'));
-}
-
-/**
- * Agrupa items por `group.label` en NavMenuItem con children. Items sin group quedan flat.
- * El orden final es alfabético, salvo para el módulo `'inicio'`: ahí se preserva el orden
- * de declaración de `MENU_ITEMS` (Inicio, Ayuda) — brief 485, "Ayuda" debe salir justo
- * después de "Inicio" en el module-selector (Ctrl+K) y el acordeón mobile, no antes por
- * orden alfabético.
- */
-function groupItems(
-	items: MenuItemDef[],
-	moduloId?: ModuloId,
-	badgesByRoute?: Record<string, number>,
-): NavMenuItem[] {
-	const result: NavMenuItem[] = [];
-	const groups = new Map<string, { icon: string; items: MenuItemDef[] }>();
-
-	for (const item of items) {
-		if (item.group) {
-			const existing = groups.get(item.group.label);
-			if (existing) {
-				existing.items.push(item);
-			} else {
-				groups.set(item.group.label, { icon: item.group.icon, items: [item] });
-			}
-		} else {
-			result.push(toLeaf(item, badgesByRoute));
-		}
-	}
-
-	for (const [label, { icon, items: groupedItems }] of groups) {
-		result.push({
-			label,
-			icon,
-			children: groupChildren(groupedItems, 0, badgesByRoute),
-		});
-	}
-
-	if (moduloId === 'inicio') return result;
-	return result.sort((a, b) => a.label.localeCompare(b.label, 'es'));
-}
 // #endregion

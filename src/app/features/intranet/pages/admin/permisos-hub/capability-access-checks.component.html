@@ -1,0 +1,36 @@
+@if (hasLevel()) {
+	<div class="access-checks">
+		<div class="access-col">
+			<span class="access-col-title">Lectura</span>
+			@if (flags().read) {
+				<input
+					type="checkbox"
+					class="access-input"
+					[checked]="checked()"
+					[disabled]="disabled()"
+					[attr.aria-label]="'Lectura: ' + name()"
+					(change)="onChange()"
+				/>
+			} @else {
+				<span class="access-none" aria-hidden="true">—</span>
+			}
+		</div>
+		<div class="access-col">
+			<span class="access-col-title">Escritura</span>
+			@if (flags().write) {
+				<input
+					type="checkbox"
+					class="access-input"
+					[checked]="checked()"
+					[disabled]="disabled()"
+					[attr.aria-label]="'Escritura: ' + name()"
+					(change)="onChange()"
+				/>
+			} @else {
+				<span class="access-none" aria-hidden="true">—</span>
+			}
+		</div>
+	</div>
+} @else {
+	<span class="access-no-level">Sin nivel</span>
+}

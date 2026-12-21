@@ -24,11 +24,10 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		max-width: 1400px;
+		// Misma cuenta que cabecera y contenido (gutters compartidos del layout).
+		max-width: calc(1400px + 2 * var(--intranet-header-outer, 3rem));
 		margin: 0 auto;
-		// 4rem, no 2rem -- ver salud-sede-banner.component.scss para la
-		// medición en vivo contra el logo real.
-		padding: 0.6rem 4rem;
+		padding: 0.6rem calc(var(--intranet-header-outer, 3rem) + var(--intranet-header-inner, 1.75rem));
 	}
 
 	&__content {
@@ -69,7 +68,7 @@
 
 @media screen and (max-width: 840px) {
 	.view-as-banner__inner {
-		padding: 0.6rem 1rem;
+		padding: 0.6rem calc(var(--intranet-header-outer, 1.25rem) + var(--intranet-header-inner, 0px));
 	}
 }
 

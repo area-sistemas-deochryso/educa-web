@@ -97,12 +97,12 @@ describe('PermissionsUsersStore', () => {
 			expect(store.usuariosSugeridos()).toEqual([]);
 		});
 
-		it('debería tener diálogo cerrado', () => {
-			expect(store.dialogVisible()).toBe(false);
+		it('debería tener overrides y filtros vacíos', () => {
 			expect(store.grantIds()).toEqual([]);
 			expect(store.denyIds()).toEqual([]);
-			expect(store.activeModuloIndex()).toBe(0);
 			expect(store.capBusqueda()).toBe('');
+			expect(store.soloExcepcion()).toBe(false);
+			expect(store.pendingChanges()).toBe(0);
 		});
 	});
 	// #endregion
@@ -169,33 +169,16 @@ describe('PermissionsUsersStore', () => {
 	});
 	// #endregion
 
-	// #region Comandos de diálogo
-	describe('comandos de diálogo', () => {
-		it('openDialog debería abrir el diálogo', () => {
-			store.openDialog();
-			expect(store.dialogVisible()).toBe(true);
-		});
-
-		it('closeDialog debería cerrar y resetear índice y búsqueda', () => {
-			store.openDialog();
-			store.setActiveModuloIndex(2);
-			store.setCapBusqueda('test');
-
-			store.closeDialog();
-
-			expect(store.dialogVisible()).toBe(false);
-			expect(store.activeModuloIndex()).toBe(0);
-			expect(store.capBusqueda()).toBe('');
-		});
-
-		it('setActiveModuloIndex debería cambiar el índice activo', () => {
-			store.setActiveModuloIndex(3);
-			expect(store.activeModuloIndex()).toBe(3);
-		});
-
+	// #region Comandos de filtro
+	describe('comandos de filtro', () => {
 		it('setCapBusqueda debería cambiar el término de búsqueda', () => {
 			store.setCapBusqueda('crear');
 			expect(store.capBusqueda()).toBe('crear');
+		});
+
+		it('setSoloExcepcion debería cambiar el filtro de excepciones', () => {
+			store.setSoloExcepcion(true);
+			expect(store.soloExcepcion()).toBe(true);
 		});
 	});
 	// #endregion
@@ -249,27 +232,65 @@ describe('PermissionsUsersStore', () => {
 	});
 	// #endregion
 
-	// #region Computed — capsFiltradas
-	describe('computed: capsFiltradas', () => {
+	// #region Computed — modulosFiltrados
+	describe('computed: modulosFiltrados', () => {
 		beforeEach(() => {
 			store.setCatalog(mockCatalog);
 		});
 
-		it('debería retornar todas las caps del módulo activo sin filtro', () => {
-			store.setActiveModuloIndex(0);
-			const caps = store.capsFiltradas();
-			expect(caps).toHaveLength(2);
+		it('debería retornar todos los módulos sin filtro', () => {
+			expect(store.modulosFiltrados()).toHaveLength(2);
 		});
 
-		it('debería filtrar por término de búsqueda', () => {
-			store.setActiveModuloIndex(0);
-			store.setCapBusqueda('crear');
-			expect(store.capsFiltradas()).toHaveLength(1);
+		it('debería filtrar por término de búsqueda y omitir módulos vacíos', () => {
+			store.setCapBusqueda('crear usuario');
+			const modulos = store.modulosFiltrados();
+			expect(modulos).toHaveLength(1);
+			expect(modulos[0].capabilities).toHaveLength(1);
 		});
 
-		it('debería retornar vacío para índice fuera de rango', () => {
-			store.setActiveModuloIndex(99);
-			expect(store.capsFiltradas()).toEqual([]);
+		it('debería mostrar solo capabilities con excepción', () => {
+			store.setOverview({ inheritedCapabilityIds: [], grantIds: [3], denyIds: [2] } as never);
+			store.setSoloExcepcion(true);
+			const ids = store.modulosFiltrados().flatMap((m) => m.capabilities.map((c) => c.id));
+			expect(ids.sort()).toEqual([2, 3]);
+		});
+	});
+	// #endregion
+
+	// #region setOverride / pendingChanges / discardChanges
+	describe('setOverride, pendingChanges y discardChanges', () => {
+		beforeEach(() => {
+			store.setOverview({ inheritedCapabilityIds: [1, 2], grantIds: [3], denyIds: [1] } as never);
+		});
+
+		it('conceder debería quitar el deny y contar como cambio', () => {
+			store.setOverride(1, 'grant');
+			expect(store.grantIds()).toContain(1);
+			expect(store.denyIds()).not.toContain(1);
+			expect(store.pendingChanges()).toBe(1);
+		});
+
+		it('negar debería quitar el grant', () => {
+			store.setOverride(3, 'deny');
+			expect(store.denyIds()).toContain(3);
+			expect(store.grantIds()).not.toContain(3);
+		});
+
+		it('usar el rol debería quitar grant y deny', () => {
+			store.setOverride(3, 'role');
+			store.setOverride(1, 'role');
+			expect(store.grantIds()).toEqual([]);
+			expect(store.denyIds()).toEqual([]);
+			expect(store.pendingChanges()).toBe(2);
+		});
+
+		it('discardChanges debería volver al estado del servidor', () => {
+			store.setOverride(3, 'role');
+			store.discardChanges();
+			expect(store.grantIds()).toEqual([3]);
+			expect(store.denyIds()).toEqual([1]);
+			expect(store.pendingChanges()).toBe(0);
 		});
 	});
 	// #endregion
@@ -321,10 +342,10 @@ describe('PermissionsUsersStore', () => {
 			expect(vm).toHaveProperty('error');
 			expect(vm).toHaveProperty('roles');
 			expect(vm).toHaveProperty('moduloCapabilities');
-			expect(vm).toHaveProperty('capsFiltradas');
+			expect(vm).toHaveProperty('modulosFiltrados');
+			expect(vm).toHaveProperty('pendingChanges');
 			expect(vm).toHaveProperty('effectiveCaps');
 			expect(vm).toHaveProperty('overrideSummary');
-			expect(vm).toHaveProperty('dialogVisible');
 			expect(vm).toHaveProperty('grantIds');
 			expect(vm).toHaveProperty('denyIds');
 		});

@@ -94,11 +94,14 @@ function collectLeaves(
 	}
 }
 
-/** Índice plano de todas las páginas navegables, con `groupLabel`/`subgroupLabel` resueltos. */
+/**
+ * Índice plano de todas las páginas navegables, con `groupLabel`/`subgroupLabel` resueltos.
+ * Recorre `searchItems` (árbol completo): `items` solo trae los hubs del menú y dejaría fuera las páginas hijas.
+ */
 export function buildAllResults(modulos: ModuloMenu[]): SearchResult[] {
 	const results: SearchResult[] = [];
 	for (const modulo of modulos) {
-		for (const item of modulo.items) {
+		for (const item of modulo.searchItems) {
 			if (item.route) {
 				results.push(toResult(item, modulo, '', undefined));
 			}

@@ -1,6 +1,6 @@
 // #region Styles
 .schedule-container {
-	padding: 1.5rem;
+	padding-block: 1.5rem;
 	font-family: var(--intranet-font-family);
 	background-color: var(--intranet-background-color);
 	min-height: 100%;
@@ -11,7 +11,7 @@
 
 @media screen and (max-width: 480px) {
 	.schedule-container {
-		padding: 1rem;
+		padding-block: 1rem;
 	}
 }
 // #endregion

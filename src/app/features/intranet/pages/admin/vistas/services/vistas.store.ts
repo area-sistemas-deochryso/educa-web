@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 
 import { BaseCrudStore } from '@core/store';
 import { CapabilityCatalogItem } from '@core/services';
-import { capitalize } from '@core/helpers';
+import { moduloLabel } from '../../permisos-hub/permisos-modulo';
 import { withAllOption, SelectOption } from '@shared/models';
 
 // #region Interfaces
@@ -69,7 +69,7 @@ export class VistasStore extends BaseCrudStore<CapabilityCatalogItem, Capability
 	readonly modulosOptions = computed(() => {
 		const modulos = this.estadisticas()?.modulos ?? [];
 		const options: SelectOption<string>[] = modulos.map((m) => ({
-			label: capitalize(m),
+			label: moduloLabel(m),
 			value: m,
 		}));
 		return withAllOption(options, 'Todos los módulos');
