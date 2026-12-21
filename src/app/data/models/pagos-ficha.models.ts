@@ -25,6 +25,20 @@ export type FichaResponsableRol = (typeof FICHA_RESPONSABLE_ROL)[keyof typeof FI
 
 export type FichaSexo = 'M' | 'F';
 
+/** Periodo de la ficha (xrepo-125 F7, INV-PG27): verano = enero y febrero; regular = marzo a diciembre. */
+export const FICHA_PERIODO = {
+	Verano: 'VERANO',
+	Regular: 'REGULAR',
+} as const;
+export type FichaPeriodo = (typeof FICHA_PERIODO)[keyof typeof FICHA_PERIODO];
+
+/** Estado de la firma en pantalla (xrepo-125 F8, INV-PG28). */
+export const FICHA_FIRMA_ESTADO = {
+	Firmada: 'FIRMADA',
+	Pendiente: 'PENDIENTE',
+} as const;
+export type FichaFirmaEstado = (typeof FICHA_FIRMA_ESTADO)[keyof typeof FICHA_FIRMA_ESTADO];
+
 /** Quién de la ficha es la persona de una advertencia o una sugerencia de hermano. */
 export type FichaPersonaRol = 'PADRE' | 'MADRE' | 'RESPONSABLE';
 
@@ -35,6 +49,8 @@ export type FichaBloquePersona = 'padre' | 'madre' | 'responsable';
 export interface FichaListaItem {
 	id: number;
 	anio: number;
+	periodo?: FichaPeriodo;
+	sede?: string | null;
 	situacion: FichaSituacion;
 	nombreCompleto: string;
 	documentoTipo: FichaDocumentoTipo | null;
@@ -45,6 +61,7 @@ export interface FichaListaItem {
 	fechaReg: string;
 	/** Solo en una ficha promovida: el estudiante que nació de ella (xrepo-125 F5). */
 	estudianteId?: number | null;
+	firmaEstado?: FichaFirmaEstado | null;
 }
 
 /** `GET /api/pagos/fichas`: `pageSize` máximo 100. */
@@ -57,6 +74,7 @@ export interface FichaLista {
 
 export interface FichaFiltros {
 	anio?: number | null;
+	periodo?: FichaPeriodo | null;
 	situacion?: FichaSituacion | null;
 	buscar?: string;
 	page?: number;
@@ -99,6 +117,10 @@ export interface HermanoSugerido {
 export interface FichaDetalle {
 	id: number;
 	anio: number;
+	periodo?: FichaPeriodo;
+	sedeId?: number | null;
+	sede?: string | null;
+	firmaEstado?: FichaFirmaEstado;
 	situacion: FichaSituacion;
 	nombres: string;
 	apellidoPaterno: string;
@@ -192,6 +214,9 @@ export interface PersonaFichaPayload {
 /** `POST`/`PUT /api/pagos/fichas`. Un bloque `padre`/`madre` ausente (`null`) desvincula a esa persona en el `PUT`. */
 export interface GuardarFichaPayload {
 	anio: number;
+	/** Omitido (`null`) en el `PUT` conserva lo guardado; al crear, `REGULAR`. */
+	periodo: FichaPeriodo | null;
+	sedeId: number | null;
 	nombres: string | null;
 	apellidoPaterno: string | null;
 	apellidoMaterno: string | null;
@@ -230,7 +255,50 @@ export const FICHA_ERROR = {
 	DescartadaReabrirPrimero: 'FICHA_DESCARTADA_REABRIR_PRIMERO',
 	PromocionIncompleta: 'FICHA_PROMOCION_INCOMPLETA',
 	PostulanteEgresado: 'FICHA_POSTULANTE_EGRESADO',
+	AlumnoDatoFijo: 'FICHA_ALUMNO_DATO_FIJO',
+	SedeInvalida: 'FICHA_SEDE_INVALIDA',
+	EstudianteNoEncontrado: 'FICHA_ESTUDIANTE_NO_ENCONTRADO',
+	EstudianteInactivo: 'FICHA_ESTUDIANTE_INACTIVO',
 } as const;
+// #endregion
+
+// #region Fichas de alumnos (xrepo-125 F9)
+export const FICHA_ALUMNO_ESTADO = {
+	SinFicha: 'SIN_FICHA',
+	ConFicha: 'CON_FICHA',
+	Pendiente: 'PENDIENTE',
+	Firmada: 'FIRMADA',
+} as const;
+export type FichaAlumnoEstado = (typeof FICHA_ALUMNO_ESTADO)[keyof typeof FICHA_ALUMNO_ESTADO];
+
+/** Una fila de `GET /api/pagos/fichas/estudiantes`: el alumno y su ficha del año y periodo (`fichaId: null` = sin abrir). */
+export interface FichaAlumnoItem {
+	estudianteId: number;
+	nombreCompleto: string;
+	grado: string | null;
+	sede: string | null;
+	/** El BE omite las propiedades `null`: ausente = sin ficha abierta (se trata igual que `null`). */
+	fichaId?: number | null;
+	firmaEstado?: FichaFirmaEstado | null;
+}
+
+export interface FichaAlumnosLista {
+	data: FichaAlumnoItem[];
+	total: number;
+	page: number;
+	pageSize: number;
+}
+
+export interface FichaAlumnosFiltros {
+	anio: number;
+	periodo: FichaPeriodo;
+	estado?: FichaAlumnoEstado | null;
+	sedeId?: number | null;
+	gradoId?: number | null;
+	buscar?: string;
+	page?: number;
+	pageSize?: number;
+}
 // #endregion
 
 // #region Promoción (xrepo-125 F4/F5)

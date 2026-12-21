@@ -33,7 +33,7 @@ function crear(api: Partial<Record<keyof FichasApiService, unknown>>) {
 	TestBed.configureTestingModule({
 		providers: [
 			FichaFormFacade,
-			{ provide: FichasApiService, useValue: api },
+			{ provide: FichasApiService, useValue: { sedes: () => of([{ id: 7, nombre: 'Sede Central' }]), ...api } },
 			{ provide: GradosService, useValue: { getGrados: () => of([{ id: 1, nombre: 'Primero' }]) } },
 		],
 	});
@@ -229,7 +229,7 @@ describe('FichaFormFacade', () => {
 			TestBed.configureTestingModule({
 				providers: [
 					FichaFormFacade,
-					{ provide: FichasApiService, useValue: {} },
+					{ provide: FichasApiService, useValue: { sedes: () => of([]) } },
 					{ provide: GradosService, useValue: { getGrados: () => throwError(() => ({ status: 403 })) } },
 				],
 			});
@@ -239,6 +239,66 @@ describe('FichaFormFacade', () => {
 
 			expect(facade.errorGrados()).toBe(true);
 			expect(facade.grados()).toEqual([]);
+		});
+	});
+
+	describe('ficha de un alumno (xrepo-125 F9)', () => {
+		it('carga las sedes para elegir', () => {
+			const facade = crear({});
+
+			expect(facade.sedes()).toEqual([{ id: 7, nombre: 'Sede Central' }]);
+		});
+
+		it('la ficha de un alumno enlazado se edita aunque su situación sea PROMOVIDO', async () => {
+			const facade = crear({ detalle: () => of(detalle({ situacion: 'PROMOVIDO', estudianteId: 33, periodo: 'VERANO', sedeId: 7 })) });
+			await facade.cargar(5);
+
+			expect(facade.esDeAlumno()).toBe(true);
+			expect(facade.soloLectura()).toBe(false);
+			expect(facade.model().periodo).toBe('VERANO');
+			expect(facade.model().sedeId).toBe(7);
+		});
+
+		it('año, periodo y documento de la ficha de un alumno quedan fijos; el resto se edita', async () => {
+			const facade = crear({ detalle: () => of(detalle({ situacion: 'PROMOVIDO', estudianteId: 33 })) });
+			await facade.cargar(5);
+
+			expect(facade.campos.anio().disabled()).toBe(true);
+			expect(facade.campos.periodo().disabled()).toBe(true);
+			expect(facade.campos.documentoNumero().disabled()).toBe(true);
+			expect(facade.campos.nombres().disabled()).toBe(false);
+			expect(facade.campos.sedeId().disabled()).toBe(false);
+		});
+
+		it('una ficha promovida sin estudiante enlazado y una descartada siguen en solo lectura', async () => {
+			const promovida = crear({ detalle: () => of(detalle({ situacion: 'PROMOVIDO', estudianteId: null })) });
+			await promovida.cargar(5);
+			expect(promovida.soloLectura()).toBe(true);
+
+			TestBed.resetTestingModule();
+			const descartada = crear({ detalle: () => of(detalle({ situacion: 'DESCARTADO' })) });
+			await descartada.cargar(5);
+			expect(descartada.soloLectura()).toBe(true);
+		});
+
+		it('una ficha en proceso conserva su año, periodo y documento editables', async () => {
+			const facade = crear({ detalle: () => of(detalle()) });
+			await facade.cargar(5);
+
+			expect(facade.esDeAlumno()).toBe(false);
+			expect(facade.campos.anio().disabled()).toBe(false);
+			expect(facade.campos.periodo().disabled()).toBe(false);
+		});
+
+		it('guardar manda el periodo y la sede elegidos', async () => {
+			const actualizar = vi.fn((_id: number, _p: unknown) => of(resultado({ situacion: 'PROMOVIDO', estudianteId: 33, periodo: 'VERANO', sedeId: 7 })));
+			const facade = crear({ detalle: () => of(detalle({ situacion: 'PROMOVIDO', estudianteId: 33, periodo: 'VERANO', sedeId: null })), actualizar });
+			await facade.cargar(5);
+			facade.model.update((m) => ({ ...m, sedeId: 7 }));
+
+			await facade.guardar();
+
+			expect(actualizar).toHaveBeenCalledWith(5, expect.objectContaining({ periodo: 'VERANO', sedeId: 7, rowVersion: 'V1' }));
 		});
 	});
 });

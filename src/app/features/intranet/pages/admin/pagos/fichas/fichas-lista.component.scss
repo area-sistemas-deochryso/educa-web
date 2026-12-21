@@ -27,6 +27,34 @@
 		}
 	}
 
+	&__vistas {
+		display: flex;
+		gap: 0.5rem;
+
+		a {
+			display: inline-flex;
+			align-items: center;
+			min-height: 2.75rem;
+			padding: 0 1rem;
+			border: 1px solid var(--surface-400);
+			border-radius: var(--border-radius, 6px);
+			color: var(--text-color);
+			font-weight: 600;
+			text-decoration: none;
+
+			&[aria-current='page'] {
+				background: var(--primary-color);
+				border-color: var(--primary-color);
+				color: var(--primary-color-text, #fff);
+			}
+
+			&:focus-visible {
+				outline: 2px solid var(--primary-color);
+				outline-offset: 2px;
+			}
+		}
+	}
+
 	&__acciones {
 		@include pagos.toolbar-acciones;
 	}

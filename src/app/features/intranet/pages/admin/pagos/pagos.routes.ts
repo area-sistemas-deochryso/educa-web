@@ -71,6 +71,22 @@ export default [
 		data: { breadcrumbLabel: 'Fichas' },
 	},
 	{
+		// Antes de `fichas/:id`: «alumnos» no es un id de ficha.
+		path: 'fichas/alumnos',
+		loadComponent: () => import('./fichas/fichas-alumnos.component').then((m) => m.FichasAlumnosComponent),
+		title: 'Intranet - Pagos: Fichas de alumnos',
+		data: { breadcrumbLabel: 'Alumnos' },
+	},
+	{
+		// Antes de `fichas/:id`: «:id/firmar» tiene más segmentos y no es un id de ficha. Carga perezosa (lleva el lienzo).
+		path: 'fichas/:id/firmar',
+		loadComponent: () => import('./fichas/ficha-firma.component').then((m) => m.FichaFirmaComponent),
+		// Con un trazo sin confirmar, salir de la pantalla pregunta antes (el componente es dueño del aviso).
+		canDeactivate: [pendingChangesGuard],
+		title: 'Intranet - Pagos: Firmar ficha',
+		data: { breadcrumbLabel: 'Firmar' },
+	},
+	{
 		// `:id` es el id de la ficha o la palabra `nueva` (crear). Tras crear, la URL pasa al id sin recrear el componente.
 		path: 'fichas/:id',
 		loadComponent: () => import('./fichas/ficha-form.component').then((m) => m.FichaFormComponent),

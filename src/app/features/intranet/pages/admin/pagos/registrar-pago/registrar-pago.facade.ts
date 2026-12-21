@@ -5,6 +5,7 @@ import { Subject, catchError, of, switchMap } from 'rxjs';
 
 import { logger } from '@core/helpers';
 import type { EstadoCuenta, EstudianteBusqueda, MiembroFamilia, PagoMedio } from '@data/models';
+import { type ErrorFichaRequerida, type FaltanteFichaStaff, TEXTO_STAFF_SIN_LISTA, esFichaFirmaRequerida, faltantesStaffDe } from '@shared/utils';
 import { PagosApiService } from '../services/pagos-api.service';
 import { AllocationProposalService } from './allocation-proposal.service';
 import { type AllocationEdit, type AllocationStatus, type AllocationTrigger, allocationInput } from './allocation.logic';
@@ -82,6 +83,11 @@ export class RegistrarPagoFacade {
 	readonly errorRegistro = signal<string | null>(null);
 	/** `errorCode` del rechazo cuyo mensaje está en `errorRegistro`: dice qué campo señalar (A1-P09). Se limpian juntos. */
 	readonly codigoErrorRegistro = signal<string | null>(null);
+	/**
+	 * `FICHA_FIRMA_REQUERIDA` (INV-PG29): las fichas que faltan para cobrar. `null` = el último rechazo fue otro; una lista
+	 * vacía = el servidor no dio filas usables y la pantalla dice solo que falta una ficha. Se limpia junto a `errorRegistro`.
+	 */
+	readonly faltantesFicha = signal<FaltanteFichaStaff[] | null>(null);
 	readonly pagoRegistrado = signal<number | null>(null);
 	/** El último envío quedó `IDEMPOTENCIA_EN_CURSO`: la pantalla ofrece verificar el estado de cuenta. */
 	readonly pagoEnCurso = signal(false);
@@ -351,17 +357,22 @@ export class RegistrarPagoFacade {
 				this.cuenta.refresh();
 				this.recibo.open(instantanea, id);
 			},
-			error: (err: { status?: number; error?: { errorCode?: string } }) => {
+			error: (err: ErrorFichaRequerida) => {
 				// Solo un resultado desconocido (sin respuesta o `IDEMPOTENCIA_EN_CURSO`) permite reusar la clave.
 				this.reusarClave.set(resultadoDesconocido(err));
 				if (!this.reusarClave()) this.intento = null;
 				this.pagoEnCurso.set(esIdempotenciaEnCurso(err));
-				logger.error('[RegistrarPagoFacade] Error al registrar el pago', err);
+				// El rechazo por ficha trae nombres de alumnos: al log va solo el código.
+				logger.error('[RegistrarPagoFacade] Error al registrar el pago', esFichaFirmaRequerida(err) ? err.error?.errorCode : err);
 				this.codigoErrorRegistro.set(err.error?.errorCode ?? null);
+				// Nada se pierde: el formulario y el reparto siguen como estaban; solo se avisa qué ficha falta.
+				this.faltantesFicha.set(esFichaFirmaRequerida(err) ? faltantesStaffDe(err) : null);
 				this.errorRegistro.set(
-					err.error?.errorCode === 'PAGO_CARGO_NO_APLICABLE'
-						? mensajeCargoNoAplicable(this.reparto())
-						: mensajeDeError(err),
+					esFichaFirmaRequerida(err)
+						? TEXTO_STAFF_SIN_LISTA
+						: err.error?.errorCode === 'PAGO_CARGO_NO_APLICABLE'
+							? mensajeCargoNoAplicable(this.reparto())
+							: mensajeDeError(err),
 				);
 				this.guardando.set(false);
 			},
@@ -418,6 +429,7 @@ export class RegistrarPagoFacade {
 	private borrarRegistro(): void {
 		this.errorRegistro.set(null);
 		this.codigoErrorRegistro.set(null);
+		this.faltantesFicha.set(null);
 		this.pagoEnCurso.set(false);
 	}
 }

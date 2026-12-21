@@ -16,6 +16,13 @@
 			<h2 class="ficha__titulo">{{ titulo() }}</h2>
 			@if (facade.detalle(); as d) {
 				<edu-tag [value]="etiquetaSituacion[d.situacion]" [severity]="severidadSituacion[d.situacion]" />
+				@if (d.firmaEstado; as firmaEstado) {
+					<edu-tag
+						[value]="firmaEstado === 'FIRMADA' ? 'Firmada' : 'Pendiente de firma'"
+						[severity]="firmaEstado === 'FIRMADA' ? 'success' : 'warn'"
+						data-testid="ficha-firma-estado"
+					/>
+				}
 			}
 		</div>
 
@@ -27,6 +34,12 @@
 					Esta ficha está descartada: para modificarla, reábrela.
 					<edu-button label="Reabrir ficha" icon="pi pi-replay" size="small" severity="secondary" [outlined]="true" (click)="facade.reabrir()" />
 				}
+			</edu-message>
+		}
+
+		@if (facade.esDeAlumno() && !facade.soloLectura()) {
+			<edu-message severity="info">
+				Ficha del alumno para el periodo {{ facade.model().periodo === 'VERANO' ? 'de verano' : 'regular' }} de {{ facade.model().anio }}. El año, el periodo y el documento no se cambian; el resto se completa y se guarda como en cualquier ficha.
 			</edu-message>
 		}
 
@@ -87,6 +100,8 @@
 						[grados]="facade.grados()"
 						[errorGrados]="facade.errorGrados()"
 						[anios]="anios()"
+						[sedes]="facade.sedes()"
+						[errorSedes]="facade.errorSedes()"
 						[tieneNecesidad]="facade.model().tieneNecesidadEspecial"
 					/>
 				</section>
@@ -228,6 +243,12 @@
 							(click)="abrirPromover()"
 							data-testid="ficha-promover"
 						/>
+					}
+					<!-- La firma opera sobre lo guardado (el servidor firma la ficha persistida): con cambios pendientes primero se guarda. -->
+					@if (!facade.esNueva() && facade.detalle()?.situacion !== 'DESCARTADO' && !facade.haySinGuardar()) {
+						<a class="barra__cancelar" [routerLink]="['/intranet/admin/pagos/fichas', facade.id(), 'firmar']" data-testid="ficha-firmar">
+							{{ facade.detalle()?.firmaEstado === 'FIRMADA' ? 'Firmar de nuevo' : 'Firmar' }}
+						</a>
 					}
 					@if (facade.detalle()?.estudianteId; as estudianteId) {
 						<a class="barra__cancelar" [routerLink]="enlaceEstudiante(estudianteId)" data-testid="ficha-ver-estudiante">Ver estudiante</a>

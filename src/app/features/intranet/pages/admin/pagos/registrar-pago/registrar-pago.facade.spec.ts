@@ -182,6 +182,35 @@ describe('RegistrarPagoFacade — reintento tras un error de idempotencia', () =
 
 		expect(claveDe(registrarPago, 1)).not.toBe(claveDe(registrarPago, 0));
 	});
+
+	it('FICHA_FIRMA_REQUERIDA expone qué ficha falta, conserva el reparto y no ofrece verificar la cuenta (INV-PG29)', () => {
+		const faltantes = [{ estudianteId: 280, estudiante: 'Pérez, Ana', anio: 2027, periodo: 'REGULAR', fichaId: null }];
+		const { facade, registrarPago } = crearConRegistro([
+			{ status: 400, error: { errorCode: 'FICHA_FIRMA_REQUERIDA', message: 'TEXTO CRUDO', data: { faltantes } } },
+		]);
+
+		facade.registrar(datos);
+
+		expect(facade.faltantesFicha()).toEqual(faltantes);
+		expect(facade.errorRegistro()).not.toContain('TEXTO CRUDO');
+		expect(facade.pagoRegistrado()).toBeNull();
+		expect(facade.pagoEnCurso()).toBe(false);
+		expect(facade.guardando()).toBe(false);
+		expect(facade.reparto()).toHaveLength(1);
+		// Tras firmar, el reenvío es un intento nuevo: una clave nueva, no la del rechazo.
+		facade.registrar(datos);
+		expect(claveDe(registrarPago, 1)).not.toBe(claveDe(registrarPago, 0));
+		expect(facade.faltantesFicha()).toBeNull();
+		expect(facade.pagoRegistrado()).toBe(5);
+	});
+
+	it('otro rechazo no deja faltantes de ficha en pantalla', () => {
+		const { facade } = crearConRegistro([{ status: 400, error: { errorCode: 'PAGO_MONTO_INVALIDO' } }]);
+
+		facade.registrar(datos);
+
+		expect(facade.faltantesFicha()).toBeNull();
+	});
 });
 
 describe('RegistrarPagoFacade — cobro rápido de matrícula', () => {

@@ -13,6 +13,7 @@ import {
 
 import type { MedioPago } from '@data/models';
 import { EduButton, EduDrawer } from '@edu-ui';
+import { FichaRequisitoEstudianteComponent } from './ficha-requisito-estudiante.component';
 import { formatSoles } from '../mis-pagos.logic';
 import {
 	TEXTO_APROBADO,
@@ -32,7 +33,7 @@ import { PagoEnLineaFacade } from '../services/pago-en-linea.facade';
 @Component({
 	selector: 'app-pago-en-linea-panel',
 	standalone: true,
-	imports: [EduButton, EduDrawer],
+	imports: [EduButton, EduDrawer, FichaRequisitoEstudianteComponent],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	templateUrl: './pago-en-linea-panel.component.html',
 	styleUrl: './pago-en-linea-panel.component.scss',

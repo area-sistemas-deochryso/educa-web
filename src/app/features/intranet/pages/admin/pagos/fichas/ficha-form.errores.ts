@@ -29,6 +29,8 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
 	FICHA_PADRE_MADRE_MISMO_DOCUMENTO: 'El padre y la madre no pueden tener el mismo documento.',
 	FICHA_RESPONSABLE_INVALIDO: 'Revisa el responsable económico: el rol elegido necesita los datos de esa persona.',
 	FICHA_GRADO_INVALIDO: 'El grado elegido ya no existe o está inactivo.',
+	[FICHA_ERROR.AlumnoDatoFijo]: 'El año, el periodo y el documento de la ficha de un alumno no se pueden cambiar.',
+	[FICHA_ERROR.SedeInvalida]: 'La sede elegida ya no existe o está inactiva.',
 	FICHA_CAMPO_INVALIDO: 'Hay un dato con formato inválido. Revisa los campos marcados.',
 };
 

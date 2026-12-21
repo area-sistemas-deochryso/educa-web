@@ -1,0 +1,68 @@
+@use '../styles/pagos' as pagos;
+
+.requisito {
+	@include pagos.banner(var(--orange-500));
+	flex-direction: column;
+	gap: 0.625rem;
+
+	&__titulo {
+		margin: 0;
+		font-weight: 600;
+	}
+
+	&__lista {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__item {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+	}
+
+	&__nombre {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	// Objetivo táctil de 44 px en cualquier ancho: el enlace es la acción principal del aviso.
+	&__enlace {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+		padding: 0 1rem;
+		border-radius: 8px;
+		background: var(--primary-color);
+		color: var(--primary-color-text, #fff);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	&__ayuda,
+	&__error {
+		margin: 0;
+		font-size: 0.875rem;
+	}
+
+	&__error {
+		color: var(--red-700);
+	}
+}
+
+@media (max-width: 640px) {
+	.requisito__item {
+		flex-direction: column;
+		align-items: stretch;
+	}
+}

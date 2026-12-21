@@ -17,6 +17,31 @@
 			}
 		</div>
 
+		<div class="campo">
+			<span id="postulante-periodo-label">Periodo</span>
+			<edu-select-button
+				[formField]="campos().periodo"
+				[options]="periodos"
+				optionLabel="etiqueta"
+				optionValue="valor"
+				[allowEmpty]="false"
+			/>
+		</div>
+
+		<div class="campo">
+			<span id="postulante-sede-label">Sede</span>
+			<edu-select
+				[formField]="campos().sedeId"
+				[options]="sedes()"
+				optionLabel="nombre"
+				optionValue="id"
+				[showClear]="true"
+				placeholder="{{ errorSedes() ? 'No se pudieron cargar las sedes' : 'Sin sede' }}"
+				appendTo="body"
+				[pt]="{ root: { 'aria-labelledby': 'postulante-sede-label' } }"
+			/>
+		</div>
+
 		@for (c of textos; track c.key) {
 			<label class="campo" for="postulante-{{ c.key }}">
 				<span>{{ c.etiqueta }}</span>

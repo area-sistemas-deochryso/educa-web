@@ -5,6 +5,7 @@ import { FormField, type FieldTree } from '@angular/forms/signals';
 import { EduCheckbox, EduDatePicker, EduInputText, EduSelect, EduSelectButton, EduTextarea } from '@edu-ui';
 import type { FichaForm } from './ficha-form.model';
 import type { ErroresFicha } from './ficha-form.validation';
+import type { SedeFicha } from '@data/models';
 import type { OpcionGrado } from './ficha-form.facade';
 // #endregion
 
@@ -33,6 +34,11 @@ const TIPOS_DOCUMENTO = [
 	{ valor: 'OTRO', etiqueta: 'Otro' },
 ];
 
+const PERIODOS = [
+	{ valor: 'REGULAR', etiqueta: 'Regular (marzo a diciembre)' },
+	{ valor: 'VERANO', etiqueta: 'Verano (enero y febrero)' },
+];
+
 const SEXOS = [
 	{ valor: 'M', etiqueta: 'Masculino' },
 	{ valor: 'F', etiqueta: 'Femenino' },
@@ -53,11 +59,14 @@ export class FichaPostulanteComponent {
 	readonly grados = input<OpcionGrado[]>([]);
 	readonly errorGrados = input(false);
 	readonly anios = input<number[]>([]);
+	readonly sedes = input<SedeFicha[]>([]);
+	readonly errorSedes = input(false);
 	readonly tieneNecesidad = input(false);
 
 	protected readonly textos = CAMPOS;
 	protected readonly tiposDocumento = TIPOS_DOCUMENTO;
 	protected readonly sexos = SEXOS;
+	protected readonly periodos = PERIODOS;
 	protected readonly hoy = new Date();
 
 	protected readonly opcionesAnio = computed(() => this.anios().map((a) => ({ valor: a, etiqueta: String(a) })));

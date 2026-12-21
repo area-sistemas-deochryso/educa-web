@@ -80,4 +80,76 @@ describe('FichasApiService', () => {
 		expect(r.request.method).toBe('POST');
 		r.flush({});
 	});
+	it('lista con el periodo cuando se filtra', () => {
+		service.listar({ anio: 2027, periodo: 'VERANO' }).subscribe();
+		const req = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas'));
+		expect(req.request.params.get('periodo')).toBe('VERANO');
+		req.flush({});
+	});
+
+	it('lista los alumnos con año, periodo y filtros; sin parámetros vacíos', () => {
+		service
+			.alumnos({ anio: 2027, periodo: 'REGULAR', estado: 'PENDIENTE', sedeId: 2, gradoId: 5, buscar: '  Rojas ', page: 2, pageSize: 50 })
+			.subscribe();
+		const req = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/estudiantes'));
+		expect(req.request.method).toBe('GET');
+		expect(req.request.params.get('anio')).toBe('2027');
+		expect(req.request.params.get('periodo')).toBe('REGULAR');
+		expect(req.request.params.get('estado')).toBe('PENDIENTE');
+		expect(req.request.params.get('sedeId')).toBe('2');
+		expect(req.request.params.get('gradoId')).toBe('5');
+		expect(req.request.params.get('buscar')).toBe('Rojas');
+		expect(req.request.params.get('page')).toBe('2');
+		expect(req.request.params.get('pageSize')).toBe('50');
+		expect(req.request.headers.get('X-Skip-Error-Toast')).toBe('true');
+		req.flush({});
+
+		service.alumnos({ anio: 2027, periodo: 'VERANO', estado: null, sedeId: null, buscar: '  ' }).subscribe();
+		const vacia = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/estudiantes'));
+		expect(vacia.request.params.keys().sort()).toEqual(['anio', 'periodo']);
+		vacia.flush({});
+	});
+
+	it('abre la ficha del alumno con año y periodo en el cuerpo', () => {
+		service.abrirDeAlumno(31, 2027, 'VERANO').subscribe();
+		const req = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/estudiantes/31'));
+		expect(req.request.method).toBe('POST');
+		expect(req.request.body).toEqual({ anio: 2027, periodo: 'VERANO' });
+		expect(req.request.headers.get('X-Skip-Error-Toast')).toBe('true');
+		req.flush({});
+	});
+
+	describe('firma en pantalla', () => {
+		it('lee el estado de la firma sin toast global', () => {
+			service.firma(9).subscribe();
+			const req = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/9/firma'));
+			expect(req.request.method).toBe('GET');
+			expect(req.request.headers.get('X-Skip-Error-Toast')).toBe('true');
+			req.flush({});
+		});
+
+		it('firma con multipart: imagen PNG, firmante y la versión leída', () => {
+			const png = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
+			service.firmar(9, png, 'MADRE', 'v1').subscribe();
+			const req = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/9/firma'));
+			expect(req.request.method).toBe('POST');
+			const body = req.request.body as FormData;
+			expect(body).toBeInstanceOf(FormData);
+			expect((body.get('imagen') as File).type).toBe('image/png');
+			expect(body.get('firmante')).toBe('MADRE');
+			expect(body.get('version')).toBe('v1');
+			expect(req.request.headers.get('X-Skip-Error-Toast')).toBe('true');
+			req.flush({});
+		});
+
+		it('pide lo congelado y la imagen como blob', () => {
+			service.firmaCongelada(9, 4).subscribe();
+			http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/9/firma/4')).flush({});
+
+			service.firmaImagen(9, 4).subscribe();
+			const img = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/9/firma/4/imagen'));
+			expect(img.request.responseType).toBe('blob');
+			img.flush(new Blob(['x']));
+		});
+	});
 });

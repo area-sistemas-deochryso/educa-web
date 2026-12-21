@@ -337,7 +337,12 @@
 			<!-- A1-P07: el aviso va en el flujo, justo encima del pie, y al aparecer se trae a la vista. -->
 			@if (facade.errorRegistro(); as errorRegistro) {
 				<div class="aviso-registro" data-testid="aviso-registro" #avisoRegistro>
-					<edu-message severity="danger" [text]="errorRegistro" />
+					@if (facade.faltantesFicha(); as faltantesFicha) {
+						<!-- INV-PG29: falta la ficha firmada; lo digitado se conserva y el aviso lleva a firmarla. -->
+						<app-ficha-requisito-staff [faltantes]="faltantesFicha" />
+					} @else {
+						<edu-message severity="danger" [text]="errorRegistro" />
+					}
 					<!-- T06: el envío pudo haberse registrado; el reparto no cambia hasta que la persona lo revise. -->
 					@if (facade.resultadoIncierto() && facade.estudiante(); as pagador) {
 						<p class="ayuda">

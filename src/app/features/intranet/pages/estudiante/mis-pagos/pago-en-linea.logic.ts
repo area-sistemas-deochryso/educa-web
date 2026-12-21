@@ -1,3 +1,4 @@
+import { CODIGO_FICHA_FIRMA_REQUERIDA } from '@shared/utils';
 import type { ErrorHttp } from './mis-pagos.logic';
 
 /**
@@ -12,6 +13,7 @@ export type TipoErrorIntento =
 	| 'tope'
 	| 'noDisponible'
 	| 'verComo'
+	| 'fichaFirma'
 	| 'otro';
 
 export interface ErrorIntento {
@@ -49,6 +51,8 @@ export function clasificarErrorIntento(err: ErrorHttp | null | undefined): Error
 	if (codigo === 'PAGO_INTENTO_TOPE_YAPE_PLIN') return { tipo: 'tope', texto: '' };
 	if (codigo === 'PAGO_INTENTO_PASARELA_FAKE_EN_PRODUCCION')
 		return { tipo: 'noDisponible', texto: TEXTO_NO_DISPONIBLE };
+	// INV-PG29: el texto va en el aviso propio (con año y periodo), no en el aviso genérico del panel.
+	if (status === 400 && codigo === CODIGO_FICHA_FIRMA_REQUERIDA) return { tipo: 'fichaFirma', texto: '' };
 	if (codigo === 'PAGO_MIS_PAGOS_SIN_VER_COMO') return { tipo: 'verComo', texto: TEXTO_VER_COMO };
 	if (status === 0 || (status !== undefined && status >= 500))
 		return { tipo: 'red', texto: TEXTO_RED_INICIO };

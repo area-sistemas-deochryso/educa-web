@@ -116,6 +116,9 @@
 					@if (facade.aviso(); as aviso) {
 						<p class="pl-aviso" role="alert">{{ aviso }}</p>
 					}
+					@if (facade.faltantesFicha(); as faltantes) {
+						<app-ficha-requisito-estudiante [faltantes]="faltantes" />
+					}
 
 					<div class="pl-acciones">
 						@if (facade.fase() === 'errorRed') {
