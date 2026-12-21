@@ -1,50 +1,35 @@
-<!-- #region Header -->
-<app-page-header
-	icon="pi pi-chart-bar"
-	title="Dashboard del día"
-	[subtitle]="generatedAtLabel() || 'Snapshot de envíos, fallos y bounces'"
->
-	<div class="header-actions">
-		<!-- * Date picker con maxDate=hoy y minDate=hoy-90d -->
-		<edu-datepicker
-			[ngModel]="selectedDate()"
-			[showIcon]="true"
-			[maxDate]="maxDate()"
-			[minDate]="minDate()"
-			dateFormat="yy-mm-dd"
-			placeholder="Hoy"
-			appendTo="body"
-			(ngModelChange)="onDateChange($event)"
-			class="fecha-picker"
-			data-info-anchor="admin-email-outbox-dashboard-fecha-picker"
-		/>
+<div class="page-filters">
+	<!-- * Date picker con maxDate=hoy y minDate=hoy-90d -->
+	<edu-datepicker
+		[ngModel]="selectedDate()"
+		[showIcon]="true"
+		[maxDate]="maxDate()"
+		[minDate]="minDate()"
+		dateFormat="yy-mm-dd"
+		placeholder="Hoy"
+		appendTo="body"
+		(ngModelChange)="onDateChange($event)"
+		class="fecha-picker"
+		data-info-anchor="admin-email-outbox-dashboard-fecha-picker"
+	/>
 
-		@if (fechaConsulta()) {
-			<edu-button
-				icon="pi pi-times"
-				[text]="true"
-				size="small"
-				class="btn-icon"
-				eduTooltip="Volver a hoy"
-				(click)="onClearDate()"
-				data-info-anchor="admin-email-outbox-dashboard-fecha-clear"
-				[pt]="{ root: { 'aria-label': 'Volver a hoy' } }"
-			/>
-		}
+	@if (fechaConsulta()) {
+		<button type="button" class="page-btn" data-info-anchor="admin-email-outbox-dashboard-fecha-clear" (click)="onClearDate()">
+			Volver a hoy
+		</button>
+	}
 
-		<span class="action-divider"></span>
+	<button
+		type="button"
+		class="page-btn"
+		data-info-anchor="admin-email-outbox-dashboard-refresh"
+		[disabled]="loading()"
+		(click)="onRefresh()"
+	>
+		Refrescar
+	</button>
 
-		<edu-button
-			icon="pi pi-refresh"
-			[text]="true"
-			size="small"
-			class="btn-icon"
-			eduTooltip="Refrescar"
-			[disabled]="loading()"
-			(click)="onRefresh()"
-			data-info-anchor="admin-email-outbox-dashboard-refresh"
-			[pt]="{ root: { 'aria-label': 'Refrescar' } }"
-		/>
-	</div>
-</app-page-header>
-<!-- #endregion -->
+	@if (generatedAtLabel(); as label) {
+		<span class="generated-at">{{ label }}</span>
+	}
+</div>

@@ -31,6 +31,8 @@ export class AuditoriaCorreosFacade {
 	loadAuditoria(onSuccess?: () => void): void {
 		if (this.store.loading()) return;
 
+		this.store.setError(null);
+
 		// Toast propio (título + sugerencia), distinto del de `facadeErrorHandler`: se conserva tal cual.
 		this.loader.run(this.api.listar(), {
 			action: 'cargar auditoría',
@@ -40,6 +42,8 @@ export class AuditoriaCorreosFacade {
 				onSuccess?.();
 			},
 			onError: (err) => {
+				// Sin esto un fallo se leería como «no hay correos inválidos» (INV-S07).
+				this.store.setError('No se pudo cargar la validación de datos.');
 				this.store.setTableReady(true);
 				this.errorHandler.showError(
 					resolveErrorMessage(err, 'No se pudo cargar la validación de datos'),

@@ -1,27 +1,28 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import {
 	ChangeDetectionStrategy,
 	Component,
+	computed,
 	inject,
 	input,
 	output,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { UiMappingService } from '@intranet-shared/services';
 import {
 	EmailQuarantineDetalleDto,
 	EmailQuarantineListaDto,
 } from '@data/models';
-import { EduButton, EduDrawer, EduTable, EduTag, EduTemplate, EduTooltip } from '@edu-ui';
+import { DetailPanelComponent, DetailRow, ToneChipComponent } from '@shared/components';
 
-/**
- * Plan 37 Chat 3 — drawer detalle de cuarentena (B10).
- * Plan 43 Chat 3.1 — agrega "SMTP response" + "Histórico de hits".
- */
+import { retryRemaining } from '../../utils/retry-remaining';
+
+/** Contenido del detalle de una cuarentena: datos, rebotes previos y sus acciones. */
 @Component({
 	selector: 'app-quarantine-detail-drawer',
 	standalone: true,
-	imports: [EduDrawer, EduButton, EduTag, EduTable, EduTooltip, DatePipe, EduTemplate],
+	imports: [DetailPanelComponent, ToneChipComponent, DatePipe, RouterLink],
 	templateUrl: './quarantine-detail-drawer.component.html',
 	styleUrl: './quarantine-detail-drawer.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,21 +30,32 @@ import { EduButton, EduDrawer, EduTable, EduTag, EduTemplate, EduTooltip } from 
 export class QuarantineDetailDrawerComponent {
 	readonly uiMapping = inject(UiMappingService);
 
-	readonly visible = input<boolean>(false);
 	readonly entry = input<EmailQuarantineListaDto | null>(null);
 	readonly detalle = input<EmailQuarantineDetalleDto | null>(null);
 
-	readonly visibleChange = output<boolean>();
-	readonly closeDrawer = output<void>();
 	readonly release = output<EmailQuarantineListaDto>();
 
-	onVisibleChange(visible: boolean): void {
-		this.visibleChange.emit(visible);
-	}
+	readonly remaining = computed(() => retryRemaining(this.entry()?.retryAfter, new Date()));
 
-	onClose(): void {
-		this.closeDrawer.emit();
-	}
+	readonly rows = computed<DetailRow[]>(() => {
+		const item = this.entry();
+		if (!item) return [];
+		const date = (value: string) => formatDate(value, 'dd/MM/yyyy HH:mm', 'en-US');
+		const rows: DetailRow[] = [
+			{ label: 'Motivo', value: this.uiMapping.getQuarantineMotivoLabel(item.motivo) },
+			{ label: 'Cuarentena', value: `${item.quarantineCount} de 3` },
+			{ label: 'Reintentar desde', value: item.retryAfter ? date(item.retryAfter) : null },
+		];
+		const left = this.remaining();
+		if (item.estado && left) rows.push({ label: 'Falta para el reintento', value: left });
+		rows.push({ label: 'Estado', value: item.estado ? 'Activa' : 'Liberada' });
+		rows.push({ label: 'Creada por', value: item.usuarioReg });
+		rows.push({ label: 'Creada el', value: date(item.fechaReg) });
+		if (!item.estado && item.usuarioMod) rows.push({ label: 'Liberada por', value: item.usuarioMod });
+		if (!item.estado && item.fechaMod) rows.push({ label: 'Liberada el', value: date(item.fechaMod) });
+		rows.push({ label: 'ID', value: `#${item.id}` });
+		return rows;
+	});
 
 	onRelease(): void {
 		const entry = this.entry();

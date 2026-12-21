@@ -46,7 +46,7 @@ export class CorreosDiaFacade {
 						attendanceGaps: this.emailOutboxApi.obtenerAsistenciasSinCorreo(fecha).pipe(
 							catchError((err) => {
 								logger.tagged(LOG_TAG, 'warn', 'attendance_gaps_degraded', err?.status);
-								return of([]);
+								return of(null);
 							}),
 						),
 					}).pipe(
@@ -62,7 +62,8 @@ export class CorreosDiaFacade {
 			.subscribe((result) => {
 				if (!result) return;
 				this.store.setDto(result.dto);
-				this.store.setAttendanceGaps(result.attendanceGaps);
+				this.store.setAttendanceGaps(result.attendanceGaps ?? []);
+				this.store.setAttendanceGapsFailed(result.attendanceGaps === null);
 				this.store.setLoading(false);
 			});
 	}
@@ -108,7 +109,7 @@ export class CorreosDiaFacade {
 				} else {
 					this.errorHandler.showWarning(
 						'Reencolado',
-						'Ningún caso se pudo reencolar — ya estaban enviados, sin correo de apoderado o blacklisteados.',
+						'Ningún caso se pudo reencolar — ya estaban enviados, sin correo de apoderado o con el correo bloqueado.',
 					);
 				}
 

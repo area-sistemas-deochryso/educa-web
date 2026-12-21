@@ -1,80 +1,122 @@
-@if (hubFiltered()) {
-	<app-hub-context-banner
-		level="warn"
-		[message]="hubFilterMessage()"
-		(clearFilter)="clearHubFilter()"
-	/>
-}
-
-<!-- #region Header -->
-<app-page-header
-	icon="pi pi-shield"
-	title="Telemetría de Rate Limiting"
-	subtitle="Observabilidad de respuestas 429 y consumo de tokens por policy"
->
-	<edu-button
-		type="button"
-		icon="pi pi-file-export"
-		label="Exportar CSV"
-		[outlined]="true"
-		size="small"
-		data-info-anchor="admin-rate-limit-export-csv-btn"
-		(click)="onExportCsv()"
-		[pt]="{ root: { 'aria-label': 'Exportar eventos a CSV' } }"
-	/>
-	<edu-button
-		icon="pi pi-refresh"
-		[text]="true"
-		size="small"
-		data-info-anchor="admin-rate-limit-refresh-btn"
-		(click)="onRefresh()"
-		[loading]="vm().loading || vm().loadingStats"
-		[pt]="{ root: { 'aria-label': 'Refrescar' } }"
-	/>
-</app-page-header>
-<!-- #endregion -->
-
-<!-- #region Stats -->
-<app-rate-limit-stats
-	[stats]="vm().stats"
-	[loading]="vm().loadingStats"
-/>
-<!-- #endregion -->
-
-<!-- #region Filtros -->
-<app-rate-limit-filters
-	[filter]="vm().filter"
-	(filterChange)="onFilterChange($event)"
-	(clearFilters)="onClearFilters()"
-/>
-<!-- #endregion -->
-
-<!-- #region Error inline -->
-@if (vm().error) {
-	<div class="error-banner">
-		<i class="pi pi-exclamation-triangle"></i>
-		<span>{{ vm().error }}</span>
-	</div>
-}
-<!-- #endregion -->
-
-<!-- #region Tabla -->
-@if (vm().tableReady) {
-	<section class="table-section">
-		<app-rate-limit-table
-			[items]="vm().items"
-			[loading]="vm().loading"
-			[total]="vm().total"
-			[page]="vm().page"
-			[pageSize]="vm().pageSize"
-			(rowSelected)="onRowSelected($event)"
-			(lazyLoad)="onLazyLoad($event)"
+<app-page-container heading="Límite de peticiones">
+	@if (hubFiltered()) {
+		<app-hub-context-banner
+			level="warn"
+			[message]="hubFilterMessage()"
+			(clearFilter)="clearHubFilter()"
 		/>
-	</section>
-} @else {
-	<app-table-skeleton [columns]="tableSkeletonColumns" [rows]="10" />
-}
-<!-- #endregion -->
+	}
+
+	<app-conclusion-block
+		[tone]="conclusion().tone"
+		[eyebrow]="conclusion().eyebrow"
+		[conclusion]="conclusion().conclusion"
+		[explanation]="conclusion().explanation"
+		[actionLabel]="vm().filter.soloRechazados ? null : 'Ver rechazados'"
+		(action)="onShowRejected()"
+	/>
+
+	@if (vm().error) {
+		<div class="error-banner">
+			<i class="pi pi-exclamation-triangle"></i>
+			<span>{{ vm().error }}</span>
+		</div>
+	}
+
+	@if (showStats()) {
+		<app-rate-limit-stats
+			[stats]="vm().stats"
+			[loading]="vm().loadingStats"
+		/>
+	}
+
+	<app-list-detail [open]="!!selected()" detailLabel="Detalle del evento" (closed)="selectedId.set(null)">
+		<div list class="page-list">
+			<app-rate-limit-filters
+				[filter]="vm().filter"
+				(filterChange)="onFilterChange($event)"
+				(clearFilters)="onClearFilters()"
+			>
+				<button
+					type="button"
+					class="page-btn"
+					[attr.aria-expanded]="showStats()"
+					(click)="showStats.set(!showStats())"
+					data-info-anchor="admin-rate-limit-resumen-btn"
+				>
+					{{ showStats() ? 'Ocultar resumen' : 'Ver resumen' }}
+				</button>
+				<button type="button" class="page-btn" (click)="onExportCsv()" data-info-anchor="admin-rate-limit-export-csv-btn">
+					Exportar CSV
+				</button>
+				<button
+					type="button"
+					class="page-btn"
+					[disabled]="vm().loading || vm().loadingStats"
+					(click)="onRefresh()"
+					data-info-anchor="admin-rate-limit-refresh-btn"
+				>
+					Refrescar
+				</button>
+			</app-rate-limit-filters>
+
+			@if (!vm().tableReady) {
+				<app-table-skeleton [columns]="tableSkeletonColumns" [rows]="6" />
+			} @else if (nothingRegistered()) {
+				<app-empty-card
+					title="Sin eventos registrados"
+					hint="Aparecerán aquí cuando alguien supere el límite de peticiones."
+					actionLabel="Refrescar"
+					(action)="onRefresh()"
+				/>
+			} @else {
+				<h2 class="list-caption">{{ tableFiltered() ? 'Eventos según los filtros' : 'Eventos · todo el historial' }}</h2>
+				@for (item of vm().items; track item.id) {
+					<app-list-card
+						[title]="eventTitle(item)"
+						[meta]="eventMeta(item)"
+						[chip]="item.fueRechazado ? 'Rechazado' : 'Permitido'"
+						[chipTone]="item.fueRechazado ? 'critical' : 'ok'"
+						[selected]="selected()?.id === item.id"
+						(activate)="selectedId.set(item.id)"
+					/>
+				} @empty {
+					<p class="list-state">
+						{{ vm().error ? 'Sin datos: no se pudo cargar la lista.' : 'No hay eventos que coincidan con los filtros.' }}
+					</p>
+				}
+				<edu-paginator
+					[rows]="vm().pageSize"
+					[first]="(vm().page - 1) * vm().pageSize"
+					[totalRecords]="vm().total"
+					[rowsPerPageOptions]="[10, 20, 50]"
+					[showCurrentPageReport]="true"
+					currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords}"
+					(onPageChange)="onPageChange($event)"
+					data-info-anchor="paginador"
+				/>
+			}
+		</div>
+		<div detail>
+			@if (selected(); as item) {
+				<app-detail-panel [title]="eventTitle(item)" [rows]="eventDetailRows(item)">
+					<button
+						actions
+						type="button"
+						class="page-btn page-btn--primary"
+						(click)="onEndpointHistory(item)"
+						data-info-anchor="admin-rate-limit-historial-endpoint-btn"
+					>
+						Ver historial del endpoint
+					</button>
+					<button actions type="button" class="page-btn" (click)="onRowSelected(item)" data-info-anchor="admin-rate-limit-ver-detalle-btn">
+						Ver detalle
+					</button>
+				</app-detail-panel>
+			}
+		</div>
+	</app-list-detail>
+</app-page-container>
 
 <!-- #region Drawer -->
 <app-rate-limit-detail-drawer

@@ -1,3 +1,12 @@
+:host {
+	display: block;
+}
+
+// Un banner sin nada que avisar no debe ocupar un hueco del contenedor.
+app-email-defer-fail-banner:empty {
+	display: none;
+}
+
 // #region Tabs (fondo transparente para integrarse con --surface-ground)
 :host ::ng-deep .dashboard-tabs {
 	background: transparent;
@@ -139,49 +148,25 @@
 }
 // #endregion
 
-// #region Chart skeleton (cuando no hay datos todavía)
-.chart-skeleton {
-	border: 1px solid var(--surface-300);
-	border-radius: 12px;
-	padding: 1rem;
-	min-height: 180px;
+.failures {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.8125rem;
 
-	.chart-skeleton-bars {
-		display: grid;
-		grid-template-columns: repeat(24, 1fr);
-		gap: 0.3rem;
-		align-items: end;
-		height: 140px;
-	}
-
-	.chart-skeleton-bar {
-		width: 100%;
-		height: 40%;
-		background: linear-gradient(
-			90deg,
-			var(--surface-100) 25%,
-			var(--surface-200) 50%,
-			var(--surface-100) 75%
-		);
-		background-size: 200% 100%;
-		border-radius: 3px;
-		animation: skeleton-shimmer 1.4s ease-in-out infinite;
-
-		&:nth-child(4n) {
-			height: 70%;
-		}
-		&:nth-child(7n) {
-			height: 90%;
-		}
+	li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 8px;
+		padding-bottom: 8px;
+		border-bottom: 1px solid var(--surface-card-border);
 	}
 }
 
-@keyframes skeleton-shimmer {
-	0% {
-		background-position: 200% 0;
-	}
-	100% {
-		background-position: -200% 0;
-	}
+.failures__who {
+	font-weight: 600;
 }
-// #endregion

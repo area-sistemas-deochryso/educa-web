@@ -24,3 +24,12 @@ export function parseDateLocal(iso: string | null | undefined): Date | null {
 export function toLocalIso(fecha: Date): string {
 	return `${formatDateLocalIso(fecha)}T${pad(fecha.getHours())}:${pad(fecha.getMinutes())}:00.000`;
 }
+
+/** Perú es UTC-5 todo el año (sin horario de verano). */
+const LIMA_UTC_OFFSET_MIN = 5 * 60;
+
+/** Fecha calendario de Lima (`YYYY-MM-DD`) de un instante, sea cual sea la zona del navegador. */
+export function formatDateLimaIso(instant: Date = new Date()): string {
+	const shifted = new Date(instant.getTime() + (instant.getTimezoneOffset() - LIMA_UTC_OFFSET_MIN) * 60_000);
+	return formatDateLocalIso(shifted);
+}

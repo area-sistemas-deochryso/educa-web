@@ -7,19 +7,33 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import {
 	REPORTE_ESTADOS,
-	REPORTE_TIPO_LABEL_MAP,
 	REPORTE_TIPO_OPTIONS,
 	ReporteEstado,
 	ReporteUsuarioListaDto,
 } from '@core/services/feedback';
-import { PageHeaderComponent } from '@intranet-shared/components';
-import { CardActionsComponent, CardRowComponent, MobileCardListComponent, StickyFilterBarComponent, injectIsMobile } from '@shared/components';
+import {
+	ConclusionBlockComponent,
+	DetailPanelComponent,
+	EmptyCardComponent,
+	ListCardComponent,
+	ListDetailComponent,
+	PageContainerComponent,
+	StickyFilterBarComponent,
+} from '@shared/components';
 import { CorrelationIdPillComponent } from '@intranet-shared/components';
 
 import { HubContextBannerComponent, readHubContext } from '../hub-context-shared';
 import { FeedbackReportsFacade } from './services';
-import { EduButton, EduConfirmDialog, EduConfirmationService, EduDatePicker, EduDrawer, EduInputText, EduSelect, EduTable, EduTag, EduTemplate, EduTextarea, EduTooltip } from '@edu-ui';
-import type { EduTableLazyLoadEvent } from '@edu-ui';
+import { buildFeedbackConclusion } from './services/feedback-reports-conclusion';
+import {
+	estadoLabel,
+	estadoTone,
+	reportDetailRows,
+	reportMeta,
+	tipoLabel,
+} from './services/feedback-reports-list-view';
+import { EduButton, EduConfirmDialog, EduConfirmationService, EduDatePicker, EduDrawer, EduPaginator, EduSelect, EduTag, EduTextarea } from '@edu-ui';
+import type { EduPaginatorPageEvent } from '@edu-ui';
 
 // #endregion
 // #region Implementation
@@ -32,25 +46,24 @@ interface EstadoOption {
 	selector: 'app-feedback-reports',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [DatePipe, 
+	imports: [DatePipe,
 		FormsModule,
-		EduTable,
 		EduTag,
 		EduButton,
-		EduTemplate,
 		EduConfirmDialog,
 		EduSelect,
 		EduDatePicker,
 		EduDrawer,
-		EduInputText,
+		EduPaginator,
 		EduTextarea,
-		EduTooltip,
 		CorrelationIdPillComponent,
-		PageHeaderComponent,
+		PageContainerComponent,
 		StickyFilterBarComponent,
-		MobileCardListComponent,
-		CardRowComponent,
-		CardActionsComponent,
+		ConclusionBlockComponent,
+		ListDetailComponent,
+		ListCardComponent,
+		DetailPanelComponent,
+		EmptyCardComponent,
 		HubContextBannerComponent],
 	providers: [EduConfirmationService],
 	templateUrl: './feedback-reports.component.html',
@@ -64,7 +77,6 @@ export class FeedbackReportsComponent implements OnInit {
 
 	readonly vm = this.facade.vm;
 	readonly tipoOptions = REPORTE_TIPO_OPTIONS;
-	readonly tipoLabelMap = REPORTE_TIPO_LABEL_MAP;
 
 	readonly estadoOptions: EstadoOption[] = REPORTE_ESTADOS.map((e) => ({
 		label: this.estadoLabel(e),
@@ -74,11 +86,40 @@ export class FeedbackReportsComponent implements OnInit {
 	// Estado local del formulario de cambio de estado en el drawer
 	readonly nuevoEstado = signal<ReporteEstado | null>(null);
 	readonly observacionCambio = signal<string>('');
-	readonly isMobile = injectIsMobile();
+
+	// #region Lista + detalle
+	private readonly narrow = window.matchMedia?.('(max-width: 900px)').matches ?? false;
+	readonly selectedId = signal<number | null>(null);
+	/** En escritorio siempre hay una fila a la vista; en angosto el detalle se abre al tocarla. */
+	readonly selected = computed(() => {
+		const items = this.vm().items;
+		return items.find((i) => i.id === this.selectedId()) ?? (this.narrow ? null : (items[0] ?? null));
+	});
+	/** Vacío de verdad: la lista respondió sin filtros ni error y no hay ningún reporte. */
+	readonly nothingReceived = computed(() => {
+		const { tableReady, loading, error, total, items, searchQuery, filterCorrelationId } = this.vm();
+		const filtered = !!(searchQuery || filterCorrelationId) || this.activeFilterCount() > 0;
+		return tableReady && !loading && !error && !filtered && total === 0 && items.length === 0;
+	});
+	readonly moreFiltersOpen = signal(false);
+	readonly moreFiltersCount = computed(() => {
+		const { filterEstado, filterDesde, filterHasta } = this.vm();
+		return [filterEstado, filterDesde, filterHasta].filter(Boolean).length;
+	});
+	readonly reviewNewLabel = computed(() => (this.vm().estadisticas?.nuevos === 1 ? 'Revisar el nuevo' : 'Revisar los nuevos'));
+	readonly reportMeta = reportMeta;
+	readonly reportDetailRows = reportDetailRows;
+	readonly estadoTone = estadoTone;
+	// #endregion
+
 	/** Filtros activos sin contar el buscador (los muestra el botón «Filtros» de la barra compacta). */
 	readonly activeFilterCount = computed(() => {
 		const { filterTipo, filterEstado, filterDesde, filterHasta } = this.vm();
 		return [filterTipo, filterEstado, filterDesde, filterHasta].filter((v) => v !== null && v !== undefined && v !== '').length;
+	});
+	readonly conclusion = computed(() => {
+		const { estadisticas, statsReady, statsFailed } = this.vm();
+		return buildFeedbackConclusion(estadisticas, statsReady, statsFailed);
 	});
 	readonly hubFiltered = signal(false);
 	readonly hubFilterMessage = signal('');
@@ -99,8 +140,6 @@ export class FeedbackReportsComponent implements OnInit {
 				if (correlationId) {
 					this.facade.setFilterCorrelationId(correlationId);
 					this.facade.loadEstadisticas();
-					// La tabla pide su primera página sola (lazy); las cards no, así que se carga acá.
-					if (this.isMobile()) this.facade.loadPage(1, this.vm().pageSize);
 				} else {
 					this.facade.loadAll();
 				}
@@ -141,15 +180,13 @@ export class FeedbackReportsComponent implements OnInit {
 		this.facade.onSearchChange(term);
 	}
 
-	onLazyLoad(event: EduTableLazyLoadEvent): void {
+	onPageChange(event: EduPaginatorPageEvent): void {
 		const rows = event.rows ?? this.vm().pageSize;
-		const first = event.first ?? 0;
-		const page = Math.floor(first / rows) + 1;
-		this.facade.loadPage(page, rows);
+		this.facade.loadPage((event.page ?? 0) + 1, rows);
 	}
 
-	onCardsPage(event: { page: number; rows: number }): void {
-		this.facade.loadPage(event.page + 1, event.rows);
+	onReviewNew(): void {
+		this.facade.setFilterEstado('NUEVO');
 	}
 
 	onExportCsv(): void {
@@ -162,6 +199,12 @@ export class FeedbackReportsComponent implements OnInit {
 		this.nuevoEstado.set(item.estado);
 		this.observacionCambio.set('');
 		this.facade.openDetalle(item);
+	}
+
+	/** El cambio se confirma en el detalle (admite observación): acá solo llega preseleccionado. */
+	onOpenWithStatus(item: ReporteUsuarioListaDto, estado: ReporteEstado): void {
+		this.onRowClick(item);
+		this.nuevoEstado.set(estado);
 	}
 
 	onDrawerVisibleChange(visible: boolean): void {
@@ -228,18 +271,11 @@ Esta acción es irreversible.`,
 	}
 
 	estadoLabel(estado: ReporteEstado): string {
-		const map: Record<ReporteEstado, string> = {
-			NUEVO: 'Nuevo',
-			REVISADO: 'Revisado',
-			EN_PROGRESO: 'En progreso',
-			RESUELTO: 'Resuelto',
-			DESCARTADO: 'Descartado',
-		};
-		return map[estado] ?? estado;
+		return estadoLabel(estado);
 	}
 
 	tipoLabel(tipo: string): string {
-		return this.tipoLabelMap[tipo as keyof typeof this.tipoLabelMap] ?? tipo;
+		return tipoLabel(tipo);
 	}
 	// #endregion
 }

@@ -13,6 +13,12 @@ import {
 	TrendPunto,
 } from '@data/models';
 
+export interface BlacklistEstadisticasApi {
+	total: number;
+	activas: number;
+	despejadas: number;
+}
+
 /**
  * Plan 38 Chat 5 — gateway HTTP del dominio blacklist.
  *
@@ -43,6 +49,11 @@ export class BlacklistService {
 		if (filtros.motivo) params = params.set('motivo', filtros.motivo);
 		if (filtros.q) params = params.set('q', clampSearch(filtros.q));
 		return this.http.get<PaginatedResult<EmailBlacklistEntry>>(this.apiBase, { params });
+	}
+
+	/** Conteos globales, sin filtros. */
+	getEstadisticas(): Observable<BlacklistEstadisticasApi> {
+		return this.http.get<BlacklistEstadisticasApi>(`${this.apiBase}/estadisticas`);
 	}
 	// #endregion
 

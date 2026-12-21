@@ -1,0 +1,27 @@
+<section class="conclusion" [class.conclusion--roomy]="roomy()" [attr.data-tone]="tone()" [attr.aria-label]="eyebrow()">
+	<div class="conclusion__text">
+		<span class="conclusion__eyebrow">{{ eyebrow() }}</span>
+		<span class="conclusion__tone sr-only">{{ toneLabel() }}</span>
+		<div aria-live="polite">
+			<h2 class="conclusion__title">{{ conclusion() }}</h2>
+			@if (explanation()) {
+				<p class="conclusion__explanation">{{ explanation() }}</p>
+			}
+		</div>
+	</div>
+
+	<div class="conclusion__actions">
+		@if (actionLabel(); as label) {
+			@if (actionLink(); as link) {
+				<a class="page-btn page-btn--primary conclusion__action" [routerLink]="link" [queryParams]="actionQueryParams()">
+					{{ label }}
+				</a>
+			} @else {
+				<button type="button" class="page-btn page-btn--primary conclusion__action" (click)="action.emit()">
+					{{ label }}
+				</button>
+			}
+		}
+		<ng-content />
+	</div>
+</section>

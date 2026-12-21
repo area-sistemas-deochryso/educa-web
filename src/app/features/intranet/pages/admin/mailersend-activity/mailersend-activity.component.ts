@@ -1,11 +1,22 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
+import { formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import type { Subscription } from 'rxjs';
 
-import { logger } from '@core/helpers';
-import { PageHeaderComponent } from '@intranet-shared/components';
+import { formatDateLimaIso, logger } from '@core/helpers';
+import {
+	ConclusionBlockComponent,
+	DetailPanelComponent,
+	EmptyCardComponent,
+	ListCardComponent,
+	ListDetailComponent,
+	PageContainerComponent,
+	type ChipTone,
+	type DetailRow,
+} from '@shared/components';
+import { TableSkeletonComponent, type SkeletonColumnDef } from '@intranet-shared/components';
 import {
 	EduButton,
 	EduDatePicker,
@@ -13,11 +24,9 @@ import {
 	EduInputText,
 	EduMultiSelect,
 	EduPaginator,
-	EduTable,
 	EduTag,
-	EduTooltip,
 } from '@edu-ui';
-import type { EduPaginatorPageEvent, EduTagSeverity } from '@edu-ui';
+import type { EduPaginatorPageEvent } from '@edu-ui';
 
 import {
 	DetailInfo,
@@ -28,6 +37,7 @@ import {
 	detailInfo,
 } from './mailersend-detail-catalog';
 
+import { buildMailerSendConclusion, MailerSendAppliedFilter } from './mailersend-activity.conclusion';
 import { MAILERSEND_ESTADOS, MailerSendEmail, MailerSendEstado } from './mailersend-activity.models';
 import { MailerSendActivityService } from './mailersend-activity.service';
 
@@ -40,11 +50,11 @@ const ESTADO_LABELS: Record<MailerSendEstado, string> = {
 	rejected: 'Rechazado',
 };
 
-const ESTADO_SEVERITY: Record<MailerSendEstado, EduTagSeverity> = {
+const ESTADO_TONE: Record<MailerSendEstado, ChipTone> = {
 	queued: 'warn',
 	sent: 'info',
-	delivered: 'success',
-	rejected: 'danger',
+	delivered: 'ok',
+	rejected: 'critical',
 };
 
 const ESTADO_OPTIONS = MAILERSEND_ESTADOS.map((value) => ({ label: ESTADO_LABELS[value], value }));
@@ -58,19 +68,22 @@ const DEFAULT_ESTADOS: MailerSendEstado[] = ['queued', 'rejected'];
 	selector: 'app-mailersend-activity',
 	standalone: true,
 	imports: [
-		DatePipe,
 		FormsModule,
 		RouterLink,
-		PageHeaderComponent,
+		ConclusionBlockComponent,
+		DetailPanelComponent,
+		EmptyCardComponent,
+		ListCardComponent,
+		ListDetailComponent,
+		PageContainerComponent,
+		TableSkeletonComponent,
 		EduButton,
 		EduDatePicker,
 		EduDialog,
 		EduInputText,
 		EduMultiSelect,
 		EduPaginator,
-		EduTable,
 		EduTag,
-		EduTooltip,
 	],
 	templateUrl: './mailersend-activity.component.html',
 	styleUrl: './mailersend-activity.component.scss',
@@ -98,6 +111,44 @@ export class MailerSendActivityComponent implements OnInit {
 	readonly loading = signal(false);
 	readonly error = signal<string | null>(null);
 
+	/** Filtro con el que se obtuvo lo que está en pantalla (`null` hasta la primera respuesta). */
+	readonly applied = signal<MailerSendAppliedFilter | null>(null);
+	private request: Subscription | null = null;
+
+	readonly conclusion = computed(() =>
+		buildMailerSendConclusion({
+			applied: this.applied(),
+			items: this.items(),
+			hasNext: this.hasNext(),
+			loading: this.loading(),
+			failed: !!this.error(),
+			today: formatDateLimaIso(),
+			estadoLabels: ESTADO_LABELS,
+		}),
+	);
+
+	readonly selectedId = signal<string | null>(null);
+	private readonly narrow = window.matchMedia?.('(max-width: 900px)').matches ?? false;
+	/** En dos columnas el primero de la página se muestra de entrada. */
+	readonly selectedMail = computed(() => {
+		const items = this.items();
+		return items.find((m) => m.id === this.selectedId()) ?? (this.narrow ? null : (items[0] ?? null));
+	});
+	readonly skeletonColumns: SkeletonColumnDef[] = [
+		{ width: 'flex', cellType: 'text-subtitle' },
+		{ width: '110px', cellType: 'badge' }];
+	readonly detailRows = computed<DetailRow[]>(() => {
+		const mail = this.selectedMail();
+		if (!mail) return [];
+		return [
+			{ label: 'Asunto', value: mail.subject },
+			{ label: 'Estado', value: this.labelOf(mail.status) },
+			{ label: 'Remitente', value: mail.from },
+			{ label: 'Creado', value: this.dateOf(mail.createdAt) },
+			{ label: 'Actualizado', value: this.dateOf(mail.updatedAt) },
+		];
+	});
+
 	// Modal con el significado de un «Detalle» (siempre en el DOM; solo cambia `visible`).
 	readonly detailVisible = signal(false);
 	readonly selectedDetail = signal<DetailInfo | null>(null);
@@ -114,8 +165,16 @@ export class MailerSendActivityComponent implements OnInit {
 		this.load();
 	}
 
-	severityOf(status: string): EduTagSeverity {
-		return ESTADO_SEVERITY[status as MailerSendEstado] ?? 'secondary';
+	toneOf(status: string): ChipTone {
+		return ESTADO_TONE[status as MailerSendEstado] ?? 'neutral';
+	}
+
+	metaOf(mail: MailerSendEmail): string {
+		return [mail.subject, this.dateOf(mail.createdAt)].filter(Boolean).join(' · ');
+	}
+
+	private dateOf(value: string | null): string | null {
+		return value ? formatDate(value, 'dd/MM/yyyy HH:mm', 'en-US') : null;
 	}
 
 	labelOf(status: string): string {
@@ -192,6 +251,15 @@ export class MailerSendActivityComponent implements OnInit {
 		this.goTo(event.page + 1);
 	}
 
+	showLastWeek(): void {
+		const today = this.startOfDay(new Date());
+		const weekAgo = new Date(today);
+		weekAgo.setDate(weekAgo.getDate() - 6);
+		this.desde.set(weekAgo);
+		this.hasta.set(today);
+		this.search();
+	}
+
 	clearFilters(): void {
 		const today = this.startOfDay(new Date());
 		this.desde.set(today);
@@ -223,20 +291,25 @@ export class MailerSendActivityComponent implements OnInit {
 		this.loading.set(true);
 		this.error.set(null);
 
-		this.api
-			.list({
-				desde,
-				hasta,
-				estados: this.estados(),
-				destinatario: this.destinatario(),
-				page: this.page(),
-				limit: this.limit(),
-			})
+		const filter = {
+			desde,
+			hasta,
+			estados: this.estados(),
+			destinatario: this.destinatario(),
+			page: this.page(),
+			limit: this.limit(),
+		};
+
+		// Una respuesta vieja no debe quedar bajo el filtro nuevo.
+		this.request?.unsubscribe();
+		this.request = this.api
+			.list(filter)
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
 				next: (result) => {
 					this.items.set(result.items);
 					this.hasNext.set(result.hasNext);
+					this.applied.set(filter);
 					this.loading.set(false);
 				},
 				error: (err: { error?: { message?: string } }) => {

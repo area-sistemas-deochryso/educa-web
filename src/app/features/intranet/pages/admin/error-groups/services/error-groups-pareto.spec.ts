@@ -16,6 +16,7 @@ describe('ErrorGroupsPareto', () => {
 		excluirNegocio: ReturnType<typeof vi.fn>;
 		setParetoItems: ReturnType<typeof vi.fn>;
 		setParetoLoading: ReturnType<typeof vi.fn>;
+		setParetoFailed: ReturnType<typeof vi.fn>;
 	};
 	let getPareto: ReturnType<typeof vi.fn>;
 	const passthrough = <T>(source: Observable<T>) => source;
@@ -35,6 +36,7 @@ describe('ErrorGroupsPareto', () => {
 			excluirRuido: vi.fn(() => true),
 			excluirNegocio: vi.fn(() => false),
 			setParetoItems: vi.fn(),
+			setParetoFailed: vi.fn(),
 			setParetoLoading: vi.fn((v: boolean) => (loading = v)),
 		};
 		getPareto = vi.fn();
@@ -70,6 +72,7 @@ describe('ErrorGroupsPareto', () => {
 		getPareto.mockReturnValue(throwError(() => new Error('500')));
 		build().loadPareto();
 		expect(store.setParetoItems).toHaveBeenCalledWith([]);
+		expect(store.setParetoFailed).toHaveBeenLastCalledWith(true);
 		expect(loading).toBe(false);
 	});
 

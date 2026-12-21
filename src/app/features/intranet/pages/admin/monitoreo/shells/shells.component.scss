@@ -1,10 +1,19 @@
-// #region Layout — separación entre tabs y outlet
 :host {
 	display: block;
+	// Las páginas quedan a 16px de las píldoras.
+	--page-container-pad-top: 16px;
 }
 
-p-tabs {
-	display: block;
-	margin-bottom: 1rem;
+// Mismo ancho y márgenes que `app-page-container`, para que las píldoras alineen con el contenido.
+.shell-nav {
+	box-sizing: border-box;
+	max-width: 1180px;
+	margin: 0 auto;
+	padding: 24px 32px 0;
 }
-// #endregion
+
+@media (max-width: 640px) {
+	.shell-nav {
+		padding: 16px 16px 0;
+	}
+}

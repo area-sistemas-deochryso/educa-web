@@ -1,53 +1,32 @@
-<section class="stats-row" aria-label="Resumen del destinatario">
-	@for (card of cards(); track card.key) {
-		<div
-			class="stat-card"
-			[class]="'stat-card--' + card.variant"
-			[class.stat-card--zero]="card.value === 0"
-		>
-			<div class="stat-content">
-				<span class="stat-label">{{ card.label }}</span>
-				<span class="stat-value">{{ card.value }}</span>
-				<span class="stat-sublabel">{{ card.sublabel }}</span>
-			</div>
-			<div class="stat-icon">
-				<i [class]="card.icon"></i>
-			</div>
+<dl aria-label="Resumen del destinatario">
+	<div>
+		<dt>Intentos totales</dt>
+		<dd>{{ resumen().totalIntentos }}</dd>
+	</div>
+	<div>
+		<dt>Enviados</dt>
+		<dd>{{ resumen().enviados }}</dd>
+	</div>
+	<div>
+		<dt>Fallidos</dt>
+		<dd>{{ resumen().fallidos }}</dd>
+	</div>
+	<div>
+		<dt>Pendientes</dt>
+		<dd>{{ resumen().pendientes }}</dd>
+	</div>
+	<div>
+		<dt>Primer intento</dt>
+		<dd>{{ (resumen().primerIntento | date: 'dd/MM/yyyy HH:mm') ?? 'Nunca' }}</dd>
+	</div>
+	<div>
+		<dt>Último intento</dt>
+		<dd>{{ (resumen().ultimoIntento | date: 'dd/MM/yyyy HH:mm') ?? 'Nunca' }}</dd>
+	</div>
+	@if (resumen().totalIntentos > 0) {
+		<div>
+			<dt>Mostrando</dt>
+			<dd>últimos {{ resumen().mostrandoUltimos }} de {{ resumen().totalIntentos }}</dd>
 		</div>
 	}
-</section>
-
-<!-- #region Timeline del destinatario -->
-<section class="timeline" aria-label="Cronología de intentos">
-	<div class="timeline__item">
-		<span class="timeline__label">Primer intento</span>
-		<span class="timeline__value">
-			@if (primerIntento(); as fecha) {
-				{{ fecha | date: 'yyyy-MM-dd HH:mm' }}
-			} @else {
-				<span class="muted">Nunca</span>
-			}
-		</span>
-	</div>
-	<div class="timeline__item">
-		<span class="timeline__label">Último intento</span>
-		<span class="timeline__value">
-			@if (ultimoIntento(); as fecha) {
-				{{ fecha | date: 'yyyy-MM-dd HH:mm' }}
-			} @else {
-				<span class="muted">Nunca</span>
-			}
-		</span>
-	</div>
-	<div class="timeline__item">
-		<span class="timeline__label">Mostrando</span>
-		<span class="timeline__value">
-			@if (totalIntentos() === 0) {
-				<span class="muted">—</span>
-			} @else {
-				Últimos {{ mostrandoUltimos() }} de {{ totalIntentos() }}
-			}
-		</span>
-	</div>
-</section>
-<!-- #endregion -->
+</dl>

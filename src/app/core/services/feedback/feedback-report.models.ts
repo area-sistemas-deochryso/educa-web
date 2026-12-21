@@ -59,6 +59,8 @@ export interface ReporteUsuarioDetalleDto {
 }
 
 export interface ReporteUsuarioEstadisticasDto {
+	/** Alta del reporte NUEVO más antiguo; el backend lo omite si no hay. */
+	fechaNuevoMasAntiguo?: string | null;
 	total: number;
 	nuevos: number;
 	enProgreso: number;

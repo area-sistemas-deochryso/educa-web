@@ -1,128 +1,112 @@
-<app-page-header
-	icon="pi pi-envelope"
-	title="Diagnóstico por correo"
-	[subtitle]="generatedAtLabel() || 'Busca por nombre, apellido, correo o DNI'"
->
-	<form class="header-actions" (ngSubmit)="onSubmit()">
-		<edu-autocomplete
-			class="correo-autocomplete"
-			[ngModel]="correoInput()"
-			name="correo"
-			[suggestions]="sugerencias()"
-			(completeMethod)="onComplete($event)"
-			(ngModelChange)="onModelChange($event)"
-			(onSelect)="onSelect($event)"
-			placeholder="Apellido, nombre, correo o DNI…"
-			[delay]="300"
-			[minLength]="2"
-			[maxlength]="200"
-			[disabled]="loading()"
-			[forceSelection]="false"
-			[showEmptyMessage]="true"
-			emptyMessage="Sin coincidencias"
-			appendTo="body"
-			[panelStyle]="{ minWidth: '420px' }"
-			[inputStyle]="{ width: '100%' }"
-			[style]="{ width: '100%' }"
-			aria-label="Buscar por correo, nombre, apellido o DNI"
-		>
-			<ng-template let-persona pTemplate="item">
-				<div class="suggestion" [class.suggestion--orphan]="persona.esHuerfano">
-					<div class="suggestion__avatar" [attr.data-tipo]="persona.esHuerfano ? 'orphan' : persona.tipoPersona">
-						<i [class]="persona.esHuerfano ? 'pi pi-question-circle' : tipoPersonaIcon(persona.tipoPersona)"></i>
-					</div>
-					<div class="suggestion__body">
-						<div class="suggestion__line-1">
-							@if (persona.esHuerfano) {
-								<code class="suggestion__name">{{ persona.correo }}</code>
-								<span class="suggestion__tipo suggestion__tipo--orphan">Sin dueño en personas</span>
-							} @else {
-								<span class="suggestion__name">{{ persona.nombreCompleto }}</span>
-								<span
-									class="suggestion__tipo"
-									[attr.data-tipo]="persona.tipoPersona"
-								>{{ tipoPersonaLabel(persona.tipoPersona) }}</span>
-							}
-						</div>
-						@if (!persona.esHuerfano) {
-							<div class="suggestion__line-2">
-								<i class="pi pi-envelope"></i>
-								<code class="suggestion__correo">{{ persona.correoMasked }}</code>
-							</div>
-							<div class="suggestion__line-3">
-								<span class="suggestion__dni">
-									<i class="pi pi-id-card"></i>{{ persona.dniMasked }}
-								</span>
-								<span class="suggestion__campo">{{ persona.campo | campoCorreoLabel }}</span>
-							</div>
+<form class="page-filters" (ngSubmit)="onSubmit()">
+	<edu-autocomplete
+		class="correo-autocomplete"
+		[ngModel]="correoInput()"
+		name="correo"
+		[suggestions]="sugerencias()"
+		(completeMethod)="onComplete($event)"
+		(ngModelChange)="onModelChange($event)"
+		(onSelect)="onSelect($event)"
+		placeholder="Apellido, nombre, correo o DNI…"
+		[delay]="300"
+		[minLength]="2"
+		[maxlength]="200"
+		[disabled]="loading()"
+		[forceSelection]="false"
+		[showEmptyMessage]="true"
+		emptyMessage="Sin coincidencias"
+		appendTo="body"
+		[panelStyle]="{ minWidth: '420px' }"
+		[inputStyle]="{ width: '100%' }"
+		[style]="{ width: '100%' }"
+		aria-label="Buscar por correo, nombre, apellido o DNI"
+	>
+		<ng-template let-persona pTemplate="item">
+			<div class="suggestion" [class.suggestion--orphan]="persona.esHuerfano">
+				<div class="suggestion__avatar" [attr.data-tipo]="persona.esHuerfano ? 'orphan' : persona.tipoPersona">
+					<i [class]="persona.esHuerfano ? 'pi pi-question-circle' : tipoPersonaIcon(persona.tipoPersona)"></i>
+				</div>
+				<div class="suggestion__body">
+					<div class="suggestion__line-1">
+						@if (persona.esHuerfano) {
+							<code class="suggestion__name">{{ persona.correo }}</code>
+							<span class="suggestion__tipo suggestion__tipo--orphan">Sin dueño en personas</span>
 						} @else {
-							<div class="suggestion__line-2">
-								<i class="pi pi-inbox"></i>
-								<span class="suggestion__hint">Ver historial outbox de este correo</span>
-							</div>
+							<span class="suggestion__name">{{ persona.nombreCompleto }}</span>
+							<span
+								class="suggestion__tipo"
+								[attr.data-tipo]="persona.tipoPersona"
+							>{{ tipoPersonaLabel(persona.tipoPersona) }}</span>
 						}
 					</div>
+					@if (!persona.esHuerfano) {
+						<div class="suggestion__line-2">
+							<i class="pi pi-envelope"></i>
+							<code class="suggestion__correo">{{ persona.correoMasked }}</code>
+						</div>
+						<div class="suggestion__line-3">
+							<span class="suggestion__dni">
+								<i class="pi pi-id-card"></i>{{ persona.dniMasked }}
+							</span>
+							<span class="suggestion__campo">{{ persona.campo | campoCorreoLabel }}</span>
+						</div>
+					} @else {
+						<div class="suggestion__line-2">
+							<i class="pi pi-inbox"></i>
+							<span class="suggestion__hint">Ver historial outbox de este correo</span>
+						</div>
+					}
+				</div>
+			</div>
+		</ng-template>
+
+		@if (mostrarRefiname()) {
+			<ng-template pTemplate="footer">
+				<div class="suggestion-footer">
+					<i class="pi pi-info-circle"></i>
+					Mostrando los primeros 10 — refina tu búsqueda para ver más.
 				</div>
 			</ng-template>
-
-			@if (mostrarRefiname()) {
-				<ng-template pTemplate="footer">
-					<div class="suggestion-footer">
-						<i class="pi pi-info-circle"></i>
-						Mostrando los primeros 10 — refina tu búsqueda para ver más.
-					</div>
-				</ng-template>
-			}
-		</edu-autocomplete>
-
-		<edu-button
-			type="submit"
-			label="Buscar"
-			icon="pi pi-search"
-			size="small"
-			severity="success"
-			[disabled]="loading() || !correoInput().trim()"
-			[pt]="{ root: { 'aria-label': 'Buscar diagnóstico' } }"
-			data-info-anchor="admin-email-outbox-diagnostico-buscar-btn"
-		/>
-
-		@if (correoConsultado()) {
-			<edu-button
-				type="button"
-				icon="pi pi-times"
-				[text]="true"
-				size="small"
-				class="btn-icon"
-				eduTooltip="Limpiar"
-				(click)="onLimpiar()"
-				[pt]="{ root: { 'aria-label': 'Limpiar' } }"
-				data-info-anchor="admin-email-outbox-diagnostico-limpiar-btn"
-			/>
 		}
-	</form>
-</app-page-header>
+	</edu-autocomplete>
+
+	<button
+		type="submit"
+		class="page-btn page-btn--primary"
+		[disabled]="loading() || !correoInput().trim()"
+		aria-label="Buscar diagnóstico"
+		data-info-anchor="admin-email-outbox-diagnostico-buscar-btn"
+	>
+		Buscar
+	</button>
+
+	@if (correoConsultado()) {
+		<button
+			type="button"
+			class="page-btn"
+			data-info-anchor="admin-email-outbox-diagnostico-limpiar-btn"
+			(click)="onLimpiar()"
+		>
+			Limpiar
+		</button>
+	}
+
+	<ng-content />
+</form>
 
 <!-- #region Eco del correo consultado -->
 @if (correoConsultado()) {
 	<section class="correo-echo" aria-label="Correo consultado">
-		<div class="correo-echo__label">Mostrando resultados para:</div>
-		<code class="correo-echo__value">{{ correoConsultado() }}</code>
-		<edu-button
-			type="button"
-			icon="pi pi-copy"
-			[text]="true"
-			size="small"
-			class="btn-icon"
-			eduTooltip="Copiar correo"
-			(click)="onCopyConsultado()"
-			[pt]="{ root: { 'aria-label': 'Copiar correo consultado' } }"
-			data-info-anchor="copiar-btn"
-		/>
+		<span>Resultados para</span>
+		<strong>{{ correoConsultado() }}</strong>
+		<button type="button" class="page-btn" data-info-anchor="copiar-btn" (click)="onCopyConsultado()">
+			Copiar
+		</button>
+		@if (generatedAtLabel(); as label) {
+			<span>{{ label }}</span>
+		}
 		@if (mostrarEcoNormalizado()) {
-			<span class="correo-echo__hint">
-				<i class="pi pi-info-circle"></i>
-				El BE normalizó tu input (trim + minúsculas)
-			</span>
+			<span>Se quitaron espacios y mayúsculas de lo que escribiste.</span>
 		}
 	</section>
 }

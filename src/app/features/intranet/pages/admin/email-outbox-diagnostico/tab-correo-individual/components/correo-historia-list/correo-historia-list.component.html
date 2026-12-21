@@ -1,0 +1,55 @@
+<app-list-detail
+	[open]="!!selected()"
+	detailLabel="Detalle del envío"
+	emptyText="Elige un envío para ver el detalle."
+	(closed)="onSelect(null)"
+>
+	<div list class="page-list">
+		@for (card of cards(); track card.item.id) {
+			<app-list-card
+				[title]="card.item.asunto"
+				[meta]="card.meta"
+				[chip]="card.estado.label"
+				[chipTone]="card.estado.tone"
+				[selected]="selected()?.id === card.item.id"
+				(activate)="onSelect(card.item.id)"
+			/>
+		} @empty {
+			<p class="page-card">Sin intentos registrados para este correo.</p>
+		}
+
+		@if (data().length > pageSize()) {
+			<edu-paginator
+				[rows]="pageSize()"
+				[first]="first()"
+				[totalRecords]="data().length"
+				[rowsPerPageOptions]="[10, 25, 50]"
+				[showCurrentPageReport]="true"
+				currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords}"
+				(onPageChange)="onPageChange($event)"
+			/>
+		}
+	</div>
+
+	<div detail>
+		@if (selected(); as item) {
+			<app-detail-panel [title]="item.asunto" [rows]="detailRows()">
+				@if (item.ultimoError) {
+					<p>Último error: {{ item.ultimoError }}</p>
+				}
+				@if (item.correlationId) {
+					<app-correlation-id-pill [id]="item.correlationId" />
+				}
+				<button
+					actions
+					type="button"
+					class="page-btn page-btn--primary"
+					data-info-anchor="email-row-ver-detalle-btn"
+					(click)="viewDetail.emit(item)"
+				>
+					Ver detalle completo
+				</button>
+			</app-detail-panel>
+		}
+	</div>
+</app-list-detail>

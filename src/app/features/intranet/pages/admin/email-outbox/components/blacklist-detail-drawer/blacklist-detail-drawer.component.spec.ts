@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EmailBlacklistEntry } from '@data/models';
@@ -27,10 +28,9 @@ describe('BlacklistDetailDrawerComponent', () => {
 	let component: BlacklistDetailDrawerComponent;
 
 	beforeEach(() => {
-		TestBed.configureTestingModule({ imports: [BlacklistDetailDrawerComponent] });
+		TestBed.configureTestingModule({ imports: [BlacklistDetailDrawerComponent], providers: [provideRouter([])] });
 		fixture = TestBed.createComponent(BlacklistDetailDrawerComponent);
 		component = fixture.componentInstance;
-		fixture.componentRef.setInput('visible', true);
 	});
 
 	it('onDespejar emite cuando la entry está activa', () => {
@@ -52,23 +52,5 @@ describe('BlacklistDetailDrawerComponent', () => {
 		component.despejar.subscribe(spy);
 		component.onDespejar();
 		expect(spy).not.toHaveBeenCalled();
-	});
-
-	it('onClose emite el output closeDrawer', () => {
-		fixture.componentRef.setInput('entry', mockEntry());
-		fixture.detectChanges();
-		const spy = vi.fn();
-		component.closeDrawer.subscribe(spy);
-		component.onClose();
-		expect(spy).toHaveBeenCalled();
-	});
-
-	it('onVisibleChange reemite el flag de visibilidad', () => {
-		fixture.componentRef.setInput('entry', mockEntry());
-		fixture.detectChanges();
-		const spy = vi.fn();
-		component.visibleChange.subscribe(spy);
-		component.onVisibleChange(false);
-		expect(spy).toHaveBeenCalledWith(false);
 	});
 });

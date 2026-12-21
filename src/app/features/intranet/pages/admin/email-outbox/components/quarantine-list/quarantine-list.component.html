@@ -1,0 +1,37 @@
+<div class="page-list" [attr.aria-busy]="loading()">
+	@for (card of cards(); track card.item.id) {
+		<app-list-card
+			data-info-anchor="email-outbox-view-detail-btn"
+			[title]="card.item.destinatario"
+			[meta]="card.meta"
+			[chip]="card.chip.label"
+			[chipTone]="card.chip.tone"
+			[selected]="card.item.id === selectedId()"
+			(activate)="viewDetail.emit(card.item)"
+		/>
+	} @empty {
+		<p class="page-card" role="status">
+			@if (loading()) {
+				Cargando…
+			} @else if (loadFailed()) {
+				No se pudo cargar la lista. Usa Refrescar para intentarlo otra vez.
+			} @else if (hasActiveFilters()) {
+				No se encontraron cuarentenas con esos filtros.
+			} @else {
+				No hay cuarentenas activas.
+			}
+		</p>
+	}
+
+	@if (total() > 0) {
+		<edu-paginator
+			[rows]="pageSize()"
+			[first]="(page() - 1) * pageSize()"
+			[totalRecords]="total()"
+			[rowsPerPageOptions]="[10, 25, 50]"
+			[showCurrentPageReport]="true"
+			currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} cuarentenas"
+			(onPageChange)="pageChange.emit($event)"
+		/>
+	}
+</div>

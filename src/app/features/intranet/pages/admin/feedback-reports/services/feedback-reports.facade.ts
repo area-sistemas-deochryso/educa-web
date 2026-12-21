@@ -83,10 +83,12 @@ export class FeedbackReportsFacade {
 			.subscribe({
 				next: (stats) => {
 					this.store.setEstadisticas(stats);
+					this.store.setStatsFailed(false);
 					this.store.setStatsReady(true);
 				},
 				error: (err) => {
 					logger.error('[FeedbackReportsFacade] Error cargando estadísticas', err);
+					this.store.setStatsFailed(true);
 					this.store.setStatsReady(true);
 				},
 			});
@@ -95,6 +97,7 @@ export class FeedbackReportsFacade {
 	loadItems(): void {
 		if (this.store.loading()) return;
 		const s = this.store;
+		s.setError(null);
 		this.itemsLoader.run(
 			this.service.listar({
 				tipo: s.filterTipo(),
@@ -113,7 +116,10 @@ export class FeedbackReportsFacade {
 					this.store.setPaginationData(result.page, result.pageSize, result.total);
 					this.store.setTableReady(true);
 				},
-				onError: () => this.store.setTableReady(true),
+				onError: () => {
+					this.store.setError('No se pudieron cargar los reportes');
+					this.store.setTableReady(true);
+				},
 				notify: false,
 			},
 		);

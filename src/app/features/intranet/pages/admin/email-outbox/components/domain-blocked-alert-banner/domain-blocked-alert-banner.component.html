@@ -2,14 +2,13 @@
 	<div class="domain-blocked-banner" role="alert">
 		<i class="pi pi-ban"></i>
 		<div class="domain-blocked-banner__content">
-			<strong>Dominio bloqueado por cPanel</strong>
+			<strong>Dominio bloqueado por el servidor de correo</strong>
 			<span>
 				@if (event.dominio) {
 					<code>{{ event.dominio }}</code>
 				}
-				reportado el {{ event.fecha | date: 'dd/MM/yyyy HH:mm' }} — el contador
-				<code>max_defer_fail</code> puede haberse agotado. Revisa el widget defer/fail
-				y los eventos recientes.
+				reportado el {{ event.fecha | date: 'dd/MM/yyyy HH:mm' }}. El servidor de correo puede haber llegado a su límite de
+				rechazos; revisa los eventos recientes.
 			</span>
 		</div>
 	</div>

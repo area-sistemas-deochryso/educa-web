@@ -25,18 +25,19 @@ function makeResumen(
 
 describe('CorreosDiaResumenComponent', () => {
 	let fixture: ComponentFixture<CorreosDiaResumenComponent>;
-	let component: CorreosDiaResumenComponent;
 	let componentRef: ComponentRef<CorreosDiaResumenComponent>;
 
 	beforeEach(() => {
 		TestBed.configureTestingModule({ imports: [CorreosDiaResumenComponent] });
 		fixture = TestBed.createComponent(CorreosDiaResumenComponent);
-		component = fixture.componentInstance;
 		componentRef = fixture.componentRef;
 	});
 
-	it('renderiza las 3 cards generales con los valores del resumen', () => {
-		componentRef.setInput('resumen', makeResumen({ entradasMarcadas: 62, correosEnviados: 56 }));
+	it('renderiza el alcance de la fecha con los valores del resumen', () => {
+		componentRef.setInput(
+			'resumen',
+			makeResumen({ entradasMarcadas: 62, correosEnviados: 56, estudiantesFueraDeAlcance: 7 }),
+		);
 		fixture.detectChanges();
 
 		const text = fixture.nativeElement.textContent ?? '';
@@ -44,29 +45,6 @@ describe('CorreosDiaResumenComponent', () => {
 		expect(text).toContain('62');
 		expect(text).toContain('Correos enviados');
 		expect(text).toContain('56');
-	});
-
-	it('totalGap suma las 5 razones del descalce', () => {
-		componentRef.setInput(
-			'resumen',
-			makeResumen({
-				estudiantesSinCorreoApoderado: 2,
-				correosApoderadosBlacklisteados: 1,
-				correosFallidos: 3,
-				correosPendientes: 4,
-				correosFaltantes: 5,
-			}),
-		);
-		fixture.detectChanges();
-
-		expect(component.totalGap()).toBe(15);
-	});
-
-	it('cuando totalGap === 0 muestra mensaje "Sin gaps hoy"', () => {
-		componentRef.setInput('resumen', makeResumen());
-		fixture.detectChanges();
-
-		const text = fixture.nativeElement.textContent ?? '';
-		expect(text).toContain('Sin gaps hoy');
+		expect(text).toContain('7');
 	});
 });

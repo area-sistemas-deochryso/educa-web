@@ -1,70 +1,112 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-	HubExtras,
+	BadgeLevel,
+	HubBadgeKey,
+	HubBadges,
+	initialHubBadges,
 	initialHubExtras,
 } from './models/monitoreo-hub-badges.models';
-import { buildStats } from './monitoreo-hub.summary';
+import { DOMAINS } from './monitoreo-hub.catalog';
+import { buildConclusion, buildIndicators } from './monitoreo-hub.summary';
 
-/**
- * Plan 43 Chat 1.1 (2026-05-11) — verifica que `buildStats` propaga el
- * `sourceChip` y `windowTooltip` desde el DTO BE a cada stat card de
- * correos. Cierra A1+B11 del feedback Cowork 2026-05-11.
- */
-describe('buildStats (correos)', () => {
-	function correosExtras(): HubExtras {
-		return {
+// #region Helpers
+const TILES = DOMAINS.flatMap((d) => d.tiles);
+
+function badges(levels: Partial<Record<HubBadgeKey, [BadgeLevel, number]>>, fallback: BadgeLevel = 'ok'): HubBadges {
+	const result = initialHubBadges();
+	for (const tile of TILES) {
+		const key = tile.badgeKey;
+		if (!key) continue;
+		const [level, count] = levels[key] ?? [fallback, 0];
+		result[key] = { level, count, label: '' };
+	}
+	return result;
+}
+
+const build = (b: HubBadges, extras = initialHubExtras(), showHourlyCount = true) =>
+	buildIndicators(TILES, b, extras, { showHourlyCount });
+// #endregion
+
+describe('buildIndicators', () => {
+	it('ordena por gravedad y deja solo páginas con métrica', () => {
+		const result = build(badges({ reportes: ['warn', 1], errores: ['critical', 98], blacklist: ['warn', 20] }));
+
+		expect(result.slice(0, 3).map((i) => i.key)).toEqual(['errores', 'reportes', 'blacklist']);
+		expect(result).toHaveLength(TILES.filter((t) => t.badgeKey).length);
+		expect(result[0].queryParams).toEqual({ from: 'hub', level: 'critical' });
+	});
+
+	it('la cifra de Bandeja es de hoy y el histórico se rotula aparte', () => {
+		const extras = { ...initialHubExtras(), outbox: { total: 100, enviados: 90, pendientes: 1, fallidos: 9 } };
+
+		const bandeja = build(badges({ bandeja: ['warn', 6] }), extras).find((i) => i.key === 'bandeja');
+
+		expect(bandeja?.title).toBe('6 · Correos pendientes o fallidos');
+		expect(bandeja?.detail).toContain('De hoy.');
+		expect(bandeja?.detail).toContain('Histórico completo: 90 enviados');
+	});
+
+	it('marca como informativa la cifra bajo el umbral', () => {
+		const blacklist = build(badges({ blacklist: ['ok', 4] })).find((i) => i.key === 'blacklist');
+
+		expect(blacklist?.informative).toBe(true);
+		expect(blacklist?.title).toBe('4 direcciones bloqueadas');
+	});
+
+	it('no repite el contador de la hora cuando el aviso de bloqueo ya lo muestra', () => {
+		const extras = {
 			...initialHubExtras(),
-			outbox: {
-				total: 5119,
-				enviados: 5039,
-				pendientes: 0,
-				fallidos: 14,
-				source: 'OutboxTotal',
-				timeWindowLabel: 'Histórico completo',
-			},
 			deferFail: {
-				current: 0,
+				current: 5,
 				threshold: 5,
-				percentUsed: 0,
-				blacklistActivos: 3,
-				last24hTotal: 100,
-				last24hSent: 95,
-				last24hFailedOther: 0,
-				source: 'Outbox24h',
-				timeWindowLabel: 'Últimas 24 h',
+				percentUsed: 100,
+				blacklistActivos: 0,
+				last24hTotal: 1,
+				last24hSent: 0,
+				last24hFailedOther: 1,
 			},
 		};
-	}
+		const critical = badges({ dashboard: ['critical', 0] });
 
-	it('cada stat de outbox lleva sourceChip + windowTooltip provenientes del BE', () => {
-		const stats = buildStats('correos', correosExtras());
-
-		const labels = stats.map((s) => s.label);
-		expect(labels).toEqual(['Enviados', 'Pendientes', 'Fallidos', 'En blacklist']);
-
-		// Las 3 primeras stats (Enviados, Pendientes, Fallidos) consumen `outbox` —
-		// deben llevar el chip "OutboxTotal" y la ventana "Histórico completo".
-		for (const s of stats.slice(0, 3)) {
-			expect(s.sourceChip).toBe('OutboxTotal');
-			expect(s.windowTooltip).toBe('Histórico completo');
-		}
-
-		// La 4ta (En blacklist) viene de blacklist activos, no de outbox.
-		expect(stats[3].sourceChip).toBe('Blacklist');
+		expect(build(critical, extras, true)[0].title).toBe('5 · Envío de correos bloqueado');
+		expect(build(critical, extras, false)[0].title).toBe('Envío de correos bloqueado');
 	});
 
-	it('cae a labels default si BE no envía source/timeWindowLabel (back-compat)', () => {
-		const extras = correosExtras();
-		extras.outbox = { total: 1, enviados: 1, pendientes: 0, fallidos: 0 };
-		const stats = buildStats('correos', extras);
+	it('un indicador sin dato se declara sin datos', () => {
+		const result = build(badges({ errores: ['unknown', 0] }));
 
-		expect(stats[0].sourceChip).toBe('Outbox');
-		expect(stats[0].windowTooltip).toBe('Histórico completo');
+		expect(result.find((i) => i.key === 'errores')?.title).toBe('Errores: sin datos');
+	});
+});
+
+describe('buildConclusion', () => {
+	it('cuenta urgentes y por revisar', () => {
+		const result = buildConclusion(build(badges({ errores: ['critical', 9], reportes: ['warn', 1] })), false);
+
+		expect(result.tone).toBe('critical');
+		expect(result.conclusion).toBe(
+			'1 asunto urgente y 1 por revisar. El envío no tiene riesgo de bloqueo en esta hora.',
+		);
 	});
 
-	it('sin outbox devuelve arreglo vacío', () => {
-		const stats = buildStats('correos', initialHubExtras());
-		expect(stats).toEqual([]);
+	it('nunca afirma que está en orden si falta un dato (INV-S07)', () => {
+		const result = buildConclusion(build(badges({ errores: ['unknown', 0] })), false);
+
+		expect(result.tone).toBe('unknown');
+		expect(result.explanation).toContain('Errores');
+	});
+
+	it('mientras carga y sin datos previos es neutral', () => {
+		expect(buildConclusion(build(badges({}, 'unknown')), true).tone).toBe('neutral');
+		expect(buildConclusion(build(badges({}, 'unknown')), false).tone).toBe('unknown');
+	});
+
+	it('todo cargado y sin alertas', () => {
+		expect(buildConclusion(build(badges({})), false).tone).toBe('ok');
+	});
+
+	it('sin indicadores permitidos no afirma nada', () => {
+		expect(buildConclusion([], false).tone).toBe('neutral');
 	});
 });

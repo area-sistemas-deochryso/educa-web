@@ -1,234 +1,114 @@
-<!-- #region Header -->
-<app-page-header
-	icon="pi pi-chart-bar"
-	title="Monitoreo"
-	subtitle="Visibilidad de operación del sistema"
->
-	<div class="header-actions">
-		<button
-			type="button"
-			class="refresh-btn"
-			(click)="refreshBadges()"
-			[disabled]="badgesLoading()"
-			[attr.aria-label]="'Refrescar métricas'"
-			title="Refrescar métricas"
-			data-info-anchor="admin-monitoreo-refresh-btn"
-		>
-			<i class="pi" [class.pi-refresh]="!badgesLoading()" [class.pi-spinner]="badgesLoading()" [class.pi-spin]="badgesLoading()"></i>
-		</button>
-	</div>
-</app-page-header>
-<!-- #endregion -->
-
-<app-email-defer-fail-banner />
-
-<!-- #region Triage strip -->
-<section class="triage-strip" [attr.data-state]="allOk() ? 'ok' : 'alert'">
-	@if (allOk()) {
-		<div class="triage-row">
-			<span class="triage-ok">
-				<i class="pi pi-check-circle"></i>
-				Todos los canales operativos
-			</span>
-			<span class="triage-meta">
-				<span class="triage-timestamp">Hace {{ timeSinceRefresh() }}</span>
+<app-page-container heading="Monitoreo" [narrow]="true">
+	@if (domains().length > 0) {
+		<!-- #region Selector de área -->
+		<app-monitoreo-nav>
+			<div class="refresh">
+				<span class="refresh__time">{{ timeSinceRefresh() }}</span>
 				<button
 					type="button"
-					class="triage-refresh-btn"
+					class="page-btn"
 					(click)="refreshBadges()"
 					[disabled]="badgesLoading()"
-					aria-label="Refrescar métricas"
 					data-info-anchor="admin-monitoreo-refresh-btn"
 				>
-					<i class="pi" [class.pi-refresh]="!badgesLoading()" [class.pi-spinner]="badgesLoading()" [class.pi-spin]="badgesLoading()"></i>
+					<i
+						class="pi"
+						[class.pi-refresh]="!badgesLoading()"
+						[class.pi-spinner]="badgesLoading()"
+						[class.pi-spin]="badgesLoading()"
+						aria-hidden="true"
+					></i>
+					Actualizar
 				</button>
-			</span>
-		</div>
+			</div>
+		</app-monitoreo-nav>
+		<!-- #endregion -->
+
+		<app-email-defer-fail-banner />
+
+		<app-conclusion-block
+			[roomy]="true"
+			[tone]="conclusion().tone"
+			eyebrow="Monitoreo · hoy"
+			[conclusion]="conclusion().conclusion"
+			[explanation]="conclusion().explanation"
+		/>
+
+		<!-- #region Pendientes -->
+		@if (pending().length > 0) {
+			<ol class="queue" aria-label="Pendientes por gravedad">
+				@for (item of pending(); track item.key) {
+					<li class="queue__item">
+						<span class="queue__number" aria-hidden="true">{{ $index + 1 }}</span>
+						<span class="queue__body">
+							<span class="queue__title">{{ item.title }}</span>
+							@if (item.detail) {
+								<span class="queue__detail">{{ item.detail }}</span>
+							}
+						</span>
+						<app-tone-chip
+							[tone]="item.level === 'critical' ? 'critical' : 'warn'"
+							[label]="item.level === 'critical' ? 'Urgente' : 'Por revisar'"
+						/>
+						<a
+							class="page-btn"
+							[class.page-btn--primary]="$first"
+							[routerLink]="item.route"
+							[queryParams]="item.queryParams"
+							[attr.aria-label]="'Resolver en ' + item.page + ': ' + item.title"
+							data-info-anchor="admin-monitoreo-triage-card"
+						>
+							Resolver
+						</a>
+					</li>
+				}
+			</ol>
+		}
+		<!-- #endregion -->
+
+		<!-- #region En orden y sin datos -->
+		@if (inOrder().length > 0) {
+			<section class="page-card status" aria-labelledby="hub-in-order">
+				<h2 class="status__title status__title--ok" id="hub-in-order">Todo en orden</h2>
+				<ul class="status__list">
+					@for (item of inOrder(); track item.key) {
+						<li>
+							<a [routerLink]="item.route" [queryParams]="item.queryParams">
+								@if (!item.informative) {
+									<span aria-hidden="true">✓</span>
+								}
+								{{ item.title }}
+								@if (item.detail) {
+									<small>{{ item.detail }}</small>
+								}
+							</a>
+						</li>
+					}
+				</ul>
+			</section>
+		}
+
+		@if (noData().length > 0) {
+			<section class="page-card status" aria-labelledby="hub-no-data">
+				<h2 class="status__title" id="hub-no-data">Sin datos</h2>
+				<ul class="status__list">
+					@for (item of noData(); track item.key) {
+						<li>
+							<a [routerLink]="item.route" [queryParams]="item.queryParams">
+								<span aria-hidden="true">?</span>
+								{{ item.title }}
+							</a>
+						</li>
+					}
+				</ul>
+			</section>
+		}
+		<!-- #endregion -->
 	} @else {
-		<div class="triage-row">
-			<span class="triage-title">
-				<i class="pi pi-bolt"></i>
-				Requieren atención
-			</span>
-			<span class="triage-meta">
-				<span class="triage-timestamp">Hace {{ timeSinceRefresh() }}</span>
-				<button
-					type="button"
-					class="triage-refresh-btn"
-					(click)="refreshBadges()"
-					[disabled]="badgesLoading()"
-					aria-label="Refrescar métricas"
-					data-info-anchor="admin-monitoreo-refresh-btn"
-				>
-					<i class="pi" [class.pi-refresh]="!badgesLoading()" [class.pi-spinner]="badgesLoading()" [class.pi-spin]="badgesLoading()"></i>
-				</button>
-			</span>
-		</div>
-		<div class="triage-cards">
-			@for (item of triageItems(); track item.route) {
-				<a
-					class="triage-card"
-					[attr.data-level]="item.badge.level"
-					[routerLink]="item.route"
-					[queryParams]="item.hubParams"
-					data-info-anchor="admin-monitoreo-triage-card"
-				>
-					<span class="triage-card-level">
-						@if (item.badge.level === 'critical') {
-							<i class="pi pi-exclamation-circle"></i>
-						} @else {
-							<i class="pi pi-exclamation-triangle"></i>
-						}
-					</span>
-					<span class="triage-card-body">
-						<span class="triage-card-label">{{ item.label }}</span>
-						@if (item.badge.count !== null) {
-							<span class="triage-card-count">{{ item.badge.count }}</span>
-						}
-						<span class="triage-card-hint">{{ item.badge.label }}</span>
-						@if (item.deltaAbs !== null) {
-							<span class="triage-card-delta" [attr.data-direction]="item.deltaUp ? 'up' : 'down'">
-								{{ item.deltaUp ? '↑' : '↓' }}{{ item.deltaAbs }} vs ayer
-							</span>
-						}
-					</span>
-					<span class="triage-card-cta">
-						<i class="pi pi-arrow-right"></i>
-						Abrir
-					</span>
-				</a>
-			}
+		<div class="page-card no-access">
+			<i class="pi pi-lock" aria-hidden="true"></i>
+			<h2>Sin acceso a Monitoreo</h2>
+			<p>No tienes permisos para ver ninguna página de monitoreo.</p>
 		</div>
 	}
-</section>
-<!-- #endregion -->
-
-<!-- #region Tabs -->
-@if (hasAnyDomain()) {
-	<edu-tabs [value]="activeDomain()" (valueChange)="setActiveDomain($event)">
-		
-			@for (domain of domains(); track domain.id) {
-				<edu-tab [value]="domain.id" data-info-anchor="tab-switch">
-					<span class="tab-trigger" [attr.data-tone]="domain.tone">
-						<i [class]="domain.icon"></i>
-						<span class="tab-label">{{ domain.label }}</span>
-						@if (domain.alertCount > 0) {
-							<span class="tab-count tab-count-alert">{{ domain.alertCount }}<i class="pi pi-exclamation-circle"></i></span>
-						} @else {
-							<span class="tab-count tab-count-ok"><i class="pi pi-check-circle"></i></span>
-						}
-					</span>
-				</edu-tab>
-			}
-		
-
-		
-			@for (domain of domains(); track domain.id) {
-				<edu-tabpanel [value]="domain.id">
-					<!-- Domain summary card (compact) -->
-					<section class="domain-summary" [attr.data-tone]="domain.tone">
-						<i [class]="domain.icon + ' summary-icon'"></i>
-
-						@if (domain.headline; as h) {
-							<span class="summary-kpi" [attr.data-level]="h.level">
-								<i [class]="h.icon"></i>
-								<strong>{{ h.value }}</strong>
-								{{ h.label }}
-							</span>
-						}
-
-						@if (domain.stats.length > 0) {
-							@for (stat of domain.stats; track stat.label) {
-								<span class="summary-stat" [attr.data-level]="stat.level">
-									{{ stat.label }}: <strong>{{ stat.value }}</strong>
-									@if (stat.sourceChip) {
-										<span
-											class="summary-source"
-											[eduTooltip]="stat.windowTooltip ?? ''"
-											eduTooltipPosition="top"
-										>{{ stat.sourceChip }}</span>
-									}
-								</span>
-							}
-						}
-					</section>
-
-					<!-- Tiles del dominio -->
-					<section class="tiles-grid">
-						@for (tile of domain.tiles; track tile.route) {
-							<a
-								[routerLink]="tile.route"
-								[queryParams]="tile.hubParams"
-								class="tile"
-								[attr.data-level]="tile.badge?.level ?? 'unknown'"
-								[attr.data-tone]="domain.tone"
-								[attr.aria-label]="tile.label + (tile.badge?.label ? ' — ' + tile.badge!.label : '')"
-								data-info-anchor="admin-monitoreo-tile"
-							>
-								@if (tile.badge?.level === 'critical' || tile.badge?.level === 'warn') {
-									<span
-										class="tile-alert-dot"
-										[attr.data-level]="tile.badge!.level"
-										[attr.aria-label]="'Atención: ' + tile.badge!.label"
-									></span>
-								}
-
-								<div class="tile-icon">
-									<i [class]="tile.icon"></i>
-								</div>
-
-								<div class="tile-body">
-									<span class="tile-label">{{ tile.label }}</span>
-
-									@if (tile.badge && tile.badge.level !== 'unknown') {
-										<div class="tile-metric">
-											@if (tile.badge.count !== null) {
-												<span class="tile-value" [attr.data-level]="tile.badge.level">{{ tile.badge.count }}</span>
-												<span class="tile-meta">
-													@if (tile.badge.level === 'critical') {
-														<i class="pi pi-exclamation-circle"></i>
-													} @else if (tile.badge.level === 'warn') {
-														<i class="pi pi-exclamation-triangle"></i>
-													} @else {
-														<i class="pi pi-check-circle"></i>
-													}
-												</span>
-											} @else {
-												<span class="tile-value-icon" [attr.data-level]="tile.badge.level">
-													@if (tile.badge.level === 'critical') {
-														<i class="pi pi-exclamation-circle"></i>
-													} @else if (tile.badge.level === 'warn') {
-														<i class="pi pi-exclamation-triangle"></i>
-													} @else {
-														<i class="pi pi-check-circle"></i>
-													}
-												</span>
-											}
-										</div>
-										<span class="tile-hint">{{ tile.badge.label }}</span>
-									}
-
-									<p
-										class="tile-description"
-										[eduTooltip]="tile.description"
-										[title]="tile.description"
-										eduTooltipPosition="top"
-									>{{ tile.description }}</p>
-								</div>
-
-								<i class="pi pi-arrow-right tile-arrow"></i>
-							</a>
-						}
-					</section>
-				</edu-tabpanel>
-			}
-		
-	</edu-tabs>
-} @else {
-	<div class="empty-state">
-		<i class="pi pi-lock"></i>
-		<h3>Sin acceso a Monitoreo</h3>
-		<p>No tienes permisos para ver ninguna sub-vista de monitoreo.</p>
-	</div>
-}
-<!-- #endregion -->
+</app-page-container>

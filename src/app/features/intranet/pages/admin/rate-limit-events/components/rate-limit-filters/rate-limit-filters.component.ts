@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { RolService } from '@core/services/roles';
@@ -8,7 +8,7 @@ import {
 	RateLimitEventFiltro,
 	RateLimitPolicy,
 } from '../../models';
-import { EduButton, EduDatePicker, EduInputText, EduSelect, EduToggle, EduTooltip } from '@edu-ui';
+import { EduDatePicker, EduSelect, EduToggle } from '@edu-ui';
 
 interface SelectOption<T> {
 	label: string;
@@ -18,7 +18,7 @@ interface SelectOption<T> {
 @Component({
 	selector: 'app-rate-limit-filters',
 	standalone: true,
-	imports: [FormsModule, EduButton, EduDatePicker, EduInputText, EduSelect, EduToggle, EduTooltip],
+	imports: [FormsModule, EduDatePicker, EduSelect, EduToggle],
 	templateUrl: './rate-limit-filters.component.html',
 	styleUrl: './rate-limit-filters.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +50,15 @@ export class RateLimitFiltersComponent {
 		const { desde, hasta } = this.filter();
 		if (!desde && !hasta) return null;
 		return [desde ?? null, hasta ?? null].filter((d): d is Date => d !== null);
+	});
+	// #endregion
+
+	// #region Más filtros
+	readonly moreOpen = signal(false);
+	/** Filtros activos que quedan escondidos tras «Más filtros». */
+	readonly moreCount = computed(() => {
+		const { policy, desde, hasta, soloRechazados } = this.filter();
+		return [policy, desde || hasta, soloRechazados].filter(Boolean).length;
 	});
 	// #endregion
 

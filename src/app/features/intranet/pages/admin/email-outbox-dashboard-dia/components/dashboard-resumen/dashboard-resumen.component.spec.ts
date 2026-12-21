@@ -27,7 +27,7 @@ describe('DashboardResumenComponent', () => {
 		return fixture;
 	}
 
-	it('renders 3 general cards (Enviados / Fallidos / Pendientes) and 6 breakdown cards with exact values', () => {
+	it('renders 3 general cards (Enviados / Fallidos / Pendientes) and the breakdown cards with cases', () => {
 		const fixture = render();
 		const el: HTMLElement = fixture.nativeElement;
 
@@ -48,10 +48,16 @@ describe('DashboardResumenComponent', () => {
 		expect(breakdownValues).toEqual(['1', '5', '2', '4', '6', '7']);
 	});
 
-	it('applies ok semaphore when deferFailContadorCpanel is below warning threshold', () => {
+	it('no pinta el aviso del servidor por debajo del umbral', () => {
 		const fixture = render({ deferFailContadorCpanel: 5 });
-		const banner = fixture.nativeElement.querySelector('.cpanel-banner') as HTMLElement;
-		expect(banner.classList.contains('cpanel-banner--ok')).toBe(true);
+		expect(fixture.nativeElement.querySelector('.cpanel-banner')).toBeNull();
+	});
+
+	it('colapsa en una línea las causas en cero', () => {
+		const fixture = render({ sinCorreo: 0, otrosFallos: 0 });
+		const el: HTMLElement = fixture.nativeElement;
+		expect(el.querySelectorAll('.stats-breakdown .stat-card').length).toBe(4);
+		expect(el.querySelector('.stats-breakdown__zero')?.textContent).toContain('Sin correo, Otros fallos');
 	});
 
 	it('applies warning semaphore between warning and critical thresholds', () => {

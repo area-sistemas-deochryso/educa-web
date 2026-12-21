@@ -7,9 +7,15 @@ import {
 	signal,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 
 import { MiniSparklineComponent, TableSkeletonComponent } from '@intranet-shared/components';
+import type { SkeletonColumnDef } from '@intranet-shared/components';
+import {
+	ConclusionBlockComponent,
+	EmptyCardComponent,
+	ListDetailComponent,
+	PageContainerComponent,
+} from '@shared/components';
 import {
 	CrearEmailQuarantineDto,
 	EMAIL_QUARANTINE_MOTIVOS,
@@ -28,12 +34,13 @@ import {
 	EmailQuarantineUiFacade,
 } from '../../services';
 import { trendSummary, TrendSummary } from '../../utils/trend-summary';
-import { QuarantineTableComponent } from '../quarantine-table/quarantine-table.component';
+import { buildQuarantineConclusion } from './quarantine-conclusion';
+import { QuarantineListComponent } from '../quarantine-list/quarantine-list.component';
 import { QuarantineAddDialogComponent } from '../quarantine-add-dialog/quarantine-add-dialog.component';
 import { QuarantineDetailDrawerComponent } from '../quarantine-detail-drawer/quarantine-detail-drawer.component';
 import { DomainBlockedAlertBannerComponent } from '../domain-blocked-alert-banner/domain-blocked-alert-banner.component';
-import { EduButton, EduConfirmationService, EduConfirmDialog, EduInputText, EduSelect, EduTooltip } from '@edu-ui';
-import type { EduTableLazyLoadEvent } from '@edu-ui';
+import { EduConfirmationService, EduConfirmDialog } from '@edu-ui';
+import type { EduPaginatorPageEvent } from '@edu-ui';
 interface SelectOption<T> {
 	label: string;
 	value: T;
@@ -59,17 +66,16 @@ const MOTIVO_OPTIONS: SelectOption<QuarantineMotivo>[] = EMAIL_QUARANTINE_MOTIVO
 	standalone: true,
 	imports: [
 		DecimalPipe,
-		FormsModule,
-		EduButton,
-		EduInputText,
-		EduSelect,
-		EduTooltip,
 		EduConfirmDialog,
 		TableSkeletonComponent,
 		MiniSparklineComponent,
-		QuarantineTableComponent,
+		QuarantineListComponent,
 		QuarantineAddDialogComponent,
 		QuarantineDetailDrawerComponent,
+		ConclusionBlockComponent,
+		ListDetailComponent,
+		PageContainerComponent,
+		EmptyCardComponent,
 		DomainBlockedAlertBannerComponent,
 		HubContextBannerComponent],
 	providers: [EduConfirmationService],
@@ -85,12 +91,33 @@ export class QuarantineTabComponent implements OnInit {
 	private readonly route = inject(ActivatedRoute);
 
 	readonly vm = this.dataFacade.vm;
-	readonly skeletonColumns = QuarantineTableComponent.skeletonColumns;
+	readonly skeletonColumns: SkeletonColumnDef[] = [{ width: 'flex', cellType: 'text-subtitle' }];
 	readonly estadoOptions = ESTADO_OPTIONS;
 	readonly motivoOptions = MOTIVO_OPTIONS;
 
 	readonly trendNumbers = computed(() => this.vm().trend.map((t) => t.count));
 	readonly trendSummaryValue = computed<TrendSummary>(() => trendSummary(this.trendNumbers()));
+	readonly conclusion = computed(() => {
+		const vm = this.vm();
+		return buildQuarantineConclusion({
+			loading: vm.loading || !vm.tableReady,
+			failed: vm.loadFailed,
+			estadisticas: vm.estadisticas,
+			filterEstado: vm.filterEstado,
+			narrowed: !!vm.searchTerm || !!vm.filterMotivo,
+			items: vm.items,
+			now: new Date(),
+		});
+	});
+	private readonly filtersToggled = signal(false);
+	/** El motivo aplicado mantiene visibles los filtros extra. */
+	readonly showFilters = computed(() => this.filtersToggled() || !!this.vm().filterMotivo);
+	/** Nada que listar y sin filtros del usuario: la tarjeta vacía reemplaza lista y detalle. */
+	readonly isEmpty = computed(() => {
+		const vm = this.vm();
+		const unfiltered = !vm.searchTerm && !vm.filterMotivo && vm.filterEstado !== 'liberada';
+		return vm.tableReady && !vm.loading && vm.items.length === 0 && unfiltered;
+	});
 	readonly hubFiltered = signal(false);
 	readonly hubFilterMessage = signal('');
 
@@ -118,6 +145,18 @@ export class QuarantineTabComponent implements OnInit {
 		this.dataFacade.onFilterMotivoChange(value);
 	}
 
+	onEstadoSelect(value: string): void {
+		this.onFilterEstadoChange(this.estadoOptions.find((o) => o.value === value)?.value ?? null);
+	}
+
+	onMotivoSelect(value: string): void {
+		this.onFilterMotivoChange(this.motivoOptions.find((o) => o.value === value)?.value ?? null);
+	}
+
+	toggleFilters(): void {
+		this.filtersToggled.update((open) => !open);
+	}
+
 	onClearFiltros(): void {
 		this.dataFacade.clearFiltros();
 		this.hubFiltered.set(false);
@@ -131,12 +170,10 @@ export class QuarantineTabComponent implements OnInit {
 		this.dataFacade.refresh();
 	}
 
-	onLazyLoad(event: EduTableLazyLoadEvent): void {
-		const first = event.first ?? 0;
-		const rows = event.rows ?? this.vm().pageSize;
-		const page = Math.floor(first / rows) + 1;
-		if (page === this.vm().page && rows === this.vm().pageSize) return;
-		this.dataFacade.loadPage(page, rows);
+	onPageChange(event: EduPaginatorPageEvent): void {
+		const page = event.page + 1;
+		if (page === this.vm().page && event.rows === this.vm().pageSize) return;
+		this.dataFacade.loadPage(page, event.rows);
 	}
 
 	onViewDetail(item: EmailQuarantineListaDto): void {
@@ -184,16 +221,19 @@ export class QuarantineTabComponent implements OnInit {
 		this.uiFacade.closeDialog();
 	}
 
-	onDrawerVisibleChange(visible: boolean): void {
-		if (!visible) this.uiFacade.closeDetailDrawer();
-	}
-
 	onDrawerClose(): void {
 		this.uiFacade.closeDetailDrawer();
 	}
 
 	onDrawerRelease(item: EmailQuarantineListaDto): void {
 		this.onRelease(item);
+	}
+
+	onConclusionAction(): void {
+		const { action, next } = this.conclusion();
+		if (action === 'retry') this.onRefresh();
+		if (action === 'only-active') this.onFilterEstadoChange('activa');
+		if (action === 'open-next' && next) this.onViewDetail(next);
 	}
 
 	onExportCsv(): void {

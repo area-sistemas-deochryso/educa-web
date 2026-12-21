@@ -1,13 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 import { EmailDashboardResumen } from '@features/intranet/pages/admin/email-outbox-shared';
-import { EduTag, EduTooltip } from '@edu-ui';
-
-// * Threshold del techo cPanel defer/fail (5 fails+defers por hora por dominio, política hosting).
-// * El contador del DTO es del día completo — aquí el semáforo se aplica al acumulado diario como
-// * referencia gruesa; el widget per-hora vive en la bandeja principal.
-const CPANEL_WARNING_THRESHOLD = 20;
-const CPANEL_CRITICAL_THRESHOLD = 50;
+import { DEFER_FAIL_DAY_CRITICAL, DEFER_FAIL_DAY_WARNING } from '../../dashboard-dia.conclusion';
 
 interface StatCardDef {
 	key: keyof EmailDashboardResumen;
@@ -47,7 +41,7 @@ const BREAKDOWN_CARDS: StatCardDef[] = [
 	{
 		key: 'reintentando',
 		label: 'Reintentando',
-		sublabel: 'en backoff interno',
+		sublabel: 'esperando nuevo intento',
 		icon: 'pi pi-refresh',
 		variant: 'warning',
 	},
@@ -61,28 +55,28 @@ const BREAKDOWN_CARDS: StatCardDef[] = [
 	{
 		key: 'sinCorreo',
 		label: 'Sin correo',
-		sublabel: 'apoderado sin email',
+		sublabel: 'destinatario sin correo',
 		icon: 'pi pi-user-minus',
 		variant: 'neutral',
 	},
 	{
 		key: 'blacklisteados',
-		label: 'Blacklisteados',
-		sublabel: 'bloqueados por 3+ bounces',
+		label: 'Bloqueados',
+		sublabel: 'rebotaron 3 o más veces',
 		icon: 'pi pi-ban',
 		variant: 'danger',
 	},
 	{
 		key: 'throttleHost',
-		label: 'Throttle host',
-		sublabel: 'rechazos por cuota cPanel',
+		label: 'Límite del servidor',
+		sublabel: 'superaron la cuota de envío',
 		icon: 'pi pi-shield',
 		variant: 'warning',
 	},
 	{
 		key: 'otrosFallos',
 		label: 'Otros fallos',
-		sublabel: 'SMTP / red / auth',
+		sublabel: 'servidor, red o acceso',
 		icon: 'pi pi-question-circle',
 		variant: 'neutral',
 	},
@@ -91,19 +85,12 @@ const BREAKDOWN_CARDS: StatCardDef[] = [
 @Component({
 	selector: 'app-dashboard-resumen',
 	standalone: true,
-	imports: [EduTag, EduTooltip],
 	templateUrl: './dashboard-resumen.component.html',
 	styleUrl: './dashboard-resumen.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardResumenComponent {
 	readonly resumen = input.required<EmailDashboardResumen>();
-
-	/** Plan 43 Chat 1.1 — chip de origen del contador ("OutboxDia"). */
-	readonly sourceChip = computed(() => this.resumen().source ?? null);
-
-	/** Plan 43 Chat 1.1 — ventana legible para tooltip ("Hoy (Lima)"). */
-	readonly windowTooltip = computed(() => this.resumen().timeWindowLabel ?? '');
 
 	readonly generalCards = computed(() => {
 		const r = this.resumen();
@@ -112,8 +99,17 @@ export class DashboardResumenComponent {
 
 	readonly breakdownCards = computed(() => {
 		const r = this.resumen();
-		return BREAKDOWN_CARDS.map((def) => ({ ...def, value: r[def.key] ?? 0 }));
+		return BREAKDOWN_CARDS.map((def) => ({ ...def, value: Number(r[def.key] ?? 0) }));
 	});
+
+	/** Solo las causas con casos se pintan como tarjeta; las demás se nombran en una línea. */
+	readonly activeCauses = computed(() => this.breakdownCards().filter((c) => c.value > 0));
+	readonly zeroCauses = computed(() =>
+		this.breakdownCards()
+			.filter((c) => c.value === 0)
+			.map((c) => c.label)
+			.join(', '),
+	);
 
 	readonly totalFallos = computed(() => this.resumen().fallidos);
 
@@ -122,21 +118,16 @@ export class DashboardResumenComponent {
 
 	readonly deferFailLevel = computed<'ok' | 'warning' | 'critical'>(() => {
 		const count = this.deferFailCount();
-		if (count >= CPANEL_CRITICAL_THRESHOLD) return 'critical';
-		if (count >= CPANEL_WARNING_THRESHOLD) return 'warning';
+		if (count >= DEFER_FAIL_DAY_CRITICAL) return 'critical';
+		if (count >= DEFER_FAIL_DAY_WARNING) return 'warning';
 		return 'ok';
 	});
 
 	readonly deferFailMessage = computed(() => {
-		const level = this.deferFailLevel();
 		const count = this.deferFailCount();
-		if (level === 'critical') {
-			return `${count} defers+fails acumulados hoy. El techo cPanel es 5/h — revisar bandeja y blacklist.`;
-		}
-		if (level === 'warning') {
-			return `${count} defers+fails acumulados hoy. Vigilar si sigue subiendo.`;
-		}
-		return `${count} defers+fails acumulados hoy. Canal saludable.`;
+		return this.deferFailLevel() === 'critical'
+			? `${count} rechazos o retrasos en el día. El servidor admite muy pocos por hora: revisa la bandeja y los bloqueados.`
+			: `${count} rechazos o retrasos en el día. Vigila si sigue subiendo.`;
 	});
 	// #endregion
 }

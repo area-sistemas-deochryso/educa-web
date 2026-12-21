@@ -11,7 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 
 import { ErrorGroupsViewMode, StorageService } from '@core/services/storage';
-import { EduSelectButton } from '@edu-ui';
+import { EduSelect } from '@edu-ui';
 
 interface ToggleOption {
 	label: string;
@@ -20,14 +20,14 @@ interface ToggleOption {
 }
 
 /**
- * Toggle segmented (Kanban / Tabla / Eventos / Heatmap / Priorización) que persiste la preferencia en
- * `PreferencesStorageService`. Default Kanban primera vez.
+ * Selector compacto de vista (Kanban / Lista / Eventos / Heatmap / Priorización) que persiste la preferencia en
+ * `PreferencesStorageService`.
  */
 @Component({
 	selector: 'app-error-groups-view-toggle',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [FormsModule, EduSelectButton],
+	imports: [FormsModule, EduSelect],
 	templateUrl: './error-groups-view-toggle.component.html',
 	styleUrl: './error-groups-view-toggle.component.scss',
 })
@@ -47,7 +47,7 @@ export class ErrorGroupsViewToggleComponent implements OnInit {
 
 	readonly options: ToggleOption[] = [
 		{ label: 'Kanban', value: 'kanban', icon: 'pi pi-th-large' },
-		{ label: 'Tabla', value: 'table', icon: 'pi pi-list' },
+		{ label: 'Lista', value: 'table', icon: 'pi pi-list' },
 		{ label: 'Eventos', value: 'events', icon: 'pi pi-bolt' },
 		{ label: 'Heatmap', value: 'heatmap', icon: 'pi pi-calendar' },
 		{ label: 'Priorización', value: 'pareto', icon: 'pi pi-chart-bar' },
@@ -62,15 +62,13 @@ export class ErrorGroupsViewToggleComponent implements OnInit {
 		});
 	}
 
+	// La vista inicial la decide la página; aquí solo se refleja (el selector se remonta al cambiar de vista).
 	ngOnInit(): void {
-		const persisted = this.storage.getErrorGroupsViewMode();
-		this.viewMode.set(persisted);
-		this.modeChange.emit(persisted);
+		this.viewMode.set(this.activeMode() ?? this.storage.getErrorGroupsViewMode());
 	}
 
 	onModeChange(mode: ErrorGroupsViewMode | null): void {
-		// p-selectButton sin allowEmpty puede emitir null momentáneamente al
-		// reseleccionar el ya-activo. Filtramos para mantener la persistencia.
+		// El selector puede emitir null; se ignora para no perder la preferencia.
 		if (!mode) return;
 		this.viewMode.set(mode);
 		this.storage.setErrorGroupsViewMode(mode);

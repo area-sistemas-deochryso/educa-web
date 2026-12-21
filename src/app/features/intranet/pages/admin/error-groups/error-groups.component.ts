@@ -2,14 +2,22 @@
    deuda de tamaño es preexistente (kanban + tabla + eventos + heatmap + trend en un componente),
    no introducida por el borrado/selección múltiple agregado acá. Split queda fuera de alcance. */
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { ErrorGroupsViewMode, StorageService } from '@core/services/storage';
-import { PageHeaderComponent, KpiStatsComponent, type KpiStatItem } from '@intranet-shared/components';
 import { TableSkeletonComponent } from '@intranet-shared/components/table-skeleton';
+
+import {
+	ConclusionBlockComponent,
+	DetailPanelComponent,
+	EmptyCardComponent,
+	ListCardComponent,
+	ListDetailComponent,
+	PageContainerComponent,
+} from '@shared/components';
 
 import { HubContextBannerComponent, readHubContext } from '../hub-context-shared';
 
@@ -20,6 +28,7 @@ import { ErrorGroupsViewToggleComponent } from './components/error-groups-view-t
 import { ErrorHeatmapComponent } from './components/error-heatmap';
 import { ErrorOccurrenceTimelineComponent } from './components/error-occurrence-timeline';
 import { ErrorParetoChartComponent } from './components/error-pareto-chart';
+import { ErrorPriorityListComponent } from './components/error-priority-list';
 import { ErrorOccurrenceDrawerComponent } from './components/error-occurrence-drawer';
 import {
 	ESTADO_OPTIONS,
@@ -27,13 +36,12 @@ import {
 	SEARCH_MAX,
 	SEVERIDAD_OPTIONS,
 	TABLE_SKELETON_COLUMNS,
-	getEstadoLabel,
-	getEstadoSeverity,
 	getOrigenIcon,
 	getSeveridadSeverity,
 } from './config';
 import {
 	CambiarEstadoErrorGroup,
+	ESTADO_TRANSITIONS_MAP,
 	ErrorGroupEstado,
 	ErrorGroupLista,
 	ErrorGroupPareto,
@@ -49,21 +57,15 @@ import {
 	ErrorGroupsStore,
 	ErrorGroupsUiFacade,
 } from './services';
-import { EduButton, EduCheckbox, EduConfirmDialog, EduConfirmationService, EduDialog, EduIconField, EduInputIcon, EduInputNumber, EduInputText, EduPaginator, EduSelect, EduTable, EduTag, EduTooltip } from '@edu-ui';
+import { buildErrorGroupsConclusion } from './services/error-groups-conclusion';
+import { buildGroupBars, groupChip, groupDetailRows, groupMeta, groupTitle } from './services/error-groups-list-view';
+import { EduButton, EduCheckbox, EduConfirmDialog, EduConfirmationService, EduDialog, EduInputNumber, EduPaginator, EduSelect, EduTable, EduTag, EduTooltip } from '@edu-ui';
 import type { EduPaginatorPageEvent } from '@edu-ui';
-
-/**
- * Umbral de la vista condicional por defecto (brief 471, P68 F9). Con ≤40
- * grupos activos el Kanban (5 columnas) sigue siendo escaneable de un
- * vistazo; por encima, la tabla paginada + sort es más eficiente. Punto
- * medio del rango propuesto en el brief (~30-50).
- */
-const VIEW_MODE_VOLUME_THRESHOLD = 40;
 
 @Component({
 	selector: 'app-error-groups',
 	standalone: true,
-	imports: [DatePipe, FormsModule, EduButton, EduCheckbox, EduConfirmDialog, EduDialog, EduIconField, EduInputIcon, EduInputNumber, EduInputText, EduPaginator, EduSelect, EduTable, EduTag, EduTooltip, ErrorOccurrenceTimelineComponent, PageHeaderComponent, KpiStatsComponent, TableSkeletonComponent, ErrorGroupDetailDrawerComponent, ErrorOccurrenceDrawerComponent, ChangeGroupStatusDialogComponent, ErrorGroupsKanbanBoardComponent, ErrorGroupsViewToggleComponent, ErrorHeatmapComponent, ErrorParetoChartComponent, HubContextBannerComponent],
+	imports: [DatePipe, NgTemplateOutlet, FormsModule, EduButton, EduCheckbox, EduConfirmDialog, EduDialog, EduInputNumber, EduPaginator, EduSelect, EduTable, EduTag, EduTooltip, ErrorOccurrenceTimelineComponent, PageContainerComponent, ConclusionBlockComponent, ListDetailComponent, ListCardComponent, DetailPanelComponent, EmptyCardComponent, ErrorPriorityListComponent, TableSkeletonComponent, ErrorGroupDetailDrawerComponent, ErrorOccurrenceDrawerComponent, ChangeGroupStatusDialogComponent, ErrorGroupsKanbanBoardComponent, ErrorGroupsViewToggleComponent, ErrorHeatmapComponent, ErrorParetoChartComponent, HubContextBannerComponent],
 	templateUrl: './error-groups.component.html',
 	styleUrl: './error-groups.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,14 +84,6 @@ export class ErrorGroupsComponent implements OnInit {
 
 	readonly items = this.store.visibleItems;
 	readonly stats = this.store.stats;
-	readonly statsItems = computed<KpiStatItem[]>(() => {
-		const s = this.stats();
-		return [
-			{ icon: 'pi pi-list', label: 'Total grupos (página)', value: s.total, sublabel: 'grupos visibles' },
-			{ icon: 'pi pi-times-circle', label: 'Critical', value: s.critical, sublabel: 'bugs urgentes', variant: 'critical' },
-			{ icon: 'pi pi-exclamation-triangle', label: 'Error', value: s.error, sublabel: 'errores estándar', variant: 'error' },
-			{ icon: 'pi pi-info-circle', label: 'Warning', value: s.warning, sublabel: 'avisos', variant: 'warning' }];
-	});
 	readonly loading = this.store.loading;
 	readonly error = this.store.error;
 	readonly tableReady = this.store.tableReady;
@@ -150,23 +144,37 @@ export class ErrorGroupsComponent implements OnInit {
 
 	readonly paginatorFirst = computed(() => (this.page() - 1) * this.pageSize());
 
-	readonly viewMode = signal<ErrorGroupsViewMode>('kanban');
+	readonly listFailed = this.store.listFailed;
+	private readonly hasFilters = computed(
+		() =>
+			!!(this.filterEstado() || this.filterSeveridad() || this.filterOrigen() || this.searchTerm()) ||
+			this.filterOcurrenciasMin() !== null ||
+			this.excluirRuido() ||
+			this.excluirNegocio() ||
+			this.store.filterOcurrenciaFecha() !== null,
+	);
+	/** Se deriva de la lista y el total ya cargados; no pide nada extra. */
+	readonly conclusion = computed(() =>
+		buildErrorGroupsConclusion({
+			ready: this.tableReady(),
+			loading: this.loading(),
+			failed: this.listFailed(),
+			items: this.store.items(),
+			total: this.totalCount(),
+			page: this.page(),
+			filtered: this.hasFilters(),
+		}),
+	);
+
+	/** La lista es la vista principal; las demás quedan en el selector si el usuario las eligió. */
+	readonly viewMode = signal<ErrorGroupsViewMode>(
+		this.storage.hasErrorGroupsViewModePreference() ? this.storage.getErrorGroupsViewMode() : 'table',
+	);
 	readonly hubFiltered = signal(false);
 	readonly hubFilterMessage = signal('');
 	/** Drill-down del heatmap (brief 432, P68 F8.2) / cross-filter del Pareto (brief 471, P68 F9). */
 	readonly drillFiltered = signal(false);
 	readonly drillFilterMessage = signal('');
-
-	/** Vista condicional por defecto (brief 471, P68 F9) — se aplica una sola vez, y solo si el usuario no tiene preferencia persistida. */
-	private readonly _viewModeAutoApplied = signal(false);
-	private readonly _defaultViewByVolume = effect(() => {
-		const total = this.totalCount();
-		if (total === null) return;
-		if (this._viewModeAutoApplied()) return;
-		this._viewModeAutoApplied.set(true);
-		if (this.storage.hasErrorGroupsViewModePreference()) return;
-		this.viewMode.set(total > VIEW_MODE_VOLUME_THRESHOLD ? 'table' : 'kanban');
-	});
 
 	readonly eventItems = this.store.eventItems;
 	readonly eventLoading = this.store.eventLoading;
@@ -191,14 +199,48 @@ export class ErrorGroupsComponent implements OnInit {
 		}
 	});
 
+	// #region Lista + detalle
+	private readonly narrow = window.matchMedia?.('(max-width: 900px)').matches ?? false;
+	readonly selectedRowId = signal<number | null>(null);
+	/** En escritorio siempre hay una fila a la vista; en angosto el detalle se abre al tocarla. */
+	readonly selectedRow = computed(() => {
+		const items = this.items();
+		return items.find((g) => g.id === this.selectedRowId()) ?? (this.narrow ? null : (items[0] ?? null));
+	});
+	readonly bars = computed(() => buildGroupBars(this.items()));
+	readonly nothingToList = computed(
+		() => !this.listFailed() && !this.hasFilters() && this.totalCount() === 0 && this.store.items().length === 0,
+	);
+	readonly moreFiltersOpen = signal(false);
+	readonly moreFiltersCount = computed(
+		() =>
+			[
+				this.filterSeveridad(),
+				this.filterOrigen(),
+				this.filterOcurrenciasMin() !== null,
+				this.hideResolvedIgnored(),
+				this.excluirRuido(),
+				this.excluirNegocio(),
+			].filter(Boolean).length,
+	);
+	readonly selecting = signal(false);
+	readonly sortOptions: { label: string; value: ErrorGroupSortField }[] = [
+		{ label: 'Ordenar por última fecha', value: 'ultimaFecha' },
+		{ label: 'Ordenar por severidad', value: 'severidad' },
+		{ label: 'Ordenar por ocurrencias', value: 'contadorTotal' },
+	];
+	readonly groupChip = groupChip;
+	readonly groupTitle = groupTitle;
+	readonly groupMeta = groupMeta;
+	readonly groupDetailRows = groupDetailRows;
+	// #endregion
+
 	readonly estadoOptions = ESTADO_OPTIONS;
 	readonly severidadOptions = SEVERIDAD_OPTIONS;
 	readonly origenOptions = ORIGEN_OPTIONS;
 	readonly tableSkeletonColumns = TABLE_SKELETON_COLUMNS;
 	readonly searchMax = SEARCH_MAX;
 	readonly getSeveridadSeverity = getSeveridadSeverity;
-	readonly getEstadoLabel = getEstadoLabel;
-	readonly getEstadoSeverity = getEstadoSeverity;
 	readonly getOrigenIcon = getOrigenIcon;
 
 	ngOnInit(): void {
@@ -221,6 +263,8 @@ export class ErrorGroupsComponent implements OnInit {
 				}
 			});
 		this.dataFacade.loadHeatmap();
+		// Eventos y Priorización piden sus datos al entrar: también si la página abre en ellas.
+		this.onViewModeChange(this.viewMode());
 	}
 
 	private hydrateFromUrl(params: { get(name: string): string | null }): void {
@@ -255,10 +299,19 @@ export class ErrorGroupsComponent implements OnInit {
 
 	onRefresh(): void {
 		this.dataFacade.refresh();
+		if (this.viewMode() === 'pareto') {
+			this.dataFacade.loadPareto();
+		}
 	}
 	/** Plan 41 F5 (brief 720) — entrada al hub de búsqueda de correlation ids. */
 	onGoToCorrelationSearch(): void {
 		void this.router.navigate(['/intranet/admin/correlation/buscar']);
+	}
+	onReviewMostUrgent(): void {
+		const urgent = this.conclusion().urgent;
+		if (!urgent) return;
+		this.selectedRowId.set(urgent.id);
+		this.onRowClick(urgent);
 	}
 	onExportGrupos(): void {
 		this.dataFacade.exportarGrupos();
@@ -477,7 +530,24 @@ export class ErrorGroupsComponent implements OnInit {
 		this.uiFacade.openOccurrenceDrawer(event.id);
 	}
 
+	canMove(group: ErrorGroupLista, estado: ErrorGroupEstado): boolean {
+		return ESTADO_TRANSITIONS_MAP[group.estado].includes(estado);
+	}
+
+	onQuickStatus(group: ErrorGroupLista, estado: ErrorGroupEstado): void {
+		this.crudFacade.moveCardOptimistic(group, estado);
+	}
+
+	onSortFieldChange(field: ErrorGroupSortField): void {
+		if (field !== this.sortField()) this.onSortChange(field);
+	}
+
 	// #region Selección múltiple + borrado (Plan 81 F4)
+	onToggleSelecting(): void {
+		this.selecting.update((v) => !v);
+		if (!this.selecting()) this.store.clearSelection();
+	}
+
 	toggleSelectAll(): void {
 		if (this.allSelected()) {
 			this.store.clearSelection();

@@ -1,24 +1,23 @@
-import { DatePipe } from '@angular/common';
+import { formatDate } from '@angular/common';
 import {
 	ChangeDetectionStrategy,
 	Component,
+	computed,
 	inject,
 	input,
 	output,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { UiMappingService } from '@intranet-shared/services';
 import { EmailBlacklistEntry } from '@data/models';
-import { EduButton, EduDrawer, EduTag, EduTooltip } from '@edu-ui';
+import { DetailPanelComponent, DetailRow, ToneChipComponent } from '@shared/components';
 
-/**
- * Plan 38 Chat 5 — drawer detalle (B10 de `design-system.md`).
- * Right-side, info-list con audit completo. Botón "Despejar" si está activa.
- */
+/** Contenido del detalle de un bloqueo: auditoría completa y sus acciones. */
 @Component({
 	selector: 'app-blacklist-detail-drawer',
 	standalone: true,
-	imports: [EduDrawer, EduButton, EduTag, EduTooltip, DatePipe],
+	imports: [DetailPanelComponent, ToneChipComponent, RouterLink],
 	templateUrl: './blacklist-detail-drawer.component.html',
 	styleUrl: './blacklist-detail-drawer.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,24 +26,32 @@ export class BlacklistDetailDrawerComponent {
 	readonly uiMapping = inject(UiMappingService);
 
 	// #region Inputs
-	readonly visible = input<boolean>(false);
 	readonly entry = input<EmailBlacklistEntry | null>(null);
 	// #endregion
 
 	// #region Outputs
-	readonly visibleChange = output<boolean>();
-	readonly closeDrawer = output<void>();
 	readonly despejar = output<EmailBlacklistEntry>();
 	readonly unblock = output<EmailBlacklistEntry>();
 	// #endregion
 
-	onVisibleChange(visible: boolean): void {
-		this.visibleChange.emit(visible);
-	}
-
-	onClose(): void {
-		this.closeDrawer.emit();
-	}
+	readonly rows = computed<DetailRow[]>(() => {
+		const item = this.entry();
+		if (!item) return [];
+		const date = (value: string) => formatDate(value, 'dd/MM/yyyy HH:mm', 'en-US');
+		const rows: DetailRow[] = [
+			{ label: 'Motivo', value: this.uiMapping.getBlacklistMotivoLabel(item.motivo) },
+			{ label: 'Fallos', value: item.intentosFallidos },
+			{ label: 'Estado', value: item.estado ? 'Activa' : 'Despejada' },
+		];
+		if (item.fechaPrimerFallo) rows.push({ label: 'Primer fallo', value: date(item.fechaPrimerFallo) });
+		if (item.fechaUltimoFallo) rows.push({ label: 'Último fallo', value: date(item.fechaUltimoFallo) });
+		rows.push({ label: 'Bloqueado por', value: item.usuarioReg });
+		rows.push({ label: 'Bloqueado el', value: date(item.fechaReg) });
+		if (!item.estado && item.usuarioMod) rows.push({ label: 'Despejado por', value: item.usuarioMod });
+		if (!item.estado && item.fechaMod) rows.push({ label: 'Despejado el', value: date(item.fechaMod) });
+		rows.push({ label: 'ID', value: `#${item.id}` });
+		return rows;
+	});
 
 	onDespejar(): void {
 		const entry = this.entry();

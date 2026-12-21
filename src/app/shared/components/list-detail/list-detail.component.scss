@@ -1,0 +1,76 @@
+:host {
+	display: block;
+}
+
+.list-detail {
+	display: grid;
+	grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+	align-items: start;
+	gap: 1rem;
+}
+
+.list-detail__list {
+	min-width: 0;
+}
+
+.list-detail__detail {
+	position: sticky;
+	top: 1rem;
+	max-height: calc(100vh - 2rem);
+	overflow-y: auto;
+	padding: 16px;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 12px;
+	background: var(--surface-card);
+	overflow-wrap: anywhere;
+}
+
+// En dos columnas el detalle convive con la lista: cerrar solo hace falta cuando la reemplaza.
+.list-detail__close {
+	display: none;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 44px;
+	margin-bottom: 0.5rem;
+	padding: 0 0.75rem;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 8px;
+	background: transparent;
+	color: var(--text-color);
+	font: inherit;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.list-detail__empty {
+	margin: 0;
+	color: var(--text-color-secondary);
+	font-size: 0.875rem;
+}
+
+@media (max-width: 900px) {
+	.list-detail {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.list-detail__detail {
+		display: none;
+		position: static;
+		max-height: none;
+	}
+
+	.list-detail__close {
+		display: inline-flex;
+	}
+
+	.list-detail--open {
+		.list-detail__list {
+			display: none;
+		}
+
+		.list-detail__detail {
+			display: block;
+		}
+	}
+}

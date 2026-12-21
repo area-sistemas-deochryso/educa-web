@@ -77,6 +77,7 @@ describe('AuditoriaCorreosFacade', () => {
 		setup(createApi([], true));
 		facade.loadAuditoria();
 		expect(errorHandler.showError).toHaveBeenCalled();
+		expect(store.error()).not.toBeNull();
 		expect(store.tableReady()).toBe(true);
 		expect(store.loading()).toBe(false);
 	});

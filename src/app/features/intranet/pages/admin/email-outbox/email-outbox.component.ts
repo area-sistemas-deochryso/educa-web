@@ -3,16 +3,27 @@ import {
 	Component,
 	DestroyRef,
 	OnInit,
+	computed,
 	inject,
 	signal,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { StatsSkeletonComponent, TableSkeletonComponent } from '@intranet-shared/components';
-import { ErrorStateComponent } from '@shared/components';
+import {
+	ConclusionBlockComponent,
+	DetailPanelComponent,
+	EmptyCardComponent,
+	ErrorStateComponent,
+	ListCardComponent,
+	ListDetailComponent,
+	PageContainerComponent,
+} from '@shared/components';
+import type { SkeletonColumnDef } from '@intranet-shared/components';
+import { formatDateLimaIso } from '@core/helpers';
 import { CorrelationIdPillComponent } from '@intranet-shared/components';
 import { ExcelService } from '@core/services/excel';
 import { environment } from '@config/environment';
@@ -21,26 +32,29 @@ import {
 	EmailDeferFailBannerComponent,
 	BlacklistEntryCreatedEvent,
 	CandidatoBlacklistDetectadoEvent,
+	TipoFalloLabelPipe,
 } from '@features/intranet/pages/admin/email-outbox-shared';
 
 import { HubContextBannerComponent, readHubContext } from '../hub-context-shared';
 import { EmailOutboxDataFacade, EmailOutboxUiFacade } from './services';
-import { EmailOutboxHeaderComponent } from './components/email-outbox-header/email-outbox-header.component';
 import { EmailOutboxStatsComponent } from './components/email-outbox-stats/email-outbox-stats.component';
 import { EmailOutboxFiltersComponent } from './components/email-outbox-filters/email-outbox-filters.component';
-import { EmailOutboxTableComponent } from './components/email-outbox-table/email-outbox-table.component';
 import { EmailOutboxExportDrawerComponent } from './components/email-outbox-export-drawer/email-outbox-export-drawer.component';
 import { EmailOutboxChartComponent } from './components/email-outbox-chart/email-outbox-chart.component';
 import { ThrottleStatusWidgetComponent } from './components/throttle-status-widget/throttle-status-widget.component';
 import { DeferFailStatusWidgetComponent } from './components/defer-fail-status-widget/defer-fail-status-widget.component';
 
 import { EmailOutboxLista } from '@data/models';
-import { EduButton, EduDialog, EduDrawer, EduMessageService, EduSelect, EduTag, EduToast } from '@edu-ui';
+import { esPermanente } from './models/tipo-fallo.models';
+import { inboxChip, inboxDetailRows, inboxEstadoLabel, inboxMeta, inboxTipoLabel } from './utils/inbox-row';
+import { buildInboxConclusion } from './utils/inbox-conclusion';
+import { EduButton, EduDialog, EduDrawer, EduMessageService, EduPaginator, EduSelect, EduTag, EduToast } from '@edu-ui';
+import type { EduPaginatorPageEvent } from '@edu-ui';
 
 @Component({
 	selector: 'app-email-outbox',
 	standalone: true,
-	imports: [DecimalPipe, FormsModule, EduDrawer, EduDialog, EduSelect, EduButton, EduTag, EduToast, StatsSkeletonComponent, TableSkeletonComponent, EmailOutboxHeaderComponent, EmailOutboxStatsComponent, EmailOutboxFiltersComponent, EmailOutboxTableComponent, EmailOutboxExportDrawerComponent, EmailOutboxChartComponent, ThrottleStatusWidgetComponent, DeferFailStatusWidgetComponent, EmailDeferFailBannerComponent, CorrelationIdPillComponent, HubContextBannerComponent, ErrorStateComponent],
+	imports: [DecimalPipe, FormsModule, EduDrawer, EduDialog, EduSelect, EduButton, EduTag, EduToast, StatsSkeletonComponent, TableSkeletonComponent, EmailOutboxStatsComponent, EmailOutboxFiltersComponent, EmailOutboxExportDrawerComponent, EmailOutboxChartComponent, ThrottleStatusWidgetComponent, DeferFailStatusWidgetComponent, EmailDeferFailBannerComponent, CorrelationIdPillComponent, HubContextBannerComponent, ErrorStateComponent, ConclusionBlockComponent, TipoFalloLabelPipe, RouterLink, EduPaginator, PageContainerComponent, ListDetailComponent, ListCardComponent, DetailPanelComponent, EmptyCardComponent],
 	providers: [EduMessageService],
 	templateUrl: './email-outbox.component.html',
 	styleUrl: './email-outbox.component.scss',
@@ -60,10 +74,44 @@ export class EmailOutboxComponent implements OnInit {
 
 	// #region Estado
 	readonly vm = this.dataFacade.vm;
-	readonly tableSkeletonColumns = EmailOutboxTableComponent.skeletonColumns;
+	readonly skeletonColumns: SkeletonColumnDef[] = [
+		{ width: 'flex', cellType: 'text-subtitle' },
+		{ width: '110px', cellType: 'badge' }];
+	readonly pageSizeOptions = [10, 25, 50, 100];
+	readonly esPermanente = esPermanente;
 	readonly throttleWidgetEnabled = environment.features.emailOutboxThrottleWidget;
 	readonly deferFailWidgetEnabled = environment.features.emailOutboxDeferFailWidget;
 	readonly deferAlertsEnabled = environment.features.emailDeferAlerts;
+
+	/** Con fallidos sin filtrar, verlos es la acción principal. */
+	readonly showFailedAction = computed(() => this.conclusion().hasFailed && this.vm().filterEstado !== 'FAILED');
+	readonly conclusion = computed(() => {
+		const vm = this.vm();
+		return buildInboxConclusion({
+			stats: vm.estadisticas,
+			trend: vm.tendencias,
+			ready: vm.statsReady,
+			loading: vm.loading,
+			failed: !!vm.error,
+			hasDateFilter: !!(vm.filterDesde || vm.filterHasta),
+			today: formatDateLimaIso(),
+		});
+	});
+
+	readonly rows = computed(() =>
+		this.vm().items.map((item) => ({ item, meta: inboxMeta(item), chip: inboxChip(item) })),
+	);
+	/** Fila elegida en la lista; en dos columnas la primera se muestra de entrada. */
+	readonly selectedRowId = signal<number | null>(null);
+	private readonly narrow = window.matchMedia?.('(max-width: 900px)').matches ?? false;
+	readonly selected = computed(() => {
+		const items = this.vm().items;
+		return items.find((i) => i.id === this.selectedRowId()) ?? (this.narrow ? null : (items[0] ?? null));
+	});
+	readonly detailRows = computed(() => {
+		const item = this.selected();
+		return item ? inboxDetailRows(item) : [];
+	});
 
 	selectedSender: string | null = null;
 	readonly hubFiltered = signal(false);
@@ -83,7 +131,7 @@ export class EmailOutboxComponent implements OnInit {
 			const estado = hubCtx.level === 'critical' ? 'FAILED' : 'PENDING';
 			this.dataFacade.onFilterEstadoChange(estado);
 			this.hubFiltered.set(true);
-			this.hubFilterMessage.set(`Filtrado desde el hub — mostrando correos en estado ${estado}`);
+			this.hubFilterMessage.set(`Filtrado desde el hub — mostrando correos ${estado === 'FAILED' ? 'fallidos' : 'pendientes'}`);
 		}
 
 		this.route.queryParamMap
@@ -140,6 +188,11 @@ export class EmailOutboxComponent implements OnInit {
 	}
 	// #endregion
 
+	// #region Labels
+	readonly estadoLabel = inboxEstadoLabel;
+	readonly tipoLabel = inboxTipoLabel;
+	// #endregion
+
 	// #region Event handlers
 	onRefresh(): void {
 		this.dataFacade.refresh();
@@ -186,8 +239,8 @@ export class EmailOutboxComponent implements OnInit {
 		this.onClearFilters();
 	}
 
-	onLazyLoad(event: { page: number; pageSize: number }): void {
-		this.dataFacade.loadPage(event.page, event.pageSize);
+	onPageChange(event: EduPaginatorPageEvent): void {
+		this.dataFacade.loadPage(event.page + 1, event.rows);
 	}
 
 	onViewDetail(item: EmailOutboxLista): void {

@@ -34,6 +34,7 @@ export class EmailDomainPauseDataFacade {
 		allItems: this.store.items(),
 		loading: this.store.loading(),
 		tableReady: this.store.tableReady(),
+		failed: !!this.store.error(),
 		searchTerm: this.store.searchTerm(),
 		filterMotivo: this.store.filterMotivo(),
 		filterEstado: this.store.filterEstadoPausa(),
@@ -61,6 +62,8 @@ export class EmailDomainPauseDataFacade {
 	loadData(): void {
 		if (this.store.loading()) return;
 
+		this.store.clearError();
+
 		this.loader.run(this.api.getActivas(false), {
 			action: 'cargar listado',
 			onData: (items) => {
@@ -74,7 +77,10 @@ export class EmailDomainPauseDataFacade {
 				});
 				this.store.setTableReady(true);
 			},
-			onError: () => this.store.setTableReady(true),
+			onError: () => {
+				this.store.setError('No se pudieron cargar las pausas.');
+				this.store.setTableReady(true);
+			},
 			notify: false,
 		});
 	}

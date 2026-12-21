@@ -21,6 +21,7 @@ export class ErrorGroupsPareto {
 	loadPareto(): void {
 		if (this.store.paretoLoading()) return;
 		this.store.setParetoLoading(true);
+		this.store.setParetoFailed(false);
 		const excluirRuido = this.store.excluirRuido();
 		const excluirNegocio = this.store.excluirNegocio();
 
@@ -32,6 +33,7 @@ export class ErrorGroupsPareto {
 			error: (err) => {
 				logger.warn('[ErrorGroupsPareto] Pareto no disponible', err);
 				this.store.setParetoItems([]);
+				this.store.setParetoFailed(true);
 				this.store.setParetoLoading(false);
 			},
 		});

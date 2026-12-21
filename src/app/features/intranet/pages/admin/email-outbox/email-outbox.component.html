@@ -1,405 +1,493 @@
-@if (hubFiltered()) {
-	<app-hub-context-banner
-		[level]="vm().filterEstado === 'FAILED' ? 'critical' : 'warn'"
-		[message]="hubFilterMessage()"
-		(clearFilter)="clearHubFilter()"
-	/>
-}
-
-<!-- #region Header -->
-<app-email-outbox-header (refresh)="onRefresh()" (exportExcel)="onExportExcel()" />
-<!-- #endregion -->
-
-<!-- #region Defer/fail banner cross-páginas + toast scoped (Plan 38 Chat 6 + Plan 39 Chat D) -->
-<app-email-defer-fail-banner />
-@if (deferAlertsEnabled) {
-	<edu-toast position="top-right" key="email-outbox-alerts" />
-}
-<!-- #endregion -->
-
-@if (vm().error) {
-	<app-error-state [message]="vm().error!" (retry)="onRefresh()" />
-}
-
-<!-- #region Stats + Chart — franja colapsable (brief 386, above-the-fold) -->
-<section class="overview-toggle-wrapper">
-	<button
-		type="button"
-		class="overview-toggle"
-		data-info-anchor="email-outbox-widget-collapse-toggle"
-		(click)="onOverviewCollapsedChange(!vm().overviewCollapsed)"
-		[attr.aria-expanded]="!vm().overviewCollapsed"
-		[attr.aria-label]="vm().overviewCollapsed ? 'Expandir resumen y tendencia' : 'Contraer resumen y tendencia'"
-	>
-		<i class="pi" [class.pi-chevron-down]="!vm().overviewCollapsed" [class.pi-chevron-right]="vm().overviewCollapsed"></i>
-		<span class="overview-toggle__title">Resumen y tendencia</span>
-		@if (vm().overviewCollapsed && vm().statsReady) {
-			<span class="overview-toggle__summary">
-				Total {{ vm().estadisticas.total | number }} · Enviados {{ vm().estadisticas.enviados | number }} ·
-				Fallidos {{ vm().estadisticas.fallidos | number }} · Pendientes {{ vm().estadisticas.pendientes | number }}
-			</span>
-		}
-	</button>
-
-	@if (!vm().overviewCollapsed) {
-		<section class="overview-grid">
-			<div class="overview-stats">
-				@if (!vm().statsReady) {
-					<app-stats-skeleton [count]="4" iconPosition="left" />
-				} @else {
-					<app-email-outbox-stats [stats]="vm().estadisticas" [tendencias]="vm().tendencias" />
-				}
-			</div>
-			@if (vm().tendenciasReady && vm().tendencias.length > 0) {
-				<div class="overview-chart">
-					<app-email-outbox-chart [data]="vm().tendencias" />
-				</div>
-			}
-		</section>
+<app-page-container heading="Bandeja de correos">
+	@if (hubFiltered()) {
+		<app-hub-context-banner
+			[level]="vm().filterEstado === 'FAILED' ? 'critical' : 'warn'"
+			[message]="hubFilterMessage()"
+			(clearFilter)="clearHubFilter()"
+		/>
 	}
-</section>
-<!-- #endregion -->
 
-<!-- #region Throttle status widget (Plan 22 Chat B, feature flag) -->
-@if (throttleWidgetEnabled) {
-	<app-throttle-status-widget
-		[status]="vm().throttleStatus"
-		[loading]="vm().throttleLoading"
-		[autoRefresh]="vm().throttleAutoRefresh"
-		[collapsed]="vm().throttleCollapsed"
-		(refresh)="onThrottleRefresh()"
-		(autoRefreshChange)="onThrottleAutoRefreshChange($event)"
-		(collapsedChange)="onThrottleCollapsedChange($event)"
-	/>
-}
-<!-- #endregion -->
+	<!-- #region Defer/fail banner cross-páginas (Plan 38 Chat 6 + Plan 39 Chat D) -->
+	<app-email-defer-fail-banner />
+	<!-- #endregion -->
 
-<!-- #region Defer/fail status widget (Plan 22 Chat B / Plan 29 Chat 2.6, feature flag) -->
-@if (deferFailWidgetEnabled) {
-	<app-defer-fail-status-widget
-		[status]="vm().deferFailStatus"
-		[loading]="vm().deferFailLoading"
-		[autoRefresh]="vm().deferFailAutoRefresh"
-		[collapsed]="vm().deferFailCollapsed"
-		(refresh)="onDeferFailRefresh()"
-		(autoRefreshChange)="onDeferFailAutoRefreshChange($event)"
-		(collapsedChange)="onDeferFailCollapsedChange($event)"
-		(goToEvents)="onDeferFailGoToEvents()"
-	/>
-}
-<!-- #endregion -->
+	@if (vm().error) {
+		<app-error-state [message]="vm().error!" (retry)="onRefresh()" />
+	}
 
-<!-- #region Filtros -->
-<app-email-outbox-filters
-	[filterTipo]="vm().filterTipo"
-	[filterEstado]="vm().filterEstado"
-	[filterTipoFallo]="vm().filterTipoFallo"
-	[filterLastSmtpCode]="vm().filterLastSmtpCode"
-	[filterCorrelationId]="vm().filterCorrelationId"
-	(searchChange)="onSearchChange($event)"
-	(filterTipoChange)="onFilterTipoChange($event)"
-	(filterEstadoChange)="onFilterEstadoChange($event)"
-	(filterTipoFalloChange)="onFilterTipoFalloChange($event)"
-	(filterLastSmtpCodeChange)="onFilterLastSmtpCodeChange($event)"
-	(filterCorrelationIdChange)="onFilterCorrelationIdChange($event)"
-	(filterDesdeChange)="onFilterDesdeChange($event)"
-	(filterHastaChange)="onFilterHastaChange($event)"
-	(clearFiltersChange)="onClearFilters()"
-/>
-<!-- #endregion -->
+	<app-conclusion-block
+		[tone]="conclusion().tone"
+		[eyebrow]="conclusion().eyebrow"
+		[conclusion]="conclusion().conclusion"
+		[explanation]="conclusion().explanation"
+		[actionLabel]="showFailedAction() ? 'Ver fallidos' : 'Exportar'"
+		(action)="showFailedAction() ? onFilterEstadoChange('FAILED') : onExportExcel()"
+	>
+		@if (showFailedAction()) {
+			<button type="button" class="page-btn" (click)="onExportExcel()">Exportar</button>
+		}
+	</app-conclusion-block>
 
-<!-- #region Tabla -->
-@if (vm().tableReady) {
-	<app-email-outbox-table
-		[items]="vm().items"
-		[loading]="vm().loading"
-		[page]="vm().page"
-		[pageSize]="vm().pageSize"
-		[totalRecords]="vm().totalRecordsEstimate"
-		(viewDetail)="onViewDetail($event)"
-		(retry)="onRetry($event)"
-		(exportCaso)="onExportCaso($event)"
-		(lazyLoad)="onLazyLoad($event)"
-	/>
-} @else {
-	<app-table-skeleton [columns]="tableSkeletonColumns" [rows]="10" />
-}
-<!-- #endregion -->
+	<!-- #region Lista y detalle -->
+	<app-list-detail [open]="!!selected()" detailLabel="Detalle del correo" (closed)="selectedRowId.set(null)">
+		<div list class="page-list">
+			<app-email-outbox-filters
+				[filterTipo]="vm().filterTipo"
+				[filterEstado]="vm().filterEstado"
+				[filterTipoFallo]="vm().filterTipoFallo"
+				[filterLastSmtpCode]="vm().filterLastSmtpCode"
+				[filterCorrelationId]="vm().filterCorrelationId"
+				(searchChange)="onSearchChange($event)"
+				(filterTipoChange)="onFilterTipoChange($event)"
+				(filterEstadoChange)="onFilterEstadoChange($event)"
+				(filterTipoFalloChange)="onFilterTipoFalloChange($event)"
+				(filterLastSmtpCodeChange)="onFilterLastSmtpCodeChange($event)"
+				(filterCorrelationIdChange)="onFilterCorrelationIdChange($event)"
+				(filterDesdeChange)="onFilterDesdeChange($event)"
+				(filterHastaChange)="onFilterHastaChange($event)"
+				(clearFiltersChange)="onClearFilters()"
+			>
+				<button type="button" class="page-btn" data-info-anchor="email-outbox-refresh-btn" (click)="onRefresh()">
+					Refrescar
+				</button>
+			</app-email-outbox-filters>
 
-<!-- #region Detail Drawer -->
-<edu-drawer
-	[visible]="vm().drawerVisible"
-	(visibleChange)="onDrawerVisibleChange($event)"
-	position="right"
-	[style]="{ width: 'min(56rem, 96vw)' }"
-	header="Detalle del correo"
->
-	@if (vm().selectedItem; as item) {
-		<div class="detail-content">
-			<div class="detail-row">
-				<span class="detail-label">Destinatario</span>
-				<span class="detail-value">{{ item.destinatario }}</span>
-			</div>
-			<div class="detail-row">
-				<span class="detail-label">Asunto</span>
-				<span class="detail-value">{{ item.asunto }}</span>
-			</div>
-			<div class="detail-row">
-				<span class="detail-label">Tipo</span>
-				<span class="detail-value">{{ item.tipo }}</span>
-			</div>
-			<div class="detail-row">
-				<span class="detail-label">Estado</span>
-				<span class="detail-value">
-					<edu-tag
-						[value]="item.estado"
-						[severity]="item.estado === 'SENT' ? 'success' : item.estado === 'FAILED' ? 'danger' : item.estado === 'PROCESSING' ? 'info' : 'warn'"
+			@if (!vm().tableReady || (vm().loading && vm().items.length === 0)) {
+				<app-table-skeleton [columns]="skeletonColumns" [rows]="8" />
+			} @else {
+				@for (row of rows(); track row.item.id) {
+					<app-list-card
+						[title]="row.item.destinatario"
+						[meta]="row.meta"
+						[chip]="row.chip.label"
+						[chipTone]="row.chip.tone"
+						[selected]="selected()?.id === row.item.id"
+						(activate)="selectedRowId.set(row.item.id)"
 					/>
-				</span>
-			</div>
-			<div class="detail-row">
-				<span class="detail-label">Intentos</span>
-				<span class="detail-value">{{ item.intentos }} / {{ item.maxIntentos }}</span>
-			</div>
-			@if (item.tipoFallo) {
-				<div class="detail-row">
-					<span class="detail-label">Tipo de fallo</span>
-					<span class="detail-value">{{ item.tipoFallo }}</span>
-				</div>
-			}
-			@if (item.ultimoError) {
-				<div class="detail-row error">
-					<span class="detail-label">Último error</span>
-					<span class="detail-value">{{ item.ultimoError }}</span>
-				</div>
-			}
-			@if (item.fechaEnvio) {
-				<div class="detail-row">
-					<span class="detail-label">Fecha de envío</span>
-					<span class="detail-value">{{ item.fechaEnvio }}</span>
-				</div>
-			}
-			@if (item.duracionMs) {
-				<div class="detail-row">
-					<span class="detail-label">Duración</span>
-					<span class="detail-value">{{ item.duracionMs }}ms</span>
-				</div>
-			}
-			<div class="detail-row">
-				<span class="detail-label">Registrado por</span>
-				<span class="detail-value">{{ item.usuarioReg }}</span>
-			</div>
-			<div class="detail-row">
-				<span class="detail-label">Correlation</span>
-				<span class="detail-value">
-					<app-correlation-id-pill [id]="item.correlationId" />
-				</span>
-			</div>
+				} @empty {
+					<app-empty-card
+						[title]="vm().error ? 'Sin datos de la bandeja' : 'No se encontraron correos'"
+						[unknown]="!!vm().error"
+					/>
+				}
 
-			<!-- Diagnostic section -->
-			<details class="collapsible-section" [attr.open]="item.estado === 'FAILED' ? '' : null">
-				<summary class="section-toggle">
-					<i class="pi pi-wrench"></i>
-					Diagnóstico técnico
-				</summary>
-				<div class="section-body">
-					@if (vm().detalle?.remitente) {
-						<div class="detail-row">
-							<span class="detail-label">Remitente</span>
-							<span class="detail-value">{{ vm().detalle?.remitente }}</span>
-						</div>
-					}
-					@if (vm().detalle?.lastSmtpCode) {
-						<div class="detail-row">
-							<span class="detail-label">SMTP</span>
-							<span class="detail-value smtp-code">{{ vm().detalle?.lastSmtpCode }} — {{ vm().detalle?.lastSmtpMessage }}</span>
-						</div>
-					}
-					@if (vm().detalle?.lastAttemptAt) {
-						<div class="detail-row">
-							<span class="detail-label">Último intento</span>
-							<span class="detail-value">{{ vm().detalle?.lastAttemptAt }}</span>
-						</div>
-					}
-					@if (vm().detalle?.bounceSource) {
-						<div class="detail-row">
-							<span class="detail-label">Bounce source</span>
-							<span class="detail-value">{{ vm().detalle?.bounceSource }}</span>
-						</div>
-					}
-					<div class="detail-row">
-						<span class="detail-label">Correlation ID</span>
-						<span class="detail-value">
+				<edu-paginator
+					[rows]="vm().pageSize"
+					[first]="(vm().page - 1) * vm().pageSize"
+					[totalRecords]="vm().totalRecordsEstimate"
+					[rowsPerPageOptions]="pageSizeOptions"
+					[showCurrentPageReport]="true"
+					currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} registros"
+					(onPageChange)="onPageChange($event)"
+				/>
+			}
+		</div>
+
+		<div detail>
+			@if (selected(); as item) {
+				<app-detail-panel [title]="item.destinatario" [rows]="detailRows()">
+					@if (item.correlationId) {
+						<div class="correlation-row">
+							<span>Correlación</span>
 							<app-correlation-id-pill [id]="item.correlationId" />
-						</span>
-					</div>
-				</div>
-			</details>
-
-			<!-- Manual retry button -->
-			@if (item.estado === 'FAILED') {
-				<div class="retry-action">
-					<edu-button
-						label="Reintentar manualmente"
-						icon="pi pi-replay"
-						severity="warn"
-						[outlined]="true"
-						data-info-anchor="reintentar"
-						(click)="onOpenManualRetry()"
-					/>
-				</div>
+						</div>
+					}
+					<button
+						actions
+						type="button"
+						class="page-btn page-btn--primary"
+						data-info-anchor="email-outbox-view-detail-btn"
+						(click)="onViewDetail(item)"
+					>
+						Ver correo
+					</button>
+					<a
+						actions
+						class="page-btn"
+						data-info-anchor="email-outbox-view-history-link"
+						[routerLink]="['/intranet/admin/monitoreo/correos/persona', item.destinatario]"
+					>
+						Ver historial
+					</a>
+					@if (item.estado === 'FAILED') {
+						<button
+							actions
+							type="button"
+							class="page-btn"
+							data-info-anchor="reintentar"
+							[disabled]="esPermanente(item.tipoFallo)"
+							[title]="
+								esPermanente(item.tipoFallo)
+									? 'No se puede reintentar: fallo permanente. Corrige primero el registro de origen.'
+									: ''
+							"
+							(click)="onRetry(item)"
+						>
+							Reintentar
+						</button>
+					}
+					<button
+						actions
+						type="button"
+						class="page-btn"
+						data-info-anchor="admin-email-outbox-exportar-caso-btn"
+						(click)="onExportCaso(item)"
+					>
+						Exportar caso
+					</button>
+				</app-detail-panel>
 			}
+		</div>
+	</app-list-detail>
+	<!-- #endregion -->
 
-			<!-- Manual attempts section -->
-			@if (vm().manualAttempts.length > 0) {
-				<details class="collapsible-section" open>
+	<!-- #region Stats + Chart — franja colapsable (brief 386, above-the-fold) -->
+	<section class="overview-toggle-wrapper">
+		<button
+			type="button"
+			class="overview-toggle"
+			data-info-anchor="email-outbox-widget-collapse-toggle"
+			(click)="onOverviewCollapsedChange(!vm().overviewCollapsed)"
+			[attr.aria-expanded]="!vm().overviewCollapsed"
+			[attr.aria-label]="vm().overviewCollapsed ? 'Expandir resumen y tendencia' : 'Contraer resumen y tendencia'"
+		>
+			<i class="pi" [class.pi-chevron-down]="!vm().overviewCollapsed" [class.pi-chevron-right]="vm().overviewCollapsed"></i>
+			<span class="overview-toggle__title">Resumen y tendencia</span>
+			@if (vm().overviewCollapsed && vm().statsReady) {
+				<span class="overview-toggle__summary">
+					{{ vm().filterDesde || vm().filterHasta ? 'Fechas filtradas' : 'Histórico' }}: total {{ vm().estadisticas.total | number }} · Enviados {{ vm().estadisticas.enviados | number }} ·
+					Fallidos {{ vm().estadisticas.fallidos | number }} · Pendientes {{ vm().estadisticas.pendientes | number }}
+				</span>
+			}
+		</button>
+
+		@if (!vm().overviewCollapsed) {
+			<section class="overview-grid">
+				<div class="overview-stats">
+					@if (!vm().statsReady) {
+						<app-stats-skeleton [count]="4" iconPosition="left" />
+					} @else {
+						<app-email-outbox-stats [stats]="vm().estadisticas" [tendencias]="vm().tendencias" />
+					}
+				</div>
+				@if (vm().tendenciasReady && vm().tendencias.length > 0) {
+					<div class="overview-chart">
+						<app-email-outbox-chart [data]="vm().tendencias" />
+					</div>
+				}
+			</section>
+		}
+	</section>
+	<!-- #endregion -->
+
+	<!-- #region Throttle status widget (Plan 22 Chat B, feature flag) -->
+	@if (throttleWidgetEnabled) {
+		<app-throttle-status-widget
+			[status]="vm().throttleStatus"
+			[loading]="vm().throttleLoading"
+			[autoRefresh]="vm().throttleAutoRefresh"
+			[collapsed]="vm().throttleCollapsed"
+			(refresh)="onThrottleRefresh()"
+			(autoRefreshChange)="onThrottleAutoRefreshChange($event)"
+			(collapsedChange)="onThrottleCollapsedChange($event)"
+		/>
+	}
+	<!-- #endregion -->
+
+	<!-- #region Defer/fail status widget (Plan 22 Chat B / Plan 29 Chat 2.6, feature flag) -->
+	@if (deferFailWidgetEnabled) {
+		<app-defer-fail-status-widget
+			[status]="vm().deferFailStatus"
+			[loading]="vm().deferFailLoading"
+			[autoRefresh]="vm().deferFailAutoRefresh"
+			[collapsed]="vm().deferFailCollapsed"
+			(refresh)="onDeferFailRefresh()"
+			(autoRefreshChange)="onDeferFailAutoRefreshChange($event)"
+			(collapsedChange)="onDeferFailCollapsedChange($event)"
+			(goToEvents)="onDeferFailGoToEvents()"
+		/>
+	}
+	<!-- #endregion -->
+
+	<!-- #region Detail Drawer -->
+	<edu-drawer
+		[visible]="vm().drawerVisible"
+		(visibleChange)="onDrawerVisibleChange($event)"
+		position="right"
+		[style]="{ width: 'min(56rem, 96vw)' }"
+		header="Detalle del correo"
+	>
+		@if (vm().selectedItem; as item) {
+			<div class="detail-content">
+				<div class="detail-row">
+					<span class="detail-label">Destinatario</span>
+					<span class="detail-value">{{ item.destinatario }}</span>
+				</div>
+				<div class="detail-row">
+					<span class="detail-label">Asunto</span>
+					<span class="detail-value">{{ item.asunto }}</span>
+				</div>
+				<div class="detail-row">
+					<span class="detail-label">Tipo</span>
+					<span class="detail-value">{{ tipoLabel(item.tipo) }}</span>
+				</div>
+				<div class="detail-row">
+					<span class="detail-label">Estado</span>
+					<span class="detail-value">
+						<edu-tag
+							[value]="estadoLabel(item.estado)"
+							[severity]="item.estado === 'SENT' ? 'success' : item.estado === 'FAILED' ? 'danger' : item.estado === 'PROCESSING' ? 'info' : 'warn'"
+						/>
+					</span>
+				</div>
+				<div class="detail-row">
+					<span class="detail-label">Intentos</span>
+					<span class="detail-value">{{ item.intentos }} / {{ item.maxIntentos }}</span>
+				</div>
+				@if (item.tipoFallo && item.estado !== 'SENT') {
+					<div class="detail-row">
+						<span class="detail-label">Tipo de fallo</span>
+						<span class="detail-value">{{ item.tipoFallo | tipoFalloLabel }}</span>
+					</div>
+				}
+				@if (item.ultimoError) {
+					<div class="detail-row error">
+						<span class="detail-label">Último error</span>
+						<span class="detail-value">{{ item.ultimoError }}</span>
+					</div>
+				}
+				@if (item.fechaEnvio) {
+					<div class="detail-row">
+						<span class="detail-label">Fecha de envío</span>
+						<span class="detail-value">{{ item.fechaEnvio }}</span>
+					</div>
+				}
+				@if (item.duracionMs) {
+					<div class="detail-row">
+						<span class="detail-label">Duración</span>
+						<span class="detail-value">{{ item.duracionMs }}ms</span>
+					</div>
+				}
+				<div class="detail-row">
+					<span class="detail-label">Registrado por</span>
+					<span class="detail-value">{{ item.usuarioReg }}</span>
+				</div>
+				<div class="detail-row">
+					<span class="detail-label">Identificador de seguimiento</span>
+					<span class="detail-value">
+						<app-correlation-id-pill [id]="item.correlationId" />
+					</span>
+				</div>
+
+				<!-- Diagnostic section -->
+				<details class="collapsible-section" [attr.open]="item.estado === 'FAILED' ? '' : null">
 					<summary class="section-toggle">
-						<i class="pi pi-history"></i>
-						Intentos manuales ({{ vm().manualAttempts.length }})
+						<i class="pi pi-wrench"></i>
+						Diagnóstico técnico
 					</summary>
 					<div class="section-body">
-						<div class="attempts-table">
-							<div class="attempts-header">
-								<span>#</span>
-								<span>Fecha</span>
-								<span>Remitente</span>
-								<span>Forzado</span>
-								<span>Resultado</span>
-								<span>SMTP</span>
-								<span>Error</span>
-								<span>Duración</span>
-								<span>Operador</span>
+						@if (vm().detalle?.remitente) {
+							<div class="detail-row">
+								<span class="detail-label">Remitente</span>
+								<span class="detail-value">{{ vm().detalle?.remitente }}</span>
 							</div>
-							@for (attempt of vm().manualAttempts; track attempt.id; let i = $index) {
-								<div class="attempts-row">
-									<span>{{ i + 1 }}</span>
-									<span>{{ attempt.fecha }}</span>
-									<span class="truncate">{{ attempt.senderAddress }}</span>
-									<span>{{ attempt.forced ? 'Sí' : 'No' }}</span>
-									<span>
-										<edu-tag
-											[value]="attempt.resultado"
-											[severity]="attempt.resultado === 'SENT' ? 'success' : 'danger'"
-											[style]="{ fontSize: '0.75rem' }"
-										/>
-									</span>
-									<span>{{ attempt.smtpCode ?? '—' }}</span>
-									<span class="truncate">{{ attempt.smtpMessage ?? '—' }}</span>
-									<span>{{ attempt.duracionMs }}ms</span>
-									<span class="truncate">{{ attempt.operador }}</span>
-								</div>
-							}
+						}
+						@if (vm().detalle?.lastSmtpCode) {
+							<div class="detail-row">
+								<span class="detail-label">SMTP</span>
+								<span class="detail-value smtp-code">{{ vm().detalle?.lastSmtpCode }} — {{ vm().detalle?.lastSmtpMessage }}</span>
+							</div>
+						}
+						@if (vm().detalle?.lastAttemptAt) {
+							<div class="detail-row">
+								<span class="detail-label">Último intento</span>
+								<span class="detail-value">{{ vm().detalle?.lastAttemptAt }}</span>
+							</div>
+						}
+						@if (vm().detalle?.bounceSource) {
+							<div class="detail-row">
+								<span class="detail-label">Origen del rebote</span>
+								<span class="detail-value">{{ vm().detalle?.bounceSource }}</span>
+							</div>
+						}
+						<div class="detail-row">
+							<span class="detail-label">Identificador de seguimiento</span>
+							<span class="detail-value">
+								<app-correlation-id-pill [id]="item.correlationId" />
+							</span>
 						</div>
 					</div>
 				</details>
-			}
 
-			<!-- Preview HTML -->
-			<div class="preview-section">
-				<h4>Vista previa</h4>
-				@if (vm().previewLoading) {
-					<div class="preview-loading">Cargando vista previa...</div>
-				} @else if (vm().previewHtml) {
-					<iframe
-						class="preview-iframe"
-						[srcdoc]="vm().previewHtml"
-						sandbox=""
-						title="Vista previa del correo"
-					></iframe>
+				<!-- Manual retry button -->
+				@if (item.estado === 'FAILED') {
+					<div class="retry-action">
+						<edu-button
+							label="Reintentar manualmente"
+							icon="pi pi-replay"
+							severity="warn"
+							[outlined]="true"
+							data-info-anchor="reintentar"
+							(click)="onOpenManualRetry()"
+						/>
+					</div>
+				}
+
+				<!-- Manual attempts section -->
+				@if (vm().manualAttempts.length > 0) {
+					<details class="collapsible-section" open>
+						<summary class="section-toggle">
+							<i class="pi pi-history"></i>
+							Intentos manuales ({{ vm().manualAttempts.length }})
+						</summary>
+						<div class="section-body">
+							<div class="attempts-table">
+								<div class="attempts-header">
+									<span>#</span>
+									<span>Fecha</span>
+									<span>Remitente</span>
+									<span>Forzado</span>
+									<span>Resultado</span>
+									<span>SMTP</span>
+									<span>Error</span>
+									<span>Duración</span>
+									<span>Operador</span>
+								</div>
+								@for (attempt of vm().manualAttempts; track attempt.id; let i = $index) {
+									<div class="attempts-row">
+										<span>{{ i + 1 }}</span>
+										<span>{{ attempt.fecha }}</span>
+										<span class="truncate">{{ attempt.senderAddress }}</span>
+										<span>{{ attempt.forced ? 'Sí' : 'No' }}</span>
+										<span>
+											<edu-tag
+												[value]="attempt.resultado"
+												[severity]="attempt.resultado === 'SENT' ? 'success' : 'danger'"
+												[style]="{ fontSize: '0.75rem' }"
+											/>
+										</span>
+										<span>{{ attempt.smtpCode ?? '—' }}</span>
+										<span class="truncate">{{ attempt.smtpMessage ?? '—' }}</span>
+										<span>{{ attempt.duracionMs }}ms</span>
+										<span class="truncate">{{ attempt.operador }}</span>
+									</div>
+								}
+							</div>
+						</div>
+					</details>
+				}
+
+				<!-- Preview HTML -->
+				<div class="preview-section">
+					<h4>Vista previa</h4>
+					@if (vm().previewLoading) {
+						<div class="preview-loading">Cargando vista previa...</div>
+					} @else if (vm().previewHtml) {
+						<iframe
+							class="preview-iframe"
+							[srcdoc]="vm().previewHtml"
+							sandbox=""
+							title="Vista previa del correo"
+						></iframe>
+					}
+				</div>
+			</div>
+		}
+	</edu-drawer>
+	<!-- #endregion -->
+
+	<!-- #region Manual Retry Dialog -->
+	<edu-dialog
+		header="Reintentar manualmente"
+		[visible]="vm().manualRetryDialogVisible"
+		(visibleChange)="!$event && onCloseManualRetryDialog()"
+		[modal]="true"
+		[style]="{ width: 'min(28rem, 92vw)' }"
+		appendTo="body"
+	>
+		@if (vm().selectedItem; as item) {
+			<div class="retry-dialog-content">
+				<div class="detail-row">
+					<span class="detail-label">Destinatario</span>
+					<span class="detail-value">{{ item.destinatario }}</span>
+				</div>
+				<div class="detail-row">
+					<span class="detail-label">Asunto</span>
+					<span class="detail-value">{{ item.asunto }}</span>
+				</div>
+				@if (item.tipoFallo) {
+					<div class="detail-row">
+						<span class="detail-label">Tipo de fallo actual</span>
+						<span class="detail-value">{{ item.tipoFallo | tipoFalloLabel }}</span>
+					</div>
+				}
+				<div class="retry-sender-field">
+					<label class="detail-label" for="senderSelect">Remitente</label>
+					<edu-select
+						id="senderSelect"
+						data-info-anchor="admin-email-outbox-retry-sender-select"
+						[options]="senderOptions"
+						[(ngModel)]="selectedSender"
+						optionLabel="label"
+						optionValue="value"
+						placeholder="Automático (round-robin)"
+						[showClear]="true"
+						appendTo="body"
+					/>
+				</div>
+
+				@if (vm().manualRetryResult; as result) {
+					<div class="retry-result" [class.success]="result.resultado === 'SENT'" [class.failed]="result.resultado !== 'SENT'">
+						<edu-tag
+							[value]="result.resultado"
+							[severity]="result.resultado === 'SENT' ? 'success' : 'danger'"
+						/>
+						@if (result.smtpCode) {
+							<span class="smtp-code">{{ result.smtpCode }} — {{ result.smtpMessage }}</span>
+						}
+						<span class="retry-duration">{{ result.duracionMs }}ms</span>
+					</div>
 				}
 			</div>
-		</div>
-	}
-</edu-drawer>
-<!-- #endregion -->
-
-<!-- #region Manual Retry Dialog -->
-<edu-dialog
-	header="Reintentar manualmente"
-	[visible]="vm().manualRetryDialogVisible"
-	(visibleChange)="!$event && onCloseManualRetryDialog()"
-	[modal]="true"
-	[style]="{ width: 'min(28rem, 92vw)' }"
-	appendTo="body"
->
-	@if (vm().selectedItem; as item) {
-		<div class="retry-dialog-content">
-			<div class="detail-row">
-				<span class="detail-label">Destinatario</span>
-				<span class="detail-value">{{ item.destinatario }}</span>
-			</div>
-			<div class="detail-row">
-				<span class="detail-label">Asunto</span>
-				<span class="detail-value">{{ item.asunto }}</span>
-			</div>
-			@if (item.tipoFallo) {
-				<div class="detail-row">
-					<span class="detail-label">Tipo de fallo actual</span>
-					<span class="detail-value">{{ item.tipoFallo }}</span>
-				</div>
-			}
-			<div class="retry-sender-field">
-				<label class="detail-label" for="senderSelect">Remitente</label>
-				<edu-select
-					id="senderSelect"
-					data-info-anchor="admin-email-outbox-retry-sender-select"
-					[options]="senderOptions"
-					[(ngModel)]="selectedSender"
-					optionLabel="label"
-					optionValue="value"
-					placeholder="Automático (round-robin)"
-					[showClear]="true"
-					appendTo="body"
-				/>
-			</div>
-
-			@if (vm().manualRetryResult; as result) {
-				<div class="retry-result" [class.success]="result.resultado === 'SENT'" [class.failed]="result.resultado !== 'SENT'">
-					<edu-tag
-						[value]="result.resultado"
-						[severity]="result.resultado === 'SENT' ? 'success' : 'danger'"
-					/>
-					@if (result.smtpCode) {
-						<span class="smtp-code">{{ result.smtpCode }} — {{ result.smtpMessage }}</span>
-					}
-					<span class="retry-duration">{{ result.duracionMs }}ms</span>
-				</div>
-			}
-		</div>
-	}
-	<ng-template #footer>
-		<edu-button
-			label="Cancelar"
-			severity="secondary"
-			[text]="true"
-			data-info-anchor="email-outbox-dialog-cancel-btn"
-			(click)="onCloseManualRetryDialog()"
-		/>
-		@if (!vm().manualRetryResult) {
+		}
+		<ng-template #footer>
 			<edu-button
-				label="Reintentar"
-				icon="pi pi-replay"
-				severity="warn"
-				data-info-anchor="reintentar"
-				[loading]="vm().manualRetryLoading"
-				(click)="onConfirmManualRetry()"
-			/>
-		} @else {
-			<edu-button
-				label="Cerrar"
-				data-info-anchor="email-outbox-dialog-close-btn"
+				label="Cancelar"
+				severity="secondary"
+				[text]="true"
+				data-info-anchor="email-outbox-dialog-cancel-btn"
 				(click)="onCloseManualRetryDialog()"
 			/>
-		}
-	</ng-template>
-</edu-dialog>
-<!-- #endregion -->
+			@if (!vm().manualRetryResult) {
+				<edu-button
+					label="Reintentar"
+					icon="pi pi-replay"
+					severity="warn"
+					data-info-anchor="reintentar"
+					[loading]="vm().manualRetryLoading"
+					(click)="onConfirmManualRetry()"
+				/>
+			} @else {
+				<edu-button
+					label="Cerrar"
+					data-info-anchor="email-outbox-dialog-close-btn"
+					(click)="onCloseManualRetryDialog()"
+				/>
+			}
+		</ng-template>
+	</edu-dialog>
+	<!-- #endregion -->
 
-<!-- #region Export Drawer -->
-<app-email-outbox-export-drawer
-	[visible]="vm().exportDrawerVisible"
-	[data]="vm().exportData"
-	[loading]="vm().exportLoading"
-	(visibleChange)="onExportDrawerVisibleChange($event)"
-/>
-<!-- #endregion -->
+	<!-- #region Export Drawer -->
+	<app-email-outbox-export-drawer
+		[visible]="vm().exportDrawerVisible"
+		[data]="vm().exportData"
+		[loading]="vm().exportLoading"
+		(visibleChange)="onExportDrawerVisibleChange($event)"
+	/>
+	<!-- #endregion -->
+
+	@if (deferAlertsEnabled) {
+		<edu-toast position="top-right" key="email-outbox-alerts" />
+	}
+</app-page-container>

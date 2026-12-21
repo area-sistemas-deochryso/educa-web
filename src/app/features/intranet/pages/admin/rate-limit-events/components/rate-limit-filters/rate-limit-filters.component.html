@@ -1,39 +1,49 @@
-<div class="filters-bar">
-	<div class="search-box">
-		<i class="pi pi-search"></i>
-		<input
-			type="text"
-			eduInputText
-			placeholder="Buscar por endpoint..."
-			data-info-anchor="admin-rate-limit-buscar-endpoint-input"
-			[ngModel]="endpointSearch()"
-			(ngModelChange)="onEndpointChange($event)"
-		/>
-	</div>
+<div class="page-filters">
+	<input
+		type="search"
+		class="filter-search"
+		placeholder="Buscar por endpoint…"
+		aria-label="Buscar por endpoint"
+		data-info-anchor="admin-rate-limit-buscar-endpoint-input"
+		[ngModel]="endpointSearch()"
+		(ngModelChange)="onEndpointChange($event)"
+	/>
+	<edu-select
+		class="filter-select"
+		[options]="rolOptions()"
+		optionLabel="label"
+		optionValue="value"
+		[ngModel]="filter().rol"
+		data-info-anchor="admin-rate-limit-rol-select"
+		(ngModelChange)="onRolChange($event)"
+		placeholder="Rol"
+		appendTo="body"
+	/>
+	<button
+		type="button"
+		class="page-btn"
+		[attr.aria-expanded]="moreOpen()"
+		(click)="moreOpen.set(!moreOpen())"
+		data-info-anchor="admin-rate-limit-mas-filtros-btn"
+	>
+		Más filtros{{ moreCount() ? ' (' + moreCount() + ')' : '' }}
+	</button>
+	<ng-content />
+</div>
 
-	<div class="filter-dropdowns">
+@if (moreOpen()) {
+	<div class="page-filters page-card">
 		<edu-select
-			[options]="rolOptions()"
-			[optionLabel]="'label'"
-			[optionValue]="'value'"
-			[ngModel]="filter().rol"
-			data-info-anchor="admin-rate-limit-rol-select"
-			(ngModelChange)="onRolChange($event)"
-			placeholder="Rol"
-			appendTo="body"
-		/>
-
-		<edu-select
+			class="filter-select"
 			[options]="policyOptions"
-			[optionLabel]="'label'"
-			[optionValue]="'value'"
+			optionLabel="label"
+			optionValue="value"
 			[ngModel]="filter().policy"
 			data-info-anchor="admin-rate-limit-policy-select"
 			(ngModelChange)="onPolicyChange($event)"
-			placeholder="Policy"
+			placeholder="Política"
 			appendTo="body"
 		/>
-
 		<edu-datepicker
 			selectionMode="range"
 			[ngModel]="fechaRango()"
@@ -45,7 +55,6 @@
 			dateFormat="dd/mm/yy"
 			[readonlyInput]="true"
 		/>
-
 		<label class="toggle-label">
 			<edu-toggle
 				[ngModel]="filter().soloRechazados ?? false"
@@ -54,17 +63,8 @@
 			/>
 			<span>Solo rechazados</span>
 		</label>
+		<button type="button" class="page-btn" (click)="onClear()" data-info-anchor="admin-rate-limit-limpiar-filtros-btn">
+			Limpiar filtros
+		</button>
 	</div>
-
-	<edu-button
-		icon="pi pi-filter-slash"
-		[text]="true"
-		size="small"
-		class="btn-clear"
-		eduTooltip="Limpiar filtros"
-		eduTooltipPosition="top"
-		data-info-anchor="admin-rate-limit-limpiar-filtros-btn"
-		(click)="onClear()"
-		[pt]="{ root: { 'aria-label': 'Limpiar filtros' } }"
-	/>
-</div>
+}

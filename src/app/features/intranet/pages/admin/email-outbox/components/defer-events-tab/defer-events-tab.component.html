@@ -1,137 +1,195 @@
-@if (hubFiltered()) {
-	<app-hub-context-banner
-		level="warn"
-		[message]="hubFilterMessage()"
-		(clearFilter)="clearHubFilter()"
-	/>
-}
+<app-page-container heading="Eventos de retraso">
+	@if (hubFiltered()) {
+		<app-hub-context-banner level="warn" [message]="hubFilterMessage()" (clearFilter)="clearHubFilter()" />
+	}
 
-<app-domain-blocked-alert-banner />
+	<app-domain-blocked-alert-banner />
 
-<!-- #region Stats + sparkline 30d -->
-@if (hasTrend()) {
-	<section class="defer-stats-section">
-		<div class="stat-pill">
-			<span class="stat-pill-label">Total 30d</span>
-			<span class="stat-pill-value">{{ trendTotal() | number }}</span>
-		</div>
-		<div class="stat-sparkline-inline">
-			<app-mini-sparkline
-				[data]="trendNumbers()"
-				color="var(--yellow-500)"
-				ariaLabel="Tendencia últimos 30 días: defer events"
-			/>
-			@if (trendSummaryValue().avg7d > 0 || trendSummaryValue().max30d > 0) {
-				<span class="stat-trend-summary">
-					promedio 7d: {{ trendSummaryValue().avg7d | number }} · máx 30d: {{ trendSummaryValue().max30d | number }}
-				</span>
-			}
-		</div>
-	</section>
-}
-<!-- #endregion -->
-
-<div class="filters-bar">
-	<edu-select
-		data-info-anchor="admin-email-outbox-defer-tipo-select"
-		[options]="vm().tipoOptions"
-		optionLabel="label"
-		optionValue="value"
-		[ngModel]="vm().filterTipo"
-		(ngModelChange)="onTipoChange($event)"
-		[placeholder]="vm().tipoOptionsLoading ? 'Cargando…' : 'Tipo de evento'"
-		[disabled]="vm().tipoOptionsLoading"
-		[showClear]="true"
-		appendTo="body"
-	/>
-	<input
-		type="text"
-		eduInputText
-		data-info-anchor="admin-email-outbox-defer-dominio-input"
-		placeholder="Dominio (ej: gmail.com)"
-		[ngModel]="vm().filterDominio"
-		(ngModelChange)="onDominioChange($event)"
-		(blur)="onDominioApply()"
-		(keyup.enter)="onDominioApply()"
-	/>
-	<edu-datepicker
-		data-info-anchor="admin-email-outbox-defer-desde-datepicker"
-		[ngModel]="vm().filterDesde"
-		(ngModelChange)="onDesdeChange($event)"
-		placeholder="Desde"
-		[showIcon]="true"
-		[showClear]="true"
-		appendTo="body"
-	/>
-	<edu-datepicker
-		data-info-anchor="admin-email-outbox-defer-hasta-datepicker"
-		[ngModel]="vm().filterHasta"
-		(ngModelChange)="onHastaChange($event)"
-		placeholder="Hasta"
-		[showIcon]="true"
-		[showClear]="true"
-		appendTo="body"
+	<app-conclusion-block
+		[tone]="conclusion().tone"
+		[eyebrow]="conclusion().eyebrow"
+		[conclusion]="conclusion().conclusion"
+		[explanation]="conclusion().explanation"
+		[actionLabel]="historyLink() ? 'Ver historial' : null"
+		[actionLink]="historyLink()"
 	/>
 
-	<edu-button
-		icon="pi pi-filter-slash"
-		[text]="true"
-		size="small"
-		class="btn-clear"
-		eduTooltip="Limpiar filtros"
-		eduTooltipPosition="top"
-		data-info-anchor="email-outbox-clear-filters-btn"
-		(click)="onClearFilters()"
-		[pt]="{ root: { 'aria-label': 'Limpiar filtros' } }"
-	/>
+	@if (vm().loaded && !vm().loading && !vm().failed && !vm().hasEvents && !hasFilters()) {
+		<app-empty-card
+			title="Sin eventos de retraso"
+			hint="Aparecen cuando un correo tarda en entregarse o un proveedor lo bloquea."
+			actionLabel="Refrescar"
+			(action)="onRefresh()"
+		/>
+	} @else {
+		<app-list-detail [open]="!!selected()" detailLabel="Detalle del evento" (closed)="selectedId.set(null)">
+			<div list class="page-list">
+				<div class="page-filters">
+					<input
+						type="text"
+						class="filter-search"
+						eduInputText
+						data-info-anchor="admin-email-outbox-defer-dominio-input"
+						aria-label="Buscar dominio"
+						placeholder="Buscar dominio (ej. gmail.com)…"
+						[ngModel]="vm().filterDominio"
+						(ngModelChange)="onDominioChange($event)"
+						(blur)="onDominioApply()"
+						(keyup.enter)="onDominioApply()"
+					/>
+					<edu-select
+						class="filter-type"
+						data-info-anchor="admin-email-outbox-defer-tipo-select"
+						[options]="vm().tipoOptions"
+						optionLabel="label"
+						optionValue="value"
+						[ngModel]="vm().filterTipo"
+						(ngModelChange)="onTipoChange($event)"
+						[placeholder]="vm().tipoOptionsLoading ? 'Cargando…' : 'Tipo'"
+						[disabled]="vm().tipoOptionsLoading"
+						[showClear]="true"
+						appendTo="body"
+						[pt]="{ root: { 'aria-label': 'Tipo de evento' } }"
+					/>
+					<button type="button" class="page-btn" [attr.aria-expanded]="showDates()" (click)="toggleDates()">
+						Más filtros
+					</button>
+					<button type="button" class="page-btn" data-info-anchor="email-outbox-refresh-btn" (click)="onRefresh()">
+						Refrescar
+					</button>
+					<button
+						type="button"
+						class="page-btn"
+						data-info-anchor="email-outbox-export-csv-btn"
+						aria-label="Exportar la página actual a CSV"
+						[disabled]="!vm().hasEvents"
+						(click)="onExportCsv()"
+					>
+						Exportar CSV
+					</button>
+					@if (hasFilters()) {
+						<button
+							type="button"
+							class="page-btn"
+							data-info-anchor="email-outbox-clear-filters-btn"
+							(click)="onClearFilters()"
+						>
+							Limpiar filtros
+						</button>
+					}
+				</div>
 
-	<edu-button
-		icon="pi pi-refresh"
-		[text]="true"
-		size="small"
-		eduTooltip="Refrescar"
-		eduTooltipPosition="top"
-		data-info-anchor="email-outbox-refresh-btn"
-		(click)="onRefresh()"
-		[pt]="{ root: { 'aria-label': 'Refrescar' } }"
-	/>
+				@if (showDates()) {
+					<div class="page-filters">
+						<edu-datepicker
+							data-info-anchor="admin-email-outbox-defer-desde-datepicker"
+							[ngModel]="vm().filterDesde"
+							(ngModelChange)="onDesdeChange($event)"
+							placeholder="Desde"
+							[showIcon]="true"
+							[showClear]="true"
+							appendTo="body"
+						/>
+						<edu-datepicker
+							data-info-anchor="admin-email-outbox-defer-hasta-datepicker"
+							[ngModel]="vm().filterHasta"
+							(ngModelChange)="onHastaChange($event)"
+							placeholder="Hasta"
+							[showIcon]="true"
+							[showClear]="true"
+							appendTo="body"
+						/>
+					</div>
+				}
 
-	<edu-button
-		label="Exportar CSV"
-		icon="pi pi-download"
-		[outlined]="true"
-		size="small"
-		data-info-anchor="email-outbox-export-csv-btn"
-		(click)="onExportCsv()"
-		[disabled]="!vm().hasEvents"
-		[pt]="{ root: { 'aria-label': 'Exportar a CSV' } }"
-	/>
-</div>
+				@if (vm().loading) {
+					<app-table-skeleton [columns]="skeletonColumns" [rows]="6" />
+				} @else if (vm().failed) {
+					<app-empty-card
+						title="No se pudieron cargar los eventos"
+						[unknown]="true"
+						actionLabel="Reintentar"
+						(action)="onRefresh()"
+					/>
+				} @else {
+					@for (event of vm().events; track event.id) {
+						<app-list-card
+							[title]="event.destinatario || event.dominio || 'Sin destinatario'"
+							[meta]="dateOf(event.fecha)"
+							[chip]="chipOf(event.tipo)"
+							[chipTone]="toneOf(event.tipo)"
+							[selected]="selected()?.id === event.id"
+							(activate)="selectedId.set(event.id)"
+						/>
+					} @empty {
+						<app-empty-card
+							title="Sin eventos con estos filtros"
+							hint="Amplía el rango de fechas o limpia los filtros."
+						/>
+					}
 
-@if (vm().loading) {
-	<div class="timeline-loading">
-		<i class="pi pi-spin pi-spinner"></i>
-		<span>Cargando eventos…</span>
-	</div>
-} @else if (!vm().hasEvents) {
-	<div class="timeline-empty">
-		<i class="pi pi-inbox"></i>
-		<p>Sin eventos en el rango seleccionado</p>
-		<span>Prueba a ampliar el rango de fechas o limpiar los filtros.</span>
-	</div>
-} @else {
-	<section class="timeline">
-		@for (event of vm().events; track event.id) {
-			<app-defer-event-item [event]="event" />
-		}
-	</section>
+					<edu-paginator
+						[rows]="pageSize"
+						[first]="vm().first"
+						[totalRecords]="vm().total"
+						[showCurrentPageReport]="true"
+						currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} eventos"
+						(onPageChange)="onPageChange($event)"
+					/>
+				}
+			</div>
 
-	<edu-paginator
-		[rows]="pageSize"
-		[first]="vm().first"
-		[totalRecords]="vm().total"
-		[showCurrentPageReport]="true"
-		currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} eventos"
-		(onPageChange)="onPageChange($event)"
-	/>
-}
+			<div detail>
+				@if (selected(); as event) {
+					<app-detail-panel [title]="event.destinatario || event.dominio || 'Sin destinatario'" [rows]="detailRows()">
+						@if (event.emailOutboxId) {
+							<a
+								actions
+								class="page-btn page-btn--primary"
+								data-info-anchor="admin-email-outbox-defer-ver-outbox-link"
+								routerLink="/intranet/admin/monitoreo/correos/diagnostico"
+								[queryParams]="{ id: event.emailOutboxId }"
+							>
+								Ver correo
+							</a>
+						}
+						<a actions class="page-btn" routerLink="/intranet/admin/monitoreo/correos/quarantine">Ver cuarentena</a>
+						@if (event.destinatario) {
+							<a
+								actions
+								class="page-btn"
+								data-info-anchor="email-outbox-view-history-link"
+								[routerLink]="['/intranet/admin/monitoreo/correos/persona', event.destinatario]"
+							>
+								Ver historial
+							</a>
+						}
+					</app-detail-panel>
+				}
+			</div>
+		</app-list-detail>
+	}
+
+	<!-- #region Stats + sparkline 30d -->
+	@if (hasTrend()) {
+		<section class="defer-stats-section">
+			<div class="stat-pill">
+				<span class="stat-pill-label">Total 30d</span>
+				<span class="stat-pill-value">{{ trendTotal() | number }}</span>
+			</div>
+			<div class="stat-sparkline-inline">
+				<app-mini-sparkline
+					[data]="trendNumbers()"
+					color="var(--yellow-500)"
+					ariaLabel="Tendencia últimos 30 días: defer events"
+				/>
+				@if (trendSummaryValue().avg7d > 0 || trendSummaryValue().max30d > 0) {
+					<span class="stat-trend-summary">
+						promedio 7d: {{ trendSummaryValue().avg7d | number }} · máx 30d: {{ trendSummaryValue().max30d | number }}
+					</span>
+				}
+			</div>
+		</section>
+	}
+	<!-- #endregion -->
+</app-page-container>

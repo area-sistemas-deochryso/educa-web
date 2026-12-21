@@ -2,12 +2,12 @@
 	class="blacklist-card"
 	[class.blacklist-card--active]="blacklist().estado === 'ACTIVO'"
 	[class.blacklist-card--cleared]="blacklist().estado === 'DESPEJADO'"
-	aria-label="Estado en blacklist"
+	aria-label="Estado del bloqueo"
 >
 	<header class="blacklist-card__header">
 		<div class="blacklist-card__title">
 			<i class="pi pi-ban"></i>
-			<span>Estado en blacklist</span>
+			<span>Estado del bloqueo</span>
 		</div>
 		<edu-tag [value]="blacklist().estado" [severity]="severity()" />
 	</header>

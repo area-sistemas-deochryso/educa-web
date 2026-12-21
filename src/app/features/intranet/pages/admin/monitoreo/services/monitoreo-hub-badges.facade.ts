@@ -3,12 +3,16 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, firstValueFrom } from 'rxjs';
 
-import { logger } from '@core/helpers';
+import { formatDateLimaIso, logger } from '@core/helpers';
 import { FeedbackReportService } from '@core/services/feedback';
 import { SwService } from '@core/services/sw';
 import { ErrorGroupsService } from '@features/intranet/pages/admin/error-groups/services';
 import { EmailMonitoreoApiService } from '@features/intranet/pages/admin/email-outbox-dashboard-dia/services';
-import { DeferFailStatus, EmailOutboxApiService } from '@features/intranet/pages/admin/email-outbox-shared';
+import {
+	DeferFailStatus,
+	EmailOutboxApiService,
+	isProbableTelemetryFailure,
+} from '@features/intranet/pages/admin/email-outbox-shared';
 import { RateLimitEventsService } from '@features/intranet/pages/admin/rate-limit-events/services';
 
 import {
@@ -26,6 +30,8 @@ const LOG_TAG = 'MonitoreoHubBadgesFacade';
 
 /** TTL del cache en memoria — el hub se visita esporádico, 60s alcanza. */
 const CACHE_TTL_MS = 60_000;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Endpoints que alimentan `runLoad()` — un `cacheUpdated$` de cualquiera fuerza refetch (F-SW01 B). */
 const RELEVANT_ENDPOINTS = [
@@ -107,8 +113,8 @@ export class MonitoreoHubBadgesFacade {
 
 	// #region Carga concreta
 	private async runLoad(): Promise<void> {
-		const today = this.todayStr();
-		const yesterday = this.yesterdayStr();
+		const today = formatDateLimaIso();
+		const yesterday = formatDateLimaIso(new Date(Date.now() - DAY_MS));
 
 		const [
 			bandejaRes, dashboardRes, diagnosticoRes, erroresRes, reportesRes, rateLimitRes,
@@ -126,11 +132,17 @@ export class MonitoreoHubBadgesFacade {
 			firstValueFrom(this.errorGroups.getCount('NUEVO', null, null, null, null, false, yesterday, yesterday)),
 		]);
 
+		// Un CRITICAL con todo en cero es una falla de telemetría del backend: se trata como «sin datos».
+		const deferFailRes: typeof dashboardRes =
+			dashboardRes.status === 'fulfilled' && isProbableTelemetryFailure(dashboardRes.value)
+				? { status: 'rejected', reason: 'telemetry_failure' }
+				: dashboardRes;
+
 		const next: HubBadges = {
-			bandeja: this.toBandejaBadge(bandejaRes),
-			dashboard: this.toDashboardBadge(dashboardRes),
+			bandeja: this.toBandejaBadge(bandejaTodayRes),
+			dashboard: this.toDashboardBadge(deferFailRes),
 			diagnostico: this.toDiagnosticoBadge(diagnosticoRes),
-			blacklist: this.toBlacklistBadge(dashboardRes),
+			blacklist: this.toBlacklistBadge(deferFailRes),
 			errores: this.toErroresBadge(erroresRes),
 			reportes: this.toReportesBadge(reportesRes),
 			rateLimit: this.toRateLimitBadge(rateLimitRes),
@@ -138,7 +150,7 @@ export class MonitoreoHubBadgesFacade {
 		};
 		this._badges.set(next);
 		this._extras.set(this.collectExtras(
-			bandejaRes, dashboardRes, diagnosticoRes, erroresRes, reportesRes, rateLimitRes,
+			bandejaRes, deferFailRes, diagnosticoRes, erroresRes, reportesRes, rateLimitRes,
 			bandejaTodayRes, bandejaYesterdayRes, erroresTodayRes, erroresYesterdayRes,
 		));
 	}
@@ -214,16 +226,6 @@ export class MonitoreoHubBadgesFacade {
 			errores: tErrores !== null && yErrores !== null ? tErrores - yErrores : null,
 		};
 	}
-
-	private todayStr(): string {
-		return new Date().toISOString().slice(0, 10);
-	}
-
-	private yesterdayStr(): string {
-		const d = new Date();
-		d.setDate(d.getDate() - 1);
-		return d.toISOString().slice(0, 10);
-	}
 	// #endregion
 
 	// #region Mappers + criterio de niveles
@@ -243,7 +245,7 @@ export class MonitoreoHubBadgesFacade {
 		if (res.status !== 'fulfilled' || !res.value) return this.fail('dashboard', res);
 		const status = res.value.status;
 		const level = status === 'CRITICAL' ? 'critical' : status === 'WARNING' ? 'warn' : 'ok';
-		return { count: null, level, label: `Defer/Fail: ${status}` };
+		return { count: null, level, label: `Riesgo de bloqueo del envío: ${level}` };
 	}
 
 	private toBlacklistBadge(
@@ -252,21 +254,21 @@ export class MonitoreoHubBadgesFacade {
 		if (res.status !== 'fulfilled' || !res.value) return UNKNOWN_BADGE;
 		const total = res.value.blacklist.totalActivos;
 		const level = total >= 50 ? 'critical' : total >= 10 ? 'warn' : 'ok';
-		return { count: total, level, label: `${total} en blacklist activa` };
+		return { count: total, level, label: `${total} direcciones bloqueadas` };
 	}
 
 	private toDiagnosticoBadge(res: PromiseSettledResult<unknown[]>): LinkBadge {
 		if (res.status !== 'fulfilled') return this.fail('diagnostico', res.reason);
 		const total = res.value.length;
 		const level = total >= 3 ? 'critical' : total >= 1 ? 'warn' : 'ok';
-		return { count: total, level, label: `${total} candidatos a blacklist` };
+		return { count: total, level, label: `${total} candidatas a bloqueo` };
 	}
 
 	private toErroresBadge(res: PromiseSettledResult<number>): LinkBadge {
 		if (res.status !== 'fulfilled') return this.fail('errores', res.reason);
 		const total = res.value;
 		const level = total >= 3 ? 'critical' : total >= 1 ? 'warn' : 'ok';
-		return { count: total, level, label: `${total} grupos en estado NUEVO` };
+		return { count: total, level, label: `${total} grupos de errores sin revisar` };
 	}
 
 	private toReportesBadge(res: PromiseSettledResult<{ nuevos: number }>): LinkBadge {

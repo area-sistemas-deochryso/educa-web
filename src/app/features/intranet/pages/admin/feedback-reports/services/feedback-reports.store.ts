@@ -21,6 +21,7 @@ export class FeedbackReportsStore {
 	private readonly _loading = signal(false);
 	private readonly _error = signal<string | null>(null);
 	private readonly _statsReady = signal(false);
+	private readonly _statsFailed = signal(false);
 	private readonly _tableReady = signal(false);
 
 	// Filtros
@@ -50,6 +51,7 @@ export class FeedbackReportsStore {
 	readonly loading = this._loading.asReadonly();
 	readonly error = this._error.asReadonly();
 	readonly statsReady = this._statsReady.asReadonly();
+	readonly statsFailed = this._statsFailed.asReadonly();
 	readonly tableReady = this._tableReady.asReadonly();
 	readonly filterTipo = this._filterTipo.asReadonly();
 	readonly filterEstado = this._filterEstado.asReadonly();
@@ -78,6 +80,7 @@ export class FeedbackReportsStore {
 		loading: this._loading(),
 		error: this._error(),
 		statsReady: this._statsReady(),
+		statsFailed: this._statsFailed(),
 		tableReady: this._tableReady(),
 		filterTipo: this._filterTipo(),
 		filterEstado: this._filterEstado(),
@@ -112,6 +115,9 @@ export class FeedbackReportsStore {
 	}
 	setStatsReady(v: boolean): void {
 		this._statsReady.set(v);
+	}
+	setStatsFailed(v: boolean): void {
+		this._statsFailed.set(v);
 	}
 	setTableReady(v: boolean): void {
 		this._tableReady.set(v);

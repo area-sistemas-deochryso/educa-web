@@ -1,12 +1,3 @@
-// #region Tabs shell (Gap del día | Diagnóstico por correo)
-.diagnostico-tabs {
+:host {
 	display: block;
 }
-
-// * Scopeado a .diagnostico-tabs — los sub-tabs anidados (.gap-subtabs,
-// * .detalle-subtabs) re-aplican lo propio, no chocan porque también declaran
-// * transparente en su ámbito.
-:host ::ng-deep .diagnostico-tabs {
-	background: transparent !important;
-}
-// #endregion

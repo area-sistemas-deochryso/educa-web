@@ -1,15 +1,9 @@
-<edu-select-button
+<edu-select
 	[options]="options"
 	[ngModel]="viewMode()"
 	(ngModelChange)="onModeChange($event)"
 	optionLabel="label"
 	optionValue="value"
-	[allowEmpty]="false"
-	styleClass="view-toggle"
+	[pt]="{ root: { 'aria-label': 'Vista de los errores' } }"
 	data-info-anchor="admin-error-groups-view-toggle"
->
-	<ng-template let-option #item>
-		<i [class]="option.icon"></i>
-		<span class="toggle-label">{{ option.label }}</span>
-	</ng-template>
-</edu-select-button>
+/>

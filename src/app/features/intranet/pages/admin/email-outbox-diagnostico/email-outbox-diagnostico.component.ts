@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { TabCorreoIndividualComponent } from './tab-correo-individual/tab-correo-individual.component';
 import { TabCorreosDiaComponent } from './tab-correos-dia/tab-correos-dia.component';
 import { EmailDeferFailBannerComponent } from '@features/intranet/pages/admin/email-outbox-shared';
-import { EduTab, EduTabPanel, EduTabs } from '@edu-ui';
+import { PageContainerComponent } from '@shared/components';
 
 type TabId = 'gap' | 'correo';
 
@@ -15,7 +15,7 @@ const TAB_IDS: readonly TabId[] = ['gap', 'correo'] as const;
 @Component({
 	selector: 'app-email-outbox-diagnostico',
 	standalone: true,
-	imports: [TabCorreosDiaComponent, TabCorreoIndividualComponent, EmailDeferFailBannerComponent, EduTab, EduTabPanel, EduTabs],
+	imports: [TabCorreosDiaComponent, TabCorreoIndividualComponent, EmailDeferFailBannerComponent, PageContainerComponent],
 	templateUrl: './email-outbox-diagnostico.component.html',
 	styleUrl: './email-outbox-diagnostico.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

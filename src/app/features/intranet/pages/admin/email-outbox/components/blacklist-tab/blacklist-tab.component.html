@@ -1,227 +1,228 @@
-@if (hubFiltered()) {
-	<app-hub-context-banner
-		level="critical"
-		[message]="hubFilterMessage()"
-		(clearFilter)="clearHubFilter()"
-	/>
-}
+<app-page-container heading="Correos bloqueados">
+	@if (hubFiltered()) {
+		<app-hub-context-banner level="critical" [message]="hubFilterMessage()" (clearFilter)="clearHubFilter()" />
+	}
 
-<!-- #region Banner + toast -->
-<app-email-defer-fail-banner />
-@if (deferAlertsEnabled) {
-	<edu-toast position="top-right" key="blacklist-alerts" />
-}
-<!-- #endregion -->
+	<app-conclusion-block
+		[tone]="conclusion().tone"
+		[eyebrow]="conclusion().eyebrow"
+		[conclusion]="conclusion().conclusion"
+		[explanation]="conclusion().explanation"
+	>
+		@if (conclusion().action === 'retry') {
+			<button type="button" class="page-btn page-btn--primary" (click)="onConclusionAction()">Reintentar</button>
+		}
+		@if (conclusion().action === 'only-active') {
+			<button type="button" class="page-btn" (click)="onConclusionAction()">Ver solo activos</button>
+		}
+		<button
+			type="button"
+			class="page-btn"
+			[class.page-btn--primary]="conclusion().action !== 'retry'"
+			data-info-anchor="admin-email-outbox-blacklist-agregar-btn"
+			(click)="onOpenAddDialog()"
+		>
+			Bloquear dirección
+		</button>
+	</app-conclusion-block>
 
-<!-- #region Stats inline -->
-@if (vm().estadisticas; as stats) {
-	<section class="stats-inline">
-		<div class="stat-pill">
-			<span class="stat-pill-label">Total</span>
-			<span class="stat-pill-value">{{ stats.total }}</span>
-		</div>
-		<div class="stat-pill stat-pill--active">
-			<span class="stat-pill-label">Activos</span>
-			<span class="stat-pill-value">{{ stats.activas }}</span>
-		</div>
-		<div class="stat-pill stat-pill--inactive">
-			<span class="stat-pill-label">Despejados</span>
-			<span class="stat-pill-value">{{ stats.inactivas }}</span>
-		</div>
-		@if (vm().trend.length > 0) {
-			<div class="stat-sparkline-inline">
-				<app-mini-sparkline
-					[data]="trendNumbers()"
-					color="var(--red-400)"
-					ariaLabel="Tendencia últimos 30 días: blacklist"
-				/>
-				@if (trendSummaryValue().avg7d > 0 || trendSummaryValue().max30d > 0) {
-					<span class="stat-trend-summary">
-						promedio 7d: {{ trendSummaryValue().avg7d | number }} · máx 30d: {{ trendSummaryValue().max30d | number }}
-					</span>
+	<app-email-defer-fail-banner />
+	@if (deferAlertsEnabled) {
+		<edu-toast position="top-right" key="blacklist-alerts" />
+	}
+
+	@if (isEmpty()) {
+		<app-empty-card
+			[title]="vm().loadFailed ? 'No se pudo cargar la lista' : 'Ningún correo bloqueado'"
+			[hint]="
+				vm().loadFailed
+					? 'Vuelve a intentarlo en unos minutos.'
+					: 'Cuando un correo rebote varias veces aparecerá aquí.'
+			"
+			[unknown]="vm().loadFailed"
+			[actionLabel]="vm().loadFailed ? 'Reintentar' : 'Refrescar'"
+			(action)="onRefresh()"
+		/>
+	} @else {
+		<app-list-detail
+			[open]="!!vm().drawerItem"
+			detailLabel="Detalle del bloqueo"
+			emptyText="Elige un correo para ver el detalle y sus acciones."
+			(closed)="onDrawerClose()"
+		>
+			<div list class="page-list">
+				<div class="page-filters">
+					<input
+						#search
+						type="search"
+						maxlength="200"
+						class="page-field page-field--search"
+						data-info-anchor="email-outbox-search-input"
+						placeholder="Buscar correo…"
+						aria-label="Buscar por correo"
+						[value]="vm().searchTerm"
+						(input)="onSearchChange(search.value)"
+					/>
+					<select
+						#estado
+						class="page-field page-field--select"
+						data-info-anchor="email-outbox-status-filter-select"
+						aria-label="Estado"
+						(change)="onEstadoSelect(estado.value)"
+					>
+						<option value="" [selected]="!vm().filterEstado">Estado: todos</option>
+						@for (option of estadoOptions; track option.value) {
+							<option [value]="option.value" [selected]="option.value === vm().filterEstado">
+								Estado: {{ option.label.toLowerCase() }}
+							</option>
+						}
+					</select>
+					<button type="button" class="page-btn" [attr.aria-expanded]="showFilters()" (click)="toggleFilters()">
+						Más filtros
+					</button>
+					<button type="button" class="page-btn" data-info-anchor="email-outbox-refresh-btn" (click)="onRefresh()">
+						Refrescar
+					</button>
+					<button
+						type="button"
+						class="page-btn"
+						data-info-anchor="email-outbox-export-csv-btn"
+						aria-label="Exportar correos bloqueados a CSV (página actual)"
+						[disabled]="vm().items.length === 0"
+						(click)="onExportCsv()"
+					>
+						Exportar
+					</button>
+				</div>
+
+				@if (showFilters()) {
+					<div class="page-filters">
+						<select
+							#motivo
+							class="page-field page-field--search"
+							data-info-anchor="email-outbox-motivo-filter-select"
+							aria-label="Motivo"
+							(change)="onMotivoSelect(motivo.value)"
+						>
+							<option value="" [selected]="!vm().filterMotivo">Motivo: todos</option>
+							@for (option of motivoOptions; track option.value) {
+								<option [value]="option.value" [selected]="option.value === vm().filterMotivo">
+									{{ option.label }}
+								</option>
+							}
+						</select>
+						<button type="button" class="page-btn" data-info-anchor="email-outbox-clear-filters-btn" (click)="onClearFiltros()">
+							Limpiar filtros
+						</button>
+					</div>
+				}
+
+				@if (vm().tableReady) {
+					<app-blacklist-list
+						[items]="vm().items"
+						[loading]="vm().loading"
+						[total]="vm().totalRecords"
+						[page]="vm().page"
+						[pageSize]="vm().pageSize"
+						[hasActiveFilters]="vm().hasActiveFilters"
+						[loadFailed]="vm().loadFailed"
+						[selectedId]="vm().drawerItem?.id ?? null"
+						(viewDetail)="onViewDetail($event)"
+						(pageChange)="onPageChange($event)"
+					/>
+				} @else {
+					<app-table-skeleton [columns]="skeletonColumns" [rows]="10" />
+				}
+
+				@if (vm().trend.length > 0) {
+					<div class="trend-inline">
+						<span class="trend-inline__label">Tendencia · últimos 30 días</span>
+						<app-mini-sparkline
+							[data]="trendNumbers()"
+							color="var(--red-400)"
+							ariaLabel="Tendencia de bloqueos, últimos 30 días"
+						/>
+						@if (trendSummaryValue().avg7d > 0 || trendSummaryValue().max30d > 0) {
+							<span class="trend-inline__label">
+								promedio 7 días: {{ trendSummaryValue().avg7d | number }} · máximo 30 días:
+								{{ trendSummaryValue().max30d | number }}
+							</span>
+						}
+					</div>
 				}
 			</div>
-		}
-	</section>
-}
-<!-- #endregion -->
+			<div detail>
+				@if (vm().drawerItem; as item) {
+					<app-blacklist-detail-drawer
+						[entry]="item"
+						(despejar)="onDrawerDespejar($event)"
+						(unblock)="onUnblock($event)"
+					/>
+				}
+			</div>
+		</app-list-detail>
+	}
 
-<!-- #region Filtros -->
-<div class="filters-bar">
-	<div class="search-box">
-		<i class="pi pi-search"></i>
-		<input
-			maxlength="200"
-			type="text"
-			eduInputText
-			data-info-anchor="email-outbox-search-input"
-			placeholder="Buscar por correo..."
-			[ngModel]="vm().searchTerm"
-			(ngModelChange)="onSearchChange($event)"
-		/>
-	</div>
-
-	<div class="filter-dropdowns">
-		<edu-select
-			data-info-anchor="email-outbox-status-filter-select"
-			[options]="estadoOptions"
-			optionLabel="label"
-			optionValue="value"
-			[ngModel]="vm().filterEstado"
-			(ngModelChange)="onFilterEstadoChange($event)"
-			placeholder="Estado"
-			[showClear]="true"
-			appendTo="body"
-		/>
-		<edu-select
-			data-info-anchor="email-outbox-motivo-filter-select"
-			[options]="motivoOptions"
-			optionLabel="label"
-			optionValue="value"
-			[ngModel]="vm().filterMotivo"
-			(ngModelChange)="onFilterMotivoChange($event)"
-			placeholder="Motivo"
-			[showClear]="true"
-			appendTo="body"
-		/>
-	</div>
-
-	<edu-button
-		icon="pi pi-filter-slash"
-		[text]="true"
-		size="small"
-		class="btn-clear"
-		eduTooltip="Limpiar filtros"
-		eduTooltipPosition="top"
-		data-info-anchor="email-outbox-clear-filters-btn"
-		(click)="onClearFiltros()"
-		[pt]="{ root: { 'aria-label': 'Limpiar filtros' } }"
+	<!-- #region Add Dialog -->
+	<app-blacklist-add-dialog
+		[visible]="vm().dialogVisible"
+		[formData]="vm().formData"
+		(visibleChange)="onDialogVisibleChange($event)"
+		(correoChange)="onDialogCorreoChange($event)"
+		(motivoChange)="onDialogMotivoChange($event)"
+		(observacionChange)="onDialogObservacionChange($event)"
+		(confirmAdd)="onDialogConfirm($event)"
+		(cancelAdd)="onDialogCancel()"
 	/>
+	<!-- #endregion -->
 
-	<edu-button
-		icon="pi pi-refresh"
-		[text]="true"
-		size="small"
-		eduTooltip="Refrescar"
-		eduTooltipPosition="top"
-		data-info-anchor="email-outbox-refresh-btn"
-		(click)="onRefresh()"
-		[pt]="{ root: { 'aria-label': 'Refrescar' } }"
-	/>
-
-	<edu-button
-		icon="pi pi-download"
-		[text]="true"
-		size="small"
-		eduTooltip="Exportar CSV (página actual)"
-		eduTooltipPosition="top"
-		data-info-anchor="email-outbox-export-csv-btn"
-		[disabled]="vm().items.length === 0"
-		(click)="onExportCsv()"
-		[pt]="{ root: { 'aria-label': 'Exportar blacklist a CSV' } }"
-	/>
-
-	<edu-button
-		label="Agregar"
-		icon="pi pi-plus"
-		size="small"
-		severity="success"
-		data-info-anchor="admin-email-outbox-blacklist-agregar-btn"
-		(click)="onOpenAddDialog()"
-		[pt]="{ root: { 'aria-label': 'Agregar correo a blacklist' } }"
-	/>
-</div>
-<!-- #endregion -->
-
-<!-- #region Tabla -->
-@if (vm().tableReady) {
-	<app-blacklist-table
-		[items]="vm().items"
-		[loading]="vm().loading"
-		[total]="vm().totalRecords"
-		[page]="vm().page"
-		[pageSize]="vm().pageSize"
-		[hasActiveFilters]="vm().hasActiveFilters"
-		(viewDetail)="onViewDetail($event)"
-		(despejar)="onDespejar($event)"
-		(unblock)="onUnblock($event)"
-		(lazyLoad)="onLazyLoad($event)"
-	/>
-} @else {
-	<app-table-skeleton [columns]="skeletonColumns" [rows]="10" />
-}
-<!-- #endregion -->
-
-<!-- #region Add Dialog -->
-<app-blacklist-add-dialog
-	[visible]="vm().dialogVisible"
-	[formData]="vm().formData"
-	(visibleChange)="onDialogVisibleChange($event)"
-	(correoChange)="onDialogCorreoChange($event)"
-	(motivoChange)="onDialogMotivoChange($event)"
-	(observacionChange)="onDialogObservacionChange($event)"
-	(confirmAdd)="onDialogConfirm($event)"
-	(cancelAdd)="onDialogCancel()"
-/>
-<!-- #endregion -->
-
-<!-- #region Detail Drawer -->
-<app-blacklist-detail-drawer
-	[visible]="vm().drawerVisible"
-	[entry]="vm().drawerItem"
-	(visibleChange)="onDrawerVisibleChange($event)"
-	(closeDrawer)="onDrawerClose()"
-	(despejar)="onDrawerDespejar($event)"
-	(unblock)="onUnblock($event)"
-/>
-<!-- #endregion -->
-
-<!-- #region Unblock Dialog -->
-<edu-dialog
-	header="Desbloquear correo"
-	[visible]="unblockDialogVisible()"
-	(visibleChange)="onUnblockDialogVisibleChange($event)"
-	[modal]="true"
-	[style]="{ width: '28rem' }"
-	appendTo="body"
->
-	<div class="unblock-dialog-content">
-		<p class="unblock-dialog-message">
-			Explica por qué se desbloquea este correo. Mínimo {{ MIN_MOTIVO_LENGTH }} caracteres.
-		</p>
-		<textarea
-			eduTextarea
-			data-info-anchor="admin-email-outbox-blacklist-unblock-textarea"
-			[ngModel]="unblockMotivo()"
-			(ngModelChange)="onUnblockMotivoChange($event)"
-			[rows]="3"
-			placeholder="Motivo del desbloqueo..."
-			class="w-full"
-			[attr.aria-label]="'Motivo del desbloqueo'"
-		></textarea>
-		<div class="unblock-dialog-counter" [class.invalid]="unblockMotivo().length < MIN_MOTIVO_LENGTH">
-			{{ unblockMotivo().length }} / {{ MIN_MOTIVO_LENGTH }} caracteres mínimos
+	<!-- #region Unblock Dialog -->
+	<edu-dialog
+		header="Desbloquear correo"
+		[visible]="unblockDialogVisible()"
+		(visibleChange)="onUnblockDialogVisibleChange($event)"
+		[modal]="true"
+		[style]="{ width: '28rem' }"
+		appendTo="body"
+	>
+		<div class="unblock-dialog-content">
+			<p class="unblock-dialog-message">
+				Explica por qué se desbloquea este correo. Mínimo {{ MIN_MOTIVO_LENGTH }} caracteres.
+			</p>
+			<textarea
+				eduTextarea
+				data-info-anchor="admin-email-outbox-blacklist-unblock-textarea"
+				[ngModel]="unblockMotivo()"
+				(ngModelChange)="onUnblockMotivoChange($event)"
+				[rows]="3"
+				placeholder="Motivo del desbloqueo..."
+				class="w-full"
+				[attr.aria-label]="'Motivo del desbloqueo'"
+			></textarea>
+			<div class="unblock-dialog-counter" [class.invalid]="unblockMotivo().length < MIN_MOTIVO_LENGTH">
+				{{ unblockMotivo().length }} / {{ MIN_MOTIVO_LENGTH }} caracteres mínimos
+			</div>
 		</div>
-	</div>
-	<ng-template #footer>
-		<edu-button
-			label="Cancelar"
-			[text]="true"
-			data-info-anchor="email-outbox-dialog-cancel-btn"
-			(click)="onUnblockCancel()"
-			[pt]="{ root: { 'aria-label': 'Cancelar desbloqueo' } }"
-		/>
-		<edu-button
-			label="Desbloquear"
-			icon="pi pi-lock-open"
-			severity="warn"
-			data-info-anchor="admin-email-outbox-blacklist-desbloquear-btn"
-			[disabled]="unblockMotivo().length < MIN_MOTIVO_LENGTH"
-			(click)="onUnblockConfirm()"
-			[pt]="{ root: { 'aria-label': 'Confirmar desbloqueo' } }"
-		/>
-	</ng-template>
-</edu-dialog>
-<!-- #endregion -->
+		<ng-template #footer>
+			<edu-button
+				label="Cancelar"
+				[text]="true"
+				data-info-anchor="email-outbox-dialog-cancel-btn"
+				(click)="onUnblockCancel()"
+				[pt]="{ root: { 'aria-label': 'Cancelar desbloqueo' } }"
+			/>
+			<edu-button
+				label="Desbloquear"
+				icon="pi pi-lock-open"
+				severity="warn"
+				data-info-anchor="admin-email-outbox-blacklist-desbloquear-btn"
+				[disabled]="unblockMotivo().length < MIN_MOTIVO_LENGTH"
+				(click)="onUnblockConfirm()"
+				[pt]="{ root: { 'aria-label': 'Confirmar desbloqueo' } }"
+			/>
+		</ng-template>
+	</edu-dialog>
+	<!-- #endregion -->
 
-<edu-confirm-dialog />
+	<edu-confirm-dialog />
+</app-page-container>

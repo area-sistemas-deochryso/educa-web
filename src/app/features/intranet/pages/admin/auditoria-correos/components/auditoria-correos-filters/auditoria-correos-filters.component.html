@@ -1,39 +1,38 @@
-<div class="filters-bar">
-	<div class="search-box">
-		<i class="pi pi-search"></i>
-		<input
-			type="text"
-			eduInputText
-			placeholder="Buscar por nombre, DNI o correo..."
-			[ngModel]="searchTerm()"
-			(ngModelChange)="onSearchChange($event)"
-			data-info-anchor="admin-auditoria-correos-buscar-input"
-		/>
-	</div>
-
-	<div class="filter-dropdowns">
-		<edu-select
-			[options]="tipoOptions"
-			[optionLabel]="'label'"
-			[optionValue]="'value'"
-			[ngModel]="filterTipo()"
-			(ngModelChange)="onTipoChange($event)"
-			placeholder="Tipo"
-			appendTo="body"
-			data-info-anchor="admin-auditoria-correos-tipo-select"
-		/>
-	</div>
-
-	<edu-button
-		icon="pi pi-filter-slash"
-		[text]="true"
-		size="small"
-		class="btn-clear"
-		eduTooltip="Limpiar filtros"
-		eduTooltipPosition="top"
-		[disabled]="!hasActiveFilters()"
-		(click)="onClear()"
-		[pt]="{ root: { 'aria-label': 'Limpiar filtros' } }"
-		data-info-anchor="admin-auditoria-correos-limpiar-filtros-btn"
+<div class="page-filters">
+	<input
+		type="text"
+		class="filter-search"
+		eduInputText
+		aria-label="Buscar por nombre, DNI o correo"
+		placeholder="Buscar por nombre, DNI o correo…"
+		[ngModel]="searchTerm()"
+		(ngModelChange)="onSearchChange($event)"
+		data-info-anchor="admin-auditoria-correos-buscar-input"
 	/>
+
+	<edu-select
+		class="filter-type"
+		[options]="tipoOptions"
+		[optionLabel]="'label'"
+		[optionValue]="'value'"
+		[ngModel]="filterTipo()"
+		(ngModelChange)="onTipoChange($event)"
+		placeholder="Tipo"
+		appendTo="body"
+		data-info-anchor="admin-auditoria-correos-tipo-select"
+		[pt]="{ root: { 'aria-label': 'Tipo de persona' } }"
+	/>
+
+	@if (hasActiveFilters()) {
+		<button
+			type="button"
+			class="page-btn"
+			data-info-anchor="admin-auditoria-correos-limpiar-filtros-btn"
+			(click)="onClear()"
+		>
+			Limpiar filtros
+		</button>
+	}
+
+	<ng-content />
 </div>

@@ -43,6 +43,8 @@ export class EmailDeferEventDataFacade {
 		total: this.store.total(),
 		first: this.store.first(),
 		hasEvents: this.store.itemCount() > 0,
+		loaded: this.store.loaded(),
+		failed: !!this.store.error(),
 		filterTipo: this.store.filterTipo(),
 		filterDominio: this.store.filterDominio(),
 		filterDesde: this.store.filterDesde(),
@@ -69,12 +71,15 @@ export class EmailDeferEventDataFacade {
 	loadData(): void {
 		if (this.store.loading()) return;
 
+		this.store.clearError();
 		this.listLoader.run(this.api.getPaginado(this.getFiltros(), this.store.page(), this.store.pageSize()), {
 			action: 'cargar listado',
 			onData: (result) => {
 				this.store.setItems(result.data);
+				this.store.setLoaded(true);
 				this.store.setPagination(result.page, result.pageSize, result.total);
 			},
+			onError: () => this.store.setError('No se pudieron cargar los eventos de retraso.'),
 			notify: false,
 		});
 	}

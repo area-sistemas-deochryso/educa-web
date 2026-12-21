@@ -1,8 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { PageHeaderComponent } from '@intranet-shared/components';
+import {
+	ConclusionBlockComponent,
+	DetailPanelComponent,
+	EmptyCardComponent,
+	ListCardComponent,
+	ListDetailComponent,
+	PageContainerComponent,
+} from '@shared/components';
 import {
 	SkeletonColumnDef,
 	TableSkeletonComponent,
@@ -11,23 +18,29 @@ import {
 import { RateLimitDetailDrawerComponent } from './components/rate-limit-detail-drawer';
 import { RateLimitFiltersComponent } from './components/rate-limit-filters';
 import { RateLimitStatsComponent } from './components/rate-limit-stats';
-import { RateLimitTableComponent } from './components/rate-limit-table';
 import { HubContextBannerComponent, readHubContext } from '../hub-context-shared';
 import { RateLimitEventFiltro, RateLimitEventListaDto } from './models';
 import { RateLimitEventsFacade } from './services';
-import { EduButton, EduMessageService, EduToast } from '@edu-ui';
-import type { EduTableLazyLoadEvent } from '@edu-ui';
+import { buildRateLimitConclusion } from './services/rate-limit-conclusion';
+import { eventDetailRows, eventMeta, eventTitle } from './services/rate-limit-list-view';
+import { EduMessageService, EduPaginator, EduToast } from '@edu-ui';
+import type { EduPaginatorPageEvent } from '@edu-ui';
+
 @Component({
 	selector: 'app-rate-limit-events',
 	standalone: true,
 	imports: [
-		EduButton,
+		EduPaginator,
 		EduToast,
-		PageHeaderComponent,
+		PageContainerComponent,
+		ConclusionBlockComponent,
+		ListDetailComponent,
+		ListCardComponent,
+		DetailPanelComponent,
+		EmptyCardComponent,
 		TableSkeletonComponent,
 		RateLimitStatsComponent,
 		RateLimitFiltersComponent,
-		RateLimitTableComponent,
 		RateLimitDetailDrawerComponent,
 		HubContextBannerComponent],
 	providers: [EduMessageService],
@@ -44,8 +57,33 @@ export class RateLimitEventsComponent implements OnInit {
 
 	// #region Estado
 	readonly vm = this.facade.vm;
+	readonly conclusion = computed(() => buildRateLimitConclusion(this.vm().stats, this.vm().loadingStats));
+	/** Con filtros activos la tabla no es el historial completo, y así se rotula. */
+	readonly tableFiltered = computed(() => {
+		const f = this.vm().filter;
+		return !!(f.dni || f.rol || f.endpoint || f.policy || f.soloRechazados || f.desde || f.hasta || f.correlationId);
+	});
 	readonly hubFiltered = signal(false);
 	readonly hubFilterMessage = signal('');
+	// #endregion
+
+	// #region Lista + detalle
+	private readonly narrow = window.matchMedia?.('(max-width: 900px)').matches ?? false;
+	readonly selectedId = signal<number | null>(null);
+	/** En escritorio siempre hay una fila a la vista; en angosto el detalle se abre al tocarla. */
+	readonly selected = computed(() => {
+		const items = this.vm().items;
+		return items.find((i) => i.id === this.selectedId()) ?? (this.narrow ? null : (items[0] ?? null));
+	});
+	/** Vacío de verdad: sin filtros, sin error y sin ningún evento. */
+	readonly nothingRegistered = computed(() => {
+		const { error, loading, total, items } = this.vm();
+		return !error && !loading && !this.tableFiltered() && total === 0 && items.length === 0;
+	});
+	readonly showStats = signal(false);
+	readonly eventTitle = eventTitle;
+	readonly eventMeta = eventMeta;
+	readonly eventDetailRows = eventDetailRows;
 	// #endregion
 
 	// #region Skeleton
@@ -78,7 +116,7 @@ export class RateLimitEventsComponent implements OnInit {
 				const correlationId = params.get('correlationId');
 				if (correlationId) {
 					this.facade.updateFilter({ correlationId });
-				} else if (!this.vm().tableReady) {
+				} else {
 					this.facade.loadData();
 				}
 			});
@@ -94,11 +132,17 @@ export class RateLimitEventsComponent implements OnInit {
 		this.facade.updateFilter(partial);
 	}
 
-	onLazyLoad(event: EduTableLazyLoadEvent): void {
+	onPageChange(event: EduPaginatorPageEvent): void {
 		const rows = event.rows ?? this.vm().pageSize;
-		const first = event.first ?? 0;
-		const page = Math.floor(first / rows) + 1;
-		this.facade.loadPage(page, rows);
+		this.facade.loadPage((event.page ?? 0) + 1, rows);
+	}
+
+	onEndpointHistory(item: RateLimitEventListaDto): void {
+		this.facade.updateFilter({ endpoint: item.endpoint });
+	}
+
+	onShowRejected(): void {
+		this.facade.updateFilter({ soloRechazados: true });
 	}
 
 	onExportCsv(): void {

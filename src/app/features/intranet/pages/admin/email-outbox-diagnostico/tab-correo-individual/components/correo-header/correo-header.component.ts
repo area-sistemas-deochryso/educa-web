@@ -2,11 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { FormsModule } from '@angular/forms';
 
 import { ErrorHandlerService } from '@core/services/error';
-import { PageHeaderComponent } from '@intranet-shared/components/page-header';
 
 import { PersonaConCorreoDto, TipoPersona } from '../../models/correo-individual.models';
 import { CampoCorreoLabelPipe } from '../../pipes/campo-correo-label.pipe';
-import { EduAutoComplete, EduButton, EduTemplate, EduTooltip } from '@edu-ui';
+import { EduAutoComplete, EduTemplate } from '@edu-ui';
 import type { EduAutoCompleteCompleteEvent, EduAutoCompleteSelectEvent } from '@edu-ui';
 
 const TIPO_PERSONA_LABEL: Record<TipoPersona, string> = {
@@ -26,7 +25,7 @@ const TIPO_PERSONA_ICON: Record<TipoPersona, string> = {
 @Component({
 	selector: 'app-correo-header',
 	standalone: true,
-	imports: [FormsModule, EduAutoComplete, EduButton, EduTooltip, PageHeaderComponent, CampoCorreoLabelPipe, EduTemplate],
+	imports: [FormsModule, EduAutoComplete, CampoCorreoLabelPipe, EduTemplate],
 	templateUrl: './correo-header.component.html',
 	styleUrl: './correo-header.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,14 +1,3 @@
-<!-- #region Plan 43 Chat 1.1 — chip de origen + ventana legible -->
-@if (sourceChip(); as chip) {
-	<edu-tag
-		[value]="chip"
-		styleClass="tag-neutral source-chip"
-		[eduTooltip]="windowTooltip()"
-		eduTooltipPosition="top"
-	/>
-}
-<!-- #endregion -->
-
 <!-- #region Zona 1: Estado general (3 cards grandes) -->
 <section class="stats-general" aria-label="Estado general del día">
 	@for (card of generalCards(); track card.key) {
@@ -26,34 +15,33 @@
 </section>
 <!-- #endregion -->
 
-<!-- #region Zona 2: Banner semáforo cPanel -->
-<section
-	class="cpanel-banner"
-	[class]="'cpanel-banner--' + deferFailLevel()"
-	aria-label="Salud del canal cPanel"
->
-	<div class="cpanel-banner__icon">
-		@switch (deferFailLevel()) {
-			@case ('ok') {
-				<i class="pi pi-check-circle"></i>
+<!-- #region Zona 2: Aviso del servidor de correo (solo si hay algo que vigilar) -->
+@if (deferFailLevel() !== 'ok') {
+	<section
+		class="cpanel-banner"
+		[class]="'cpanel-banner--' + deferFailLevel()"
+		aria-label="Salud del servidor de correo"
+	>
+		<div class="cpanel-banner__icon">
+			@switch (deferFailLevel()) {
+				@case ('warning') {
+					<i class="pi pi-exclamation-triangle"></i>
+				}
+				@case ('critical') {
+					<i class="pi pi-times-circle"></i>
+				}
 			}
-			@case ('warning') {
-				<i class="pi pi-exclamation-triangle"></i>
-			}
-			@case ('critical') {
-				<i class="pi pi-times-circle"></i>
-			}
-		}
-	</div>
-	<div class="cpanel-banner__body">
-		<div class="cpanel-banner__headline">
-			<span class="cpanel-banner__title">Defer/Fail cPanel</span>
-			<span class="cpanel-banner__count">{{ deferFailCount() }}</span>
-			<span class="cpanel-banner__unit">acumulado del día</span>
 		</div>
-		<p class="cpanel-banner__message">{{ deferFailMessage() }}</p>
-	</div>
-</section>
+		<div class="cpanel-banner__body">
+			<div class="cpanel-banner__headline">
+				<span class="cpanel-banner__title">Rechazos y retrasos del servidor</span>
+				<span class="cpanel-banner__count">{{ deferFailCount() }}</span>
+				<span class="cpanel-banner__unit">acumulado del día</span>
+			</div>
+			<p class="cpanel-banner__message">{{ deferFailMessage() }}</p>
+		</div>
+	</section>
+}
 <!-- #endregion -->
 
 <!-- #region Zona 3: Desglose de fallos (6 cards compactas) -->
@@ -66,7 +54,7 @@
 		<span class="stats-breakdown__title">Desglose de fallos</span>
 		<span class="stats-breakdown__hint">
 			@if (totalFallos() === 0) {
-				Sin fallos hoy — valores en cero esperados
+				Sin fallos en el día
 			} @else {
 				Clasificación de los {{ totalFallos() }} correos que fallaron
 			}
@@ -74,11 +62,10 @@
 	</header>
 
 	<div class="stats-breakdown__grid">
-		@for (card of breakdownCards(); track card.key) {
+		@for (card of activeCauses(); track card.key) {
 			<div
 				class="stat-card stat-card--compact"
 				[class]="'stat-card--' + card.variant"
-				[class.stat-card--zero]="card.value === 0"
 			>
 				<div class="stat-icon-small">
 					<i [class]="card.icon"></i>
@@ -91,5 +78,9 @@
 			</div>
 		}
 	</div>
+
+	@if (zeroCauses()) {
+		<p class="stats-breakdown__zero">Sin casos: {{ zeroCauses() }}.</p>
+	}
 </section>
 <!-- #endregion -->

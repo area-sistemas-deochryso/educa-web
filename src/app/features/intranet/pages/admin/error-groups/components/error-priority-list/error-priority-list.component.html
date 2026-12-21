@@ -1,0 +1,46 @@
+<section class="priority" aria-labelledby="error-priority-title">
+	<header class="priority__header">
+		<h3 id="error-priority-title" class="priority__title">Qué revisar primero</h3>
+		<span class="priority__hint">Grupos activos, ordenados por severidad, frecuencia y recencia</span>
+	</header>
+
+	@if (loading()) {
+		<p class="priority__state" aria-live="polite">Cargando priorización…</p>
+	} @else if (failed()) {
+		<p class="priority__state">Sin datos: no se pudo cargar la priorización.</p>
+	} @else if (items().length === 0) {
+		<p class="priority__state">No hay grupos activos para priorizar.</p>
+	} @else {
+		<ol class="priority__list">
+			@for (item of visible(); track item.id) {
+				<li>
+					<button
+						type="button"
+						class="priority__row"
+						data-info-anchor="admin-error-groups-priority-row"
+						(click)="groupSelected.emit(item)"
+					>
+						<span class="priority__rank">{{ $index + 1 }}</span>
+						<span class="priority__body">
+							<span class="priority__message">{{ item.mensajeRepresentativo }}</span>
+							<span class="priority__meta">
+								{{ item.contadorTotal }} {{ item.contadorTotal === 1 ? 'vez' : 'veces' }} ·
+								{{ item.usuariosUnicos }} {{ item.usuariosUnicos === 1 ? 'usuario' : 'usuarios' }} ·
+								última {{ item.ultimaFecha | date: 'dd/MM HH:mm' }}
+								@if (item.contadorPostResolucion > 0) {
+									· volvió a ocurrir
+								}
+							</span>
+						</span>
+						<edu-tag [value]="item.severidad" [severity]="getSeveridadSeverity(item.severidad)" />
+					</button>
+				</li>
+			}
+		</ol>
+		@if (items().length > initialRows) {
+			<button type="button" class="priority__more" [attr.aria-expanded]="showAll()" (click)="toggleShowAll()">
+				{{ showAll() ? 'Ver menos' : 'Ver los ' + items().length + ' grupos' }}
+			</button>
+		}
+	}
+</section>

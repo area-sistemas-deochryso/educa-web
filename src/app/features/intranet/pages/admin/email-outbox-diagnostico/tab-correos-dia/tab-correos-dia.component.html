@@ -1,117 +1,205 @@
-<!-- #region Header (fuera de los sub-tabs — compartido por ambos) -->
-<app-correos-dia-header
-	[fechaConsulta]="vm().fechaConsulta"
-	[generatedAt]="vm().generatedAt"
-	[loading]="vm().loading"
-	(refresh)="onRefresh()"
-	(fechaChange)="onFechaChange($event)"
+<app-conclusion-block
+	[tone]="conclusion().tone"
+	[eyebrow]="eyebrow()"
+	[conclusion]="conclusion().conclusion"
+	[explanation]="conclusion().explanation"
+	[actionLabel]="actionLabel()"
+	(action)="onConclusionAction()"
 />
-<!-- #endregion -->
 
-<!-- #region Resumen (stat cards — always visible) -->
+<ng-template #controls>
+	<div class="page-filters">
+		<input
+			#buscar
+			type="search"
+			maxlength="200"
+			class="page-field page-field--search"
+			placeholder="Buscar estudiante…"
+			aria-label="Buscar estudiante por nombre"
+			[value]="search()"
+			(input)="onSearch(buscar.value)"
+		/>
+		<select
+			#causa
+			class="page-field page-field--select"
+			data-info-anchor="tab-switch"
+			aria-label="Causa"
+			(change)="onCauseSelect(causa.value)"
+		>
+			@for (option of causeOptions(); track option.id) {
+				<option [value]="option.id" [selected]="cause() === option.id">
+					{{ option.label }}{{ option.count === null ? '' : ' (' + option.count + ')' }}
+				</option>
+			}
+		</select>
+		@if (cause() === 'asistencias' && salonOptions().length > 0) {
+			<edu-multi-select
+				[options]="salonOptions()"
+				[ngModel]="selectedSalonIds()"
+				(ngModelChange)="onSalonesChange($event)"
+				optionLabel="nombre"
+				optionValue="id"
+				placeholder="Filtrar por salón"
+				display="chip"
+				[showClear]="true"
+				[filter]="salonOptions().length > 8"
+				appendTo="body"
+				[pt]="{ root: { 'aria-label': 'Filtrar por salón' } }"
+				data-info-anchor="admin-email-outbox-diagnostico-salon-filtro"
+			/>
+		}
+		<app-correos-dia-header
+			[fechaConsulta]="vm().fechaConsulta"
+			[generatedAt]="vm().generatedAt"
+			[loading]="vm().loading"
+			(refresh)="onRefresh()"
+			(fechaChange)="onFechaChange($event)"
+		/>
+		@if (reencolables().length > 0) {
+			<button type="button" class="page-btn" (click)="onReencolarTodos(reencolables())">
+				Reencolar todos ({{ reencolables().length }})
+			</button>
+		}
+		@if (cause() === 'asistencias' && items().length > 0) {
+			<button type="button" class="page-btn" data-info-anchor="exportar-excel-btn" (click)="onExport()">
+				Exportar Excel
+			</button>
+		}
+		<button type="button" class="page-btn" data-info-anchor="tab-switch" (click)="openCorreo.emit()">
+			Buscar un correo
+		</button>
+	</div>
+</ng-template>
+
 @if (vm().loading && !hasData()) {
-	<app-stats-skeleton [count]="3" iconPosition="right" />
-} @else if (vm().resumen; as resumen) {
-	<app-correos-dia-resumen [resumen]="resumen" />
-}
-<!-- #endregion -->
+	<app-table-skeleton [columns]="skeletonColumns" [rows]="8" />
+} @else if (!hasData()) {
+	<ng-container [ngTemplateOutlet]="controls" />
+	<app-empty-card
+		title="No se pudo cargar el diagnóstico"
+		hint="Vuelve a intentarlo o cambia la fecha."
+		[unknown]="true"
+		actionLabel="Reintentar"
+		(action)="onRefresh()"
+	/>
+} @else if (isEmpty()) {
+	<ng-container [ngTemplateOutlet]="controls" />
+	<app-empty-card
+		title="Sin entradas en la fecha"
+		hint="No hay entradas ni asistencias que revisar."
+		actionLabel="Actualizar"
+		(action)="onRefresh()"
+	/>
+} @else {
+	<app-list-detail
+		[open]="!!selected()"
+		detailLabel="Detalle de la entrada"
+		emptyText="Elige una entrada para ver el detalle y sus acciones."
+		(closed)="onSelect(null)"
+	>
+		<div list class="page-list">
+			<ng-container [ngTemplateOutlet]="controls" />
 
-<!-- #region Detail tabs (flat — formerly 3rd-level sub-sub-tabs) -->
-<edu-tabs value="entradas" class="detalle-tabs">
-	
-		<edu-tab value="entradas" data-info-anchor="tab-switch">
-			<i class="pi pi-sign-in"></i>
-			<span>Entradas sin correo</span>
-			@if (hasData() && vm().entradasSinCorreoEnviado.length > 0) {
-				<span class="tab-badge tab-badge--neutral">
-					{{ vm().entradasSinCorreoEnviado.length }}
-				</span>
+			@for (item of pageItems(); track item.key) {
+				<app-list-card
+					[title]="item.title"
+					[meta]="item.meta"
+					[chip]="item.chip"
+					[chipTone]="item.tone"
+					[selected]="selected()?.key === item.key"
+					(activate)="onSelect(item.key)"
+				/>
+			} @empty {
+				<p class="page-card" role="status">
+					@if (cause() === 'asistencias' && vm().attendanceGapsFailed) {
+						Sin datos: no se pudo cargar este listado.
+					} @else if (cause() === 'asistencias' && vm().attendanceGaps.length === 0) {
+						Cobertura completa: todas las asistencias tienen su correo.
+					} @else {
+						No hay entradas con estos filtros.
+					}
+				</p>
 			}
-		</edu-tab>
-		<edu-tab value="estudiantes" data-info-anchor="tab-switch">
-			<i class="pi pi-user-minus"></i>
-			<span>Sin correo apoderado</span>
-			@if (hasData() && vm().estudiantesSinCorreo.length > 0) {
-				<span class="tab-badge tab-badge--neutral">
-					{{ vm().estudiantesSinCorreo.length }}
-				</span>
-			}
-		</edu-tab>
-		<edu-tab value="apoderados" data-info-anchor="tab-switch">
-			<i class="pi pi-ban"></i>
-			<span>Apoderados blacklisteados</span>
-			@if (hasData() && vm().apoderadosBlacklisteados.length > 0) {
-				<span class="tab-badge tab-badge--neutral">
-					{{ vm().apoderadosBlacklisteados.length }}
-				</span>
-			}
-		</edu-tab>
-		<edu-tab value="enviados" data-info-anchor="tab-switch">
-			<i class="pi pi-check-circle"></i>
-			<span>Entradas con correo</span>
-			@if (hasData() && vm().entradasConCorreoEnviado.length > 0) {
-				<span class="tab-badge tab-badge--success">
-					{{ vm().entradasConCorreoEnviado.length }}
-				</span>
-			}
-		</edu-tab>
-		<edu-tab value="asistencias" data-info-anchor="tab-switch">
-			<i class="pi pi-calendar-times"></i>
-			<span>Asistencia sin correo confirmado</span>
-			@if (hasData() && vm().attendanceGaps.length > 0) {
-				<span class="tab-badge tab-badge--neutral">
-					{{ vm().attendanceGaps.length }}
-				</span>
-			}
-		</edu-tab>
-	
 
-	
-		<edu-tabpanel value="entradas">
-			@if (vm().loading && !hasData()) {
-				<app-table-skeleton [columns]="entradasColumns" [rows]="8" />
-			} @else if (hasData()) {
-				<app-entradas-sin-correo-table
-					[data]="vm().entradasSinCorreoEnviado"
-					(reencolarUno)="onReencolarUno($event)"
-					(reencolarTodos)="onReencolarTodos($event)"
+			@if (items().length > pageSize()) {
+				<edu-paginator
+					[rows]="pageSize()"
+					[first]="first()"
+					[totalRecords]="items().length"
+					[rowsPerPageOptions]="[10, 20, 50]"
+					[showCurrentPageReport]="true"
+					currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords}"
+					(onPageChange)="onPageChange($event)"
 				/>
 			}
-		</edu-tabpanel>
 
-		<edu-tabpanel value="estudiantes">
-			@if (vm().loading && !hasData()) {
-				<app-table-skeleton [columns]="listaSimpleColumns" [rows]="8" />
-			} @else if (hasData()) {
-				<app-estudiantes-sin-correo-table [data]="vm().estudiantesSinCorreo" />
+			@if (cause() === 'BLACKLISTED') {
+				<section class="related" aria-label="Apoderados bloqueados">
+					<h2>Apoderados bloqueados</h2>
+					@for (row of vm().apoderadosBlacklisteados; track row.correoMasked) {
+						<div class="page-card related__row">
+							<strong>{{ row.correoMasked }}</strong>
+							<span>
+								{{ row.motivoBloqueo }} · desde {{ row.fechaBloqueo | date: 'dd/MM/yyyy HH:mm' }} · hijos con entrada:
+								{{ row.hijosAfectadosConEntradaHoy }}
+							</span>
+						</div>
+					} @empty {
+						<p class="page-card">Ningún apoderado bloqueado afecta la fecha consultada.</p>
+					}
+				</section>
 			}
-		</edu-tabpanel>
 
-		<edu-tabpanel value="apoderados">
-			@if (vm().loading && !hasData()) {
-				<app-table-skeleton [columns]="blacklistColumns" [rows]="8" />
-			} @else if (hasData()) {
-				<app-apoderados-blacklisteados-table [data]="vm().apoderadosBlacklisteados" />
+			@if (cause() === 'SIN_CORREO') {
+				<section class="related" aria-label="Estudiantes sin correo apoderado">
+					<h2>Matrícula pendiente: sin correo de apoderado</h2>
+					@for (row of vm().estudiantesSinCorreo; track row.estudianteId) {
+						<div class="page-card related__row">
+							<strong>{{ row.nombreCompleto }}</strong>
+							<span>{{ row.salon }} · DNI {{ row.dniMasked }}</span>
+						</div>
+					} @empty {
+						<p class="page-card">Sin estudiantes en esta categoría.</p>
+					}
+				</section>
 			}
-		</edu-tabpanel>
+		</div>
 
-		<edu-tabpanel value="enviados">
-			@if (vm().loading && !hasData()) {
-				<app-table-skeleton [columns]="enviadosColumns" [rows]="8" />
-			} @else if (hasData()) {
-				<app-entradas-con-correo-table [data]="vm().entradasConCorreoEnviado" />
+		<div detail>
+			@if (selected(); as item) {
+				<app-detail-panel [title]="item.title" [rows]="item.rows">
+					@if (item.correlationId) {
+						<app-correlation-id-pill [id]="item.correlationId" />
+					}
+					@if (item.reencolable; as row) {
+						<button actions type="button" class="page-btn page-btn--primary" (click)="onReencolarUno(row)">
+							Reencolar correo
+						</button>
+					}
+					@if (item.bandejaDestinatario; as destinatario) {
+						<button actions type="button" class="page-btn page-btn--primary" (click)="onOpenBandeja(destinatario)">
+							Ver en bandeja
+						</button>
+					}
+					@if (item.perfil; as perfil) {
+						<button
+							actions
+							type="button"
+							class="page-btn"
+							data-info-anchor="admin-email-outbox-diagnostico-ver-perfil-btn"
+							(click)="onOpenPerfil(perfil)"
+						>
+							Ver perfil
+						</button>
+					}
+				</app-detail-panel>
 			}
-		</edu-tabpanel>
+		</div>
+	</app-list-detail>
+}
 
-		<edu-tabpanel value="asistencias">
-			@if (vm().loading && !hasData()) {
-				<app-table-skeleton [columns]="entradasColumns" [rows]="8" />
-			} @else if (hasData()) {
-				<app-attendance-gap-tile [data]="vm().attendanceGaps" />
-			}
-		</edu-tabpanel>
-
-</edu-tabs>
-<!-- #endregion -->
+@if (vm().resumen; as resumen) {
+	<app-correos-dia-resumen [resumen]="resumen" />
+}
 
 <edu-confirm-dialog />

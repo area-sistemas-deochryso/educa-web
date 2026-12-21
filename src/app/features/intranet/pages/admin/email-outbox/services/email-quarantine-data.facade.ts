@@ -39,6 +39,7 @@ export class EmailQuarantineDataFacade {
 		items: this.store.items(),
 		loading: this.store.loading(),
 		tableReady: this.store.tableReady(),
+		loadFailed: this.store.error() !== null,
 		page: this.store.page(),
 		pageSize: this.store.pageSize(),
 		totalRecords: this.store.totalRecords(),
@@ -95,12 +96,16 @@ export class EmailQuarantineDataFacade {
 		this.listLoader.run(this.api.getPaginado(this.getFiltros(), this.store.page(), this.store.pageSize()), {
 			action: 'cargar listado',
 			onData: (result) => {
+				this.store.setError(null);
 				this.store.setItems(result.data);
 				this.store.setPaginationData(result.page, result.pageSize, result.total);
 				this.store.setEstadisticas(this.deriveStats(result.total, result.data));
 				this.store.setTableReady(true);
 			},
-			onError: () => this.store.setTableReady(true),
+			onError: () => {
+				this.store.setError('LOAD_FAILED');
+				this.store.setTableReady(true);
+			},
 			notify: false,
 		});
 	}

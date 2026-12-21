@@ -23,6 +23,8 @@ export class EmailDeferEventStore extends BaseReadStore<EmailDeferEventDto> {
 	private readonly _filterDesde = signal<Date | null>(null);
 	private readonly _filterHasta = signal<Date | null>(null);
 
+	private readonly _loaded = signal(false);
+
 	private readonly _tipoOptions = signal<{ label: string; value: DeferEventTipo }[]>([]);
 	private readonly _tipoOptionsLoading = signal(true);
 
@@ -34,6 +36,9 @@ export class EmailDeferEventStore extends BaseReadStore<EmailDeferEventDto> {
 	readonly page = this._page.asReadonly();
 	readonly pageSize = this._pageSize.asReadonly();
 	readonly total = this._total.asReadonly();
+
+	/** `true` cuando el listado respondió bien al menos una vez. */
+	readonly loaded = this._loaded.asReadonly();
 
 	readonly filterTipo = this._filterTipo.asReadonly();
 	readonly filterDominio = this._filterDominio.asReadonly();
@@ -59,6 +64,10 @@ export class EmailDeferEventStore extends BaseReadStore<EmailDeferEventDto> {
 		this._total.set(total);
 	}
 	// #endregion
+
+	setLoaded(loaded: boolean): void {
+		this._loaded.set(loaded);
+	}
 
 	// #region Filtros
 	setFilterTipo(tipo: DeferEventTipo | null): void {

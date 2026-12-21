@@ -1,0 +1,25 @@
+<div class="list-detail" [class.list-detail--open]="open()">
+	<div class="list-detail__list">
+		<ng-content select="[list]" />
+	</div>
+
+	<aside
+		#detailRegion
+		class="list-detail__detail"
+		tabindex="-1"
+		[attr.aria-label]="detailLabel()"
+		(keydown.escape)="close()"
+	>
+		@if (open()) {
+			<button type="button" class="list-detail__close" (click)="close()">
+				<i class="pi pi-times" aria-hidden="true"></i>
+				Cerrar detalle
+			</button>
+		} @else {
+			<p class="list-detail__empty">{{ emptyText() }}</p>
+		}
+		<div [hidden]="!open()">
+			<ng-content select="[detail]" />
+		</div>
+	</aside>
+</div>

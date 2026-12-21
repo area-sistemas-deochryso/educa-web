@@ -15,6 +15,7 @@ export class CorreosDiaStore {
 	private readonly _sedeId = signal<number | null>(null);
 	// * Independiente del DTO principal — viene de un endpoint aparte (email-outbox), degradable.
 	private readonly _attendanceGaps = signal<AttendanceGapRow[]>([]);
+	private readonly _attendanceGapsFailed = signal(false);
 	// #endregion
 
 	// #region Lecturas públicas
@@ -24,6 +25,7 @@ export class CorreosDiaStore {
 	readonly fechaConsulta = this._fechaConsulta.asReadonly();
 	readonly sedeId = this._sedeId.asReadonly();
 	readonly attendanceGaps = this._attendanceGaps.asReadonly();
+	readonly attendanceGapsFailed = this._attendanceGapsFailed.asReadonly();
 	// #endregion
 
 	// #region Computed
@@ -72,6 +74,7 @@ export class CorreosDiaStore {
 		generatedAt: this.generatedAt(),
 		totalGap: this.totalGap(),
 		attendanceGaps: this._attendanceGaps(),
+		attendanceGapsFailed: this._attendanceGapsFailed(),
 	}));
 	// #endregion
 
@@ -94,6 +97,10 @@ export class CorreosDiaStore {
 
 	setSedeId(sedeId: number | null): void {
 		this._sedeId.set(sedeId);
+	}
+
+	setAttendanceGapsFailed(failed: boolean): void {
+		this._attendanceGapsFailed.set(failed);
 	}
 
 	setAttendanceGaps(items: AttendanceGapRow[]): void {

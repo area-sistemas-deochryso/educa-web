@@ -1,61 +1,57 @@
-<section class="stats-section">
-	<app-kpi-stats [items]="statsItems()" />
+@if (stats(); as data) {
+	<section class="stats-section">
+		<app-kpi-stats [items]="statsItems()" />
 
-	<!-- #region Breakdown — Top roles / Top endpoints -->
-	<div class="breakdown-grid">
-		<!-- Top roles -->
-		<div class="breakdown-card">
-			<h4 class="breakdown-title"><i class="pi pi-users"></i> Top roles</h4>
-			@if (stats()?.topRoles && stats()!.topRoles.length > 0) {
-				<table class="breakdown-table">
-					<thead>
-						<tr>
-							<th>Rol</th>
-							<th>Total</th>
-							<th>Rechazados</th>
-						</tr>
-					</thead>
-					<tbody>
-						@for (item of stats()!.topRoles; track item.key) {
+		<!-- #region Breakdown — Top roles / Top endpoints -->
+		<div class="breakdown-grid">
+			@if (data.topRoles.length > 0) {
+				<div class="breakdown-card">
+					<h4 class="breakdown-title"><i class="pi pi-users"></i> Roles más activos · últimas {{ data.horas }}h</h4>
+					<table class="breakdown-table">
+						<thead>
 							<tr>
-								<td class="breakdown-key" [eduTooltip]="item.key">{{ item.key }}</td>
-								<td>{{ item.total }}</td>
-								<td>{{ item.rechazados }}</td>
+								<th>Rol</th>
+								<th>Total</th>
+								<th>Rechazados</th>
 							</tr>
-						}
-					</tbody>
-				</table>
-			} @else {
-				<span class="breakdown-empty">sin datos</span>
+						</thead>
+						<tbody>
+							@for (item of data.topRoles; track item.key) {
+								<tr>
+									<td class="breakdown-key" [eduTooltip]="item.key">{{ item.key }}</td>
+									<td>{{ item.total }}</td>
+									<td>{{ item.rechazados }}</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			}
+
+			@if (data.topEndpoints.length > 0) {
+				<div class="breakdown-card">
+					<h4 class="breakdown-title"><i class="pi pi-link"></i> Endpoints más activos · últimas {{ data.horas }}h</h4>
+					<table class="breakdown-table">
+						<thead>
+							<tr>
+								<th>Endpoint</th>
+								<th>Total</th>
+								<th>Rechazados</th>
+							</tr>
+						</thead>
+						<tbody>
+							@for (item of data.topEndpoints; track item.key) {
+								<tr>
+									<td class="breakdown-key" [eduTooltip]="item.key" eduTooltipPosition="top">{{ item.key }}</td>
+									<td>{{ item.total }}</td>
+									<td>{{ item.rechazados }}</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
 			}
 		</div>
-
-		<!-- Top endpoints -->
-		<div class="breakdown-card">
-			<h4 class="breakdown-title"><i class="pi pi-link"></i> Top endpoints</h4>
-			@if (stats()?.topEndpoints && stats()!.topEndpoints.length > 0) {
-				<table class="breakdown-table">
-					<thead>
-						<tr>
-							<th>Endpoint</th>
-							<th>Total</th>
-							<th>Rechazados</th>
-						</tr>
-					</thead>
-					<tbody>
-						@for (item of stats()!.topEndpoints; track item.key) {
-							<tr>
-								<td class="breakdown-key" [eduTooltip]="item.key" eduTooltipPosition="top">{{ item.key }}</td>
-								<td>{{ item.total }}</td>
-								<td>{{ item.rechazados }}</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			} @else {
-				<span class="breakdown-empty">sin datos</span>
-			}
-		</div>
-	</div>
-	<!-- #endregion -->
-</section>
+		<!-- #endregion -->
+	</section>
+}

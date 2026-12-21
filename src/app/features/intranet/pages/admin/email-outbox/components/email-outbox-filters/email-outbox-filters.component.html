@@ -1,40 +1,44 @@
 <!-- #region Filtros -->
-<div class="filters-bar">
-	<div class="field field--search">
-		<label class="label-uppercase" for="filter-buscar">Buscar</label>
-		<edu-icon-field>
-			<edu-input-icon styleClass="pi pi-search" />
-			<input
-				maxlength="200"
-				id="filter-buscar"
-				eduInputText
-				type="text"
-				data-info-anchor="email-outbox-search-input"
-				placeholder="Destinatario o asunto..."
-				(input)="searchChange.emit($any($event.target).value)"
-			/>
-		</edu-icon-field>
-	</div>
+<div class="page-filters">
+	<input
+		class="filter-search"
+		maxlength="200"
+		eduInputText
+		type="text"
+		aria-label="Buscar destinatario o asunto"
+		data-info-anchor="email-outbox-search-input"
+		placeholder="Buscar destinatario o asunto…"
+		(input)="searchChange.emit($any($event.target).value)"
+	/>
 
-	<div class="field">
-		<label class="label-uppercase" for="filter-tipo">Tipo de correo</label>
-		<edu-select
-			inputId="filter-tipo"
-			data-info-anchor="admin-email-outbox-tipo-filter-select"
-			[options]="tipoOptions"
-			[ngModel]="filterTipo()"
-			(ngModelChange)="filterTipoChange.emit($event)"
-			optionLabel="label"
-			optionValue="value"
-			placeholder="Todos los tipos"
-			appendTo="body"
-		/>
-	</div>
+	<edu-select
+		class="filter-type"
+		data-info-anchor="admin-email-outbox-tipo-filter-select"
+		[options]="tipoOptions"
+		[ngModel]="filterTipo()"
+		(ngModelChange)="filterTipoChange.emit($event)"
+		optionLabel="label"
+		optionValue="value"
+		placeholder="Tipo"
+		appendTo="body"
+		[pt]="{ root: { 'aria-label': 'Tipo de correo' } }"
+	/>
 
+	<button type="button" class="page-btn" [attr.aria-expanded]="showAdvanced()" (click)="toggleAdvanced()">
+		<i class="pi pi-sliders-h" aria-hidden="true"></i>
+		Más filtros
+		@if (advancedCount() > 0) {
+			({{ advancedCount() }} activos)
+		}
+	</button>
+
+	<ng-content />
+</div>
+
+<div class="advanced" [hidden]="!showAdvanced()">
 	<div class="field">
-		<label class="label-uppercase" for="filter-estado">Estado del envío</label>
+		<span class="field__label">Estado del envío</span>
 		<edu-select
-			inputId="filter-estado"
 			data-info-anchor="email-outbox-status-filter-select"
 			[options]="estadoOptions"
 			[ngModel]="filterEstado()"
@@ -43,13 +47,13 @@
 			optionValue="value"
 			placeholder="Todos los estados"
 			appendTo="body"
+			[pt]="{ root: { 'aria-label': 'Estado del envío' } }"
 		/>
 	</div>
 
 	<div class="field">
-		<label class="label-uppercase" for="filter-tipo-fallo">Tipo de fallo</label>
+		<span class="field__label">Tipo de fallo</span>
 		<edu-select
-			inputId="filter-tipo-fallo"
 			data-info-anchor="admin-email-outbox-tipo-fallo-filter-select"
 			[options]="tipoFalloOptions"
 			[ngModel]="filterTipoFallo()"
@@ -58,13 +62,13 @@
 			optionValue="value"
 			placeholder="Cualquier fallo"
 			appendTo="body"
+			[pt]="{ root: { 'aria-label': 'Tipo de fallo' } }"
 		/>
 	</div>
 
 	<div class="field">
-		<label class="label-uppercase" for="filter-smtp-code">Código SMTP</label>
+		<span class="field__label">Código SMTP</span>
 		<edu-select
-			inputId="filter-smtp-code"
 			data-info-anchor="admin-email-outbox-smtp-code-filter-select"
 			[options]="smtpCodeOptions"
 			[ngModel]="filterLastSmtpCode()"
@@ -73,11 +77,12 @@
 			optionValue="value"
 			placeholder="Cualquier código"
 			appendTo="body"
+			[pt]="{ root: { 'aria-label': 'Código SMTP' } }"
 		/>
 	</div>
 
 	<div class="field">
-		<label class="label-uppercase">Desde</label>
+		<span class="field__label">Desde</span>
 		<edu-datepicker
 			placeholder="dd/mm/yyyy"
 			dateFormat="yy-mm-dd"
@@ -91,7 +96,7 @@
 	</div>
 
 	<div class="field">
-		<label class="label-uppercase">Hasta</label>
+		<span class="field__label">Hasta</span>
 		<edu-datepicker
 			placeholder="dd/mm/yyyy"
 			dateFormat="yy-mm-dd"
@@ -104,36 +109,22 @@
 		/>
 	</div>
 
-	<div class="field">
-		<label class="label-uppercase" for="filter-correlation">Correlation ID</label>
+	<label class="field">
+		<span class="field__label">Identificador de seguimiento</span>
 		<input
 			maxlength="200"
-			id="filter-correlation"
 			eduInputText
 			type="text"
 			data-info-anchor="admin-email-outbox-correlation-input"
-			placeholder="ID de correlación"
+			placeholder="Identificador"
 			[ngModel]="filterCorrelationId()"
 			(ngModelChange)="onCorrelationIdInput($event)"
 		/>
-	</div>
+	</label>
 
-	<div class="field field--clear">
-		<edu-button
-			type="button"
-			icon="pi pi-filter-slash"
-			[text]="true"
-			class="btn-clear"
-			eduTooltip="Limpiar filtros"
-			eduTooltipPosition="top"
-			data-info-anchor="email-outbox-clear-filters-btn"
-			(click)="onClearFilters()"
-			[pt]="{
-				root: {
-					'aria-label': 'Limpiar filtros',
-				},
-			}"
-		/>
-	</div>
+	<button type="button" class="page-btn" data-info-anchor="email-outbox-clear-filters-btn" (click)="onClearFilters()">
+		<i class="pi pi-filter-slash" aria-hidden="true"></i>
+		Limpiar filtros
+	</button>
 </div>
 <!-- #endregion -->

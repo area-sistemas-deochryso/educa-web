@@ -1,127 +1,174 @@
-<!-- #region Header -->
-<app-dashboard-header
-	[fechaConsulta]="vm().fechaConsulta"
-	[generatedAt]="vm().generatedAt"
-	[loading]="vm().loading"
-	(refresh)="onRefresh()"
-	(fechaChange)="onFechaChange($event)"
-/>
-<!-- #endregion -->
+<app-page-container heading="Dashboard del día">
+	<!-- Plan 39 Chat D — Banner B9 cross-páginas (defer-fail / mailbox-full) -->
+	<app-email-defer-fail-banner />
 
-<!-- Plan 39 Chat D — Banner B9 cross-páginas (defer-fail / mailbox-full) -->
-<app-email-defer-fail-banner />
+	@if (vm().error) {
+		<app-error-state [message]="getErrorMessage(vm().error!)" (retry)="onRefresh()" />
+	}
 
-@if (vm().error) {
-	<app-error-state [message]="getErrorMessage(vm().error!)" (retry)="onRefresh()" />
-}
+	<app-conclusion-block
+		[tone]="conclusion().tone"
+		[eyebrow]="conclusion().eyebrow"
+		[conclusion]="conclusion().conclusion"
+		[explanation]="conclusion().explanation"
+		[actionLabel]="conclusion().tone !== 'unknown' ? 'Ver fallos' : null"
+		(action)="showFailures()"
+	/>
 
-<!-- #region Tabs -->
-<edu-tabs value="resumen" class="dashboard-tabs">
-	
-		<edu-tab value="resumen" data-info-anchor="admin-email-outbox-dashboard-tab">
-			<i class="pi pi-th-large"></i>
-			<span>Resumen</span>
-		</edu-tab>
-		<edu-tab value="detalle" data-info-anchor="admin-email-outbox-dashboard-tab">
-			<i class="pi pi-list"></i>
-			<span>Detalle de fallos</span>
-			@if (totalFallos() + totalBounces() > 0) {
-				<span class="tab-badge">{{ totalFallos() + totalBounces() }}</span>
-			}
-		</edu-tab>
-		<edu-tab value="mapa" data-info-anchor="admin-email-outbox-dashboard-tab">
-			<i class="pi pi-compass"></i>
-			<span>Mapa de envío</span>
-		</edu-tab>
-	
+	<app-dashboard-header
+		[fechaConsulta]="vm().fechaConsulta"
+		[generatedAt]="vm().generatedAt"
+		[loading]="vm().loading"
+		(refresh)="onRefresh()"
+		(fechaChange)="onFechaChange($event)"
+	/>
 
-	
-		<!-- Tab 1: Resumen (cards + banner + desglose + chart) -->
-		<edu-tabpanel value="resumen">
-			@if (vm().loading && !hasData()) {
-				<app-stats-skeleton [count]="3" iconPosition="right" />
-			} @else if (vm().resumen; as resumen) {
-				<app-dashboard-resumen [resumen]="resumen" />
-			}
+	<!-- #region Actividad por hora, lista y detalle -->
+	@if (vm().loading) {
+		<app-table-skeleton [columns]="porTipoSkeletonColumns" [rows]="4" />
+	} @else if (vm().error || !hasData()) {
+		<app-empty-card title="Sin datos de la actividad del día" [unknown]="true" />
+	} @else {
+		<app-dashboard-chart-hora [hours]="hours()" [selectedHour]="selected()?.hora ?? null" (pick)="selectedHour.set($event)" />
 
-			@if (vm().loading && !hasData()) {
-				<section class="chart-skeleton" aria-hidden="true">
-					<div class="chart-skeleton-bars">
-						@for (i of [].constructor(24); track $index) {
-							<div class="chart-skeleton-bar"></div>
-						}
-					</div>
-				</section>
-			} @else if (hasData()) {
-				<app-dashboard-chart-hora [data]="vm().porHora" />
-			}
-		</edu-tabpanel>
-
-		<!-- Tab 2: Detalle (KPIs + tablas) -->
-		<edu-tabpanel value="detalle">
-			<!-- #region KPIs del detalle -->
-			@if (vm().loading && !hasData()) {
-				<app-stats-skeleton [count]="4" iconPosition="right" />
-			} @else if (hasData()) {
-				<section class="detalle-kpis" aria-label="Resumen de fallos del día">
-					@for (card of detalleKpiCards(); track card.key) {
-						<div
-							class="stat-card"
-							[class]="'stat-card--' + card.variant"
-							[class.stat-card--zero]="card.value === 0"
-						>
-							<div class="stat-content">
-								<span class="stat-label">{{ card.label }}</span>
-								<span class="stat-value">{{ card.value }}</span>
-								<span class="stat-sublabel">{{ card.sublabel }}</span>
-							</div>
-							<div class="stat-icon">
-								<i [class]="card.icon"></i>
-							</div>
-						</div>
+		@if (activeHours().length === 0) {
+			<app-empty-card title="No se registraron envíos" hint="Elige otra fecha para ver su actividad." />
+		} @else {
+			<app-list-detail [open]="!!selected()" detailLabel="Detalle de la hora" (closed)="selectedHour.set(null)">
+				<div list class="page-list">
+					@for (row of activeHours(); track row.hour.hora) {
+						<app-list-card
+							[title]="row.title"
+							[meta]="row.meta"
+							[chip]="row.chip.label"
+							[chipTone]="row.chip.tone"
+							[selected]="selected()?.hora === row.hour.hora"
+							(activate)="selectedHour.set(row.hour.hora)"
+						/>
 					}
-				</section>
-			}
-			<!-- #endregion -->
-
-			<div class="tables-stack">
-				<!-- Fallos del día (lo más útil arriba) -->
-				@if (vm().loading && !hasData()) {
-					<app-table-skeleton [columns]="fallosSkeletonColumns" [rows]="6" />
-				} @else if (hasData()) {
-					<app-dashboard-fallos-table [items]="vm().fallosDia" />
-				}
-
-				<!-- Fila 2 columnas: PorTipo (chica) + Bounces (grande) -->
-				<div class="tables-grid">
-					<div class="tables-grid__left">
-						@if (vm().loading && !hasData()) {
-							<app-table-skeleton [columns]="porTipoSkeletonColumns" [rows]="4" />
-						} @else if (hasData()) {
-							<app-dashboard-por-tipo-table [data]="vm().porTipo" />
-						}
-					</div>
-
-					<div class="tables-grid__right">
-						@if (vm().loading && !hasData()) {
-							<app-table-skeleton [columns]="bouncersSkeletonColumns" [rows]="8" />
-						} @else if (hasData()) {
-							<app-dashboard-bouncers-table [data]="vm().bouncesAcumulados" />
-						}
-					</div>
 				</div>
+				<div detail>
+					@if (selected(); as hour) {
+						<app-detail-panel [title]="hour.label" [rows]="detailRows()">
+							@if (failures().length > 0) {
+								<ul class="failures" aria-label="Correos fallidos en esta hora">
+									@for (item of failures(); track item.id) {
+										<li>
+											<span class="failures__who">{{ item.destinatario }}</span>
+											<span>{{ tipoLabel(item.tipo) }}</span>
+										</li>
+									}
+								</ul>
+							}
+							<a actions class="page-btn page-btn--primary" routerLink="/intranet/admin/monitoreo/correos/bandeja">
+								Abrir en Bandeja
+							</a>
+						</app-detail-panel>
+					}
+				</div>
+			</app-list-detail>
+		}
+	}
+	<!-- #endregion -->
 
-				<!-- Fallos por sender (pivot remitente × tipoFallo) -->
-				@if (hasData()) {
-					<app-dashboard-fallos-por-sender-table [data]="vm().fallosPorSender" />
+	<!-- #region Tabs -->
+	<div #tabsRegion>
+	<edu-tabs [value]="activeTab()" (valueChange)="activeTab.set($event)" class="dashboard-tabs">
+
+			<edu-tab value="resumen" data-info-anchor="admin-email-outbox-dashboard-tab">
+				<i class="pi pi-th-large"></i>
+				<span>Cifras del día</span>
+			</edu-tab>
+			<edu-tab value="detalle" data-info-anchor="admin-email-outbox-dashboard-tab">
+				<i class="pi pi-list"></i>
+				<span>Detalle de fallos</span>
+				@if (totalFallos() > 0) {
+					<span class="tab-badge">{{ totalFallos() }}</span>
 				}
-			</div>
-		</edu-tabpanel>
+			</edu-tab>
+			<edu-tab value="mapa" data-info-anchor="admin-email-outbox-dashboard-tab">
+				<i class="pi pi-compass"></i>
+				<span>Mapa de envío</span>
+			</edu-tab>
 
-		<!-- Tab 3: Mapa de envío (Plan 39 Chat C) -->
-		<edu-tabpanel value="mapa">
-			<app-mapa-envio-tab />
-		</edu-tabpanel>
-	
-</edu-tabs>
-<!-- #endregion -->
+
+
+			<!-- Tab 1: cifras (cards + aviso del servidor + desglose) -->
+			<edu-tabpanel value="resumen">
+				@if (vm().loading && !hasData()) {
+					<app-stats-skeleton [count]="3" iconPosition="right" />
+				} @else if (vm().resumen; as resumen) {
+					<app-dashboard-resumen [resumen]="resumen" />
+				}
+			</edu-tabpanel>
+
+			<!-- Tab 2: Detalle (KPIs + tablas) -->
+			<edu-tabpanel value="detalle">
+				<!-- #region KPIs del detalle -->
+				@if (vm().loading && !hasData()) {
+					<app-stats-skeleton [count]="4" iconPosition="right" />
+				} @else if (hasData()) {
+					<section class="detalle-kpis" aria-label="Resumen de fallos del día">
+						@for (card of detalleKpiCards(); track card.key) {
+							<div
+								class="stat-card"
+								[class]="'stat-card--' + card.variant"
+								[class.stat-card--zero]="card.value === 0"
+							>
+								<div class="stat-content">
+									<span class="stat-label">{{ card.label }}</span>
+									<span class="stat-value">{{ card.value }}</span>
+									<span class="stat-sublabel">{{ card.sublabel }}</span>
+								</div>
+								<div class="stat-icon">
+									<i [class]="card.icon"></i>
+								</div>
+							</div>
+						}
+					</section>
+				}
+				<!-- #endregion -->
+
+				<div class="tables-stack">
+					<!-- Fallos del día (lo más útil arriba) -->
+					@if (vm().loading && !hasData()) {
+						<app-table-skeleton [columns]="fallosSkeletonColumns" [rows]="6" />
+					} @else if (hasData()) {
+						<app-dashboard-fallos-table [items]="vm().fallosDia" />
+					}
+
+					<!-- Fila 2 columnas: PorTipo (chica) + Bounces (grande) -->
+					<div class="tables-grid">
+						<div class="tables-grid__left">
+							@if (vm().loading && !hasData()) {
+								<app-table-skeleton [columns]="porTipoSkeletonColumns" [rows]="4" />
+							} @else if (hasData()) {
+								<app-dashboard-por-tipo-table [data]="vm().porTipo" />
+							}
+						</div>
+
+						<div class="tables-grid__right">
+							@if (vm().loading && !hasData()) {
+								<app-table-skeleton [columns]="bouncersSkeletonColumns" [rows]="8" />
+							} @else if (hasData()) {
+								<app-dashboard-bouncers-table [data]="vm().bouncesAcumulados" />
+							}
+						</div>
+					</div>
+
+					<!-- Fallos por sender (pivot remitente × tipoFallo) -->
+					@if (hasData()) {
+						<app-dashboard-fallos-por-sender-table [data]="vm().fallosPorSender" />
+					}
+				</div>
+			</edu-tabpanel>
+
+			<!-- Tab 3: Mapa de envío (Plan 39 Chat C) -->
+			<edu-tabpanel value="mapa">
+				<app-mapa-envio-tab />
+			</edu-tabpanel>
+
+	</edu-tabs>
+	</div>
+	<!-- #endregion -->
+</app-page-container>

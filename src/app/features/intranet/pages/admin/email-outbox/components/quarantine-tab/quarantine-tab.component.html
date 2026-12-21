@@ -1,163 +1,182 @@
-@if (hubFiltered()) {
-	<app-hub-context-banner
-		level="critical"
-		[message]="hubFilterMessage()"
-		(clearFilter)="clearHubFilter()"
-	/>
-}
+<app-page-container heading="Correos en cuarentena">
+	@if (hubFiltered()) {
+		<app-hub-context-banner level="critical" [message]="hubFilterMessage()" (clearFilter)="clearHubFilter()" />
+	}
 
-<app-domain-blocked-alert-banner />
+	<app-conclusion-block
+		[tone]="conclusion().tone"
+		[eyebrow]="conclusion().eyebrow"
+		[conclusion]="conclusion().conclusion"
+		[explanation]="conclusion().explanation"
+	>
+		@if (conclusion().action === 'retry') {
+			<button type="button" class="page-btn page-btn--primary" (click)="onConclusionAction()">Reintentar</button>
+		}
+		@if (conclusion().action === 'only-active') {
+			<button type="button" class="page-btn" (click)="onConclusionAction()">Ver solo activas</button>
+		}
+		@if (conclusion().action === 'open-next') {
+			<button type="button" class="page-btn" (click)="onConclusionAction()">Ver el más próximo</button>
+		}
+		<button
+			type="button"
+			class="page-btn"
+			[class.page-btn--primary]="conclusion().action !== 'retry'"
+			data-info-anchor="admin-email-outbox-quarantine-agregar-btn"
+			(click)="onOpenAddDialog()"
+		>
+			Poner en cuarentena
+		</button>
+	</app-conclusion-block>
 
-@if (vm().estadisticas; as stats) {
-	<section class="stats-inline">
-		<div class="stat-pill">
-			<span class="stat-pill-label">Total</span>
-			<span class="stat-pill-value">{{ stats.total }}</span>
-		</div>
-		<div class="stat-pill stat-pill--active">
-			<span class="stat-pill-label">Activas</span>
-			<span class="stat-pill-value">{{ stats.activas }}</span>
-		</div>
-		<div class="stat-pill stat-pill--inactive">
-			<span class="stat-pill-label">Liberadas</span>
-			<span class="stat-pill-value">{{ stats.liberadas }}</span>
-		</div>
-		@if (vm().trend.length > 0) {
-			<div class="stat-sparkline-inline">
-				<app-mini-sparkline
-					[data]="trendNumbers()"
-					color="var(--orange-400)"
-					ariaLabel="Tendencia últimos 30 días: cuarentena"
-				/>
-				@if (trendSummaryValue().avg7d > 0 || trendSummaryValue().max30d > 0) {
-					<span class="stat-trend-summary">
-						promedio 7d: {{ trendSummaryValue().avg7d | number }} · máx 30d: {{ trendSummaryValue().max30d | number }}
-					</span>
+	<app-domain-blocked-alert-banner />
+
+	@if (isEmpty()) {
+		<app-empty-card
+			[title]="vm().loadFailed ? 'No se pudo cargar la cuarentena' : 'Ninguna dirección en cuarentena'"
+			[hint]="
+				vm().loadFailed
+					? 'Vuelve a intentarlo en unos minutos.'
+					: 'Las cuarentenas se crean solas ante rebotes temporales repetidos o buzón lleno.'
+			"
+			[unknown]="vm().loadFailed"
+			[actionLabel]="vm().loadFailed ? 'Reintentar' : 'Refrescar'"
+			(action)="onRefresh()"
+		>
+			@if (!vm().loadFailed && vm().filterEstado === 'activa') {
+				<button type="button" class="page-btn" (click)="onFilterEstadoChange('liberada')">Ver liberadas</button>
+			}
+		</app-empty-card>
+	} @else {
+		<app-list-detail
+			[open]="!!vm().drawerItem"
+			detailLabel="Detalle de la cuarentena"
+			emptyText="Elige un correo para ver el detalle y sus acciones."
+			(closed)="onDrawerClose()"
+		>
+			<div list class="page-list">
+				<div class="page-filters">
+					<input
+						#search
+						type="search"
+						maxlength="200"
+						class="page-field page-field--search"
+						data-info-anchor="email-outbox-search-input"
+						placeholder="Buscar destinatario…"
+						aria-label="Buscar por destinatario"
+						[value]="vm().searchTerm"
+						(input)="onSearchChange(search.value)"
+					/>
+					<select
+						#estado
+						class="page-field page-field--select"
+						data-info-anchor="email-outbox-status-filter-select"
+						aria-label="Estado"
+						(change)="onEstadoSelect(estado.value)"
+					>
+						<option value="" [selected]="!vm().filterEstado">Estado: todos</option>
+						@for (option of estadoOptions; track option.value) {
+							<option [value]="option.value" [selected]="option.value === vm().filterEstado">
+								Estado: {{ option.label.toLowerCase() }}
+							</option>
+						}
+					</select>
+					<button type="button" class="page-btn" [attr.aria-expanded]="showFilters()" (click)="toggleFilters()">
+						Más filtros
+					</button>
+					<button type="button" class="page-btn" data-info-anchor="email-outbox-refresh-btn" (click)="onRefresh()">
+						Refrescar
+					</button>
+					<button
+						type="button"
+						class="page-btn"
+						data-info-anchor="email-outbox-export-csv-btn"
+						aria-label="Exportar cuarentenas a CSV (página actual)"
+						[disabled]="vm().items.length === 0"
+						(click)="onExportCsv()"
+					>
+						Exportar
+					</button>
+				</div>
+
+				@if (showFilters()) {
+					<div class="page-filters">
+						<select
+							#motivo
+							class="page-field page-field--search"
+							data-info-anchor="email-outbox-motivo-filter-select"
+							aria-label="Motivo"
+							(change)="onMotivoSelect(motivo.value)"
+						>
+							<option value="" [selected]="!vm().filterMotivo">Motivo: todos</option>
+							@for (option of motivoOptions; track option.value) {
+								<option [value]="option.value" [selected]="option.value === vm().filterMotivo">
+									{{ option.label }}
+								</option>
+							}
+						</select>
+						<button type="button" class="page-btn" data-info-anchor="email-outbox-clear-filters-btn" (click)="onClearFiltros()">
+							Limpiar filtros
+						</button>
+					</div>
+				}
+
+				@if (vm().tableReady) {
+					<app-quarantine-list
+						[items]="vm().items"
+						[loading]="vm().loading"
+						[total]="vm().totalRecords"
+						[page]="vm().page"
+						[pageSize]="vm().pageSize"
+						[hasActiveFilters]="vm().hasActiveFilters"
+						[loadFailed]="vm().loadFailed"
+						[selectedId]="vm().drawerItem?.id ?? null"
+						(viewDetail)="onViewDetail($event)"
+						(pageChange)="onPageChange($event)"
+					/>
+				} @else {
+					<app-table-skeleton [columns]="skeletonColumns" [rows]="10" />
+				}
+
+				@if (vm().trend.length > 0) {
+					<div class="trend-inline">
+						<span class="trend-inline__label">Tendencia · últimos 30 días</span>
+						<app-mini-sparkline
+							[data]="trendNumbers()"
+							color="var(--orange-400)"
+							ariaLabel="Tendencia de cuarentenas, últimos 30 días"
+						/>
+						@if (trendSummaryValue().avg7d > 0 || trendSummaryValue().max30d > 0) {
+							<span class="trend-inline__label">
+								promedio 7 días: {{ trendSummaryValue().avg7d | number }} · máximo 30 días:
+								{{ trendSummaryValue().max30d | number }}
+							</span>
+						}
+					</div>
 				}
 			</div>
-		}
-	</section>
-}
+			<div detail>
+				@if (vm().drawerItem; as item) {
+					<app-quarantine-detail-drawer
+						[entry]="item"
+						[detalle]="vm().drawerDetalle"
+						(release)="onDrawerRelease($event)"
+					/>
+				}
+			</div>
+		</app-list-detail>
+	}
 
-<div class="filters-bar">
-	<div class="search-box">
-		<i class="pi pi-search"></i>
-		<input
-			maxlength="200"
-			type="text"
-			eduInputText
-			data-info-anchor="email-outbox-search-input"
-			placeholder="Buscar por destinatario..."
-			[ngModel]="vm().searchTerm"
-			(ngModelChange)="onSearchChange($event)"
-		/>
-	</div>
-
-	<div class="filter-dropdowns">
-		<edu-select
-			data-info-anchor="email-outbox-status-filter-select"
-			[options]="estadoOptions"
-			optionLabel="label"
-			optionValue="value"
-			[ngModel]="vm().filterEstado"
-			(ngModelChange)="onFilterEstadoChange($event)"
-			placeholder="Estado"
-			[showClear]="true"
-			appendTo="body"
-		/>
-		<edu-select
-			data-info-anchor="email-outbox-motivo-filter-select"
-			[options]="motivoOptions"
-			optionLabel="label"
-			optionValue="value"
-			[ngModel]="vm().filterMotivo"
-			(ngModelChange)="onFilterMotivoChange($event)"
-			placeholder="Motivo"
-			[showClear]="true"
-			appendTo="body"
-		/>
-	</div>
-
-	<edu-button
-		icon="pi pi-filter-slash"
-		[text]="true"
-		size="small"
-		class="btn-clear"
-		eduTooltip="Limpiar filtros"
-		eduTooltipPosition="top"
-		data-info-anchor="email-outbox-clear-filters-btn"
-		(click)="onClearFiltros()"
-		[pt]="{ root: { 'aria-label': 'Limpiar filtros' } }"
+	<app-quarantine-add-dialog
+		[visible]="vm().dialogVisible"
+		[formData]="vm().formData"
+		(visibleChange)="onDialogVisibleChange($event)"
+		(destinatarioChange)="onDialogDestinatarioChange($event)"
+		(durationChange)="onDialogDurationChange($event)"
+		(observacionChange)="onDialogObservacionChange($event)"
+		(confirmAdd)="onDialogConfirm($event)"
+		(cancelAdd)="onDialogCancel()"
 	/>
 
-	<edu-button
-		icon="pi pi-refresh"
-		[text]="true"
-		size="small"
-		eduTooltip="Refrescar"
-		eduTooltipPosition="top"
-		data-info-anchor="email-outbox-refresh-btn"
-		(click)="onRefresh()"
-		[pt]="{ root: { 'aria-label': 'Refrescar' } }"
-	/>
-
-	<edu-button
-		icon="pi pi-download"
-		[text]="true"
-		size="small"
-		eduTooltip="Exportar CSV (página actual)"
-		eduTooltipPosition="top"
-		data-info-anchor="email-outbox-export-csv-btn"
-		(click)="onExportCsv()"
-		[disabled]="vm().items.length === 0"
-		[pt]="{ root: { 'aria-label': 'Exportar CSV' } }"
-	/>
-
-	<edu-button
-		label="Agregar"
-		icon="pi pi-plus"
-		size="small"
-		severity="success"
-		data-info-anchor="admin-email-outbox-quarantine-agregar-btn"
-		(click)="onOpenAddDialog()"
-		[pt]="{ root: { 'aria-label': 'Agregar cuarentena manual' } }"
-	/>
-</div>
-
-@if (vm().tableReady) {
-	<app-quarantine-table
-		[items]="vm().items"
-		[loading]="vm().loading"
-		[total]="vm().totalRecords"
-		[page]="vm().page"
-		[pageSize]="vm().pageSize"
-		[hasActiveFilters]="vm().hasActiveFilters"
-		(viewDetail)="onViewDetail($event)"
-		(release)="onRelease($event)"
-		(lazyLoad)="onLazyLoad($event)"
-	/>
-} @else {
-	<app-table-skeleton [columns]="skeletonColumns" [rows]="10" />
-}
-
-<app-quarantine-add-dialog
-	[visible]="vm().dialogVisible"
-	[formData]="vm().formData"
-	(visibleChange)="onDialogVisibleChange($event)"
-	(destinatarioChange)="onDialogDestinatarioChange($event)"
-	(durationChange)="onDialogDurationChange($event)"
-	(observacionChange)="onDialogObservacionChange($event)"
-	(confirmAdd)="onDialogConfirm($event)"
-	(cancelAdd)="onDialogCancel()"
-/>
-
-<app-quarantine-detail-drawer
-	[visible]="vm().drawerVisible"
-	[entry]="vm().drawerItem"
-	[detalle]="vm().drawerDetalle"
-	(visibleChange)="onDrawerVisibleChange($event)"
-	(closeDrawer)="onDrawerClose()"
-	(release)="onDrawerRelease($event)"
-/>
-
-<edu-confirm-dialog />
+	<edu-confirm-dialog />
+</app-page-container>

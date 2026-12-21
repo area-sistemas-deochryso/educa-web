@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
 	EMAIL_OUTBOX_ESTADOS,
@@ -10,7 +10,14 @@ import {
 
 import { TIPOS_FALLO } from '../../models/tipo-fallo.models';
 import { TipoFalloLabelPipe } from '@features/intranet/pages/admin/email-outbox-shared';
-import { EduButton, EduDatePicker, EduIconField, EduInputIcon, EduInputText, EduSelect, EduTooltip } from '@edu-ui';
+import { EduDatePicker, EduInputText, EduSelect } from '@edu-ui';
+
+const ESTADO_LABELS: Record<EmailOutboxEstado, string> = {
+	PENDING: 'Pendiente',
+	PROCESSING: 'Procesando',
+	SENT: 'Enviado',
+	FAILED: 'Fallido',
+};
 
 interface SelectOption {
 	label: string;
@@ -20,15 +27,7 @@ interface SelectOption {
 @Component({
 	selector: 'app-email-outbox-filters',
 	standalone: true,
-	imports: [
-		FormsModule,
-		EduInputText,
-		EduSelect,
-		EduDatePicker,
-		EduIconField,
-		EduInputIcon,
-		EduButton,
-		EduTooltip],
+	imports: [FormsModule, EduInputText, EduSelect, EduDatePicker],
 	templateUrl: './email-outbox-filters.component.html',
 	styleUrl: './email-outbox-filters.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +59,24 @@ export class EmailOutboxFiltersComponent {
 	readonly hasta = signal<Date | null>(null);
 	// #endregion
 
+	// #region Filtros secundarios (plegados salvo que alguno esté aplicado)
+	private readonly moreRequested = signal(false);
+
+	readonly advancedCount = computed(
+		() =>
+			[this.filterEstado(), this.filterTipoFallo(), this.filterLastSmtpCode(), this.filterCorrelationId(), this.desde(), this.hasta()].filter(
+				Boolean,
+			).length,
+	);
+
+	/** Un filtro aplicado (p. ej. por enlace con `correlationId`) nunca queda escondido. */
+	readonly showAdvanced = computed(() => this.moreRequested() || this.advancedCount() > 0);
+
+	toggleAdvanced(): void {
+		this.moreRequested.update((open) => !open);
+	}
+	// #endregion
+
 	// #region Opciones
 	readonly tipoOptions: SelectOption[] = [
 		{ label: 'Todos', value: null },
@@ -67,7 +84,7 @@ export class EmailOutboxFiltersComponent {
 
 	readonly estadoOptions: SelectOption[] = [
 		{ label: 'Todos', value: null },
-		...EMAIL_OUTBOX_ESTADOS.map((e) => ({ label: e, value: e }))];
+		...EMAIL_OUTBOX_ESTADOS.map((e) => ({ label: ESTADO_LABELS[e], value: e }))];
 
 	readonly tipoFalloOptions: SelectOption[] = (() => {
 		const labelPipe = new TipoFalloLabelPipe();
@@ -99,6 +116,8 @@ export class EmailOutboxFiltersComponent {
 	}
 
 	onClearFilters(): void {
+		this.desde.set(null);
+		this.hasta.set(null);
 		this.clearFiltersChange.emit();
 	}
 	// #endregion

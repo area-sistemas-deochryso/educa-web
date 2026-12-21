@@ -1,77 +1,103 @@
-<!-- #region Header -->
-<!-- subtitle ↓ refleja INV-MAIL01: rechazo silencioso pre-encolado en EmailOutboxService. -->
-<app-page-header
-	icon="pi pi-envelope"
-	title="Validación de Datos"
-	subtitle="Correos activos con formato inválido que el sistema rechaza silenciosamente al encolar"
->
-	<edu-button
-		icon="pi pi-refresh"
-		label="Refrescar"
-		[outlined]="true"
-		size="small"
-		(click)="refresh()"
-		[loading]="vm().loading"
-		[success]="refreshed()"
-		successLabel="Datos actualizados"
-		[ripple]="true"
-		data-info-anchor="admin-auditoria-correos-refrescar-btn"
+<app-page-container heading="Validación de datos">
+	<app-conclusion-block
+		[tone]="conclusion().tone"
+		eyebrow="Validación de datos · ahora"
+		[conclusion]="conclusion().conclusion"
+		[explanation]="conclusion().explanation"
+		[actionLabel]="refreshed() ? 'Datos actualizados' : vm().loading ? 'Revisando…' : 'Revisar de nuevo'"
+		(action)="refresh()"
 	/>
-</app-page-header>
-<!-- #endregion -->
 
-<!-- Plan 39 Chat D — Banner B9 cross-páginas (defer-fail / mailbox-full) -->
-<app-email-defer-fail-banner />
+	<!-- Plan 39 Chat D — Banner B9 cross-páginas (defer-fail / mailbox-full) -->
+	<app-email-defer-fail-banner />
 
-@if (vm().error) {
-	<div class="error-banner">
-		<i class="pi pi-exclamation-triangle"></i>
-		<span>{{ vm().error }}</span>
-	</div>
-}
-
-@if (!vm().tableReady) {
-	<app-auditoria-correos-skeleton />
-} @else {
-	<!-- #region Banner informativo sobre caracteres invisibles (B9) -->
-	<details class="info-banner-collapsible">
-		<summary>
-			<i class="pi pi-info-circle"></i>
-			¿Por qué aparecen estos registros?
-		</summary>
-		<div class="info-banner-body">
-			<p>
-				Estos correos existen en tus registros pero <strong>no pasan el validador</strong>.
-				El caso más común son <strong>caracteres invisibles</strong> (espacios no rompibles,
-				zero-width space) o tildes/ñ que el correo no ve pero el validador sí.
-			</p>
-			<p>
-				Al ir a Usuarios desde la tabla, se abre directamente el registro del usuario
-				afectado para que corrijas el dato en la fuente. Tip: pega el correo viejo en
-				Notepad++ o VS Code con whitespace visible para detectar los caracteres invisibles.
-			</p>
+	@if (vm().error) {
+		<div class="error-banner" role="alert">
+			<i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+			<span>{{ vm().error }}</span>
 		</div>
-	</details>
-	<!-- #endregion -->
+	}
 
-	<!-- #region Stats + Filtros + Tabla -->
-	<app-auditoria-correos-stats [stats]="vm().stats" />
+	@if (!vm().tableReady) {
+		<app-auditoria-correos-skeleton />
+	} @else if (vm().universeTotal === 0) {
+		@if (vm().error) {
+			<app-empty-card
+				title="Sin datos de la validación"
+				[unknown]="true"
+				actionLabel="Reintentar"
+				(action)="refresh()"
+			/>
+		} @else {
+			<app-empty-card
+				title="Todos los correos activos tienen un formato válido"
+				hint="Estudiantes 0 · Apoderados 0 · Profesores 0"
+				actionLabel="¿Qué se valida?"
+				(action)="toggleHelp()"
+			>
+				@if (helpOpen()) {
+					<p class="help">{{ helpText }}</p>
+				}
+			</app-empty-card>
+		}
+	} @else {
+		<app-list-detail [open]="!!selected()" detailLabel="Detalle del correo inválido" (closed)="selectedKey.set(null)">
+			<div list class="page-list">
+				<app-auditoria-correos-filters
+					[searchTerm]="vm().searchTerm"
+					[filterTipo]="vm().filterTipo"
+					[hasActiveFilters]="vm().hasActiveFilters"
+					(searchChange)="onSearchChange($event)"
+					(filterTipoChange)="onFilterTipoChange($event)"
+					(clearFilters)="onClearFilters()"
+				>
+					<button type="button" class="page-btn" [attr.aria-expanded]="helpOpen()" (click)="toggleHelp()">
+						¿Qué se valida?
+					</button>
+				</app-auditoria-correos-filters>
 
-	<app-auditoria-correos-filters
-		[searchTerm]="vm().searchTerm"
-		[filterTipo]="vm().filterTipo"
-		[hasActiveFilters]="vm().hasActiveFilters"
-		(searchChange)="onSearchChange($event)"
-		(filterTipoChange)="onFilterTipoChange($event)"
-		(clearFilters)="onClearFilters()"
-	/>
+				@if (helpOpen()) {
+					<p class="help page-card">{{ helpText }}</p>
+				}
 
-	<app-auditoria-correos-table
-		[items]="vm().items"
-		[universeTotal]="vm().universeTotal"
-		[hasActiveFilters]="vm().hasActiveFilters"
-		(navegarUsuario)="onNavegarUsuario($event)"
-		(verHistorial)="onVerHistorial($event)"
-	/>
-	<!-- #endregion -->
-}
+				@for (row of rows(); track row.key) {
+					<app-list-card
+						[title]="row.item.nombreCompleto"
+						[meta]="row.meta"
+						[chip]="row.chip"
+						[chipTone]="row.tone"
+						[selected]="selected()?.key === row.key"
+						(activate)="selectedKey.set(row.key)"
+					/>
+				} @empty {
+					<app-empty-card title="Sin resultados con los filtros aplicados" hint="Prueba limpiando los filtros." />
+				}
+			</div>
+
+			<div detail>
+				@if (selected(); as row) {
+					<app-detail-panel [title]="row.item.nombreCompleto" [rows]="detailRows()">
+						<button
+							actions
+							type="button"
+							class="page-btn page-btn--primary"
+							data-info-anchor="admin-auditoria-correos-ir-usuario-btn"
+							(click)="onNavegarUsuario(row.item)"
+						>
+							Ir a Usuarios
+						</button>
+						<button
+							actions
+							type="button"
+							class="page-btn"
+							data-info-anchor="admin-auditoria-correos-ver-historial-btn"
+							(click)="onVerHistorial(row.item)"
+						>
+							Ver historial
+						</button>
+					</app-detail-panel>
+				}
+			</div>
+		</app-list-detail>
+	}
+</app-page-container>

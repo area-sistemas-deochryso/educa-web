@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { FormsModule } from '@angular/forms';
 
 import { TipoOrigenAuditoria } from '../../models';
-import { EduButton, EduInputText, EduSelect, EduTooltip } from '@edu-ui';
+import { EduInputText, EduSelect } from '@edu-ui';
 
 interface TipoOption {
 	label: string;
@@ -12,7 +12,7 @@ interface TipoOption {
 @Component({
 	selector: 'app-auditoria-correos-filters',
 	standalone: true,
-	imports: [FormsModule, EduButton, EduInputText, EduSelect, EduTooltip],
+	imports: [FormsModule, EduInputText, EduSelect],
 	templateUrl: './auditoria-correos-filters.component.html',
 	styleUrl: './auditoria-correos-filters.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,16 +1,5 @@
-<!-- #region Tabs -->
-<edu-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
-	
-		@for (tab of tabs(); track tab.value) {
-			<edu-tab [value]="tab.value" data-info-anchor="tab-switch">
-				<i [class]="tab.icon + ' mr-2'"></i>
-				{{ tab.label }}
-			</edu-tab>
-		}
-	
-</edu-tabs>
-<!-- #endregion -->
+<div class="shell-nav">
+	<app-monitoreo-nav [domainId]="domainId" />
+</div>
 
-<!-- #region Outlet -->
 <router-outlet />
-<!-- #endregion -->

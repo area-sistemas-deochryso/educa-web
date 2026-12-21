@@ -1,124 +1,44 @@
-<edu-drawer
-	[visible]="visible()"
-	(visibleChange)="onVisibleChange($event)"
-	position="right"
-	[style]="{ width: '450px' }"
-	[modal]="true"
-	header="Detalle del bloqueo"
->
-	@if (entry(); as item) {
-		<div class="detail-content">
-			<div class="detail-avatar">
-				<i class="pi pi-shield"></i>
-			</div>
-			<div class="detail-name">{{ item.correo }}</div>
-
-			<edu-tag
-				[value]="uiMapping.getBlacklistMotivoLabel(item.motivo)"
-				[severity]="uiMapping.getBlacklistMotivoSeverity(item.motivo)"
-			/>
-
-			<div class="detail-info">
-				<div class="info-item">
-					<span class="info-label">ID</span>
-					<span class="info-value">#{{ item.id }}</span>
-				</div>
-				<div class="info-item">
-					<span class="info-label">Estado</span>
-					<edu-tag
-						[value]="item.estado ? 'Activa' : 'Despejada'"
-						[severity]="item.estado ? 'success' : 'danger'"
-						styleClass="tag-neutral"
-					/>
-				</div>
-				<div class="info-item">
-					<span class="info-label">Hits acumulados</span>
-					<span class="info-value">{{ item.intentosFallidos }}</span>
-				</div>
-				@if (item.fechaPrimerFallo) {
-					<div class="info-item">
-						<span class="info-label">Primer fallo</span>
-						<span class="info-value">{{ item.fechaPrimerFallo | date: 'dd/MM/yyyy HH:mm' }}</span>
-					</div>
+@if (entry(); as item) {
+	<app-detail-panel [title]="item.correo" [rows]="rows()">
+		<div class="detail-block">
+			<span class="detail-block__label">
+				Respuesta del servidor de correo
+				@if (item.originalSmtpResponseSource === 'reconstructed') {
+					<app-tone-chip label="reconstruido" />
 				}
-				@if (item.fechaUltimoFallo) {
-					<div class="info-item">
-						<span class="info-label">Último fallo</span>
-						<span class="info-value">{{ item.fechaUltimoFallo | date: 'dd/MM/yyyy HH:mm' }}</span>
-					</div>
-				}
-				<div class="info-item">
-					<span class="info-label">Bloqueado por</span>
-					<span class="info-value">{{ item.usuarioReg }}</span>
-				</div>
-				<div class="info-item">
-					<span class="info-label">Bloqueado el</span>
-					<span class="info-value">{{ item.fechaReg | date: 'dd/MM/yyyy HH:mm' }}</span>
-				</div>
-				@if (item.usuarioMod && !item.estado) {
-					<div class="info-item">
-						<span class="info-label">Despejado por</span>
-						<span class="info-value">{{ item.usuarioMod }}</span>
-					</div>
-				}
-				@if (item.fechaMod && !item.estado) {
-					<div class="info-item">
-						<span class="info-label">Despejado el</span>
-						<span class="info-value">{{ item.fechaMod | date: 'dd/MM/yyyy HH:mm' }}</span>
-					</div>
-				}
-			</div>
-
-			<div class="detail-smtp">
-				<div class="smtp-header">
-					<span class="info-label">SMTP response</span>
-					@if (item.originalSmtpResponseSource === 'reconstructed') {
-						<edu-tag
-							value="reconstruido"
-							styleClass="tag-neutral"
-							[pt]="{ root: { 'aria-label': 'Valor reconstruido desde EmailOutbox' } }"
-						/>
-					}
-				</div>
-				@if (item.originalSmtpResponseSource === 'unavailable' || !item.originalSmtpResponse) {
-					<span
-						class="smtp-empty"
-						eduTooltip="Sin trazas disponibles"
-						eduTooltipPosition="top"
-						>—</span
-					>
-				} @else {
-					<pre class="smtp-text">{{ item.originalSmtpResponse }}</pre>
-				}
-			</div>
-
-			@if (item.ultimoError) {
-				<div class="detail-error">
-					<span class="info-label">Causa interna</span>
-					<pre class="error-text">{{ item.ultimoError }}</pre>
-				</div>
+			</span>
+			@if (item.originalSmtpResponseSource === 'unavailable' || !item.originalSmtpResponse) {
+				<span class="detail-block__empty">Sin trazas disponibles</span>
+			} @else {
+				<pre class="detail-block__code">{{ item.originalSmtpResponse }}</pre>
 			}
 		</div>
 
-		<div class="drawer-footer">
-			<edu-button
-				label="Cerrar"
-				icon="pi pi-times"
-				[text]="true"
-				data-info-anchor="email-outbox-dialog-close-btn"
-				(click)="onClose()"
-				[pt]="{ root: { 'aria-label': 'Cerrar' } }"
-			/>
-			@if (item.estado) {
-				<edu-button
-					label="Desbloquear"
-					icon="pi pi-lock-open"
-					severity="warn"
-					data-info-anchor="admin-email-outbox-blacklist-desbloquear-btn"
-					(click)="onUnblock()"
-					[pt]="{ root: { 'aria-label': 'Desbloquear correo' } }"
-				/>
-			}
-		</div>
-	}
-</edu-drawer>
+		@if (item.ultimoError) {
+			<div class="detail-block">
+				<span class="detail-block__label">Causa interna</span>
+				<pre class="detail-block__code">{{ item.ultimoError }}</pre>
+			</div>
+		}
+
+		<a
+			actions
+			class="page-btn page-btn--primary"
+			data-info-anchor="email-outbox-view-history-link"
+			[routerLink]="['/intranet/admin/monitoreo/correos/persona', item.correo]"
+		>
+			Ver historial
+		</a>
+		@if (item.estado) {
+			<button
+				actions
+				type="button"
+				class="page-btn"
+				data-info-anchor="admin-email-outbox-blacklist-desbloquear-btn"
+				(click)="onUnblock()"
+			>
+				Desbloquear
+			</button>
+		}
+	</app-detail-panel>
+}

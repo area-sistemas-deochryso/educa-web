@@ -47,6 +47,7 @@ const mockResult = {
 function createMockApi() {
 	return {
 		getPaginado: vi.fn().mockReturnValue(of(mockResult)),
+		getEstadisticas: vi.fn().mockReturnValue(of({ total: 9, activas: 5, despejadas: 4 })),
 		crear: vi.fn(),
 		despejar: vi.fn(),
 	};
@@ -130,15 +131,16 @@ describe('BlacklistDataFacade', () => {
 		expect(store.tableReady()).toBe(true);
 	});
 
-	it('deriveStats con filterEstado=activa hace activas=total inactivas=0', () => {
-		store.setFilterEstadoBlacklist('activa');
-		facade.loadData();
-		expect(store.estadisticas()).toEqual({ total: 100, activas: 100, inactivas: 0 });
+	it('loadStats guarda los conteos globales del servidor', () => {
+		facade.loadStats();
+		expect(store.estadisticas()).toEqual({ total: 9, activas: 5, inactivas: 4 });
+		expect(facade.statsFailed()).toBe(false);
 	});
 
-	it('deriveStats con filterEstado=inactiva hace activas=0 inactivas=total', () => {
-		store.setFilterEstadoBlacklist('inactiva');
-		facade.loadData();
-		expect(store.estadisticas()).toEqual({ total: 100, activas: 0, inactivas: 100 });
+	it('loadStats marca el fallo sin inventar cifras', () => {
+		api.getEstadisticas.mockReturnValueOnce(throwError(() => new Error('boom')));
+		facade.loadStats();
+		expect(facade.statsFailed()).toBe(true);
+		expect(store.estadisticas()).toBeNull();
 	});
 });

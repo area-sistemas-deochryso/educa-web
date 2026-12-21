@@ -1,17 +1,17 @@
 :host {
 	display: block;
-	padding: 1.5rem;
 }
 
-.table-section {
-	background: transparent;
-	border: 1px solid var(--surface-300);
-	border-radius: 12px;
-	overflow: hidden;
+.list-caption {
+	margin: 0;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--text-color-secondary);
 }
 
-@media (max-width: 768px) {
-	:host {
-		padding: 1rem;
-	}
+.list-state {
+	margin: 0;
+	padding: 1.5rem 1rem;
+	text-align: center;
+	color: var(--text-color-secondary);
 }

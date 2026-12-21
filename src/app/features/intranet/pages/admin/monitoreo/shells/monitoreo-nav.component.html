@@ -1,0 +1,41 @@
+<div class="nav-row">
+	<nav class="areas" aria-label="Áreas de Monitoreo">
+		@if (showSummary()) {
+			<a
+				class="area"
+				routerLink="/intranet/admin/monitoreo"
+				[class.area--active]="!domainId()"
+				[attr.aria-current]="domainId() ? null : 'page'"
+			>
+				Resumen
+			</a>
+		}
+		@for (area of areas(); track area.id) {
+			<a
+				class="area"
+				[routerLink]="area.route"
+				[class.area--active]="area.id === domainId()"
+				[attr.aria-current]="area.id === domainId() ? 'true' : null"
+			>
+				{{ area.label }}
+			</a>
+		}
+	</nav>
+	<ng-content />
+</div>
+
+@if (pages().length > 0) {
+	<nav class="pages" aria-label="Páginas del área">
+		@for (page of pages(); track page.route) {
+			<a
+				class="page"
+				[routerLink]="page.route"
+				routerLinkActive="page--active"
+				ariaCurrentWhenActive="page"
+				data-info-anchor="tab-switch"
+			>
+				{{ page.label }}
+			</a>
+		}
+	</nav>
+}

@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { PageHeaderComponent } from '@intranet-shared/components/page-header';
-import { EduButton, EduDatePicker, EduTooltip } from '@edu-ui';
+import { EduDatePicker } from '@edu-ui';
 
 const MAX_DAYS_BACK = 90;
 
 @Component({
 	selector: 'app-correos-dia-header',
 	standalone: true,
-	imports: [FormsModule, EduButton, EduDatePicker, EduTooltip, PageHeaderComponent],
+	imports: [FormsModule, EduDatePicker],
 	templateUrl: './correos-dia-header.component.html',
 	styleUrl: './correos-dia-header.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

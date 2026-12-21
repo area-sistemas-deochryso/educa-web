@@ -2,71 +2,38 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { PageHeaderComponent } from '@intranet-shared/components/page-header/page-header.component';
+import { environment } from '@config/environment';
 import { UserPermissionsService } from '@core/services';
+import { ConclusionBlockComponent, PageContainerComponent, ToneChipComponent } from '@shared/components';
+
 import { EmailMonitoreoFacade } from '../email-outbox-dashboard-dia/services';
 import { EmailDeferFailBannerComponent } from '../email-outbox-shared';
-import { MonitoreoHubBadgesFacade } from './services/monitoreo-hub-badges.facade';
-import {
-	DomainId,
-	DomainTone,
-	HubBadgeKey,
-	HubDeltas,
-	LinkBadge,
-} from './models/monitoreo-hub-badges.models';
-import { canOpenTile } from './monitoreo-access';
+import { DomainId } from './models/monitoreo-hub-badges.models';
+import { openableTiles } from './monitoreo-access';
 import { DOMAINS, DomainTile } from './monitoreo-hub.catalog';
-import {
-	DomainHeadline,
-	DomainStat,
-	buildHeadline,
-	buildStats,
-} from './monitoreo-hub.summary';
-import { EduTab, EduTabPanel, EduTabs, EduTooltip } from '@edu-ui';
+import { buildConclusion, buildIndicators } from './monitoreo-hub.summary';
+import { MonitoreoHubBadgesFacade } from './services/monitoreo-hub-badges.facade';
+import { MonitoreoNavComponent } from './shells/monitoreo-nav.component';
 // #endregion
 
 // #region Types — locales del componente
-const LEVEL_ORDER: Record<string, number> = { critical: 0, warn: 1, ok: 2, unknown: 3 };
-
-interface HubQueryParams {
-	from: 'hub';
-	level?: string;
-}
-
-interface RenderedTile extends DomainTile {
-	badge: LinkBadge | null;
-	hubParams: HubQueryParams;
-}
-
-interface RenderedDomain {
+interface HubDomain {
 	id: DomainId;
-	label: string;
-	icon: string;
-	description: string;
-	tone: DomainTone;
-	tiles: RenderedTile[];
-	headline: DomainHeadline | null;
-	stats: DomainStat[];
-	hasAlert: boolean;
-	alertCount: number;
-}
-
-interface TriageItem {
-	label: string;
-	route: string;
-	icon: string;
-	badge: LinkBadge;
-	domainTone: DomainTone;
-	hubParams: HubQueryParams;
-	deltaAbs: number | null;
-	deltaUp: boolean;
+	tiles: DomainTile[];
 }
 // #endregion
 
 @Component({
 	selector: 'app-monitoreo-hub',
 	standalone: true,
-	imports: [RouterLink, EduTooltip, PageHeaderComponent, EmailDeferFailBannerComponent, EduTab, EduTabPanel, EduTabs],
+	imports: [
+		RouterLink,
+		EmailDeferFailBannerComponent,
+		ConclusionBlockComponent,
+		PageContainerComponent,
+		ToneChipComponent,
+		MonitoreoNavComponent,
+	],
 	templateUrl: './monitoreo-hub.component.html',
 	styleUrl: './monitoreo-hub.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,21 +46,17 @@ export class MonitoreoHubComponent {
 	private readonly destroyRef = inject(DestroyRef);
 	// #endregion
 
-	// #region Estado del tab activo
-	readonly activeDomain = signal<DomainId>('correos');
 	readonly badgesLoading = this.badgesFacade.loading;
-	// #endregion
 
 	// #region Refresh timestamp
 	private readonly _now = signal(Date.now());
 	readonly lastRefreshAt = signal(Date.now());
 
 	readonly timeSinceRefresh = computed(() => {
-		const diff = this._now() - this.lastRefreshAt();
-		const minutes = Math.floor(diff / 60_000);
-		if (minutes < 1) return 'ahora';
-		if (minutes < 60) return `${minutes}m`;
-		return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+		const minutes = Math.floor((this._now() - this.lastRefreshAt()) / 60_000);
+		if (minutes < 1) return 'recién actualizado';
+		if (minutes < 60) return `actualizado hace ${minutes} min`;
+		return `actualizado hace ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 	});
 	// #endregion
 
@@ -105,92 +68,39 @@ export class MonitoreoHubComponent {
 		this.destroyRef.onDestroy(() => clearInterval(intervalId));
 	}
 
-	// #region Domains visibles con badges + headline + stats
-	readonly domains = computed<RenderedDomain[]>(() => {
+	// #region Derivados
+	/** Solo las páginas que este usuario puede abrir. */
+	readonly domains = computed<HubDomain[]>(() => {
 		this.userPermisos.loaded();
-		const badges = this.badgesFacade.badges();
-		const extras = this.badgesFacade.extras();
-
-		return DOMAINS.map((domain) => {
-			const tiles = domain.tiles
-				.filter((t) => canOpenTile(this.userPermisos, domain.id, t))
-				.map<RenderedTile>((t) => {
-					const badge = t.badgeKey ? badges[t.badgeKey] : null;
-					const hubParams: HubQueryParams = { from: 'hub' };
-					if (badge?.level && badge.level !== 'ok' && badge.level !== 'unknown') {
-						hubParams.level = badge.level;
-					}
-					return { ...t, badge, hubParams };
-				})
-				.sort((a, b) =>
-					(LEVEL_ORDER[a.badge?.level ?? 'unknown'] ?? 3) -
-					(LEVEL_ORDER[b.badge?.level ?? 'unknown'] ?? 3),
-				);
-			const alertCount = tiles.filter(
-				(t) => t.badge?.level === 'critical' || t.badge?.level === 'warn',
-			).length;
-
-			return {
-				id: domain.id,
-				label: domain.label,
-				icon: domain.icon,
-				description: domain.description,
-				tone: domain.tone,
-				tiles,
-				headline: buildHeadline(domain.id, extras),
-				stats: buildStats(domain.id, extras),
-				hasAlert: alertCount > 0,
-				alertCount,
-			};
-		}).filter((d) => d.tiles.length > 0);
+		return DOMAINS.map(({ id }) => ({
+			id,
+			tiles: openableTiles(this.userPermisos, id),
+		})).filter((d) => d.tiles.length > 0);
 	});
 
-	readonly hasAnyDomain = computed(() => this.domains().length > 0);
+	private readonly indicators = computed(() =>
+		buildIndicators(
+			this.domains().flatMap((d) => d.tiles),
+			this.badgesFacade.badges(),
+			this.badgesFacade.extras(),
+			{ showHourlyCount: !environment.features.emailDeferAlerts },
+		),
+	);
 
-	readonly triageItems = computed<TriageItem[]>(() => {
-		const deltas = this.badgesFacade.extras().deltas;
-		return this.domains().flatMap((d) =>
-			d.tiles
-				.filter((t): t is RenderedTile & { badge: LinkBadge } => t.badge?.level === 'critical' || t.badge?.level === 'warn')
-				.map((t) => {
-					const badge = t.badge;
-					const raw = this.lookupDelta(t.badgeKey, deltas);
-					const showDelta = raw !== null && raw !== 0;
-					return {
-						label: t.label,
-						route: t.route,
-						icon: t.icon,
-						badge,
-						domainTone: d.tone,
-						hubParams: t.hubParams,
-						deltaAbs: showDelta ? Math.abs(raw) : null,
-						deltaUp: (raw ?? 0) >= 0,
-					};
-				}),
-		);
-	});
+	readonly conclusion = computed(() => buildConclusion(this.indicators(), this.badgesLoading()));
 
-	readonly allOk = computed(() => !this.badgesLoading() && this.triageItems().length === 0);
+	readonly pending = computed(() => this.indicators().filter((i) => i.level === 'critical' || i.level === 'warn'));
+	readonly inOrder = computed(() => this.indicators().filter((i) => i.level === 'ok'));
+	readonly noData = computed(() =>
+		this.badgesLoading() ? [] : this.indicators().filter((i) => i.level === 'unknown'),
+	);
 	// #endregion
 
 	// #region Acciones
 	refreshBadges(): void {
 		void this.badgesFacade.refresh();
 		this.lastRefreshAt.set(Date.now());
-	}
-
-	setActiveDomain(value: string | number | undefined): void {
-		if (value === undefined) return;
-		this.activeDomain.set(String(value) as DomainId);
-	}
-	// #endregion
-
-	// #region Helpers
-	private lookupDelta(key: HubBadgeKey | undefined, deltas: HubDeltas | null): number | null {
-		if (!key || !deltas) return null;
-		if (key === 'bandeja') return deltas.bandeja;
-		if (key === 'errores') return deltas.errores;
-		return null;
+		this._now.set(Date.now());
 	}
 	// #endregion
 }

@@ -1,4 +1,12 @@
-<!-- #region Header -->
+@if (vm().hasResult) {
+	<app-conclusion-block
+		[tone]="conclusion().tone"
+		eyebrow="Correo consultado · histórico"
+		[conclusion]="conclusion().conclusion"
+		[explanation]="conclusion().explanation"
+	/>
+}
+
 <app-correo-header
 	[correoInput]="vm().correoInput"
 	[correoConsultado]="vm().correoConsultado"
@@ -12,39 +20,33 @@
 	(limpiar)="onLimpiar()"
 	(typeaheadQuery)="onTypeaheadQuery($event)"
 	(seleccionarPersona)="onSeleccionarPersona($event)"
-/>
-<!-- #endregion -->
+>
+	<button type="button" class="page-btn" data-info-anchor="tab-switch" (click)="openDia.emit()">
+		Correos del día
+	</button>
+</app-correo-header>
 
 <!-- #region Contenido -->
 @if (vm().loading && !vm().hasResult) {
-	<app-stats-skeleton [count]="4" iconPosition="right" />
-	<app-table-skeleton [columns]="personasColumns" [rows]="3" />
-	<app-table-skeleton [columns]="historiaColumns" [rows]="8" />
+	<app-table-skeleton [columns]="skeletonColumns" [rows]="8" />
 } @else if (vm().hasResult) {
-	@if (vm().resumen; as resumen) {
-		<app-correo-resumen [resumen]="resumen" />
-	}
+	<app-correo-historia-list [data]="vm().historia" (viewDetail)="onViewDetail($event)" />
 
 	@if (vm().blacklist; as blacklist) {
 		<app-correo-blacklist-card [blacklist]="blacklist" />
 	}
 
-	<app-correo-personas-table [data]="vm().personasAsociadas" />
+	<app-correo-personas-list [data]="vm().personasAsociadas" />
 
-	<app-correo-historia-table
-		[data]="vm().historia"
-		(viewDetail)="onViewDetail($event)"
-	/>
+	@if (vm().resumen; as resumen) {
+		<app-correo-resumen [resumen]="resumen" />
+	}
 } @else {
-	<section class="empty-initial" aria-label="Sin resultados">
-		<i class="pi pi-search"></i>
-		<h3>Busca un correo para empezar</h3>
-		<p>
-			Escribe el correo del apoderado, profesor o director en la barra superior y
-			pulsa Buscar. Obtendrás el historial completo de envíos, estado de
-			blacklist y a quién pertenece el correo.
-		</p>
-	</section>
+	<app-empty-card
+		title="Busca un correo para empezar"
+		hint="Escribe el correo, nombre o DNI del apoderado, profesor o director y pulsa Buscar."
+		[unknown]="true"
+	/>
 }
 <!-- #endregion -->
 

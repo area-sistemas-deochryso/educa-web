@@ -137,6 +137,8 @@ export class ErrorGroupsStore {
 	// #region Estado privado — pareto (brief 433, P68 F8.3)
 	private readonly _paretoItems = signal<ErrorGroupPareto[]>([]);
 	private readonly _paretoLoading = signal(false);
+	private readonly _paretoFailed = signal(false);
+	private readonly _listFailed = signal(false);
 	// #endregion
 
 	// #region Lecturas públicas — listado
@@ -216,6 +218,9 @@ export class ErrorGroupsStore {
 	// #region Lecturas públicas — pareto
 	readonly paretoItems = this._paretoItems.asReadonly();
 	readonly paretoLoading = this._paretoLoading.asReadonly();
+	readonly paretoFailed = this._paretoFailed.asReadonly();
+	/** La última carga del listado falló: lo que se ve puede ser anterior. */
+	readonly listFailed = this._listFailed.asReadonly();
 	// #endregion
 
 	// #region Computed
@@ -533,6 +538,14 @@ export class ErrorGroupsStore {
 	// #region Comandos — Pareto
 	setParetoItems(items: ErrorGroupPareto[]): void {
 		this._paretoItems.set(items);
+	}
+
+	setParetoFailed(failed: boolean): void {
+		this._paretoFailed.set(failed);
+	}
+
+	setListFailed(failed: boolean): void {
+		this._listFailed.set(failed);
 	}
 
 	setParetoLoading(loading: boolean): void {

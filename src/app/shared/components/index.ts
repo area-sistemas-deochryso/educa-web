@@ -19,3 +19,6 @@ export * from './form-section';
 export * from './icon-picker';
 export * from './form-preview-dock';
 export * from './record-card';
+export * from './conclusion-block';
+export * from './list-detail';
+export * from './page-anatomy';

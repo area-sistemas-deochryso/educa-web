@@ -27,15 +27,16 @@ describe('ErrorGroupsViewToggleComponent', () => {
 		fixture.detectChanges(); // dispara ngOnInit
 	}
 
-	it('inicializa con kanban cuando localStorage está vacío y emite el modo', () => {
+	it('refleja la vista activa de la página y no la vuelve a emitir', () => {
 		const spy = vi.fn();
 		fixture = TestBed.createComponent(ErrorGroupsViewToggleComponent);
 		component = fixture.componentInstance;
+		fixture.componentRef.setInput('activeMode', 'table');
 		component.modeChange.subscribe(spy);
 		fixture.detectChanges();
 
-		expect(component.viewMode()).toBe('kanban');
-		expect(spy).toHaveBeenCalledWith('kanban');
+		expect(component.viewMode()).toBe('table');
+		expect(spy).not.toHaveBeenCalled();
 	});
 
 	it('inicializa con table cuando localStorage tiene table', () => {

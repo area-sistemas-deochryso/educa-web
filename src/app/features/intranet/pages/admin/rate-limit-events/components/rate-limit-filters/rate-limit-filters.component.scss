@@ -1,63 +1,38 @@
-.filters-bar {
+:host {
 	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	margin-bottom: 1rem;
-	padding: 0.75rem 1rem;
-	background: transparent;
-	border: 1px solid var(--surface-300);
-	border-radius: 10px;
-	flex-wrap: wrap;
+	flex-direction: column;
+	gap: 8px;
 }
 
-.search-box {
-	position: relative;
-	flex: 1;
-	min-width: 200px;
-	max-width: 320px;
-
-	i {
-		position: absolute;
-		left: 0.75rem;
-		top: 50%;
-		transform: translateY(-50%);
-		color: var(--text-color-secondary);
-		font-size: 0.85rem;
-	}
-
-	input {
-		width: 100%;
-		padding-left: 2.25rem;
-		font-size: 0.875rem;
-	}
+.filter-search {
+	flex: 1 1 240px;
+	min-width: 0;
+	height: 44px;
+	padding: 0 12px;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 8px;
+	background: var(--surface-card);
+	color: var(--eduui-brand-ink);
+	font: inherit;
+	font-size: 0.8125rem;
 }
 
-.filter-dropdowns {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	flex-wrap: wrap;
+.filter-select {
+	flex: 0 1 140px;
+}
+
+.page-filters ::ng-deep .edu-select {
+	min-height: 44px;
+	border-radius: 8px;
 }
 
 .toggle-label {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.5rem;
-	font-size: 0.85rem;
+	min-height: 44px;
+	font-size: 0.8125rem;
 	color: var(--text-color);
 	cursor: pointer;
 	user-select: none;
-}
-
-.btn-clear {
-	margin-left: auto;
-	opacity: 0.6;
-
-	&:hover { opacity: 1; }
-}
-
-@media (max-width: 768px) {
-	.filters-bar { flex-wrap: wrap; }
-	.search-box { flex: 1 1 100%; max-width: none; }
-	.btn-clear { margin-left: 0; }
 }

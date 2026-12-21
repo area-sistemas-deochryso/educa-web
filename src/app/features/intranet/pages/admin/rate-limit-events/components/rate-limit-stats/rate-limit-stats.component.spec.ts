@@ -49,11 +49,26 @@ describe('RateLimitStatsComponent', () => {
 		expect(criticalCard).toBeTruthy();
 	});
 
-	it('sin stats muestra placeholders', () => {
+	it('sin stats no muestra cifras ni bloques', () => {
 		fixture.componentRef.setInput('stats', null);
 		fixture.detectChanges();
 
-		const html = (fixture.nativeElement as HTMLElement).textContent ?? '';
-		expect(html).toContain('sin datos');
+		expect((fixture.nativeElement as HTMLElement).querySelector('.stats-section')).toBeNull();
+	});
+
+	it('oculta los desgloses sin filas y dice el período de los que muestra', () => {
+		fixture.componentRef.setInput('stats', {
+			horas: 24,
+			desde: '2026-04-20T10:00:00',
+			total: 5,
+			totalRechazados: 1,
+			topRoles: [{ key: 'Estudiante', total: 5, rechazados: 1 }],
+			topEndpoints: [],
+		});
+		fixture.detectChanges();
+
+		const host = fixture.nativeElement as HTMLElement;
+		expect(host.querySelectorAll('.breakdown-card')).toHaveLength(1);
+		expect(host.querySelector('.breakdown-title')?.textContent).toContain('últimas 24h');
 	});
 });

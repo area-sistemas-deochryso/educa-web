@@ -1,42 +1,59 @@
-// #region Detail tabs (flat — single level below summary)
-:host ::ng-deep .detalle-tabs {
-	background: transparent;
-	margin-top: 1rem;
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
 
-	.tab-badge--neutral {
-		display: inline-flex !important;
-		align-items: center;
-		justify-content: center;
-		min-width: 1.35rem;
-		height: 1.35rem;
-		padding: 0 0.5rem;
-		margin-left: 0.1rem;
-		border-radius: 999px;
-		background: var(--surface-100) !important;
-		color: var(--text-color) !important;
-		border: 1px solid var(--surface-300);
-		font-size: 0.7rem;
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
-		line-height: 1;
+app-correos-dia-header {
+	display: contents;
+}
+
+.page-field {
+	min-width: 0;
+	height: 44px;
+	padding: 0 12px;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 8px;
+	background: var(--surface-card);
+	color: var(--eduui-brand-ink);
+	font: inherit;
+	font-size: 0.8125rem;
+
+	&:focus-visible {
+		outline: 2px solid var(--eduui-brand-primary-text);
+		outline-offset: 2px;
 	}
 
-	.tab-badge--success {
-		display: inline-flex !important;
-		align-items: center;
-		justify-content: center;
-		min-width: 1.35rem;
-		height: 1.35rem;
-		padding: 0 0.5rem;
-		margin-left: 0.1rem;
-		border-radius: 999px;
-		background: color-mix(in srgb, var(--green-500) 15%, transparent) !important;
-		color: var(--green-700) !important;
-		border: 1px solid var(--green-500);
-		font-size: 0.7rem;
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
-		line-height: 1;
+	&--search {
+		flex: 1 1 240px;
+	}
+
+	&--select {
+		flex: 0 1 200px;
 	}
 }
-// #endregion
+
+.related {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 8px;
+
+	h2 {
+		margin: 0;
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+
+	&__row {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		overflow-wrap: anywhere;
+
+		span {
+			color: var(--text-color-secondary);
+			font-size: 0.75rem;
+		}
+	}
+}

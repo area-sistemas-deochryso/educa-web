@@ -1,144 +1,162 @@
-@if (hubFiltered()) {
-	<app-hub-context-banner
-		level="critical"
-		[message]="hubFilterMessage()"
-		(clearFilter)="clearHubFilter()"
+<app-page-container heading="Dominios pausados">
+	@if (hubFiltered()) {
+		<app-hub-context-banner level="critical" [message]="hubFilterMessage()" (clearFilter)="clearHubFilter()" />
+	}
+
+	<app-domain-blocked-alert-banner />
+
+	<app-conclusion-block
+		[tone]="conclusion().tone"
+		eyebrow="Dominios pausados · ahora"
+		[conclusion]="conclusion().conclusion"
+		[explanation]="conclusion().explanation"
+		actionLabel="Pausar dominio"
+		(action)="onOpenAddDialog()"
 	/>
-}
 
-<app-domain-blocked-alert-banner />
-
-@if (vm().activeCount >= 3) {
-	<div class="alert-banner alert-banner--warn" role="alert">
-		<i class="pi pi-exclamation-triangle"></i>
-		<span>
-			{{ vm().activeCount }} dominios receptores pausados — verifica el contador
-			<code>defer-fail-status</code> en el dashboard.
-		</span>
-	</div>
-}
-
-@if (vm().estadisticas; as stats) {
-	<section class="stats-inline">
-		<div class="stat-pill">
-			<span class="stat-pill-label">Total</span>
-			<span class="stat-pill-value">{{ stats.total }}</span>
-		</div>
-		<div class="stat-pill stat-pill--active">
-			<span class="stat-pill-label">Activas</span>
-			<span class="stat-pill-value">{{ stats.activas }}</span>
-		</div>
-		<div class="stat-pill stat-pill--inactive">
-			<span class="stat-pill-label">Liberadas</span>
-			<span class="stat-pill-value">{{ stats.liberadas }}</span>
-		</div>
-	</section>
-}
-
-<div class="filters-bar">
-	<div class="search-box">
-		<i class="pi pi-search"></i>
-		<input
-			type="text"
-			eduInputText
-			data-info-anchor="email-outbox-search-input"
-			placeholder="Buscar por dominio..."
-			[ngModel]="vm().searchTerm"
-			(ngModelChange)="onSearchChange($event)"
+	@if (!vm().tableReady) {
+		<app-table-skeleton [columns]="skeletonColumns" [rows]="6" />
+	} @else if (conclusion().nothingToList) {
+		<app-empty-card
+			title="Ningún dominio pausado"
+			hint="Los proveedores de correo reciben con normalidad."
+			actionLabel="Ver eventos de retraso"
+			(action)="goToDeferEvents()"
+		>
+			<button type="button" class="page-btn" data-info-anchor="email-outbox-refresh-btn" (click)="onRefresh()">
+				Refrescar
+			</button>
+		</app-empty-card>
+	} @else if (vm().failed && vm().allItems.length === 0) {
+		<app-empty-card
+			title="Sin datos de dominios pausados"
+			[unknown]="true"
+			actionLabel="Reintentar"
+			(action)="onRefresh()"
 		/>
-	</div>
+	} @else {
+		<app-list-detail [open]="!!selected()" detailLabel="Detalle de la pausa" (closed)="selectedId.set(null)">
+			<div list class="page-list">
+				<div class="page-filters">
+					<input
+						type="text"
+						class="filter-search"
+						eduInputText
+						data-info-anchor="email-outbox-search-input"
+						aria-label="Buscar por dominio"
+						placeholder="Buscar por dominio…"
+						[ngModel]="vm().searchTerm"
+						(ngModelChange)="onSearchChange($event)"
+					/>
+					<edu-select
+						class="filter-type"
+						data-info-anchor="email-outbox-status-filter-select"
+						[options]="estadoOptions"
+						optionLabel="label"
+						optionValue="value"
+						[ngModel]="vm().filterEstado"
+						(ngModelChange)="onFilterEstadoChange($event)"
+						placeholder="Estado"
+						[showClear]="true"
+						appendTo="body"
+						[pt]="{ root: { 'aria-label': 'Estado' } }"
+					/>
+					<edu-select
+						class="filter-type"
+						data-info-anchor="email-outbox-motivo-filter-select"
+						[options]="motivoOptions"
+						optionLabel="label"
+						optionValue="value"
+						[ngModel]="vm().filterMotivo"
+						(ngModelChange)="onFilterMotivoChange($event)"
+						placeholder="Motivo"
+						[showClear]="true"
+						appendTo="body"
+						[pt]="{ root: { 'aria-label': 'Motivo' } }"
+					/>
+					@if (vm().hasActiveFilters) {
+						<button
+							type="button"
+							class="page-btn"
+							data-info-anchor="email-outbox-clear-filters-btn"
+							(click)="onClearFiltros()"
+						>
+							Limpiar filtros
+						</button>
+					}
+					<button type="button" class="page-btn" data-info-anchor="email-outbox-refresh-btn" (click)="onRefresh()">
+						Refrescar
+					</button>
+					<button
+						type="button"
+						class="page-btn"
+						data-info-anchor="email-outbox-export-csv-btn"
+						[disabled]="vm().items.length === 0"
+						(click)="onExportCsv()"
+					>
+						Exportar CSV
+					</button>
+				</div>
 
-	<div class="filter-dropdowns">
-		<edu-select
-			data-info-anchor="email-outbox-status-filter-select"
-			[options]="estadoOptions"
-			optionLabel="label"
-			optionValue="value"
-			[ngModel]="vm().filterEstado"
-			(ngModelChange)="onFilterEstadoChange($event)"
-			placeholder="Estado"
-			[showClear]="true"
-			appendTo="body"
-		/>
-		<edu-select
-			data-info-anchor="email-outbox-motivo-filter-select"
-			[options]="motivoOptions"
-			optionLabel="label"
-			optionValue="value"
-			[ngModel]="vm().filterMotivo"
-			(ngModelChange)="onFilterMotivoChange($event)"
-			placeholder="Motivo"
-			[showClear]="true"
-			appendTo="body"
-		/>
-	</div>
+				@for (item of paging.value(); track item.id) {
+					<app-list-card
+						[title]="item.dominio"
+						[meta]="metaOf(item)"
+						[chip]="item.estado ? 'Activa' : 'Liberada'"
+						[chipTone]="item.estado ? 'warn' : 'neutral'"
+						[selected]="selected()?.id === item.id"
+						(activate)="selectedId.set(item.id)"
+					/>
+				} @empty {
+					<app-empty-card title="No se encontraron pausas con esos filtros" />
+				}
 
-	<edu-button
-		icon="pi pi-filter-slash"
-		[text]="true"
-		size="small"
-		class="btn-clear"
-		eduTooltip="Limpiar filtros"
-		eduTooltipPosition="top"
-		data-info-anchor="email-outbox-clear-filters-btn"
-		(click)="onClearFiltros()"
-		[pt]="{ root: { 'aria-label': 'Limpiar filtros' } }"
+				@if (paging.totalRecords() > paging.rows()) {
+					<edu-paginator
+						[rows]="paging.rows()"
+						[first]="paging.first()"
+						[totalRecords]="paging.totalRecords()"
+						[rowsPerPageOptions]="[10, 25, 50]"
+						[showCurrentPageReport]="true"
+						currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords}"
+						(onPageChange)="paging.onPageChange($event)"
+					/>
+				}
+			</div>
+
+			<div detail>
+				@if (selected(); as item) {
+					<app-detail-panel [title]="item.dominio" [rows]="detailRows()">
+						@if (item.estado) {
+							<button
+								actions
+								type="button"
+								class="page-btn page-btn--primary"
+								data-info-anchor="admin-email-outbox-domain-liberar-btn"
+								(click)="onRelease(item)"
+							>
+								Liberar pausa
+							</button>
+						}
+						<a actions class="page-btn" routerLink="/intranet/admin/monitoreo/correos/defer-events">
+							Ver eventos de retraso
+						</a>
+					</app-detail-panel>
+				}
+			</div>
+		</app-list-detail>
+	}
+
+	<app-domain-pauses-add-dialog
+		[visible]="vm().dialogVisible"
+		[formData]="vm().formData"
+		(visibleChange)="onDialogVisibleChange($event)"
+		(dominioChange)="onDialogDominioChange($event)"
+		(durationChange)="onDialogDurationChange($event)"
+		(observacionChange)="onDialogObservacionChange($event)"
+		(confirmAdd)="onDialogConfirm($event)"
+		(cancelAdd)="onDialogCancel()"
 	/>
 
-	<edu-button
-		icon="pi pi-refresh"
-		[text]="true"
-		size="small"
-		eduTooltip="Refrescar"
-		eduTooltipPosition="top"
-		data-info-anchor="email-outbox-refresh-btn"
-		(click)="onRefresh()"
-		[pt]="{ root: { 'aria-label': 'Refrescar' } }"
-	/>
-
-	<edu-button
-		icon="pi pi-download"
-		[text]="true"
-		size="small"
-		eduTooltip="Exportar CSV (página actual)"
-		eduTooltipPosition="top"
-		data-info-anchor="email-outbox-export-csv-btn"
-		(click)="onExportCsv()"
-		[disabled]="vm().items.length === 0"
-		[pt]="{ root: { 'aria-label': 'Exportar CSV' } }"
-	/>
-
-	<edu-button
-		label="Pausar"
-		icon="pi pi-pause"
-		size="small"
-		severity="success"
-		data-info-anchor="admin-email-outbox-domain-pausar-btn"
-		(click)="onOpenAddDialog()"
-		[pt]="{ root: { 'aria-label': 'Pausar dominio manualmente' } }"
-	/>
-</div>
-
-@if (vm().tableReady) {
-	<app-domain-pauses-table
-		[items]="vm().items"
-		[loading]="vm().loading"
-		[hasActiveFilters]="vm().hasActiveFilters"
-		(release)="onRelease($event)"
-	/>
-} @else {
-	<app-table-skeleton [columns]="skeletonColumns" [rows]="6" />
-}
-
-<app-domain-pauses-add-dialog
-	[visible]="vm().dialogVisible"
-	[formData]="vm().formData"
-	(visibleChange)="onDialogVisibleChange($event)"
-	(dominioChange)="onDialogDominioChange($event)"
-	(durationChange)="onDialogDurationChange($event)"
-	(observacionChange)="onDialogObservacionChange($event)"
-	(confirmAdd)="onDialogConfirm($event)"
-	(cancelAdd)="onDialogCancel()"
-/>
-
-<edu-confirm-dialog />
+	<edu-confirm-dialog />
+</app-page-container>

@@ -2,12 +2,14 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	OnInit,
+	computed,
 	inject,
 	signal,
 } from '@angular/core';
+import { formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-import { TableSkeletonComponent } from '@intranet-shared/components';
+import { TableSkeletonComponent, type SkeletonColumnDef } from '@intranet-shared/components';
 import {
 	CrearEmailDomainPauseDto,
 	DomainPauseDurationHours,
@@ -17,18 +19,38 @@ import {
 	EmailDomainPauseListaDto,
 } from '@data/models';
 
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { HubContextBannerComponent, readHubContext } from '@features/intranet/pages/admin/hub-context-shared';
+import {
+	ConclusionBlockComponent,
+	DetailPanelComponent,
+	EmptyCardComponent,
+	ListCardComponent,
+	ListDetailComponent,
+	PageContainerComponent,
+	type DetailRow,
+} from '@shared/components';
+import { createClientPaging } from '@shared/utils';
+
+import {
+	HubContextBannerComponent,
+	readHubContext,
+} from '@features/intranet/pages/admin/hub-context-shared';
 import {
 	EmailDomainPauseCrudFacade,
 	EmailDomainPauseDataFacade,
 	EmailDomainPauseUiFacade,
 } from '../../services';
-import { DomainPausesTableComponent } from '../domain-pauses-table/domain-pauses-table.component';
+import { buildDomainPausesConclusion } from './domain-pauses.conclusion';
 import { DomainPausesAddDialogComponent } from '../domain-pauses-add-dialog/domain-pauses-add-dialog.component';
 import { DomainBlockedAlertBannerComponent } from '../domain-blocked-alert-banner/domain-blocked-alert-banner.component';
-import { EduButton, EduConfirmationService, EduConfirmDialog, EduInputText, EduSelect, EduTooltip } from '@edu-ui';
+import {
+	EduConfirmationService,
+	EduConfirmDialog,
+	EduInputText,
+	EduPaginator,
+	EduSelect,
+} from '@edu-ui';
 
 interface SelectOption<T> {
 	label: string;
@@ -36,23 +58,42 @@ interface SelectOption<T> {
 }
 
 const MOTIVO_LABELS: Record<DomainPauseMotivo, string> = {
-	DEFER_BURST: 'Burst de defers',
-	DOMAIN_BLOCKED_NDR: 'NDR de bloqueo',
+	DEFER_BURST: 'Muchos retrasos seguidos',
+	DOMAIN_BLOCKED_NDR: 'Bloqueo del proveedor',
 	MANUAL: 'Pausa manual',
 };
 
-const MOTIVO_OPTIONS: SelectOption<DomainPauseMotivo>[] = EMAIL_DOMAIN_PAUSE_MOTIVOS.map(
-	(m) => ({ label: MOTIVO_LABELS[m], value: m }),
-);
+const MOTIVO_OPTIONS: SelectOption<DomainPauseMotivo>[] = EMAIL_DOMAIN_PAUSE_MOTIVOS.map((m) => ({
+	label: MOTIVO_LABELS[m],
+	value: m,
+}));
 
 const ESTADO_OPTIONS: SelectOption<EmailDomainPauseFiltroEstado>[] = [
 	{ label: 'Activas', value: 'activa' },
-	{ label: 'Liberadas', value: 'liberada' }];
+	{ label: 'Liberadas', value: 'liberada' },
+];
 
 @Component({
 	selector: 'app-domain-pauses-tab',
 	standalone: true,
-	imports: [FormsModule, EduButton, EduInputText, EduSelect, EduTooltip, EduConfirmDialog, TableSkeletonComponent, DomainPausesTableComponent, DomainPausesAddDialogComponent, DomainBlockedAlertBannerComponent, HubContextBannerComponent],
+	imports: [
+		ConclusionBlockComponent,
+		DetailPanelComponent,
+		EmptyCardComponent,
+		ListCardComponent,
+		ListDetailComponent,
+		PageContainerComponent,
+		EduPaginator,
+		RouterLink,
+		FormsModule,
+		EduInputText,
+		EduSelect,
+		EduConfirmDialog,
+		TableSkeletonComponent,
+		DomainPausesAddDialogComponent,
+		DomainBlockedAlertBannerComponent,
+		HubContextBannerComponent,
+	],
 	providers: [EduConfirmationService],
 	templateUrl: './domain-pauses-tab.component.html',
 	styleUrl: './domain-pauses-tab.component.scss',
@@ -64,13 +105,62 @@ export class DomainPausesTabComponent implements OnInit {
 	private readonly uiFacade = inject(EmailDomainPauseUiFacade);
 	private readonly confirmationService = inject(EduConfirmationService);
 	private readonly route = inject(ActivatedRoute);
+	private readonly router = inject(Router);
 
 	readonly vm = this.dataFacade.vm;
-	readonly skeletonColumns = DomainPausesTableComponent.skeletonColumns;
+	readonly skeletonColumns: SkeletonColumnDef[] = [
+		{ width: 'flex', cellType: 'text-subtitle' },
+		{ width: '110px', cellType: 'badge' }];
 	readonly estadoOptions = ESTADO_OPTIONS;
 	readonly motivoOptions = MOTIVO_OPTIONS;
+	readonly conclusion = computed(() => {
+		const vm = this.vm();
+		return buildDomainPausesConclusion({
+			pauses: vm.allItems,
+			ready: vm.tableReady,
+			loading: vm.loading,
+			failed: vm.failed,
+		});
+	});
 	readonly hubFiltered = signal(false);
 	readonly hubFilterMessage = signal('');
+
+	// #region Lista y detalle
+	readonly paging = createClientPaging(computed(() => this.vm().items));
+	/** Fila elegida; en dos columnas la primera de la página se muestra de entrada. */
+	readonly selectedId = signal<number | null>(null);
+	private readonly narrow = window.matchMedia?.('(max-width: 900px)').matches ?? false;
+	readonly selected = computed(() => {
+		const items = this.paging.value();
+		return items.find((i) => i.id === this.selectedId()) ?? (this.narrow ? null : (items[0] ?? null));
+	});
+	readonly detailRows = computed<DetailRow[]>(() => {
+		const item = this.selected();
+		if (!item) return [];
+		return [
+			{ label: 'Motivo', value: MOTIVO_LABELS[item.motivo] ?? item.motivo },
+			{ label: 'Eventos', value: item.triggerEventCount },
+			{ label: 'Pausado hasta', value: this.dateOf(item.pausedUntil) },
+			{ label: 'Estado', value: item.estado ? 'Activa' : 'Liberada' },
+			{ label: 'Observación', value: item.observacion || null },
+			{ label: 'Registrado', value: [this.dateOf(item.fechaReg), item.usuarioReg].filter(Boolean).join(' · ') },
+		];
+	});
+
+	metaOf(item: EmailDomainPauseListaDto): string {
+		const until = this.dateOf(item.pausedUntil);
+		const events = `${item.triggerEventCount} ${item.triggerEventCount === 1 ? 'evento' : 'eventos'}`;
+		return [MOTIVO_LABELS[item.motivo] ?? item.motivo, events, until ? `hasta ${until}` : null].filter(Boolean).join(' · ');
+	}
+
+	private dateOf(value: string | null): string | null {
+		return value ? formatDate(value, 'dd/MM/yyyy HH:mm', 'en-US') : null;
+	}
+
+	goToDeferEvents(): void {
+		void this.router.navigate(['/intranet/admin/monitoreo/correos/defer-events']);
+	}
+	// #endregion
 
 	ngOnInit(): void {
 		const hubCtx = readHubContext(this.route);
@@ -153,7 +243,17 @@ export class DomainPausesTabComponent implements OnInit {
 		if (items.length === 0) return;
 
 		const rows = [
-			['id', 'dominio', 'motivo', 'triggerEventCount', 'estado', 'pausedUntil', 'observacion', 'fechaReg', 'usuarioReg'].join(','),
+			[
+				'id',
+				'dominio',
+				'motivo',
+				'triggerEventCount',
+				'estado',
+				'pausedUntil',
+				'observacion',
+				'fechaReg',
+				'usuarioReg',
+			].join(','),
 			...items.map((e) =>
 				[
 					e.id,
@@ -164,10 +264,12 @@ export class DomainPausesTabComponent implements OnInit {
 					e.pausedUntil,
 					(e.observacion ?? '').replace(/[\r\n]/g, ' '),
 					e.fechaReg,
-					e.usuarioReg]
+					e.usuarioReg,
+				]
 					.map((v) => `"${String(v).replace(/"/g, '""')}"`)
 					.join(','),
-			)];
+			),
+		];
 		const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement('a');

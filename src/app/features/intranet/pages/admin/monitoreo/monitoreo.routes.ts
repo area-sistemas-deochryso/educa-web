@@ -66,7 +66,7 @@ const CORREOS_TAB_ROUTES: Record<string, TabRouteConfig> = {
 			import('../email-outbox/components/defer-events-tab/defer-events-tab.component').then(
 				(m) => m.DeferEventsTabComponent,
 			),
-		title: 'Intranet - Eventos defer',
+		title: 'Intranet - Eventos de retraso',
 	},
 };
 
@@ -78,6 +78,13 @@ const INCIDENCIAS_TAB_ROUTES: Record<string, TabRouteConfig> = {
 	reportes: {
 		loadComponent: () => import('../feedback-reports').then((m) => m.FeedbackReportsComponent),
 		title: 'Intranet - Reportes de Usuarios',
+	},
+};
+
+const SEGURIDAD_TAB_ROUTES: Record<string, TabRouteConfig> = {
+	'rate-limit': {
+		loadComponent: () => import('../rate-limit-events').then((m) => m.RateLimitEventsComponent),
+		title: 'Intranet - Telemetría de Rate Limiting',
 	},
 };
 // #endregion
@@ -179,12 +186,11 @@ export default [
 	...(environment.features.rateLimitMonitoring
 		? [
 				{
-					path: 'seguridad/rate-limit',
+					path: 'seguridad',
 					loadComponent: () =>
-						import('../rate-limit-events').then((m) => m.RateLimitEventsComponent),
-					canActivate: [authGuard, permissionsGuard],
-					data: { permissionPath: 'intranet/admin/monitoreo/seguridad/rate-limit' },
-					title: 'Intranet - Telemetría de Rate Limiting',
+						import('./shells/monitoreo-shell.component').then((m) => m.MonitoreoShellComponent),
+					data: { domainId: 'seguridad' as DomainId, permissionPath: 'intranet/admin/monitoreo' },
+					children: buildDomainChildren('seguridad', SEGURIDAD_TAB_ROUTES),
 				},
 			]
 		: []),

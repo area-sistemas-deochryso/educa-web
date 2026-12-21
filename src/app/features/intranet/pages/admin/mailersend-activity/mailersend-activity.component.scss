@@ -2,122 +2,45 @@
 	display: block;
 }
 
-// El shell de Monitoreo pinta las pestañas justo encima: separa el encabezado de ellas.
-app-page-header {
-	display: block;
-	margin-top: 1rem;
+.filter-search {
+	flex: 1 1 240px;
+	box-sizing: border-box;
+	min-width: 0;
+	height: 44px;
+	border-radius: 8px;
 }
 
-.header-actions {
+.filter-date {
+	flex: 0 1 150px;
+}
+
+.filter-states {
+	flex: 0 1 180px;
+}
+
+.page-filters ::ng-deep .edu-datepicker,
+.page-filters ::ng-deep .edu-multiselect,
+.page-filters ::ng-deep .edu-multi-select {
+	min-height: 44px;
+	border-radius: 8px;
+}
+
+.mail-details {
 	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-}
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.8125rem;
 
-// #region Barra de filtros (patrón B1/B6: border sin background)
-.filters-bar {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	margin-bottom: 1rem;
-	padding: 0.75rem 1rem;
-	background: transparent;
-	border: 1px solid var(--surface-300);
-	border-radius: 10px;
-
-	// «Limpiar» queda a la derecha y atenuado: no compite con los filtros.
-	> edu-button {
-		margin-left: auto;
-		opacity: 0.5;
-
-		&:hover {
-			opacity: 1;
-		}
-	}
-}
-
-.search-box {
-	position: relative;
-	flex: 1;
-	min-width: 180px;
-	max-width: 320px;
-
-	i {
-		position: absolute;
-		left: 0.75rem;
-		top: 50%;
-		transform: translateY(-50%);
-		color: var(--text-color-secondary);
-		font-size: 0.85rem;
-	}
-
-	input {
-		width: 100%;
-		padding-left: 2.25rem;
-		font-size: 0.875rem;
-	}
-}
-
-.filter-dropdowns {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-}
-
-@media (max-width: 768px) {
-	.filters-bar {
-		flex-wrap: wrap;
-	}
-
-	.search-box {
-		flex: 1 1 100%;
-		max-width: none;
-	}
-
-	.filter-dropdowns {
-		flex-wrap: wrap;
-		flex: 1;
-	}
-}
-// #endregion
-
-// #region Tabla (patrón B4)
-.table-section {
-	background: transparent;
-	border: 1px solid var(--surface-300);
-	border-radius: 12px;
-	overflow: hidden;
-
-	.nowrap {
-		white-space: nowrap;
-	}
-
-	.subject {
-		display: block;
-		max-width: 520px;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.user-link {
-		color: var(--blue-800);
-		font-weight: 500;
-		text-decoration: none;
-
-		&:hover {
-			text-decoration: underline;
-		}
-	}
-
-	.detail {
+	li {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
-	}
-
-	.detail-none {
-		color: var(--text-color-secondary);
+		align-items: center;
+		gap: 8px;
+		padding-bottom: 8px;
+		border-bottom: 1px solid var(--surface-card-border);
 	}
 }
 
@@ -143,7 +66,6 @@ app-page-header {
 
 // #region Leyenda
 .legend-section {
-	margin-top: 1rem;
 	padding: 1rem 1.25rem;
 	background: transparent;
 	border: 1px solid var(--surface-300);
@@ -157,6 +79,7 @@ app-page-header {
 	margin: 0;
 	font-size: 0.95rem;
 	font-weight: 600;
+	cursor: pointer;
 }
 
 .legend-hint {
@@ -257,58 +180,6 @@ app-page-header {
 			color: var(--text-color);
 			font-family: monospace;
 		}
-	}
-}
-// #endregion
-
-.empty-state {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 0.5rem;
-	padding: 2rem 1rem;
-	color: var(--text-color-secondary);
-
-	i {
-		font-size: 2rem;
-	}
-
-	p {
-		margin: 0;
-		font-weight: 500;
-		color: var(--text-color);
-	}
-
-	span {
-		font-size: 0.85rem;
-	}
-}
-
-// #endregion
-
-// #region Estado de error
-.state-box {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 0.5rem;
-	padding: 3rem 1rem;
-	border: 1px dashed var(--surface-300);
-	border-radius: 12px;
-	color: var(--text-color-secondary);
-
-	i {
-		font-size: 2rem;
-	}
-
-	p {
-		margin: 0;
-		color: var(--text-color);
-	}
-
-	&.state-error i,
-	&.state-error p {
-		color: var(--red-500);
 	}
 }
 // #endregion

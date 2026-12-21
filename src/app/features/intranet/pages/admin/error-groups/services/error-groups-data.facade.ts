@@ -72,6 +72,7 @@ export class ErrorGroupsDataFacade {
 	// #region Listado + count
 	loadData(): void {
 		if (this.store.loading()) return;
+		this.store.setListFailed(false);
 
 		this.listLoader.run(
 			this.api.getList(
@@ -94,7 +95,10 @@ export class ErrorGroupsDataFacade {
 					this.store.setGroups(items);
 					this.store.setTableReady(true);
 				},
-				onError: () => this.store.setTableReady(true),
+				onError: () => {
+					this.store.setListFailed(true);
+					this.store.setTableReady(true);
+				},
 				notify: false,
 			},
 		);
@@ -130,6 +134,7 @@ export class ErrorGroupsDataFacade {
 		this.store.setPage(page);
 		// Cambio de página NO recarga el count (mismos filtros).
 		if (this.store.loading()) return;
+		this.store.setListFailed(false);
 		this.pageLoader.run(
 			this.api.getList(
 				this.store.filterEstado(),
@@ -148,6 +153,7 @@ export class ErrorGroupsDataFacade {
 			{
 				action: 'cargar página',
 				onData: (items) => this.store.setGroups(items),
+				onError: () => this.store.setListFailed(true),
 				notify: false,
 			},
 		);

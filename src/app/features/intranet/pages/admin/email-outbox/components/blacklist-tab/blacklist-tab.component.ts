@@ -13,6 +13,13 @@ import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { MiniSparklineComponent, TableSkeletonComponent } from '@intranet-shared/components';
+import type { SkeletonColumnDef } from '@intranet-shared/components';
+import {
+	ConclusionBlockComponent,
+	EmptyCardComponent,
+	ListDetailComponent,
+	PageContainerComponent,
+} from '@shared/components';
 import { environment } from '@config/environment';
 import {
 	EmailHubService,
@@ -34,11 +41,13 @@ import {
 	BlacklistUiFacade,
 } from '../../services';
 import { trendSummary, TrendSummary } from '../../utils/trend-summary';
-import { BlacklistTableComponent } from '../blacklist-table/blacklist-table.component';
+import { buildBlacklistConclusion } from './blacklist-conclusion';
+import { buildBlacklistCsv } from './blacklist-csv';
+import { BlacklistListComponent } from '../blacklist-list/blacklist-list.component';
 import { BlacklistAddDialogComponent } from '../blacklist-add-dialog/blacklist-add-dialog.component';
 import { BlacklistDetailDrawerComponent } from '../blacklist-detail-drawer/blacklist-detail-drawer.component';
-import { EduButton, EduConfirmationService, EduConfirmDialog, EduDialog, EduInputText, EduMessageService, EduSelect, EduTextarea, EduToast, EduTooltip } from '@edu-ui';
-import type { EduTableLazyLoadEvent } from '@edu-ui';
+import { EduButton, EduConfirmationService, EduConfirmDialog, EduDialog, EduMessageService, EduTextarea, EduToast } from '@edu-ui';
+import type { EduPaginatorPageEvent } from '@edu-ui';
 interface SelectOption<T> {
 	label: string;
 	value: T;
@@ -58,7 +67,7 @@ const MOTIVO_OPTIONS: SelectOption<EmailBlacklistMotivo>[] = [
 /**
  * Plan 38 Chat 5 — Smart container del tab "Blacklist".
  *
- * Orquesta filtros + tabla + dialog + drawer. Lee `?correo=...&action=add`
+ * Orquesta filtros + lista + detalle + dialog. Lee `?correo=...&action=add`
  * del query param para prefill del dialog (cross-link Plan 39 Chat C).
  */
 @Component({
@@ -68,19 +77,20 @@ const MOTIVO_OPTIONS: SelectOption<EmailBlacklistMotivo>[] = [
 		DecimalPipe,
 		FormsModule,
 		EduButton,
-		EduInputText,
 		EduTextarea,
-		EduSelect,
-		EduTooltip,
 		EduToast,
 		EduConfirmDialog,
 		EduDialog,
 		TableSkeletonComponent,
 		MiniSparklineComponent,
 		EmailDeferFailBannerComponent,
-		BlacklistTableComponent,
+		BlacklistListComponent,
 		BlacklistAddDialogComponent,
 		BlacklistDetailDrawerComponent,
+		ConclusionBlockComponent,
+		ListDetailComponent,
+		PageContainerComponent,
+		EmptyCardComponent,
 		HubContextBannerComponent],
 	providers: [EduConfirmationService, EduMessageService],
 	templateUrl: './blacklist-tab.component.html',
@@ -101,7 +111,7 @@ export class BlacklistTabComponent implements OnInit {
 
 	// #region Estado
 	readonly vm = this.dataFacade.vm;
-	readonly skeletonColumns = BlacklistTableComponent.skeletonColumns;
+	readonly skeletonColumns: SkeletonColumnDef[] = [{ width: 'flex', cellType: 'text-subtitle' }];
 	readonly estadoOptions = ESTADO_OPTIONS;
 	readonly motivoOptions = MOTIVO_OPTIONS;
 	readonly deferAlertsEnabled = environment.features.emailDeferAlerts;
@@ -114,6 +124,26 @@ export class BlacklistTabComponent implements OnInit {
 
 	readonly trendNumbers = computed(() => this.vm().trend.map((t) => t.count));
 	readonly trendSummaryValue = computed<TrendSummary>(() => trendSummary(this.trendNumbers()));
+	readonly conclusion = computed(() => {
+		const vm = this.vm();
+		return buildBlacklistConclusion({
+			loading: vm.loading || !vm.tableReady || (!vm.estadisticas && !this.dataFacade.statsFailed()),
+			failed: vm.loadFailed,
+			filteredTotal: vm.totalRecords,
+			estadisticas: vm.estadisticas,
+			filterEstado: vm.filterEstado,
+			narrowed: !!vm.searchTerm || !!vm.filterMotivo,
+		});
+	});
+	private readonly filtersToggled = signal(false);
+	/** El motivo aplicado mantiene visibles los filtros extra. */
+	readonly showFilters = computed(() => this.filtersToggled() || !!this.vm().filterMotivo);
+	/** Nada que listar y sin filtros del usuario: la tarjeta vacía reemplaza lista y detalle. */
+	readonly isEmpty = computed(() => {
+		const vm = this.vm();
+		const unfiltered = !vm.searchTerm && !vm.filterMotivo && !vm.filterEstado;
+		return vm.tableReady && !vm.loading && vm.items.length === 0 && unfiltered;
+	});
 	readonly hubFiltered = signal(false);
 	readonly hubFilterMessage = signal('');
 	// #endregion
@@ -128,6 +158,7 @@ export class BlacklistTabComponent implements OnInit {
 
 		this.dataFacade.loadData();
 		this.dataFacade.loadTrend();
+		this.dataFacade.loadStats();
 
 		// Cross-link Plan 39 Chat C: prefill del dialog cuando se navega
 		// con `?action=add&correo=...` desde el dashboard.
@@ -165,6 +196,18 @@ export class BlacklistTabComponent implements OnInit {
 		this.dataFacade.onFilterMotivoChange(value);
 	}
 
+	onEstadoSelect(value: string): void {
+		this.onFilterEstadoChange(this.estadoOptions.find((o) => o.value === value)?.value ?? null);
+	}
+
+	onMotivoSelect(value: string): void {
+		this.onFilterMotivoChange(this.motivoOptions.find((o) => o.value === value)?.value ?? null);
+	}
+
+	toggleFilters(): void {
+		this.filtersToggled.update((open) => !open);
+	}
+
 	onClearFiltros(): void {
 		this.dataFacade.clearFiltros();
 		this.hubFiltered.set(false);
@@ -180,14 +223,14 @@ export class BlacklistTabComponent implements OnInit {
 	// #endregion
 
 	// #region Tabla
-	onLazyLoad(event: EduTableLazyLoadEvent): void {
-		const first = event.first ?? 0;
-		const rows = event.rows ?? this.vm().pageSize;
-		const page = Math.floor(first / rows) + 1;
-		if (page === this.vm().page && rows === this.vm().pageSize) return;
-		this.dataFacade.loadPage(page, rows);
+	onPageChange(event: EduPaginatorPageEvent): void {
+		const page = event.page + 1;
+		if (page === this.vm().page && event.rows === this.vm().pageSize) return;
+		this.dataFacade.loadPage(page, event.rows);
 	}
+	// #endregion
 
+	// #region Detalle
 	onViewDetail(item: EmailBlacklistEntry): void {
 		this.uiFacade.openDetailDrawer(item);
 	}
@@ -270,10 +313,6 @@ export class BlacklistTabComponent implements OnInit {
 	// #endregion
 
 	// #region Drawer detalle
-	onDrawerVisibleChange(visible: boolean): void {
-		if (!visible) this.uiFacade.closeDetailDrawer();
-	}
-
 	onDrawerClose(): void {
 		this.uiFacade.closeDetailDrawer();
 	}
@@ -284,29 +323,17 @@ export class BlacklistTabComponent implements OnInit {
 	// #endregion
 
 	// #region Export CSV
+	onConclusionAction(): void {
+		const { action } = this.conclusion();
+		if (action === 'retry') this.onRefresh();
+		if (action === 'only-active') this.onFilterEstadoChange('activa');
+	}
+
 	onExportCsv(): void {
 		const items = this.vm().items;
 		if (items.length === 0) return;
 
-		const rows = [
-			['id', 'correo', 'motivo', 'motivoLabel', 'estado', 'intentosFallidos', 'ultimoError', 'fechaPrimerFallo', 'fechaUltimoFallo', 'fechaReg', 'usuarioReg'].join(','),
-			...items.map((e) =>
-				[
-					e.id,
-					e.correo,
-					e.motivo,
-					e.motivoLabel,
-					e.estado ? 'Activa' : 'Despejada',
-					e.intentosFallidos,
-					(e.ultimoError ?? '').replace(/[\r\n]/g, ' '),
-					e.fechaPrimerFallo ?? '',
-					e.fechaUltimoFallo ?? '',
-					e.fechaReg,
-					e.usuarioReg]
-					.map((v) => `"${String(v).replace(/"/g, '""')}"`)
-					.join(','),
-			)];
-		const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+		const blob = new Blob([buildBlacklistCsv(items)], { type: 'text/csv;charset=utf-8;' });
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement('a');
 		a.href = url;

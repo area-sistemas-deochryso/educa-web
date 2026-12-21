@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, inject } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 
@@ -41,6 +41,7 @@ export class BlacklistDataFacade {
 		items: this.store.items(),
 		loading: this.store.loading(),
 		tableReady: this.store.tableReady(),
+		loadFailed: this.store.error() !== null,
 		page: this.store.page(),
 		pageSize: this.store.pageSize(),
 		totalRecords: this.store.totalRecords(),
@@ -72,7 +73,10 @@ export class BlacklistDataFacade {
 
 		this.crossTabRefetch.subscribe({
 			resourceType: 'email-blacklist',
-			refetchItems: () => this.loadData(),
+			refetchItems: () => {
+				this.loadData();
+				this.loadStats();
+			},
 			destroyRef: this.destroyRef,
 		});
 	}
@@ -93,12 +97,15 @@ export class BlacklistDataFacade {
 		this.listLoader.run(this.api.getPaginado(this.getFiltros(), this.store.page(), this.store.pageSize()), {
 			action: 'cargar listado',
 			onData: (result) => {
+				this.store.setError(null);
 				this.store.setItems(result.data);
 				this.store.setPaginationData(result.page, result.pageSize, result.total);
-				this.store.setEstadisticas(this.deriveStats(result.total, result.data));
 				this.store.setTableReady(true);
 			},
-			onError: () => this.store.setTableReady(true),
+			onError: () => {
+				this.store.setError('LOAD_FAILED');
+				this.store.setTableReady(true);
+			},
 			notify: false,
 		});
 	}
@@ -112,6 +119,7 @@ export class BlacklistDataFacade {
 	refresh(): void {
 		this.store.setPage(1);
 		this.loadData();
+		this.loadStats();
 	}
 	// #endregion
 
@@ -138,28 +146,22 @@ export class BlacklistDataFacade {
 	}
 	// #endregion
 
-	// #region Estadísticas derivadas
-	/**
-	 * El BE no expone aggregations dedicadas. Si la página actual NO está filtrada
-	 * por estado, podemos derivar `activas` con `data.filter(e.estado).length`
-	 * en la página visible — pero como el listado puede tener N páginas, eso miente.
-	 * Implementamos algo honesto: `total` es el total real (count del wrapper), y
-	 * `activas/inactivas` se aproximan según el filtro actual:
-	 *   - filterEstado='activa'   → activas=total, inactivas=0
-	 *   - filterEstado='inactiva' → activas=0, inactivas=total
-	 *   - filterEstado=null       → activas=undefined visualmente (header oculta esa card)
-	 *
-	 * Para el v1 mostramos solo `total` real y un breakdown best-effort sobre la
-	 * página visible. Mejorable cuando el BE exponga `/stats`.
-	 */
-	private deriveStats(total: number, items: readonly { estado: boolean }[]) {
-		const filterEstado = this.store.filterEstadoBlacklist();
-		if (filterEstado === 'activa') return { total, activas: total, inactivas: 0 };
-		if (filterEstado === 'inactiva') return { total, activas: 0, inactivas: total };
-		const activasEnPagina = items.filter((i) => i.estado).length;
-		const ratio = items.length > 0 ? activasEnPagina / items.length : 0;
-		const activas = Math.round(total * ratio);
-		return { total, activas, inactivas: Math.max(0, total - activas) };
+	// #region Estadísticas globales
+	private readonly _statsFailed = signal(false);
+	readonly statsFailed = this._statsFailed.asReadonly();
+
+	/** Una sola consulta al entrar y al refrescar; las mutaciones ajustan el store. */
+	loadStats(): void {
+		this.api
+			.getEstadisticas()
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: ({ total, activas, despejadas }) => {
+					this._statsFailed.set(false);
+					this.store.setEstadisticas({ total, activas, inactivas: despejadas });
+				},
+				error: () => this._statsFailed.set(true),
+			});
 	}
 	// #endregion
 

@@ -1,195 +1,42 @@
-// #region Layout general
-.feedback-reports-page {
-	display: flex;
-	flex-direction: column;
-	gap: 1.5rem;
-	padding: 1.5rem 2rem;
-	max-width: 1400px;
-	margin: 0 auto;
+:host {
+	display: block;
 }
 
-// #endregion
-
-// #region Stats — patrón B3 (design-system §B3)
-// flex-wrap (no grid auto-fit): con un número de tarjetas que no es
-// múltiplo de columnas, grid deja la última tarjeta huérfana y angosta
-// con hueco vacío al lado; flex la estira para ocupar la fila completa.
-.stats-section {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 1rem;
-
-	.stat-card {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 1.25rem;
-		border: 1px solid var(--surface-300);
-		border-radius: 12px;
-		flex: 1 1 200px;
-
-		.stat-content {
-			display: flex;
-			flex-direction: column;
-			gap: 0.25rem;
-
-			.stat-label {
-				font-size: 0.85rem;
-				color: var(--text-color-secondary);
-				font-weight: 500;
-			}
-
-			.stat-value {
-				font-size: 1.75rem;
-				font-weight: 700;
-				color: var(--text-color);
-			}
-
-			.stat-sublabel {
-				font-size: 0.75rem;
-				color: var(--text-color-secondary);
-			}
-		}
-
-		.stat-icon {
-			width: 48px;
-			height: 48px;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			border-radius: 12px;
-			// Brief 523: --surface-200 (fijo) -> --surface-100 (con variante dark).
-			background: var(--surface-100);
-
-			i {
-				font-size: 1.25rem;
-				color: var(--text-color);
-			}
-		}
-
-		// Variantes semánticas: solo border-left + color de icono (no background)
-		&.stat-new {
-			border-left: 4px solid var(--blue-800);
-			.stat-icon i { color: var(--blue-800); }
-		}
-		&.stat-progress {
-			border-left: 4px solid var(--yellow-700);
-			.stat-icon i { color: var(--yellow-700); }
-		}
-		&.stat-resolved {
-			border-left: 4px solid var(--green-600);
-			.stat-icon i { color: var(--green-600); }
-		}
-		&.stat-discarded {
-			border-left: 4px solid var(--surface-500);
-			.stat-icon i { color: var(--text-color-secondary); }
-		}
-	}
+// #region Filtros
+.filter-search {
+	flex: 1 1 240px;
+	min-width: 0;
+	height: 44px;
+	padding: 0 12px;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 8px;
+	background: var(--surface-card);
+	color: var(--eduui-brand-ink);
+	font: inherit;
+	font-size: 0.8125rem;
 }
 
-@media (max-width: 768px) {
-	.stats-section .stat-card { flex-basis: calc(50% - 0.5rem); }
+.filter-select {
+	flex: 0 1 140px;
 }
-@media (max-width: 480px) {
-	.stats-section .stat-card { flex-basis: 100%; }
+
+.page-filters ::ng-deep .edu-select {
+	min-height: 44px;
+	border-radius: 8px;
 }
 // #endregion
 
-// #region Filtros — patrón B6 (design-system §B6)
-.filters-bar {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	padding: 0.75rem 1rem;
-	background: transparent;
-	border: 1px solid var(--surface-300);
-	border-radius: 10px;
-
-	.filter-dropdowns {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		flex-wrap: wrap;
-		flex: 1;
-
-		.search-input {
-			flex: 1 1 280px;
-			min-width: 280px;
-
-			input {
-				width: 100%;
-			}
-		}
-	}
-
-	.btn-clear {
-		margin-left: auto;
-		opacity: 0.5;
-
-		&:hover {
-			opacity: 1;
-		}
-	}
-}
-
-@media (max-width: 768px) {
-	.filters-bar {
-		flex-wrap: wrap;
-
-		.filter-dropdowns {
-			flex: 1 1 100%;
-		}
-	}
-}
-// #endregion
-
-// #region Tabla
-.table-section {
-	background: transparent;
-	border: 1px solid var(--surface-200);
-	border-radius: 12px;
-	overflow: hidden;
-}
-
-.data-row {
-	cursor: pointer;
-}
-
-.desc-cell {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-
-	.desc-text {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.propuesta-icon {
-		color: var(--yellow-700);
-	}
-}
-
-.user-cell {
-	display: flex;
-	flex-direction: column;
-
-	.user-name {
-		font-weight: 600;
-	}
-
-	.user-rol {
-		color: var(--text-color-secondary);
-		font-size: 0.75rem;
-	}
-}
-
-.empty-row {
+// #region Lista
+.list-state {
+	margin: 0;
+	padding: 1.5rem 1rem;
 	text-align: center;
-	padding: 2rem;
+	color: var(--text-color-secondary);
+}
+
+.history-counts {
+	margin: 0;
+	font-size: 0.75rem;
 	color: var(--text-color-secondary);
 }
 // #endregion
@@ -345,41 +192,6 @@
 		font-size: 0.8rem;
 		line-height: 1.5;
 		color: var(--text-color-secondary);
-	}
-}
-// #endregion
-
-// #region Cards móvil
-.cards-state {
-	margin: 0;
-	padding: 1.5rem 1rem;
-	text-align: center;
-	color: var(--faq-text-muted, var(--text-color-secondary));
-}
-
-.report-card {
-	display: grid;
-	gap: 0.25rem;
-	cursor: pointer;
-}
-
-.report-card__action {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 2.75rem;
-	height: 2.75rem;
-	border: 0;
-	border-radius: 50%;
-	background: transparent;
-	color: var(--faq-accent-strong, var(--primary-color));
-	font-size: 1.1rem;
-	cursor: pointer;
-}
-
-@media (max-width: 767px) {
-	.table-section {
-		border: 0;
 	}
 }
 // #endregion

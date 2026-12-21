@@ -25,7 +25,7 @@ export class CorreoBlacklistCardComponent {
 	readonly headline = computed(() => {
 		const estado: BlacklistEstado = this.blacklist().estado;
 		return estado === 'ACTIVO'
-			? 'Blacklist activa — el worker rechaza pre-SMTP (INV-MAIL01)'
-			: 'Blacklist despejada — el correo puede volver a enviarse';
+			? 'La restricción está activa: este correo no recibe envíos'
+			: 'Restricción despejada: el correo puede volver a enviarse';
 	});
 }
