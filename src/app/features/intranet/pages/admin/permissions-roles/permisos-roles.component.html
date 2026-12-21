@@ -42,8 +42,6 @@
 					class="role"
 					[class.role--active]="vm().selectedRow?.rolId === row.rolId"
 					[attr.aria-current]="vm().selectedRow?.rolId === row.rolId ? 'true' : null"
-					[attr.aria-disabled]="isRoleLocked(row) ? 'true' : null"
-					[attr.title]="isRoleLocked(row) ? 'Guarda o descarta los cambios del rol actual para cambiar de rol' : null"
 					data-info-anchor="admin-permissions-roles-rol-item"
 					(click)="selectRole(row)"
 				>
@@ -181,5 +179,7 @@
 		</div>
 	}
 	<!-- #endregion -->
+
+	<edu-confirm-dialog />
 </app-page-container>
 <!-- #endregion -->

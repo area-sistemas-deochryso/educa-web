@@ -1,6 +1,7 @@
 // #region Imports
-import { capitalize } from '@core/helpers';
 import type { CapabilityCatalogItem, RolCapabilityMatrixRow } from '@core/services';
+
+import { groupByModulo } from './permisos-modulo';
 // #endregion
 
 // #region Tipos
@@ -22,7 +23,7 @@ export interface MatrixRow {
 }
 
 export interface PermisosMatrix {
-	/** Módulos del catálogo, ordenados, con la misma capitalización que usa la pantalla de Roles. */
+	/** Módulos del catálogo, ordenados, normalizados (sin duplicados por tilde/mayúscula), igual que Roles, Usuarios y Catálogo. */
 	modulos: string[];
 	rows: MatrixRow[];
 }
@@ -39,14 +40,9 @@ export function buildPermisosMatrix(
 	catalog: readonly CapabilityCatalogItem[],
 	matrix: readonly RolCapabilityMatrixRow[],
 ): PermisosMatrix {
-	const idsByModulo = new Map<string, Set<number>>();
-	for (const cap of catalog) {
-		const modulo = capitalize(cap.modulo);
-		const ids = idsByModulo.get(modulo) ?? new Set<number>();
-		ids.add(cap.id);
-		idsByModulo.set(modulo, ids);
-	}
-	const modulos = [...idsByModulo.keys()].sort((a, b) => a.localeCompare(b));
+	const groups = groupByModulo(catalog);
+	const idsByModulo = new Map(groups.map((g) => [g.label, new Set(g.items.map((c) => c.id))]));
+	const modulos = groups.map((g) => g.label);
 
 	const rows = matrix.map((row) => {
 		const owned = new Set(row.capabilityIds);

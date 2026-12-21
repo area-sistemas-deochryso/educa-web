@@ -36,66 +36,68 @@
 
 	<!-- #region Search section -->
 	<section class="page-card search-section">
-		<div class="search-row">
-			<div class="search-field">
-				<label for="rolSelect">Rol</label>
-				<edu-select
-					id="rolSelect"
-					appendTo="body"
-					[options]="vm().roles"
-					optionLabel="label"
-					optionValue="value"
-					[ngModel]="vm().selectedRolId"
-					data-info-anchor="admin-permissions-users-rol-select"
-					(ngModelChange)="onRolChange($event)"
-					placeholder="Seleccione un rol"
-					aria-label="Seleccionar rol"
-					[style]="{ width: '100%' }"
-				/>
-			</div>
-
-			<div class="search-field search-field--wide">
-				<label for="userSearch">Usuario</label>
-				<edu-autocomplete
-					id="userSearch"
-					[suggestions]="vm().usuariosSugeridos"
-					[ngModel]="vm().selectedUsuario"
-					data-info-anchor="admin-permissions-users-buscar-autocomplete"
-					(completeMethod)="onSearchUsers($event)"
-					(onSelect)="onSelectUsuario($event.value)"
-					optionLabel="nombreCompleto"
-					placeholder="Buscar por nombre o DNI..."
-					aria-label="Buscar usuario"
-					[minLength]="2"
-					[style]="{ width: '100%' }"
-					[inputStyle]="{ width: '100%' }"
-				>
-					<ng-template let-user pTemplate="item">
-						<div class="user-suggestion">
-							<i class="pi pi-user"></i>
-							<div class="user-suggestion-info">
-								<span class="user-suggestion-name">{{ user.nombreCompleto }}</span>
-								<span class="user-suggestion-detail">{{ user.rol }} &middot; {{ user.dni }}</span>
-							</div>
-						</div>
-					</ng-template>
-				</edu-autocomplete>
-			</div>
-
-			@if (vm().selectedUsuario) {
-				<div class="search-actions">
-					<edu-button
-						icon="pi pi-times"
-						[text]="true"
-						severity="secondary"
-						eduTooltip="Limpiar selección"
-						aria-label="Limpiar selección"
-						data-info-anchor="admin-permissions-users-limpiar-seleccion-btn"
-						(click)="resetSelection()"
+		@for (resetKey of [selectionResetKey()]; track resetKey) {
+			<div class="search-row">
+				<div class="search-field">
+					<label for="rolSelect">Rol</label>
+					<edu-select
+						id="rolSelect"
+						appendTo="body"
+						[options]="vm().roles"
+						optionLabel="label"
+						optionValue="value"
+						[ngModel]="vm().selectedRolId"
+						data-info-anchor="admin-permissions-users-rol-select"
+						(ngModelChange)="onRolChange($event)"
+						placeholder="Seleccione un rol"
+						aria-label="Seleccionar rol"
+						[style]="{ width: '100%' }"
 					/>
 				</div>
-			}
-		</div>
+
+				<div class="search-field search-field--wide">
+					<label for="userSearch">Usuario</label>
+					<edu-autocomplete
+						id="userSearch"
+						[suggestions]="vm().usuariosSugeridos"
+						[ngModel]="vm().selectedUsuario"
+						data-info-anchor="admin-permissions-users-buscar-autocomplete"
+						(completeMethod)="onSearchUsers($event)"
+						(onSelect)="onSelectUsuario($event.value)"
+						optionLabel="nombreCompleto"
+						placeholder="Buscar por nombre o DNI..."
+						aria-label="Buscar usuario"
+						[minLength]="2"
+						[style]="{ width: '100%' }"
+						[inputStyle]="{ width: '100%' }"
+					>
+						<ng-template let-user pTemplate="item">
+							<div class="user-suggestion">
+								<i class="pi pi-user"></i>
+								<div class="user-suggestion-info">
+									<span class="user-suggestion-name">{{ user.nombreCompleto }}</span>
+									<span class="user-suggestion-detail">{{ user.rol }} &middot; {{ user.dni }}</span>
+								</div>
+							</div>
+						</ng-template>
+					</edu-autocomplete>
+				</div>
+
+				@if (vm().selectedUsuario) {
+					<div class="search-actions">
+						<edu-button
+							icon="pi pi-times"
+							[text]="true"
+							severity="secondary"
+							eduTooltip="Limpiar selección"
+							aria-label="Limpiar selección"
+							data-info-anchor="admin-permissions-users-limpiar-seleccion-btn"
+							(click)="resetSelection()"
+						/>
+					</div>
+				}
+			</div>
+		}
 	</section>
 	<!-- #endregion -->
 
@@ -266,5 +268,7 @@
 		</div>
 	}
 	<!-- #endregion -->
+
+	<edu-confirm-dialog />
 </app-page-container>
 <!-- #endregion -->

@@ -11,6 +11,8 @@ import {
 import { searchMatchAny } from '@core/helpers';
 import { environment } from '@config';
 
+import { groupByModulo, moduloKey } from '../../permisos-hub/permisos-modulo';
+
 import { VistasStore, type CapabilityForm } from './vistas.store';
 
 interface CapabilityStats { total: number; totalModulos: number; modulos: string[] }
@@ -44,7 +46,7 @@ export class VistasFacade extends BaseCrudFacade<CapabilityCatalogItem, Capabili
 
 				let filtered = items;
 				if (modulo) {
-					filtered = filtered.filter((c) => c.modulo === modulo);
+					filtered = filtered.filter((c) => moduloKey(c.modulo) === modulo);
 				}
 				if (rutaFilter === 'with') {
 					filtered = filtered.filter((c) => !!c.ruta);
@@ -70,7 +72,7 @@ export class VistasFacade extends BaseCrudFacade<CapabilityCatalogItem, Capabili
 	protected fetchEstadisticas(): Observable<CapabilityStats> {
 		return this.api.getCapabilityCatalog().pipe(
 			map((items) => {
-				const modulos = [...new Set(items.map((c) => c.modulo))];
+				const modulos = groupByModulo(items).map((g) => g.key);
 				return { total: items.length, totalModulos: modulos.length, modulos };
 			}),
 		);

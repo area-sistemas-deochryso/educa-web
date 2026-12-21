@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ConclusionBlockComponent, PageContainerComponent, type ConclusionTone } from '@shared/components';
+import type { HasPendingChanges } from '@core/guards';
 import type { UsuarioBusqueda } from '@core/services';
+import { UnsavedChangesPromptService } from '@intranet-shared/services';
 
 import {
 	CapabilityAccessChecksComponent,
@@ -11,7 +13,7 @@ import {
 	PermisosNavComponent,
 } from '../permisos-hub';
 import { PermissionsUsersDataFacade } from './services';
-import { EduAutoComplete, EduButton, EduInputText, EduSelect, EduTemplate, EduTooltip } from '@edu-ui';
+import { EduAutoComplete, EduButton, EduConfirmationService, EduConfirmDialog, EduInputText, EduSelect, EduTemplate, EduTooltip } from '@edu-ui';
 
 type OverrideMode = 'role' | 'grant' | 'deny';
 type RowStateKey = 'inherited' | 'grant' | 'deny' | 'none';
@@ -39,18 +41,23 @@ interface RowState {
 		PermisosNavComponent,
 		CapabilityAccessChecksComponent,
 		CapabilityScopeDetailComponent,
+		EduConfirmDialog,
 	],
+	providers: [EduConfirmationService, UnsavedChangesPromptService],
 	templateUrl: './permisos-usuarios.component.html',
 	styleUrl: './permisos-usuarios.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PermissionsUsersComponent implements OnInit {
+export class PermissionsUsersComponent implements OnInit, HasPendingChanges {
 	private facade = inject(PermissionsUsersDataFacade);
+	private unsavedPrompt = inject(UnsavedChangesPromptService);
 	readonly vm = this.facade.vm;
 	private scopesFacade = inject(CapabilityScopesFacade);
 	readonly scopes = this.scopesFacade.scopes;
 	readonly saving = signal(false);
 	private readonly expanded = signal<ReadonlySet<number>>(new Set());
+	/** Cambia al quedarse tras un aviso: recrea el rol y el buscador, que ya muestran la selección rechazada. */
+	readonly selectionResetKey = signal(0);
 
 	/** Qué decir arriba: sin usuario elegido guía; con usuario resume sus excepciones sobre el rol. */
 	readonly conclusion = computed<{ tone: ConclusionTone; eyebrow: string; text: string; detail: string | null }>(() => {
@@ -91,15 +98,59 @@ export class PermissionsUsersComponent implements OnInit {
 		this.facade.searchUsers(event.query, rolRow?.label);
 	}
 
-	onSelectUsuario(usuario: UsuarioBusqueda): void {
+	async onSelectUsuario(usuario: UsuarioBusqueda): Promise<void> {
+		if (this.vm().selectedUsuario?.id === usuario.id) return;
+		if (!(await this.confirmDiscardOrSave())) return;
 		this.facade.selectUsuario(usuario);
 		if (this.vm().selectedRolId) {
 			this.facade.setSelectedRolId(this.vm().selectedRolId);
 		}
 	}
 
-	onRolChange(rolId: number | null): void {
+	async onRolChange(rolId: number | null): Promise<void> {
+		if (rolId === this.vm().selectedRolId) return;
+		if (!(await this.confirmDiscardOrSave())) return;
 		this.facade.setSelectedRolId(rolId);
+	}
+
+	hasPendingChanges(): boolean {
+		return this.vm().pendingChanges > 0;
+	}
+
+	/** `true` si se puede seguir: sin borrador, descartado o guardado. */
+	confirmLeave(): Promise<boolean> {
+		const { pendingChanges, selectedUsuario } = this.vm();
+		if (pendingChanges === 0) return Promise.resolve(true);
+		const plural = pendingChanges === 1 ? 'un cambio sin guardar' : `${pendingChanges} cambios sin guardar`;
+		const who = selectedUsuario ? ` de ${selectedUsuario.nombreCompleto}` : '';
+		return this.unsavedPrompt.confirmProceed({
+			message: `Tienes ${plural} en las excepciones${who}. Se pierden si sigues sin guardar.`,
+			canSave: true,
+			save: () => this.saveAndWait(),
+		});
+	}
+
+	/** Recargar o cerrar la pestaña no pasa por el router: solo el navegador puede preguntar. */
+	@HostListener('window:beforeunload', ['$event'])
+	protected onBeforeUnload(event: BeforeUnloadEvent): void {
+		if (this.hasPendingChanges()) event.preventDefault();
+	}
+
+	/** Al quedarse, los controles de selección vuelven a lo vigente. */
+	private async confirmDiscardOrSave(): Promise<boolean> {
+		const proceed = await this.confirmLeave();
+		if (!proceed) this.selectionResetKey.update((n) => n + 1);
+		return proceed;
+	}
+
+	private saveAndWait(): Promise<boolean> {
+		this.saving.set(true);
+		return new Promise<boolean>((resolve) => {
+			this.facade.saveOverrides((saved) => {
+				this.saving.set(false);
+				resolve(saved);
+			});
+		});
 	}
 
 	saveOverrides(): void {
@@ -123,7 +174,8 @@ export class PermissionsUsersComponent implements OnInit {
 		this.facade.setSoloExcepcion(value);
 	}
 
-	resetSelection(): void {
+	async resetSelection(): Promise<void> {
+		if (!(await this.confirmDiscardOrSave())) return;
 		this.facade.resetSelection();
 	}
 

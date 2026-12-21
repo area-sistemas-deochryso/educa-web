@@ -6,7 +6,7 @@ import {
 	UsuarioBusqueda,
 	UsuarioCapabilityOverview,
 } from '@core/services';
-import { capitalize, groupBy, sortedEntries } from '@core/helpers';
+import { groupByModulo } from '../../permisos-hub/permisos-modulo';
 import type { ModuloCapabilities } from './permisos-usuarios.models';
 
 @Injectable({ providedIn: 'root' })
@@ -54,8 +54,7 @@ export class PermissionsUsersStore {
 		const catalog = this._catalog();
 		if (!catalog.length) return [];
 
-		const grouped = groupBy(catalog, (c) => capitalize(c.modulo));
-		return sortedEntries(grouped).map(([nombre, caps]) => ({
+		return groupByModulo(catalog).map(({ label: nombre, items: caps }) => ({
 			nombre,
 			capabilities: caps.sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre)),
 			total: caps.length,

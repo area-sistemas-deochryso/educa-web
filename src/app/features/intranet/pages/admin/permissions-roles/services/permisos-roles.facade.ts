@@ -73,7 +73,7 @@ export class PermissionsRolesFacade {
 	// #endregion
 
 	// #region Save
-	saveCapabilities(onSettled?: () => void): void {
+	saveCapabilities(onSettled?: (saved: boolean) => void): void {
 		const row = this.store.selectedRow();
 		if (!row) return;
 
@@ -91,11 +91,11 @@ export class PermissionsRolesFacade {
 			onCommit: () => {
 				this.errorHandler.showSuccess(UI_SUMMARIES.success, 'Capabilities del rol actualizadas');
 				this.silentRefresh();
-				onSettled?.();
+				onSettled?.(true);
 			},
 			onError: (err) => {
 				this.errHandler.handle(err, 'actualizar capabilities del rol');
-				onSettled?.();
+				onSettled?.(false);
 			},
 			optimistic: {
 				apply: () => {

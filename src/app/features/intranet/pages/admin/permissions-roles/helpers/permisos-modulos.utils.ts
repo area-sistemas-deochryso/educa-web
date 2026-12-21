@@ -1,5 +1,5 @@
 import type { CapabilityCatalogItem } from '@core/services';
-import { capitalize, groupBy, sortedEntries } from '@core/helpers';
+import { groupByModulo } from '../../permisos-hub/permisos-modulo';
 
 export interface ModuloCapabilities {
 	nombre: string;
@@ -12,9 +12,7 @@ export function buildModuloCapabilities(
 	catalog: CapabilityCatalogItem[],
 	selectedIds: number[],
 ): ModuloCapabilities[] {
-	const grouped = groupBy(catalog, (c) => capitalize(c.modulo));
-
-	return sortedEntries(grouped).map(([nombre, caps]) => ({
+	return groupByModulo(catalog).map(({ label: nombre, items: caps }) => ({
 		nombre,
 		capabilities: caps.sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre)),
 		seleccionadas: caps.filter((c) => selectedIds.includes(c.id)).length,

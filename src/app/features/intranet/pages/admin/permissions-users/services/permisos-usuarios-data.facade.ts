@@ -125,7 +125,7 @@ export class PermissionsUsersDataFacade {
 	// #endregion
 
 	// #region Save
-	saveOverrides(onSettled?: () => void): void {
+	saveOverrides(onSettled?: (saved: boolean) => void): void {
 		const usuario = this.store.selectedUsuario();
 		const rolId = this.store.selectedRolId();
 		if (!usuario || !rolId) return;
@@ -144,11 +144,11 @@ export class PermissionsUsersDataFacade {
 			onCommit: () => {
 				this.errorHandler.showSuccess(UI_SUMMARIES.success, 'Overrides del usuario actualizados');
 				this.loadOverview();
-				onSettled?.();
+				onSettled?.(true);
 			},
 			onError: (err) => {
 				this.errHandler.handle(err, 'guardar overrides del usuario');
-				onSettled?.();
+				onSettled?.(false);
 			},
 			// Edición en línea: los cambios ya están en pantalla hasta el commit; nada que aplicar ni revertir.
 			optimistic: { apply: () => undefined, rollback: () => undefined },

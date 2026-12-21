@@ -44,6 +44,12 @@ describe('buildPermisosMatrix', () => {
 		const { modulos } = buildPermisosMatrix([cap(1, 'admin'), cap(2, 'Admin')], []);
 		expect(modulos).toEqual(['Admin']);
 	});
+
+	it('une módulos que solo difieren en la tilde y suma sus capabilities', () => {
+		const m = buildPermisosMatrix([cap(1, 'Academico'), cap(2, 'Académico')], [{ rolId: 1, rolNombre: 'R', capabilityIds: [1] }]);
+		expect(m.modulos).toEqual(['Académico']);
+		expect(m.rows[0].cells[0]).toMatchObject({ granted: 1, total: 2, state: 'partial' });
+	});
 });
 
 describe('modulosSinRol', () => {

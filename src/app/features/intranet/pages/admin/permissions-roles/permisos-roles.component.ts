@@ -6,6 +6,7 @@ import {
 	effect,
 	ElementRef,
 	inject,
+	HostListener,
 	Injector,
 	OnInit,
 	signal,
@@ -16,7 +17,9 @@ import { ActivatedRoute } from '@angular/router';
 
 import { ConclusionBlockComponent, PageContainerComponent } from '@shared/components';
 import type { RolCapabilityMatrixRow } from '@core/services';
-import { EduButton, EduInputText } from '@edu-ui';
+import type { HasPendingChanges } from '@core/guards';
+import { EduButton, EduConfirmationService, EduConfirmDialog, EduInputText } from '@edu-ui';
+import { UnsavedChangesPromptService } from '@intranet-shared/services';
 
 import { PermissionsRolesFacade } from './services';
 import {
@@ -51,17 +54,20 @@ const ROLE_DESCRIPTIONS: Record<string, string> = {
 		PermisosNavComponent,
 		CapabilityAccessChecksComponent,
 		CapabilityScopeDetailComponent,
+		EduConfirmDialog,
 	],
+	providers: [EduConfirmationService, UnsavedChangesPromptService],
 	templateUrl: './permisos-roles.component.html',
 	styleUrl: './permisos-roles.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PermissionsRolesComponent implements OnInit {
+export class PermissionsRolesComponent implements OnInit, HasPendingChanges {
 	private facade = inject(PermissionsRolesFacade);
 	private scopesFacade = inject(CapabilityScopesFacade);
 	private route = inject(ActivatedRoute);
 	private injector = inject(Injector);
 	private host = inject<ElementRef<HTMLElement>>(ElementRef);
+	private unsavedPrompt = inject(UnsavedChangesPromptService);
 
 	readonly vm = this.facade.vm;
 	readonly scopes = this.scopesFacade.scopes;
@@ -100,12 +106,6 @@ export class PermissionsRolesComponent implements OnInit {
 		return ROLE_DESCRIPTIONS[rolNombre] ?? 'Rol del sistema';
 	}
 
-	/** Con cambios sin guardar solo se puede seguir en el rol que se está editando. */
-	isRoleLocked(row: RolCapabilityMatrixRow): boolean {
-		const { dirtyCount, selectedRow } = this.vm();
-		return dirtyCount > 0 && selectedRow?.rolId !== row.rolId;
-	}
-
 	isExpanded(capId: number): boolean {
 		return this.expanded().has(capId);
 	}
@@ -122,9 +122,49 @@ export class PermissionsRolesComponent implements OnInit {
 		this.facade.refresh();
 	}
 
-	selectRole(row: RolCapabilityMatrixRow): void {
-		if (this.isRoleLocked(row)) return;
+	/** Con borrador pendiente pregunta antes de cambiar de rol: guardar, descartar o quedarse. */
+	async selectRole(row: RolCapabilityMatrixRow): Promise<void> {
+		const { selectedRow, dirtyCount } = this.vm();
+		if (selectedRow?.rolId === row.rolId) return;
+		if (dirtyCount > 0) {
+			const proceed = await this.confirmLeave();
+			if (!proceed) return;
+			// Guardar deja el borrador en 0 (actualización optimista); descartar lo limpia aquí.
+			this.facade.discard();
+		}
 		this.facade.selectRole(row);
+	}
+
+	hasPendingChanges(): boolean {
+		return this.vm().dirtyCount > 0;
+	}
+
+	/** `true` si se puede seguir: sin borrador, descartado o guardado. */
+	confirmLeave(): Promise<boolean> {
+		const { dirtyCount, selectedRow, selectedCapIds } = this.vm();
+		if (dirtyCount === 0) return Promise.resolve(true);
+		const plural = dirtyCount === 1 ? 'un cambio sin guardar' : `${dirtyCount} cambios sin guardar`;
+		return this.unsavedPrompt.confirmProceed({
+			message: `Tienes ${plural} en los permisos del rol ${selectedRow?.rolNombre ?? ''}. Se pierden si sigues sin guardar.`,
+			canSave: selectedCapIds.length > 0,
+			save: () => this.saveAndWait(),
+		});
+	}
+
+	/** Recargar o cerrar la pestaña no pasa por el router: solo el navegador puede preguntar. */
+	@HostListener('window:beforeunload', ['$event'])
+	protected onBeforeUnload(event: BeforeUnloadEvent): void {
+		if (this.hasPendingChanges()) event.preventDefault();
+	}
+
+	private saveAndWait(): Promise<boolean> {
+		this.saving.set(true);
+		return new Promise<boolean>((resolve) => {
+			this.facade.saveCapabilities((saved) => {
+				this.saving.set(false);
+				resolve(saved);
+			});
+		});
 	}
 
 	saveCapabilities(): void {
