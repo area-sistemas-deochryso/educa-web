@@ -15,7 +15,7 @@ function firma(parcial: Partial<FichaFirmaDatos> = {}): FichaFirmaDatos {
 		textoAceptado: 'Acepto',
 		textoProvisional: true,
 		version: 'v1',
-		firmantes: [{ rol: 'MADRE', nombreCompleto: 'Pérez, Ana', documentoTipo: 'DNI', documentoNumero: '2' }],
+		firmantes: [{ rol: 'MADRE', nombreCompleto: 'Pérez, Ana', documentoTipo: 'DNI', documentoNumero: '2', firmada: false }],
 		faltaSede: false,
 		rowVersion: 'AAA=',
 		firmas: [],
@@ -46,7 +46,7 @@ describe('FichaFirmaFacade', () => {
 	});
 
 	it('con varios firmantes no preselecciona: la persona elige', async () => {
-		const dos = firma({ firmantes: [...firma().firmantes, { rol: 'PADRE', nombreCompleto: 'Rojas, Juan', documentoTipo: null, documentoNumero: null }] });
+		const dos = firma({ firmantes: [...firma().firmantes, { rol: 'PADRE', nombreCompleto: 'Rojas, Juan', documentoTipo: null, documentoNumero: null, firmada: false }] });
 		const facade = crear({ detalle: () => of(ficha), firma: () => of(dos) });
 		await facade.cargar(9);
 		expect(facade.firmante()).toBeNull();
@@ -72,6 +72,36 @@ describe('FichaFirmaFacade', () => {
 		expect(facade.firmada()).toBe(true);
 		expect(facade.hayTrazo()).toBe(false);
 		expect(facade.ficha()?.firmaEstado).toBe('FIRMADA');
+	});
+
+	it('tras firmar como uno queda lista para firmar como el otro, sin recargar a mano', async () => {
+		const padre = { rol: 'PADRE', nombreCompleto: 'Rojas, Juan', documentoTipo: null, documentoNumero: null } as const;
+		const madre = { rol: 'MADRE', nombreCompleto: 'Pérez, Ana', documentoTipo: null, documentoNumero: null } as const;
+		const antes = firma({ firmantes: [{ ...padre, firmada: false }, { ...madre, firmada: false }] });
+		const despues = firma({ estado: 'FIRMADA', version: 'v2', firmantes: [{ ...padre, firmada: true }, { ...madre, firmada: false }] });
+		const firmar = vi.fn(() => of(despues));
+		const facade = crear({ detalle: () => of(ficha), firma: () => of(antes), firmar });
+		await facade.cargar(9);
+		facade.elegirFirmante('PADRE');
+		facade.setHayTrazo(true);
+
+		await facade.firmar(PNG);
+
+		expect(facade.firma()?.firmantes.map((f) => f.firmada)).toEqual([true, false]);
+		expect(facade.firmante()).toBe('MADRE');
+		expect(facade.ficha()?.firmaEstado).toBe('FIRMADA');
+	});
+
+	it('si ya firmaron todos, conserva a quien estaba elegido para «firmar de nuevo»', async () => {
+		const madre = { rol: 'MADRE', nombreCompleto: 'Pérez, Ana', documentoTipo: null, documentoNumero: null, firmada: true } as const;
+		const firmar = vi.fn(() => of(firma({ estado: 'FIRMADA', firmantes: [madre] })));
+		const facade = crear({ detalle: () => of(ficha), firma: () => of(firma()), firmar });
+		await facade.cargar(9);
+		facade.setHayTrazo(true);
+
+		await facade.firmar(PNG);
+
+		expect(facade.firmante()).toBe('MADRE');
 	});
 
 	it('un segundo envío mientras uno está en curso no llama al servidor', async () => {

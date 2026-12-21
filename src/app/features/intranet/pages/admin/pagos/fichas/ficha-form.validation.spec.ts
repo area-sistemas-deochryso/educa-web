@@ -101,6 +101,37 @@ describe('ficha-form.validation', () => {
 		});
 	});
 
+	describe('campos nuevos de la ficha en papel (F14)', () => {
+		it('el e-mail laboral debe tener formato de correo', () => {
+			expect(validarFicha({ ...minima(), padre: persona({ laboralCorreo: 'sin-arroba' }) })['padre.laboralCorreo']).toBeDefined();
+			expect(validarFicha({ ...minima(), padre: persona({ laboralCorreo: 'p@trabajo.pe' }) })['padre.laboralCorreo']).toBeUndefined();
+			expect(validarFicha({ ...minima(), madre: persona() })['madre.laboralCorreo']).toBeUndefined();
+		});
+
+		it('departamento, provincia y distrito de una persona admiten hasta 60 caracteres', () => {
+			const largo = 'x'.repeat(61);
+			const errores = validarFicha({ ...minima(), padre: persona({ departamento: largo, distrito: 'x'.repeat(60) }) });
+
+			expect(errores['padre.departamento']).toBeDefined();
+			expect(errores['padre.distrito']).toBeUndefined();
+		});
+
+		it('el postulante: teléfonos hasta 20, «preguntar por» hasta 100 y ubicación hasta 60', () => {
+			const errores = validarFicha({
+				...minima(), telefono: '9'.repeat(21), telefonoEmergencia: '9'.repeat(20), preguntarPor: 'x'.repeat(101), provincia: 'x'.repeat(61),
+			});
+
+			expect(errores['postulante.telefono']).toBeDefined();
+			expect(errores['postulante.telefonoEmergencia']).toBeUndefined();
+			expect(errores['postulante.preguntarPor']).toBeDefined();
+			expect(errores['postulante.provincia']).toBeDefined();
+		});
+
+		it('con los campos nuevos vacíos no hay errores', () => {
+			expect(validarFicha(minima())).toEqual({});
+		});
+	});
+
 	describe('ubigeo y correo de persona', () => {
 		it('el ubigeo son 6 dígitos', () => {
 			expect(validarFicha({ ...minima(), ubigeo: '1501' })['postulante.ubigeo']).toBeDefined();

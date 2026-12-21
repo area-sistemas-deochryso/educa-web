@@ -103,6 +103,11 @@ export interface PersonaFichaDetalle {
 	laboralCargo: string | null;
 	laboralDireccion: string | null;
 	laboralTelefono: string | null;
+	/** Departamento, provincia y distrito del domicilio. El BE omite las propiedades `null`: ausente = sin dato. */
+	departamento?: string | null;
+	provincia?: string | null;
+	distrito?: string | null;
+	laboralCorreo?: string | null;
 	vive: boolean;
 }
 
@@ -133,6 +138,13 @@ export interface FichaDetalle {
 	nacionalidad: string | null;
 	ubigeo: string | null;
 	domicilio: string | null;
+	/** Departamento, provincia y distrito del domicilio, y contactos del papel (ausente = sin dato). */
+	departamento?: string | null;
+	provincia?: string | null;
+	distrito?: string | null;
+	telefono?: string | null;
+	telefonoEmergencia?: string | null;
+	preguntarPor?: string | null;
 	gradoId: number | null;
 	grado: string | null;
 	viveCon: string | null;
@@ -207,6 +219,10 @@ export interface PersonaFichaPayload {
 	laboralCargo: string | null;
 	laboralDireccion: string | null;
 	laboralTelefono: string | null;
+	laboralCorreo: string | null;
+	departamento: string | null;
+	provincia: string | null;
+	distrito: string | null;
 	vive: boolean | null;
 	confirmarActualizacion: boolean;
 }
@@ -228,6 +244,12 @@ export interface GuardarFichaPayload {
 	nacionalidad: string | null;
 	ubigeo: string | null;
 	domicilio: string | null;
+	departamento: string | null;
+	provincia: string | null;
+	distrito: string | null;
+	telefono: string | null;
+	telefonoEmergencia: string | null;
+	preguntarPor: string | null;
 	gradoId: number | null;
 	viveCon: string | null;
 	tieneNecesidadEspecial: boolean;

@@ -23,8 +23,10 @@ const CAMPOS_PERSONALES: readonly CampoTexto[] = [
 	{ key: 'nombres' },
 	{ key: 'paisNacimiento' },
 	{ key: 'nacionalidad' },
-	{ key: 'ubigeo', inputmode: 'numeric' },
 	{ key: 'domicilio' },
+	{ key: 'departamento' },
+	{ key: 'provincia' },
+	{ key: 'distrito' },
 	{ key: 'telefono', inputmode: 'tel', type: 'tel' },
 	{ key: 'correo', inputmode: 'email', type: 'email' },
 	{ key: 'estadoCivil' },
@@ -38,6 +40,7 @@ const CAMPOS_LABORALES: readonly CampoTexto[] = [
 	{ key: 'laboralCargo' },
 	{ key: 'laboralDireccion' },
 	{ key: 'laboralTelefono', inputmode: 'tel', type: 'tel' },
+	{ key: 'laboralCorreo', inputmode: 'email', type: 'email' },
 ];
 
 const TIPOS_DOCUMENTO = [

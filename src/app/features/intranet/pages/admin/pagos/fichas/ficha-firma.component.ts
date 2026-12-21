@@ -8,7 +8,7 @@ import { EduButton, EduConfirmDialog, EduConfirmationService, EduMessage, EduTag
 import { UnsavedChangesPromptService } from '@intranet-shared/services';
 import { ErrorStateComponent } from '@shared/components';
 import { FichaFirmaFacade } from './ficha-firma.facade';
-import { FIRMANTE_ETIQUETA, fechaCorta, resumenDeFicha } from './ficha-firma.logic';
+import { FIRMANTE_ETIQUETA, fechaCorta, resumenDeFicha, textoEstadoFirmante } from './ficha-firma.logic';
 import { FirmaCanvasComponent } from './firma-canvas.component';
 // #endregion
 
@@ -35,6 +35,7 @@ export class FichaFirmaComponent implements HasPendingChanges {
 
 	protected readonly etiquetaFirmante = FIRMANTE_ETIQUETA;
 	protected readonly fecha = fechaCorta;
+	protected readonly estadoFirmante = textoEstadoFirmante;
 	protected readonly resumen = computed(() => {
 		const f = this.facade.ficha();
 		return f ? resumenDeFicha(f) : [];

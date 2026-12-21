@@ -48,7 +48,7 @@
 				<input
 					eduInputText
 					id="postulante-{{ c.key }}"
-					type="text"
+					[type]="c.type ?? 'text'"
 					autocomplete="off"
 					[attr.inputmode]="c.inputmode ?? null"
 					[formField]="campos()[c.key]"

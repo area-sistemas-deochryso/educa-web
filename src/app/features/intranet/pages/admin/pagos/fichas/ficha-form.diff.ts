@@ -31,6 +31,10 @@ export const ETIQUETA_CAMPO: Readonly<Record<string, string>> = {
 	laboralCargo: 'Cargo',
 	laboralDireccion: 'Dirección del trabajo',
 	laboralTelefono: 'Teléfono del trabajo',
+	laboralCorreo: 'E-mail laboral',
+	departamento: 'Departamento',
+	provincia: 'Provincia',
+	distrito: 'Distrito',
 	vive: 'Vive',
 };
 

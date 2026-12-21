@@ -113,6 +113,48 @@ describe('ficha-form.payload', () => {
 		});
 	});
 
+	describe('campos de la ficha en papel (F14)', () => {
+		it('la persona manda departamento, provincia, distrito y e-mail laboral recortados, y null si están en blanco', () => {
+			const payload = personaAPayload({
+				...personaVacia(), nombres: 'A', departamento: ' Lima ', provincia: 'Lima', distrito: '', laboralCorreo: ' a@trabajo.pe ',
+			});
+
+			expect(payload).toMatchObject({ departamento: 'Lima', provincia: 'Lima', distrito: null, laboralCorreo: 'a@trabajo.pe' });
+		});
+
+		it('un bloque con solo el distrito ya cuenta como persona con datos', () => {
+			expect(personaTieneDatos({ ...personaVacia(), distrito: 'Miraflores' })).toBe(true);
+		});
+
+		it('el postulante manda teléfonos, «preguntar por» y domicilio completo', () => {
+			const payload = fichaAPayload(
+				{
+					...fichaVacia(hoy), telefono: ' 999 ', telefonoEmergencia: '988', preguntarPor: ' Tía Rosa ',
+					departamento: 'Lima', provincia: 'Lima', distrito: 'Surco',
+				},
+				null,
+			);
+
+			expect(payload).toMatchObject({
+				telefono: '999', telefonoEmergencia: '988', preguntarPor: 'Tía Rosa', departamento: 'Lima', provincia: 'Lima', distrito: 'Surco',
+			});
+			expect(fichaAPayload(fichaVacia(hoy), null)).toMatchObject({ telefono: null, telefonoEmergencia: null, preguntarPor: null, distrito: null });
+		});
+
+		it('el ubigeo ya no se muestra pero se conserva al guardar (ida y vuelta)', () => {
+			const detalle = {
+				id: 5, anio: 2027, situacion: 'EN_PROCESO', nombres: 'Lucía', apellidoPaterno: 'Rojas', ubigeo: '150101',
+				telefono: '999', distrito: 'Lima', padre: { id: 1, nombres: 'Mario', apellidoPaterno: 'Rojas', ubigeo: '150140', laboralCorreo: 'm@t.pe', vive: true },
+				tieneNecesidadEspecial: false, tieneHermanos: false, rowVersion: 'AAAC',
+			} as unknown as FichaDetalle;
+
+			const payload = fichaAPayload(fichaDesdeDetalle(detalle), detalle.rowVersion);
+
+			expect(payload).toMatchObject({ ubigeo: '150101', telefono: '999', distrito: 'Lima' });
+			expect(payload.padre).toMatchObject({ ubigeo: '150140', laboralCorreo: 'm@t.pe' });
+		});
+	});
+
 	describe('ida y vuelta con el detalle del servidor', () => {
 		it('lo leído se vuelve a mandar igual (no pierde ni inventa datos)', () => {
 			const detalle = {

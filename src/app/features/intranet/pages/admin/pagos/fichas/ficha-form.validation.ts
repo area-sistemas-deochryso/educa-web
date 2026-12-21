@@ -14,6 +14,15 @@ const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DNI = /^\d{1,8}$/;
 const OTRO_DOCUMENTO = /^[A-Za-z0-9]{1,20}$/;
 const UBIGEO = /^\d{6}$/;
+const MAX_TELEFONO = 20;
+const MAX_UBICACION = 60;
+const MAX_CORREO = 100;
+const MAX_PREGUNTAR_POR = 100;
+
+/** Agrega el error `<bloque>.<campo>` si el texto supera el máximo del contrato (el servidor responde `FICHA_CAMPO_INVALIDO`). */
+function validarLargo(errores: Record<string, string>, clave: string, valor: string, max: number): void {
+	if (valor.trim().length > max) errores[clave] = `Usa como máximo ${max} caracteres.`;
+}
 
 /** Mensaje del formato del documento según su tipo (INV-D01 solo aplica al DNI); `null` si es válido o está vacío. */
 export function errorDeDocumento(tipo: PersonaForm['documentoTipo'], numero: string): string | null {
@@ -31,6 +40,16 @@ function erroresDePersona(bloque: string, p: PersonaForm, exigeNombres: boolean)
 	if (documento) errores[`${bloque}.documento`] = documento;
 	if (p.ubigeo.trim() !== '' && !UBIGEO.test(p.ubigeo.trim())) errores[`${bloque}.ubigeo`] = 'El ubigeo son 6 dígitos.';
 	if (p.correo.trim() !== '' && !CORREO.test(p.correo.trim())) errores[`${bloque}.correo`] = 'Escribe un correo válido.';
+	if (p.laboralCorreo.trim() !== '' && !CORREO.test(p.laboralCorreo.trim())) {
+		errores[`${bloque}.laboralCorreo`] = 'Escribe un correo laboral válido.';
+	}
+	validarLargo(errores, `${bloque}.telefono`, p.telefono, MAX_TELEFONO);
+	validarLargo(errores, `${bloque}.laboralTelefono`, p.laboralTelefono, MAX_TELEFONO);
+	validarLargo(errores, `${bloque}.correo`, p.correo, MAX_CORREO);
+	validarLargo(errores, `${bloque}.laboralCorreo`, p.laboralCorreo, MAX_CORREO);
+	validarLargo(errores, `${bloque}.departamento`, p.departamento, MAX_UBICACION);
+	validarLargo(errores, `${bloque}.provincia`, p.provincia, MAX_UBICACION);
+	validarLargo(errores, `${bloque}.distrito`, p.distrito, MAX_UBICACION);
 	return errores;
 }
 
@@ -55,6 +74,12 @@ export function validarFicha(f: FichaForm): ErroresFicha {
 	const documento = errorDeDocumento(f.documentoTipo, f.documentoNumero);
 	if (documento) errores['postulante.documento'] = documento;
 	if (f.ubigeo.trim() !== '' && !UBIGEO.test(f.ubigeo.trim())) errores['postulante.ubigeo'] = 'El ubigeo son 6 dígitos.';
+	validarLargo(errores, 'postulante.telefono', f.telefono, MAX_TELEFONO);
+	validarLargo(errores, 'postulante.telefonoEmergencia', f.telefonoEmergencia, MAX_TELEFONO);
+	validarLargo(errores, 'postulante.preguntarPor', f.preguntarPor, MAX_PREGUNTAR_POR);
+	validarLargo(errores, 'postulante.departamento', f.departamento, MAX_UBICACION);
+	validarLargo(errores, 'postulante.provincia', f.provincia, MAX_UBICACION);
+	validarLargo(errores, 'postulante.distrito', f.distrito, MAX_UBICACION);
 
 	Object.assign(errores, erroresDePersona('padre', f.padre, personaTieneDatos(f.padre)));
 	Object.assign(errores, erroresDePersona('madre', f.madre, personaTieneDatos(f.madre)));

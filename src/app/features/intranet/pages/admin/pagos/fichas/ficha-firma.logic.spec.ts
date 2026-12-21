@@ -8,6 +8,8 @@ import {
 	primerPngQueCabe,
 	puedeConfirmar,
 	resumenDeFicha,
+	siguienteFirmante,
+	textoEstadoFirmante,
 } from './ficha-firma.logic';
 
 function firma(parcial: Partial<FichaFirmaDatos> = {}): FichaFirmaDatos {
@@ -18,8 +20,8 @@ function firma(parcial: Partial<FichaFirmaDatos> = {}): FichaFirmaDatos {
 		textoProvisional: false,
 		version: 'v1',
 		firmantes: [
-			{ rol: 'PADRE', nombreCompleto: 'Rojas, Juan', documentoTipo: 'DNI', documentoNumero: '1' },
-			{ rol: 'MADRE', nombreCompleto: 'Pérez, Ana', documentoTipo: 'DNI', documentoNumero: '2' },
+			{ rol: 'PADRE', nombreCompleto: 'Rojas, Juan', documentoTipo: 'DNI', documentoNumero: '1', firmada: false },
+			{ rol: 'MADRE', nombreCompleto: 'Pérez, Ana', documentoTipo: 'DNI', documentoNumero: '2', firmada: false },
 		],
 		faltaSede: false,
 		rowVersion: 'AAA=',
@@ -89,6 +91,32 @@ describe('firmanteInicial', () => {
 	it('preselecciona solo cuando hay uno', () => {
 		expect(firmanteInicial(firma({ firmantes: [firma().firmantes[1]] }))).toBe('MADRE');
 		expect(firmanteInicial(firma())).toBeNull();
+	});
+});
+
+describe('siguienteFirmante', () => {
+	const [padre, madre] = firma().firmantes;
+
+	it('elige al primer firmante que aún no firmó', () => {
+		expect(siguienteFirmante(firma({ firmantes: [{ ...padre, firmada: true }, madre] }), 'PADRE')).toBe('MADRE');
+		expect(siguienteFirmante(firma({ firmantes: [padre, { ...madre, firmada: true }] }), 'MADRE')).toBe('PADRE');
+	});
+
+	it('si todos firmaron, conserva a quien estaba elegido', () => {
+		const todos = firma({ firmantes: [{ ...padre, firmada: true }, { ...madre, firmada: true }] });
+		expect(siguienteFirmante(todos, 'MADRE')).toBe('MADRE');
+	});
+
+	it('si todos firmaron y quien estaba elegido ya no es firmante, vuelve a la regla inicial', () => {
+		const solo = firma({ firmantes: [{ ...madre, firmada: true }] });
+		expect(siguienteFirmante(solo, 'PADRE')).toBe('MADRE');
+	});
+});
+
+describe('textoEstadoFirmante', () => {
+	it('dice «Firmó» o «Falta firmar»', () => {
+		expect(textoEstadoFirmante(true)).toBe('Firmó');
+		expect(textoEstadoFirmante(false)).toBe('Falta firmar');
 	});
 });
 

@@ -50,6 +50,15 @@ describe('ficha-form.diff', () => {
 			expect(diferenciasPersona({ ...personaVacia(), religion: 'Católica' }, guardada())).toEqual({});
 		});
 
+		it('compara también los campos nuevos: distrito y e-mail laboral', () => {
+			const dif = diferenciasPersona(
+				{ ...personaVacia(), distrito: 'Surco', laboralCorreo: 'otro@trabajo.pe' },
+				guardada({ distrito: 'Miraflores', laboralCorreo: 'mario@trabajo.pe' }),
+			);
+
+			expect(dif).toEqual({ distrito: 'Miraflores', laboralCorreo: 'mario@trabajo.pe' });
+		});
+
 		it('compara la fecha por día y la muestra como dd/mm/aaaa', () => {
 			expect(diferenciasPersona({ ...personaVacia(), fechaNacimiento: new Date(1980, 4, 20) }, guardada())).toEqual({});
 			expect(diferenciasPersona({ ...personaVacia(), fechaNacimiento: new Date(1981, 0, 2) }, guardada())).toEqual({
@@ -66,6 +75,14 @@ describe('ficha-form.diff', () => {
 			expect(resultado.correo).toBe('mario@correo.pe');
 			expect(resultado.telefono).toBe('988000111');
 			expect(resultado.fechaNacimiento?.getFullYear()).toBe(1980);
+		});
+
+		it('rellena los campos nuevos (departamento, provincia, distrito y e-mail laboral) y deja en blanco los ausentes', () => {
+			const g = guardada({ departamento: 'Lima', provincia: 'Lima', distrito: 'Surco', laboralCorreo: 'm@t.pe' });
+			const resultado = rellenarVacios({ ...personaVacia(), distrito: 'Barranco' }, g);
+
+			expect(resultado).toMatchObject({ departamento: 'Lima', provincia: 'Lima', distrito: 'Barranco', laboralCorreo: 'm@t.pe' });
+			expect(rellenarVacios(personaVacia(), guardada()).distrito).toBe('');
 		});
 
 		it('un dato que el servidor no tiene queda en blanco, sin «null» ni «undefined»', () => {

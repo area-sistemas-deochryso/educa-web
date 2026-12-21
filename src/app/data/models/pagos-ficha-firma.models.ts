@@ -16,6 +16,8 @@ export interface FichaFirmante {
 	nombreCompleto: string;
 	documentoTipo: string | null;
 	documentoNumero: string | null;
+	/** Tiene una firma vigente (cada firmante firma por separado; basta una para que la ficha quede firmada). */
+	firmada: boolean;
 }
 
 /** Una firma del historial; solo la `vigente` cuenta, las anteriores se conservan. */

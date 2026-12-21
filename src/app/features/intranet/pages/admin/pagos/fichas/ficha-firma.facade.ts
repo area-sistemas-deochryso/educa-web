@@ -12,6 +12,7 @@ import {
 	mensajeDeErrorLectura,
 	motivoSinFirma,
 	puedeConfirmar,
+	siguienteFirmante,
 } from './ficha-firma.logic';
 // #endregion
 
@@ -110,6 +111,8 @@ export class FichaFirmaFacade {
 		try {
 			const nueva = await firstValueFrom(this.api.firmar(this.idActual, imagen, firmante, firma.version));
 			this.aplicarFirma(nueva);
+			// Lista para firmar como el otro sin recargar: se elige a quien aún no firmó.
+			this.firmante.set(siguienteFirmante(nueva, firmante));
 			this.hayTrazo.set(false);
 			this.firmada.set(true);
 			// El estado de la etiqueta de la ficha cambió: se refleja sin volver a pedir el detalle completo.

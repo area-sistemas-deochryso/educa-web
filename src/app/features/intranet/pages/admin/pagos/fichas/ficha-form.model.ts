@@ -35,6 +35,11 @@ export interface PersonaForm {
 	laboralCargo: string;
 	laboralDireccion: string;
 	laboralTelefono: string;
+	laboralCorreo: string;
+	/** Departamento, provincia y distrito del domicilio (reemplazan al ubigeo en pantalla). */
+	departamento: string;
+	provincia: string;
+	distrito: string;
 	/** `null` = el papel no lo dice. Por sí solo no cuenta como dato de la persona. */
 	vive: boolean | null;
 	/** Autoriza a pisar los datos guardados de esta persona con lo escrito (INV-PG20). */
@@ -58,6 +63,12 @@ export interface FichaForm {
 	nacionalidad: string;
 	ubigeo: string;
 	domicilio: string;
+	departamento: string;
+	provincia: string;
+	distrito: string;
+	telefono: string;
+	telefonoEmergencia: string;
+	preguntarPor: string;
 	gradoId: number | null;
 	viveCon: string;
 	tieneNecesidadEspecial: boolean;
@@ -95,6 +106,10 @@ export const CAMPOS_TEXTO_PERSONA = [
 	'laboralCargo',
 	'laboralDireccion',
 	'laboralTelefono',
+	'laboralCorreo',
+	'departamento',
+	'provincia',
+	'distrito',
 ] as const satisfies readonly (keyof PersonaForm)[];
 export type CampoTextoPersona = (typeof CAMPOS_TEXTO_PERSONA)[number];
 // #endregion
@@ -122,6 +137,10 @@ export function personaVacia(): PersonaForm {
 		laboralCargo: '',
 		laboralDireccion: '',
 		laboralTelefono: '',
+		laboralCorreo: '',
+		departamento: '',
+		provincia: '',
+		distrito: '',
 		vive: null,
 		confirmarActualizacion: false,
 	};
@@ -144,6 +163,12 @@ export function fichaVacia(hoy: Date): FichaForm {
 		nacionalidad: '',
 		ubigeo: '',
 		domicilio: '',
+		departamento: '',
+		provincia: '',
+		distrito: '',
+		telefono: '',
+		telefonoEmergencia: '',
+		preguntarPor: '',
 		gradoId: null,
 		viveCon: '',
 		tieneNecesidadEspecial: false,
@@ -190,6 +215,10 @@ export function personaDesdeDetalle(p: PersonaFichaDetalle | null): PersonaForm 
 		laboralCargo: p.laboralCargo ?? '',
 		laboralDireccion: p.laboralDireccion ?? '',
 		laboralTelefono: p.laboralTelefono ?? '',
+		laboralCorreo: p.laboralCorreo ?? '',
+		departamento: p.departamento ?? '',
+		provincia: p.provincia ?? '',
+		distrito: p.distrito ?? '',
 		vive: p.vive,
 		confirmarActualizacion: false,
 	};
@@ -215,6 +244,12 @@ export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
 		nacionalidad: d.nacionalidad ?? '',
 		ubigeo: d.ubigeo ?? '',
 		domicilio: d.domicilio ?? '',
+		departamento: d.departamento ?? '',
+		provincia: d.provincia ?? '',
+		distrito: d.distrito ?? '',
+		telefono: d.telefono ?? '',
+		telefonoEmergencia: d.telefonoEmergencia ?? '',
+		preguntarPor: d.preguntarPor ?? '',
 		gradoId: d.gradoId ?? null,
 		viveCon: d.viveCon ?? '',
 		tieneNecesidadEspecial: d.tieneNecesidadEspecial,

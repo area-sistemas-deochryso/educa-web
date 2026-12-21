@@ -10,20 +10,26 @@ import type { OpcionGrado } from './ficha-form.facade';
 // #endregion
 
 interface CampoTexto {
-	key: 'apellidoPaterno' | 'apellidoMaterno' | 'nombres' | 'paisNacimiento' | 'nacionalidad' | 'ubigeo' | 'domicilio' | 'viveCon' | 'colegioProcedencia';
+	key: 'apellidoPaterno' | 'apellidoMaterno' | 'nombres' | 'paisNacimiento' | 'nacionalidad' | 'domicilio' | 'departamento' | 'provincia' | 'distrito' | 'telefono' | 'telefonoEmergencia' | 'preguntarPor' | 'viveCon' | 'colegioProcedencia';
 	etiqueta: string;
-	inputmode?: 'numeric';
+	inputmode?: 'tel';
+	type?: 'text' | 'tel';
 }
 
-/** Orden del papel. «Con quién vive» y el colegio de procedencia cierran la sección. */
+/** Orden del papel (el domicilio con su ubicación, los teléfonos y «Preguntar por»). «Con quién vive» y el colegio de procedencia cierran la sección. */
 const CAMPOS: readonly CampoTexto[] = [
 	{ key: 'apellidoPaterno', etiqueta: 'Apellido paterno' },
 	{ key: 'apellidoMaterno', etiqueta: 'Apellido materno' },
 	{ key: 'nombres', etiqueta: 'Nombres' },
 	{ key: 'paisNacimiento', etiqueta: 'País de nacimiento' },
 	{ key: 'nacionalidad', etiqueta: 'Nacionalidad' },
-	{ key: 'ubigeo', etiqueta: 'Ubigeo', inputmode: 'numeric' },
 	{ key: 'domicilio', etiqueta: 'Domicilio' },
+	{ key: 'departamento', etiqueta: 'Departamento' },
+	{ key: 'provincia', etiqueta: 'Provincia' },
+	{ key: 'distrito', etiqueta: 'Distrito' },
+	{ key: 'telefono', etiqueta: 'Teléfono', inputmode: 'tel', type: 'tel' },
+	{ key: 'telefonoEmergencia', etiqueta: 'Teléfono de emergencia', inputmode: 'tel', type: 'tel' },
+	{ key: 'preguntarPor', etiqueta: 'Preguntar por' },
 	{ key: 'viveCon', etiqueta: 'Vive con' },
 	{ key: 'colegioProcedencia', etiqueta: 'Colegio de procedencia' },
 ];

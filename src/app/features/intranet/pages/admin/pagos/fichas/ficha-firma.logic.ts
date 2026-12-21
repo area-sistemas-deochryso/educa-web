@@ -83,6 +83,19 @@ export function firmanteInicial(firma: FichaFirmaDatos): FichaFirmanteRol | null
 	return firma.firmantes.length === 1 ? firma.firmantes[0].rol : null;
 }
 
+/**
+ * Tras firmar como uno, la pantalla queda lista para el otro: se elige al primer firmante que aún no firmó. Si todos
+ * firmaron se conserva a quien estaba elegido (puede «firmar de nuevo»), siempre que siga siendo firmante permitido.
+ */
+export function siguienteFirmante(firma: FichaFirmaDatos, actual: FichaFirmanteRol | null): FichaFirmanteRol | null {
+	const pendiente = firma.firmantes.find((f) => !f.firmada);
+	if (pendiente) return pendiente.rol;
+	return firma.firmantes.some((f) => f.rol === actual) ? actual : firmanteInicial(firma);
+}
+
+/** «Firmó» / «Falta firmar» por firmante (cada uno firma por separado; basta una firma para dejar la ficha firmada). */
+export const textoEstadoFirmante = (firmada: boolean): string => (firmada ? 'Firmó' : 'Falta firmar');
+
 /** Resumen corto de la ficha para que quien firma sepa qué está aceptando. Sin documentos (INV-PG21). */
 export interface LineaResumen {
 	etiqueta: string;
