@@ -13,7 +13,6 @@ import {
 } from '@core/services';
 import { environment } from '@config';
 import { UI_SUMMARIES } from '@app/shared/constants';
-import { buildModuloCapabilities } from '../helpers/permisos-modulos.utils';
 
 import { PermissionsRolesStore } from './permisos-roles.store';
 
@@ -101,7 +100,6 @@ export class PermissionsRolesFacade {
 			optimistic: {
 				apply: () => {
 					this.store.updateRowCapabilities(row.rolId, capabilityIds);
-					this.store.closeDialog();
 				},
 				rollback: () => {
 					this.store.updateRowCapabilities(row.rolId, previousIds);
@@ -140,41 +138,16 @@ export class PermissionsRolesFacade {
 	// #endregion
 
 	// #region UI commands
-	openEditDialog(row: RolCapabilityMatrixRow): void {
-		this.store.setSelectedRow(row);
-		this.store.setSelectedCapIds([...row.capabilityIds]);
-		this.store.setIsEditing(true);
-		const modulos = buildModuloCapabilities(this.store.catalog(), row.capabilityIds);
-		this.store.setModulosCapabilities(modulos);
-		this.store.openDialog();
+	selectRole(row: RolCapabilityMatrixRow): void {
+		this.store.selectRole(row);
 	}
 
-	openDetail(row: RolCapabilityMatrixRow): void {
-		this.store.openDetailDrawer(row);
-	}
-
-	closeDetail(): void {
-		this.store.closeDetailDrawer();
-	}
-
-	closeDialog(): void {
-		this.store.closeDialog();
-	}
-
-	editFromDetail(): void {
-		const row = this.store.selectedRow();
-		if (row) {
-			this.closeDetail();
-			this.openEditDialog(row);
-		}
+	discard(): void {
+		this.store.discard();
 	}
 	// #endregion
 
 	// #region Form commands
-	setActiveModuloIndex(index: number): void {
-		this.store.setActiveModuloIndex(index);
-	}
-
 	setCapBusqueda(term: string): void {
 		this.store.setCapBusqueda(term);
 	}
@@ -183,8 +156,8 @@ export class PermissionsRolesFacade {
 		this.store.toggleCapability(capId);
 	}
 
-	toggleAllCapabilitiesModulo(): void {
-		this.store.toggleAllCapabilitiesModulo();
+	toggleModuloAt(index: number): void {
+		this.store.toggleModuloAt(index);
 	}
 	// #endregion
 }

@@ -28,32 +28,85 @@
 		actionLink="/intranet/admin/permisos/roles"
 	/>
 
-	<ul class="cards" aria-label="Secciones de Permisos">
-		@for (card of cards(); track card.id) {
-			<li class="page-card card">
-				<i class="card__icon" [class]="card.icon" aria-hidden="true"></i>
-				<div class="card__body">
-					<h2 class="card__title">{{ card.label }}</h2>
-					<p class="card__desc">{{ card.description }}</p>
-					@if (card.metric) {
-						<span class="card__metric">{{ card.metric }}</span>
-					}
+	<section class="page-card matrix-section" aria-labelledby="matrix-title">
+		<header class="matrix-head">
+			<h2 id="matrix-title" class="matrix-title">¿Quién puede qué?</h2>
+			<ul class="legend" aria-label="Leyenda">
+				<li><span class="legend__swatch legend__swatch--none" aria-hidden="true"></span>Ninguna</li>
+				<li><span class="legend__swatch legend__swatch--partial" aria-hidden="true"></span>Parcial</li>
+				<li><span class="legend__swatch legend__swatch--full" aria-hidden="true"></span>Completa</li>
+			</ul>
+		</header>
+
+		@if (matrix(); as m) {
+			@if (m.rows.length === 0 || m.modulos.length === 0) {
+				<p class="matrix-empty">No hay roles o capabilities para mostrar.</p>
+			} @else {
+				<div class="matrix-scroll" tabindex="0" role="region" aria-label="Matriz de roles por módulo">
+					<table class="matrix">
+						<thead>
+							<tr>
+								<th scope="col" class="matrix__corner">Rol</th>
+								@for (modulo of m.modulos; track modulo) {
+									<th scope="col">{{ modulo }}</th>
+								}
+							</tr>
+						</thead>
+						<tbody>
+							@for (row of m.rows; track row.rolId) {
+								<tr>
+									<th scope="row" class="matrix__rol">{{ row.rolNombre }}</th>
+									@for (cell of row.cells; track cell.modulo) {
+										<td>
+											<ng-container
+												*ngTemplateOutlet="cellTpl; context: { $implicit: cell, row: row }"
+											/>
+										</td>
+									}
+								</tr>
+							}
+						</tbody>
+					</table>
 				</div>
-				<a
-					class="page-btn"
-					[routerLink]="card.route"
-					[attr.aria-label]="'Abrir ' + card.label"
-					data-info-anchor="admin-permisos-hub-card"
-				>
-					Abrir
-				</a>
-			</li>
-		} @empty {
-			<li class="page-card no-access">
-				<i class="pi pi-lock" aria-hidden="true"></i>
-				<h2>Sin acceso a Permisos</h2>
-				<p>No tienes permisos para ver ninguna sección de este módulo.</p>
-			</li>
+			}
+		} @else if (!loading()) {
+			<p class="matrix-empty">No se pudo cargar la matriz. Actualiza para reintentar.</p>
 		}
-	</ul>
+	</section>
+
+	<ng-template #cellTpl let-cell let-row="row">
+		@if (canOpenRoles()) {
+			<a
+				[class]="'cell cell--' + cell.state"
+				routerLink="/intranet/admin/permisos/roles"
+				[queryParams]="{ rol: row.rolId, modulo: cell.modulo }"
+				[attr.aria-label]="row.rolNombre + ', ' + cell.modulo + ': ' + cell.granted + ' de ' + cell.total"
+				data-info-anchor="admin-permisos-hub-cell"
+			>
+				{{ cell.granted }}/{{ cell.total }}
+			</a>
+		} @else {
+			<span
+				[class]="'cell cell--' + cell.state"
+				[attr.aria-label]="row.rolNombre + ', ' + cell.modulo + ': ' + cell.granted + ' de ' + cell.total"
+			>
+				{{ cell.granted }}/{{ cell.total }}
+			</span>
+		}
+	</ng-template>
+
+	<nav class="links" aria-label="Secciones de Permisos">
+		@for (link of links(); track link.id) {
+			<a class="links__item" [routerLink]="link.route" data-info-anchor="admin-permisos-hub-card">
+				<i [class]="link.icon" aria-hidden="true"></i>
+				<span class="links__label">{{ link.label }}</span>
+				<span class="links__desc">{{ link.description }}</span>
+			</a>
+		} @empty {
+			<p class="no-access">
+				<i class="pi pi-lock" aria-hidden="true"></i>
+				Sin acceso a ninguna sección de Permisos.
+			</p>
+		}
+	</nav>
 </app-page-container>

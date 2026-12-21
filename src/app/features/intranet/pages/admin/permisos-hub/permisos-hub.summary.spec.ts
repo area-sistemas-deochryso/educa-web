@@ -26,6 +26,16 @@ describe('buildStats', () => {
 		expect(stats).toMatchObject({ roles: 1, capabilities: 3, modulos: 2 });
 	});
 
+	it('lista los módulos sin ningún rol con acceso', () => {
+		const stats = buildStats([cap(1, 'a'), cap(2, 'b')], [row(1, 'Director', [1])]);
+		expect(stats.modulosSinRol).toEqual(['B']);
+	});
+
+	it('cuenta las combinaciones rol-módulo sin acceso', () => {
+		const stats = buildStats([cap(1, 'a'), cap(2, 'b')], [row(1, 'Director', [1, 2]), row(2, 'Profesor', [1])]);
+		expect(stats.celdasSinAcceso).toBe(1);
+	});
+
 	it('lista los roles sin capabilities', () => {
 		const stats = buildStats([cap(1, 'a')], [row(1, 'Director', [1]), row(2, 'Promotor', [])]);
 		expect(stats.rolesSinCapabilities).toEqual(['Promotor']);
@@ -51,6 +61,22 @@ describe('buildConclusion', () => {
 		const result = buildConclusion(buildStats([cap(1, 'a')], rows), false);
 		expect(result.conclusion).toBe('4 roles sin capabilities');
 		expect(result.explanation).toContain('y 1 más');
+	});
+
+	it('avisa de los módulos que ningún rol puede usar', () => {
+		const stats = buildStats([cap(1, 'a'), cap(2, 'b')], [row(1, 'Director', [1])]);
+		const result = buildConclusion(stats, false);
+		expect(result.tone).toBe('warn');
+		expect(result.conclusion).toBe('1 módulo sin ningún rol con acceso');
+		expect(result.explanation).toContain('B');
+		expect(result.actionSection).toBe('roles');
+	});
+
+	it('menciona los roles sin acceso a un módulo cuando todo lo demás está en orden', () => {
+		const stats = buildStats([cap(1, 'a'), cap(2, 'b')], [row(1, 'Director', [1, 2]), row(2, 'Profesor', [1])]);
+		const result = buildConclusion(stats, false);
+		expect(result.tone).toBe('ok');
+		expect(result.explanation).toContain('1 combinación rol-módulo sin acceso');
 	});
 
 	it('está en orden cuando todos los roles tienen capabilities', () => {

@@ -99,64 +99,163 @@
 	</section>
 	<!-- #endregion -->
 
-	<!-- #region Overview -->
-	@if (vm().loading) {
+	<!-- #region Detail -->
+	@if (vm().loading && !vm().overview) {
 		<div class="loading-container">
 			<i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
 		</div>
 	} @else if (vm().overview) {
-		<section class="overview-section">
-			<!-- #region Effective list -->
-			<div class="effective-section">
-				<div class="effective-header">
-					<h3>Capabilities efectivas</h3>
-					<edu-button
-						label="Editar Overrides"
-						icon="pi pi-pencil"
-						[outlined]="true"
-						aria-label="Editar overrides del usuario"
-						data-info-anchor="admin-permissions-users-editar-overrides-btn"
-						(click)="openEditDialog()"
+		<section class="detail-section" aria-label="Capabilities del usuario">
+			<div class="detail-toolbar">
+				<div class="detail-search">
+					<i class="pi pi-search" aria-hidden="true"></i>
+					<input
+						type="text"
+						eduInputText
+						placeholder="Buscar capability..."
+						aria-label="Buscar capability"
+						data-info-anchor="admin-permissions-users-buscar-cap-input"
+						[ngModel]="vm().capBusqueda"
+						(ngModelChange)="onCapBusquedaChange($event)"
 					/>
 				</div>
+				<label class="detail-filter">
+					<input
+						type="checkbox"
+						[checked]="vm().soloExcepcion"
+						data-info-anchor="admin-permissions-users-solo-excepcion"
+						(change)="onSoloExcepcionChange($any($event.target).checked)"
+					/>
+					Solo con excepción
+				</label>
+			</div>
 
-				<div class="effective-grid">
-					@for (modulo of vm().moduloCapabilities; track modulo.nombre) {
-						<div class="module-group">
-							<div class="module-header">
-								<i class="pi pi-folder"></i>
-								<span class="module-name">{{ modulo.nombre }}</span>
-							</div>
-							<div class="module-caps">
-								@for (cap of modulo.capabilities; track cap.id) {
-									<div
-										class="cap-item"
-										[class.active]="vm().effectiveCaps.has(cap.id)"
-										[class.granted]="vm().grantIds.includes(cap.id)"
-										[class.denied]="vm().denyIds.includes(cap.id)"
+			<ul class="legend" aria-label="Estados posibles">
+				<li><i class="pi pi-id-card" aria-hidden="true"></i> Heredada: la da su rol</li>
+				<li><i class="pi pi-plus-circle" aria-hidden="true"></i> Concedida: se suma al rol</li>
+				<li><i class="pi pi-ban" aria-hidden="true"></i> Negada: se quita aunque el rol la dé</li>
+				<li><i class="pi pi-minus-circle" aria-hidden="true"></i> Sin acceso: ni el rol ni una excepción</li>
+			</ul>
+
+			@for (modulo of vm().modulosFiltrados; track modulo.nombre) {
+				<div class="module-group">
+					<div class="module-header">
+						<i class="pi pi-folder" aria-hidden="true"></i>
+						<span class="module-name">{{ modulo.nombre }}</span>
+						<span class="module-count">{{ modulo.total }}</span>
+					</div>
+					<ul class="cap-list">
+						@for (cap of modulo.capabilities; track cap.id) {
+							@let state = rowState(cap.id);
+							@let open = isExpanded(cap.id);
+							<li class="cap-row" [class]="'cap-row cap-row--' + state.key">
+								<div class="cap-main">
+									<div class="cap-info">
+										<span class="cap-name">{{ cap.nombre }}</span>
+										<span class="cap-code">{{ cap.codigo }}</span>
+									</div>
+
+									<span class="cap-status" [class]="'cap-status cap-status--' + state.key">
+										<i class="pi" [class]="state.icon" aria-hidden="true"></i>
+										{{ state.label }}
+									</span>
+
+									<app-capability-access-checks
+										[level]="cap.accessLevel ?? null"
+										[checked]="vm().effectiveCaps.has(cap.id)"
+										[disabled]="true"
+										[name]="cap.nombre"
+									/>
+
+									<div class="override-control" role="group" [attr.aria-label]="'Excepción para ' + cap.nombre">
+										<button
+											type="button"
+											class="override-btn"
+											[class.override-btn--on]="state.mode === 'role'"
+											[attr.aria-pressed]="state.mode === 'role'"
+											data-info-anchor="admin-permissions-users-override-rol-btn"
+											(click)="setOverride(cap.id, 'role')"
+										>
+											Usar rol
+										</button>
+										<button
+											type="button"
+											class="override-btn override-btn--grant"
+											[class.override-btn--on]="state.mode === 'grant'"
+											[attr.aria-pressed]="state.mode === 'grant'"
+											data-info-anchor="admin-permissions-users-toggle-grant-btn"
+											(click)="setOverride(cap.id, 'grant')"
+										>
+											Conceder
+										</button>
+										<button
+											type="button"
+											class="override-btn override-btn--deny"
+											[class.override-btn--on]="state.mode === 'deny'"
+											[attr.aria-pressed]="state.mode === 'deny'"
+											data-info-anchor="admin-permissions-users-toggle-deny-btn"
+											(click)="setOverride(cap.id, 'deny')"
+										>
+											Negar
+										</button>
+									</div>
+
+									<button
+										type="button"
+										class="scope-toggle"
+										[attr.aria-expanded]="open"
+										[attr.aria-controls]="'scope-' + cap.id"
+										data-info-anchor="admin-permissions-users-scope-toggle"
+										(click)="toggleExpanded(cap.id)"
 									>
-										@if (vm().denyIds.includes(cap.id)) {
-											<i class="pi pi-times-circle cap-icon cap-icon--deny"></i>
-										} @else if (vm().grantIds.includes(cap.id)) {
-											<i class="pi pi-plus-circle cap-icon cap-icon--grant"></i>
-										} @else if (vm().effectiveCaps.has(cap.id)) {
-											<i class="pi pi-check-circle cap-icon cap-icon--inherited"></i>
-										} @else {
-											<i class="pi pi-circle cap-icon cap-icon--off"></i>
-										}
-										<div class="cap-info">
-											<span class="cap-name">{{ cap.nombre }}</span>
-											<span class="cap-code">{{ cap.codigo }}</span>
-										</div>
+										<i class="pi" [class.pi-chevron-down]="!open" [class.pi-chevron-up]="open" aria-hidden="true"></i>
+										Qué habilita
+									</button>
+								</div>
+
+								@if (open) {
+									<div class="cap-scope" [id]="'scope-' + cap.id">
+										<app-capability-scope-detail [cap]="cap" [scope]="scopes().get(cap.codigo) ?? null" />
 									</div>
 								}
-							</div>
-						</div>
-					}
+							</li>
+						}
+					</ul>
+				</div>
+			} @empty {
+				<div class="empty-filter">
+					<i class="pi pi-filter-slash" aria-hidden="true"></i>
+					<p>Ninguna capability coincide con el filtro.</p>
+				</div>
+			}
+		</section>
+
+		@if (vm().pendingChanges > 0) {
+			<div class="save-bar" role="region" aria-label="Cambios sin guardar">
+				<span class="save-bar__text" aria-live="polite">
+					{{ vm().pendingChanges }} {{ vm().pendingChanges === 1 ? 'cambio sin guardar' : 'cambios sin guardar' }}
+				</span>
+				<div class="save-bar__actions">
+					<edu-button
+						label="Descartar"
+						icon="pi pi-undo"
+						[text]="true"
+						[disabled]="saving()"
+						data-info-anchor="admin-permissions-users-editar-cancelar-btn"
+						(click)="discardChanges()"
+					/>
+					<edu-button
+						label="Guardar overrides"
+						icon="pi pi-check"
+						severity="success"
+						[loading]="saving()"
+						[disabled]="saving()"
+						data-info-anchor="admin-permissions-users-editar-guardar-btn"
+						(click)="saveOverrides()"
+					/>
 				</div>
 			</div>
-			<!-- #endregion -->
-		</section>
+		}
 	} @else if (!vm().selectedUsuario) {
 		<div class="empty-state-container">
 			<div class="empty-state">
@@ -168,143 +267,4 @@
 	}
 	<!-- #endregion -->
 </app-page-container>
-
-<!-- #region Edit Dialog -->
-<edu-dialog
-	[visible]="vm().dialogVisible"
-	(visibleChange)="onDialogVisibleChange($event)"
-	[header]="'Overrides - ' + (vm().selectedUsuario?.nombreCompleto || '')"
-	[modal]="true"
-	[style]="{ width: '900px', maxHeight: '90vh' }"
-	[draggable]="false"
-	[resizable]="false"
-	class="edit-permisos-dialog"
->
-	<div class="dialog-content">
-		<div class="dialog-user-header">
-			<div class="user-info">
-				<i class="pi pi-user"></i>
-				<span>{{ vm().selectedUsuario?.nombreCompleto }}</span>
-				<edu-tag [value]="vm().selectedUsuario?.rol || ''" styleClass="tag-neutral" />
-			</div>
-			<div class="override-count">
-				<span class="override-grants">
-					<i class="pi pi-plus-circle"></i> {{ vm().grantIds.length }} grants
-				</span>
-				<span class="override-denies">
-					<i class="pi pi-minus-circle"></i> {{ vm().denyIds.length }} denies
-				</span>
-			</div>
-		</div>
-
-		@if (vm().moduloCapabilities.length > 0) {
-			<div class="modules-tabs-container">
-				<div class="modules-tabs">
-					@for (modulo of vm().moduloCapabilities; track modulo.nombre; let i = $index) {
-						<button
-							class="module-tab"
-							[class.active]="vm().activeModuloIndex === i"
-							data-info-anchor="admin-permissions-users-modulo-tab"
-							(click)="onActiveModuloIndexChange(i)"
-						>
-							<i class="pi pi-folder"></i>
-							{{ modulo.nombre }}
-							<span class="tab-count">{{ modulo.total }}</span>
-						</button>
-					}
-				</div>
-
-				<div class="caps-content">
-					<div class="caps-search">
-						<i class="pi pi-search"></i>
-						<input
-							type="text"
-							eduInputText
-							placeholder="Buscar capability..."
-							data-info-anchor="admin-permissions-users-buscar-cap-input"
-							[ngModel]="vm().capBusqueda"
-							(ngModelChange)="onCapBusquedaChange($event)"
-						/>
-					</div>
-
-					<div class="caps-legend">
-						<span class="legend-item legend-inherited"><i class="pi pi-check-circle"></i> Heredada del rol</span>
-						<span class="legend-item legend-grant"><i class="pi pi-plus-circle"></i> Grant (adicional)</span>
-						<span class="legend-item legend-deny"><i class="pi pi-minus-circle"></i> Deny (restringida)</span>
-					</div>
-
-					<div class="caps-grid">
-						@for (cap of vm().capsFiltradas; track cap.id) {
-							@let isInherited = vm().overview?.inheritedCapabilityIds?.includes(cap.id) ?? false;
-							@let isGranted = vm().grantIds.includes(cap.id);
-							@let isDenied = vm().denyIds.includes(cap.id);
-							<div
-								class="cap-override-row"
-								[class.inherited]="isInherited && !isDenied"
-								[class.granted]="isGranted"
-								[class.denied]="isDenied"
-							>
-								<div class="cap-override-info">
-									<span class="cap-override-name">{{ cap.nombre }}</span>
-									<span class="cap-override-code">{{ cap.codigo }}</span>
-								</div>
-								<div class="cap-override-actions">
-									@if (isInherited) {
-										<span class="inherited-badge">
-											<i class="pi pi-id-card"></i> Rol
-										</span>
-									}
-									<edu-button
-										type="button"
-										[icon]="isGranted ? 'pi pi-check' : 'pi pi-plus'"
-										[outlined]="!(isGranted)"
-										size="small"
-										[severity]="isGranted ? 'success' : 'primary'"
-										eduTooltip="Grant"
-										aria-label="Toggle grant"
-										data-info-anchor="admin-permissions-users-toggle-grant-btn"
-										(click)="toggleGrant(cap.id)"
-									/>
-									<edu-button
-										type="button"
-										[icon]="isDenied ? 'pi pi-check' : 'pi pi-minus'"
-										[outlined]="!(isDenied)"
-										size="small"
-										[severity]="isDenied ? 'danger' : 'primary'"
-										eduTooltip="Deny"
-										aria-label="Toggle deny"
-										data-info-anchor="admin-permissions-users-toggle-deny-btn"
-										(click)="toggleDeny(cap.id)"
-									/>
-								</div>
-							</div>
-						}
-					</div>
-				</div>
-			</div>
-		}
-	</div>
-
-	<ng-template #footer>
-		<div class="dialog-footer">
-			<edu-button
-				label="Cancelar"
-				icon="pi pi-times"
-				[text]="true"
-				data-info-anchor="admin-permissions-users-editar-cancelar-btn"
-				(click)="closeDialog()"
-			/>
-			<edu-button
-				label="Guardar Overrides"
-				icon="pi pi-check"
-				severity="success"
-				[loading]="saving()"
-				data-info-anchor="admin-permissions-users-editar-guardar-btn"
-				[disabled]="saving()"
-				(click)="saveOverrides()"
-			/>
-		</div>
-	</ng-template>
-</edu-dialog>
-<!-- #endregion -->
 <!-- #endregion -->

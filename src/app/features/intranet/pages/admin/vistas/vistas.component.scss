@@ -223,3 +223,30 @@
 	}
 }
 // #endregion
+
+// #region Nivel y alcance
+.level-chip {
+	display: inline-block;
+	padding: 0.15rem 0.6rem;
+	border-radius: 20px;
+	background: var(--surface-100);
+	font-size: 0.75rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.desc-text {
+	display: block;
+	margin-top: 0.15rem;
+	color: var(--text-color-secondary);
+
+	&.desc-empty {
+		font-style: italic;
+	}
+}
+
+.scope-row-detail > td {
+	background: var(--surface-50, var(--surface-100));
+	padding: 0;
+}
+// #endregion

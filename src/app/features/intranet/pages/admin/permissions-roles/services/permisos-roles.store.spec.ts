@@ -3,7 +3,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { PermissionsRolesStore, type ModuloCapabilities } from './permisos-roles.store';
+import { PermissionsRolesStore } from './permisos-roles.store';
 import { CapabilityCatalogItem, RolCapabilityMatrixRow } from '@core/services';
 
 // #endregion
@@ -31,43 +31,25 @@ describe('PermissionsRolesStore', () => {
 			providers: [PermissionsRolesStore],
 		});
 		store = TestBed.inject(PermissionsRolesStore);
+		store.setCatalog(mockCatalog);
+		store.setMatrixRows(mockMatrixRows);
 	});
 
 	// #region Initial state
 	describe('initial state', () => {
-		it('should have empty matrix and catalog', () => {
-			expect(store.matrixRows()).toEqual([]);
-			expect(store.catalog()).toEqual([]);
-		});
-
-		it('should have default UI state', () => {
-			expect(store.loading()).toBe(false);
-			expect(store.error()).toBeNull();
-			expect(store.dialogVisible()).toBe(false);
-			expect(store.detailDrawerVisible()).toBe(false);
-			expect(store.confirmDialogVisible()).toBe(false);
-			expect(store.isEditing()).toBe(false);
-		});
-
-		it('should have default selections', () => {
-			expect(store.selectedRow()).toBeNull();
-			expect(store.selectedCapIds()).toEqual([]);
+		it('should have default UI state and no selection', () => {
+			const fresh = TestBed.runInInjectionContext(() => new PermissionsRolesStore());
+			expect(fresh.loading()).toBe(false);
+			expect(fresh.error()).toBeNull();
+			expect(fresh.selectedRow()).toBeNull();
+			expect(fresh.selectedCapIds()).toEqual([]);
+			expect(fresh.dirtyCount()).toBe(0);
 		});
 	});
 	// #endregion
 
 	// #region Data commands
 	describe('data commands', () => {
-		it('should set matrix rows', () => {
-			store.setMatrixRows(mockMatrixRows);
-			expect(store.matrixRows()).toEqual(mockMatrixRows);
-		});
-
-		it('should set catalog', () => {
-			store.setCatalog(mockCatalog);
-			expect(store.catalog()).toEqual(mockCatalog);
-		});
-
 		it('should set loading and error', () => {
 			store.setLoading(true);
 			expect(store.loading()).toBe(true);
@@ -79,103 +61,126 @@ describe('PermissionsRolesStore', () => {
 			expect(store.error()).toBeNull();
 		});
 
-		it('should update row capabilities by rolId', () => {
-			store.setMatrixRows(mockMatrixRows);
+		it('should update row capabilities by rolId without touching other rows', () => {
 			store.updateRowCapabilities(1, [1, 2, 3]);
 
-			const updated = store.matrixRows().find((r) => r.rolId === 1);
-			expect(updated?.capabilityIds).toEqual([1, 2, 3]);
+			expect(store.matrixRows().find((r) => r.rolId === 1)?.capabilityIds).toEqual([1, 2, 3]);
+			expect(store.matrixRows().find((r) => r.rolId === 2)?.capabilityIds).toEqual([3, 4]);
 		});
 
-		it('should not modify other rows on update', () => {
-			store.setMatrixRows(mockMatrixRows);
-			store.updateRowCapabilities(1, [1, 2, 3]);
+		it('should refresh the selected row when matrix rows are reloaded', () => {
+			store.selectRole(mockMatrixRows[0]);
+			store.setMatrixRows([{ rolId: 1, rolNombre: 'Director', capabilityIds: [1] }, mockMatrixRows[1]]);
 
-			const other = store.matrixRows().find((r) => r.rolId === 2);
-			expect(other?.capabilityIds).toEqual([3, 4]);
+			expect(store.selectedRow()?.capabilityIds).toEqual([1]);
 		});
 	});
 	// #endregion
 
-	// #region Computed — estadísticas
-	describe('estadísticas', () => {
-		it('should compute from catalog and matrix', () => {
-			store.setCatalog(mockCatalog);
-			store.setMatrixRows(mockMatrixRows);
+	// #region selectRole / discard
+	describe('selectRole', () => {
+		it('should select the row and copy its capabilities', () => {
+			store.selectRole(mockMatrixRows[0]);
 
-			const stats = store.estadisticas();
-			expect(stats.totalRoles).toBe(2);
-			expect(stats.totalCapabilities).toBe(4);
-			expect(stats.totalModulos).toBe(2);
-		});
-	});
-	// #endregion
-
-	// #region Dialog management
-	describe('dialog management', () => {
-		it('should open and close main dialog', () => {
-			store.openDialog();
-			expect(store.dialogVisible()).toBe(true);
-
-			store.closeDialog();
-			expect(store.dialogVisible()).toBe(false);
-		});
-
-		it('should reset search and index on close', () => {
-			store.setCapBusqueda('test');
-			store.setActiveModuloIndex(2);
-			store.openDialog();
-
-			store.closeDialog();
-
-			expect(store.capBusqueda()).toBe('');
-			expect(store.activeModuloIndex()).toBe(0);
-		});
-
-		it('should open detail drawer with row', () => {
-			store.openDetailDrawer(mockMatrixRows[0]);
-
-			expect(store.detailDrawerVisible()).toBe(true);
 			expect(store.selectedRow()).toEqual(mockMatrixRows[0]);
+			expect(store.selectedCapIds()).toEqual([1, 2]);
+			expect(store.selectedCapIds()).not.toBe(mockMatrixRows[0].capabilityIds);
 		});
 
-		it('should close detail drawer', () => {
-			store.openDetailDrawer(mockMatrixRows[0]);
-			store.closeDetailDrawer();
+		it('should ignore a role change while there are unsaved changes', () => {
+			store.selectRole(mockMatrixRows[0]);
+			store.toggleCapability(3);
 
-			expect(store.detailDrawerVisible()).toBe(false);
+			store.selectRole(mockMatrixRows[1]);
+
+			expect(store.selectedRow()?.rolId).toBe(1);
+			expect(store.selectedCapIds()).toContain(3);
 		});
 
-		it('should open and close confirm dialog', () => {
-			store.openConfirmDialog();
-			expect(store.confirmDialogVisible()).toBe(true);
+		it('should allow a role change once changes are discarded', () => {
+			store.selectRole(mockMatrixRows[0]);
+			store.toggleCapability(3);
+			store.discard();
 
-			store.closeConfirmDialog();
-			expect(store.confirmDialogVisible()).toBe(false);
+			store.selectRole(mockMatrixRows[1]);
+
+			expect(store.selectedRow()?.rolId).toBe(2);
+		});
+	});
+
+	describe('discard', () => {
+		it('should restore the saved capabilities', () => {
+			store.selectRole(mockMatrixRows[0]);
+			store.toggleCapability(1);
+			store.toggleCapability(3);
+
+			store.discard();
+
+			expect(store.selectedCapIds()).toEqual([1, 2]);
+			expect(store.dirtyCount()).toBe(0);
+		});
+
+		it('should do nothing without a selected role', () => {
+			store.discard();
+			expect(store.selectedCapIds()).toEqual([]);
+		});
+	});
+	// #endregion
+
+	// #region dirtyCount
+	describe('dirtyCount', () => {
+		it('should be 0 right after selecting', () => {
+			store.selectRole(mockMatrixRows[0]);
+			expect(store.dirtyCount()).toBe(0);
+		});
+
+		it('should count additions and removals', () => {
+			store.selectRole(mockMatrixRows[0]);
+			store.toggleCapability(3);
+			store.toggleCapability(1);
+
+			expect(store.dirtyCount()).toBe(2);
+		});
+
+		it('should go back to 0 when a change is reverted by hand', () => {
+			store.selectRole(mockMatrixRows[0]);
+			store.toggleCapability(3);
+			store.toggleCapability(3);
+
+			expect(store.dirtyCount()).toBe(0);
+		});
+
+		it('should go back to 0 once the saved row is updated', () => {
+			store.selectRole(mockMatrixRows[0]);
+			store.toggleCapability(3);
+
+			store.updateRowCapabilities(1, store.selectedCapIds());
+
+			expect(store.dirtyCount()).toBe(0);
+		});
+
+		it('should return to dirty when the saved row is rolled back', () => {
+			store.selectRole(mockMatrixRows[0]);
+			store.toggleCapability(3);
+			store.updateRowCapabilities(1, store.selectedCapIds());
+
+			store.updateRowCapabilities(1, [1, 2]);
+
+			expect(store.dirtyCount()).toBe(1);
 		});
 	});
 	// #endregion
 
 	// #region Capability toggling
 	describe('toggleCapability', () => {
-		const modulosVistas: ModuloCapabilities[] = [
-			{
-				nombre: 'Admin',
-				capabilities: [mockCatalog[0], mockCatalog[1]],
-				seleccionadas: 0,
-				total: 2,
-			},
-		];
-
 		it('should add capability when not selected', () => {
-			store.setModulosCapabilities(modulosVistas);
-			store.toggleCapability(1);
-			expect(store.selectedCapIds()).toContain(1);
+			store.selectRole(mockMatrixRows[0]);
+			store.toggleCapability(3);
+			expect(store.selectedCapIds()).toContain(3);
 		});
 
 		it('should remove capability when already selected', () => {
-			store.setModulosCapabilities(modulosVistas);
-			store.setSelectedCapIds([1, 2]);
+			store.selectRole(mockMatrixRows[0]);
 			store.toggleCapability(1);
 
 			expect(store.selectedCapIds()).not.toContain(1);
@@ -184,75 +189,67 @@ describe('PermissionsRolesStore', () => {
 	});
 	// #endregion
 
-	// #region toggleAllCapabilitiesModulo
-	describe('toggleAllCapabilitiesModulo', () => {
-		const modulosVistas: ModuloCapabilities[] = [
-			{
-				nombre: 'Admin',
-				capabilities: [mockCatalog[0], mockCatalog[1]],
-				seleccionadas: 0,
-				total: 2,
-			},
-		];
+	// #region toggleModuloAt
+	describe('toggleModuloAt', () => {
+		it('should select every capability of the module when not all are selected', () => {
+			store.selectRole({ rolId: 3, rolNombre: 'Promotor', capabilityIds: [] });
 
-		it('should select all capabilities in module when none selected', () => {
-			store.setModulosCapabilities(modulosVistas);
-			store.setActiveModuloIndex(0);
+			store.toggleModuloAt(0);
 
-			store.toggleAllCapabilitiesModulo();
-
-			expect(store.selectedCapIds()).toContain(1);
-			expect(store.selectedCapIds()).toContain(2);
+			expect(store.selectedCapIds()).toEqual([1, 2]);
+			expect(store.modulosCapabilities()[0].seleccionadas).toBe(2);
 		});
 
-		it('should deselect all capabilities in module when all selected', () => {
-			store.setModulosCapabilities(modulosVistas);
-			store.setActiveModuloIndex(0);
-			store.setSelectedCapIds([1, 2]);
+		it('should complete a partially selected module', () => {
+			store.selectRole({ rolId: 3, rolNombre: 'Promotor', capabilityIds: [1] });
 
-			store.toggleAllCapabilitiesModulo();
+			store.toggleModuloAt(0);
 
-			expect(store.selectedCapIds()).not.toContain(1);
-			expect(store.selectedCapIds()).not.toContain(2);
+			expect(store.selectedCapIds()).toEqual([1, 2]);
 		});
 
-		it('should do nothing when activeIndex out of range', () => {
-			store.setModulosCapabilities(modulosVistas);
-			store.setActiveModuloIndex(5);
+		it('should deselect the module when all of it is selected', () => {
+			store.selectRole(mockMatrixRows[0]);
 
-			store.toggleAllCapabilitiesModulo();
+			store.toggleModuloAt(0);
 
 			expect(store.selectedCapIds()).toEqual([]);
+		});
+
+		it('should do nothing when the index is out of range', () => {
+			store.selectRole(mockMatrixRows[0]);
+
+			store.toggleModuloAt(5);
+
+			expect(store.selectedCapIds()).toEqual([1, 2]);
 		});
 	});
 	// #endregion
 
-	// #region Computed — isAllModuloSelected
-	describe('isAllModuloSelected', () => {
-		const modulosVistas: ModuloCapabilities[] = [
-			{
-				nombre: 'Admin',
-				capabilities: [mockCatalog[0], mockCatalog[1]],
-				seleccionadas: 0,
-				total: 2,
-			},
-		];
+	// #region visibleModulos
+	describe('visibleModulos', () => {
+		it('should list every module with its counters', () => {
+			store.selectRole(mockMatrixRows[0]);
 
-		it('should return false when no capabilities selected', () => {
-			store.setModulosCapabilities(modulosVistas);
-			expect(store.isAllModuloSelected()).toBe(false);
+			const modulos = store.visibleModulos();
+
+			expect(modulos.map((m) => [m.nombre, m.seleccionadas, m.total, m.allSelected])).toEqual([
+				['Admin', 2, 2, true],
+				['Profesor', 0, 2, false],
+			]);
 		});
 
-		it('should return false when partially selected', () => {
-			store.setModulosCapabilities(modulosVistas);
-			store.setSelectedCapIds([1]);
-			expect(store.isAllModuloSelected()).toBe(false);
-		});
+		it('should filter capabilities by name, code or description and drop empty modules', () => {
+			store.selectRole(mockMatrixRows[0]);
+			store.setCapBusqueda('HOR_VIEW');
 
-		it('should return true when all selected', () => {
-			store.setModulosCapabilities(modulosVistas);
-			store.setSelectedCapIds([1, 2]);
-			expect(store.isAllModuloSelected()).toBe(true);
+			const modulos = store.visibleModulos();
+
+			expect(modulos).toHaveLength(1);
+			expect(modulos[0].nombre).toBe('Profesor');
+			expect(modulos[0].capabilities.map((c) => c.id)).toEqual([3]);
+			expect(modulos[0].total).toBe(2);
+			expect(modulos[0].index).toBe(1);
 		});
 	});
 	// #endregion
@@ -260,12 +257,12 @@ describe('PermissionsRolesStore', () => {
 	// #region Computed — capsCountLabel
 	describe('capsCountLabel', () => {
 		it('should show singular for 1 capability', () => {
-			store.setSelectedCapIds([1]);
+			store.selectRole({ rolId: 3, rolNombre: 'Promotor', capabilityIds: [1] });
 			expect(store.capsCountLabel()).toBe('1 capability seleccionada');
 		});
 
 		it('should show plural for multiple capabilities', () => {
-			store.setSelectedCapIds([1, 2, 3]);
+			store.selectRole({ rolId: 3, rolNombre: 'Promotor', capabilityIds: [1, 2, 3] });
 			expect(store.capsCountLabel()).toBe('3 capabilitys seleccionadas');
 		});
 	});
@@ -274,16 +271,16 @@ describe('PermissionsRolesStore', () => {
 	// #region ViewModel
 	describe('vm', () => {
 		it('should compose all state', () => {
-			store.setCatalog(mockCatalog);
-			store.setMatrixRows(mockMatrixRows);
+			store.selectRole(mockMatrixRows[0]);
+			store.toggleCapability(3);
 
 			const vm = store.vm();
 
 			expect(vm.matrixRows).toHaveLength(2);
 			expect(vm.catalog).toHaveLength(4);
 			expect(vm.loading).toBe(false);
-			expect(vm.estadisticas.totalRoles).toBe(2);
-			expect(vm.dialogVisible).toBe(false);
+			expect(vm.selectedRow?.rolId).toBe(1);
+			expect(vm.dirtyCount).toBe(1);
 		});
 	});
 	// #endregion

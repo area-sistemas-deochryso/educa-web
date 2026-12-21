@@ -6,6 +6,9 @@ import { createClientPaging } from '@shared/utils';
 import { CardActionsComponent, CardRowComponent, MobileCardListComponent, StickyFilterBarComponent, injectIsMobile } from '@shared/components';
 
 import { VistasFacade } from './services';
+import { accessLabel } from '../permisos-hub/capability-access';
+import { CapabilityScopeDetailComponent } from '../permisos-hub/capability-scope-detail.component';
+import { CapabilityScopesFacade } from '../permisos-hub/capability-scopes.facade';
 import { EduButton, EduConfirmDialog, EduConfirmationService, EduDialog, EduInputText, EduSelect, EduTable, EduTag, EduTooltip } from '@edu-ui';
 
 @Component({
@@ -24,7 +27,8 @@ import { EduButton, EduConfirmDialog, EduConfirmationService, EduDialog, EduInpu
 		StickyFilterBarComponent,
 		MobileCardListComponent,
 		CardRowComponent,
-		CardActionsComponent],
+		CardActionsComponent,
+		CapabilityScopeDetailComponent],
 	providers: [EduConfirmationService],
 	templateUrl: './vistas.component.html',
 	styleUrl: './vistas.component.scss',
@@ -34,11 +38,17 @@ export class VistasComponent implements OnInit {
 	// #region Dependencias
 	private facade = inject(VistasFacade);
 	private confirmationService = inject(EduConfirmationService);
+	private scopesFacade = inject(CapabilityScopesFacade);
 	// #endregion
 
 	// #region Estado
 	readonly vm = this.facade.vm;
 	showValidation = signal(false);
+	readonly scopes = this.scopesFacade.scopes;
+	readonly scopesLoading = this.scopesFacade.loading;
+	readonly scopesError = this.scopesFacade.error;
+	/** Ids de capabilities con el panel de alcance abierto. */
+	readonly expandedIds = signal<ReadonlySet<number>>(new Set());
 	readonly itemsPaging = createClientPaging(computed(() => this.vm().items));
 	readonly isMobile = injectIsMobile();
 	/** Filtros activos sin contar el buscador (los muestra el botón «Filtros» de la barra compacta). */
@@ -51,6 +61,7 @@ export class VistasComponent implements OnInit {
 	// #region Lifecycle
 	ngOnInit(): void {
 		this.facade.loadAll();
+		this.scopesFacade.load();
 	}
 	// #endregion
 
@@ -106,6 +117,22 @@ export class VistasComponent implements OnInit {
 		this.facade.setFilterRuta(value);
 	}
 	// #endregion
+
+	levelLabel(level: CapabilityCatalogItem['accessLevel']): string {
+		return accessLabel(level);
+	}
+
+	isExpanded(id: number): boolean {
+		return this.expandedIds().has(id);
+	}
+
+	toggleExpanded(id: number): void {
+		this.expandedIds.update((ids) => {
+			const next = new Set(ids);
+			if (!next.delete(id)) next.add(id);
+			return next;
+		});
+	}
 
 	segmentSeverity(segment: string): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
 		switch (segment) {

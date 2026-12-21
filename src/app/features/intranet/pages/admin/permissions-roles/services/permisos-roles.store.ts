@@ -2,15 +2,16 @@ import { Injectable, signal, computed } from '@angular/core';
 
 import { searchMatchAny } from '@core/helpers';
 import { CapabilityCatalogItem, RolCapabilityMatrixRow } from '@core/services';
-import { buildModuloCapabilitiesForDetail, type ModuloCapabilities } from '../helpers/permisos-modulos.utils';
+import { buildModuloCapabilities, type ModuloCapabilities } from '../helpers/permisos-modulos.utils';
 
 export type { ModuloCapabilities } from '../helpers/permisos-modulos.utils';
 
 // #region Interfaces
-interface RolesCapabilityStats {
-	totalRoles: number;
-	totalCapabilities: number;
-	totalModulos: number;
+/** Módulo tal como se pinta: capabilities ya filtradas por la búsqueda; contadores sobre el módulo completo. */
+export interface VisibleModulo extends ModuloCapabilities {
+	/** Posición en `modulosCapabilities` (lo que espera `toggleModuloAt`). */
+	index: number;
+	allSelected: boolean;
 }
 // #endregion
 
@@ -22,17 +23,9 @@ export class PermissionsRolesStore {
 	private readonly _loading = signal(false);
 	private readonly _error = signal<string | null>(null);
 
-	private readonly _dialogVisible = signal(false);
-	private readonly _detailDrawerVisible = signal(false);
-	private readonly _isEditing = signal(false);
-
 	private readonly _selectedRow = signal<RolCapabilityMatrixRow | null>(null);
 	private readonly _selectedCapIds = signal<number[]>([]);
-
-	private readonly _modulosCapabilities = signal<ModuloCapabilities[]>([]);
-	private readonly _activeModuloIndex = signal(0);
 	private readonly _capBusqueda = signal('');
-	private readonly _confirmDialogVisible = signal(false);
 	// #endregion
 
 	// #region Public readonly
@@ -41,63 +34,45 @@ export class PermissionsRolesStore {
 	readonly loading = this._loading.asReadonly();
 	readonly error = this._error.asReadonly();
 
-	readonly dialogVisible = this._dialogVisible.asReadonly();
-	readonly detailDrawerVisible = this._detailDrawerVisible.asReadonly();
-	readonly isEditing = this._isEditing.asReadonly();
-
 	readonly selectedRow = this._selectedRow.asReadonly();
 	readonly selectedCapIds = this._selectedCapIds.asReadonly();
-
-	readonly modulosCapabilities = this._modulosCapabilities.asReadonly();
-	readonly activeModuloIndex = this._activeModuloIndex.asReadonly();
 	readonly capBusqueda = this._capBusqueda.asReadonly();
-	readonly confirmDialogVisible = this._confirmDialogVisible.asReadonly();
 	// #endregion
 
 	// #region Computed
-	readonly estadisticas = computed<RolesCapabilityStats>(() => {
-		const catalog = this._catalog();
-		const modulos = new Set(catalog.map((c) => c.modulo));
-		return {
-			totalRoles: this._matrixRows().length,
-			totalCapabilities: catalog.length,
-			totalModulos: modulos.size,
-		};
-	});
+	/** Módulos del catálogo con lo que el rol seleccionado tiene marcado en la edición en curso. */
+	readonly modulosCapabilities = computed(() => buildModuloCapabilities(this._catalog(), this._selectedCapIds()));
 
-	readonly capsFiltradas = computed(() => {
-		const modulos = this._modulosCapabilities();
+	readonly visibleModulos = computed<VisibleModulo[]>(() => {
 		const busqueda = this._capBusqueda();
-		const activeIndex = this._activeModuloIndex();
-
-		if (activeIndex >= modulos.length) return [];
-		const modulo = modulos[activeIndex];
-		if (!busqueda) return modulo.capabilities;
-
-		return modulo.capabilities.filter((c) =>
-			searchMatchAny([c.nombre, c.codigo, c.descripcion ?? ''], busqueda),
-		);
+		const selected = new Set(this._selectedCapIds());
+		return this.modulosCapabilities()
+			.map((modulo, index) => ({
+				...modulo,
+				index,
+				allSelected: modulo.capabilities.every((c) => selected.has(c.id)),
+				capabilities: busqueda
+					? modulo.capabilities.filter((c) => searchMatchAny([c.nombre, c.codigo, c.descripcion ?? ''], busqueda))
+					: modulo.capabilities,
+			}))
+			.filter((modulo) => modulo.capabilities.length > 0);
 	});
 
-	readonly isAllModuloSelected = computed(() => {
-		const modulos = this._modulosCapabilities();
-		const activeIndex = this._activeModuloIndex();
-		if (activeIndex >= modulos.length) return false;
-
-		const modulo = modulos[activeIndex];
-		const current = this._selectedCapIds();
-		return modulo.capabilities.every((c) => current.includes(c.id));
+	/** Diferencia simétrica entre lo marcado y lo guardado del rol: agregadas + quitadas. */
+	readonly dirtyCount = computed(() => {
+		const row = this._selectedRow();
+		if (!row) return 0;
+		const saved = new Set(row.capabilityIds);
+		const current = new Set(this._selectedCapIds());
+		let diff = 0;
+		for (const id of current) if (!saved.has(id)) diff++;
+		for (const id of saved) if (!current.has(id)) diff++;
+		return diff;
 	});
 
 	readonly capsCountLabel = computed(() => {
 		const count = this._selectedCapIds().length;
 		return `${count} capability${count !== 1 ? 's' : ''} seleccionada${count !== 1 ? 's' : ''}`;
-	});
-
-	readonly moduloCapabilitiesForDetail = computed(() => {
-		const row = this._selectedRow();
-		if (!row) return [];
-		return buildModuloCapabilitiesForDetail(row.capabilityIds, this._catalog());
 	});
 	// #endregion
 
@@ -105,28 +80,25 @@ export class PermissionsRolesStore {
 	readonly vm = computed(() => ({
 		matrixRows: this._matrixRows(),
 		catalog: this._catalog(),
-		estadisticas: this.estadisticas(),
 		loading: this._loading(),
 		error: this._error(),
-		dialogVisible: this._dialogVisible(),
-		detailDrawerVisible: this._detailDrawerVisible(),
-		isEditing: this._isEditing(),
-		confirmDialogVisible: this._confirmDialogVisible(),
 		selectedRow: this._selectedRow(),
 		selectedCapIds: this._selectedCapIds(),
-		modulosCapabilities: this._modulosCapabilities(),
-		activeModuloIndex: this._activeModuloIndex(),
+		modulosCapabilities: this.modulosCapabilities(),
+		visibleModulos: this.visibleModulos(),
 		capBusqueda: this._capBusqueda(),
-		capsFiltradas: this.capsFiltradas(),
-		isAllModuloSelected: this.isAllModuloSelected(),
+		dirtyCount: this.dirtyCount(),
 		capsCountLabel: this.capsCountLabel(),
-		moduloCapabilitiesForDetail: this.moduloCapabilitiesForDetail(),
 	}));
 	// #endregion
 
 	// #region Data commands
 	setMatrixRows(rows: RolCapabilityMatrixRow[]): void {
 		this._matrixRows.set(rows);
+		const selected = this._selectedRow();
+		if (!selected) return;
+		const fresh = rows.find((r) => r.rolId === selected.rolId);
+		if (fresh) this._selectedRow.set(fresh);
 	}
 
 	setCatalog(catalog: CapabilityCatalogItem[]): void {
@@ -145,61 +117,26 @@ export class PermissionsRolesStore {
 		this._error.set(null);
 	}
 
+	/** Actualiza la fila y, si es el rol en edición, también su base guardada (`dirtyCount` vuelve a 0 tras guardar). */
 	updateRowCapabilities(rolId: number, capabilityIds: number[]): void {
-		this._matrixRows.update((rows) =>
-			rows.map((r) => (r.rolId === rolId ? { ...r, capabilityIds } : r)),
-		);
-	}
-	// #endregion
-
-	// #region UI commands
-	openDialog(): void {
-		this._dialogVisible.set(true);
-	}
-
-	closeDialog(): void {
-		this._dialogVisible.set(false);
-		this._capBusqueda.set('');
-		this._activeModuloIndex.set(0);
-	}
-
-	openDetailDrawer(row: RolCapabilityMatrixRow): void {
-		this._selectedRow.set(row);
-		this._detailDrawerVisible.set(true);
-	}
-
-	closeDetailDrawer(): void {
-		this._detailDrawerVisible.set(false);
-	}
-
-	openConfirmDialog(): void {
-		this._confirmDialogVisible.set(true);
-	}
-
-	closeConfirmDialog(): void {
-		this._confirmDialogVisible.set(false);
+		this._matrixRows.update((rows) => rows.map((r) => (r.rolId === rolId ? { ...r, capabilityIds } : r)));
+		const selected = this._selectedRow();
+		if (selected?.rolId === rolId) this._selectedRow.set({ ...selected, capabilityIds });
 	}
 	// #endregion
 
 	// #region Form commands
-	setSelectedRow(row: RolCapabilityMatrixRow | null): void {
+	/** No cambia de rol mientras haya cambios sin guardar. */
+	selectRole(row: RolCapabilityMatrixRow): void {
+		const current = this._selectedRow();
+		if (current && current.rolId !== row.rolId && this.dirtyCount() > 0) return;
 		this._selectedRow.set(row);
+		this._selectedCapIds.set([...row.capabilityIds]);
 	}
 
-	setSelectedCapIds(ids: number[]): void {
-		this._selectedCapIds.set(ids);
-	}
-
-	setIsEditing(editing: boolean): void {
-		this._isEditing.set(editing);
-	}
-
-	setModulosCapabilities(modulos: ModuloCapabilities[]): void {
-		this._modulosCapabilities.set(modulos);
-	}
-
-	setActiveModuloIndex(index: number): void {
-		this._activeModuloIndex.set(index);
+	discard(): void {
+		const row = this._selectedRow();
+		if (row) this._selectedCapIds.set([...row.capabilityIds]);
 	}
 
 	setCapBusqueda(term: string): void {
@@ -208,44 +145,21 @@ export class PermissionsRolesStore {
 
 	toggleCapability(capId: number): void {
 		const current = this._selectedCapIds();
-		if (current.includes(capId)) {
-			this._selectedCapIds.set(current.filter((id) => id !== capId));
-		} else {
-			this._selectedCapIds.set([...current, capId]);
-		}
-		this.updateModuloCount();
+		this._selectedCapIds.set(current.includes(capId) ? current.filter((id) => id !== capId) : [...current, capId]);
 	}
 
-	toggleAllCapabilitiesModulo(): void {
-		const modulos = this._modulosCapabilities();
-		const activeIndex = this._activeModuloIndex();
-		if (activeIndex >= modulos.length) return;
+	/** Marca todo el módulo; si ya estaba completo, lo desmarca. Actúa sobre el módulo entero, no sobre lo filtrado. */
+	toggleModuloAt(index: number): void {
+		const modulo = this.modulosCapabilities()[index];
+		if (!modulo) return;
 
-		const modulo = modulos[activeIndex];
 		const moduloIds = modulo.capabilities.map((c) => c.id);
 		const current = this._selectedCapIds();
-
-		const allSelected = moduloIds.every((id) => current.includes(id));
-
-		if (allSelected) {
+		if (moduloIds.every((id) => current.includes(id))) {
 			this._selectedCapIds.set(current.filter((id) => !moduloIds.includes(id)));
 		} else {
-			const nuevas = moduloIds.filter((id) => !current.includes(id));
-			this._selectedCapIds.set([...current, ...nuevas]);
+			this._selectedCapIds.set([...current, ...moduloIds.filter((id) => !current.includes(id))]);
 		}
-		this.updateModuloCount();
-	}
-
-	private updateModuloCount(): void {
-		const modulos = this._modulosCapabilities();
-		const selected = this._selectedCapIds();
-
-		const updated = modulos.map((m) => ({
-			...m,
-			seleccionadas: m.capabilities.filter((c) => selected.includes(c.id)).length,
-		}));
-
-		this._modulosCapabilities.set(updated);
 	}
 	// #endregion
 }

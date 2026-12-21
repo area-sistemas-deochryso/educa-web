@@ -143,7 +143,6 @@ export class PermissionsUsersDataFacade {
 			http$: () => this.api.setUsuarioCapabilities(usuario.id, rolId, { grants, denies }),
 			onCommit: () => {
 				this.errorHandler.showSuccess(UI_SUMMARIES.success, 'Overrides del usuario actualizados');
-				this.store.closeDialog();
 				this.loadOverview();
 				onSettled?.();
 			},
@@ -151,37 +150,27 @@ export class PermissionsUsersDataFacade {
 				this.errHandler.handle(err, 'guardar overrides del usuario');
 				onSettled?.();
 			},
-			optimistic: {
-				apply: () => this.store.closeDialog(),
-				rollback: () => this.store.openDialog(),
-			},
+			// Edición en línea: los cambios ya están en pantalla hasta el commit; nada que aplicar ni revertir.
+			optimistic: { apply: () => undefined, rollback: () => undefined },
 		});
 	}
 	// #endregion
 
 	// #region UI
-	openEditDialog(): void {
-		this.store.openDialog();
-	}
-
-	closeDialog(): void {
-		this.store.closeDialog();
-	}
-
-	toggleGrant(capId: number): void {
-		this.store.toggleGrant(capId);
-	}
-
-	toggleDeny(capId: number): void {
-		this.store.toggleDeny(capId);
-	}
-
-	setActiveModuloIndex(index: number): void {
-		this.store.setActiveModuloIndex(index);
-	}
-
 	setCapBusqueda(term: string): void {
 		this.store.setCapBusqueda(term);
+	}
+
+	setSoloExcepcion(value: boolean): void {
+		this.store.setSoloExcepcion(value);
+	}
+
+	setOverride(capId: number, mode: 'role' | 'grant' | 'deny'): void {
+		this.store.setOverride(capId, mode);
+	}
+
+	discardChanges(): void {
+		this.store.discardChanges();
 	}
 
 	resetSelection(): void {

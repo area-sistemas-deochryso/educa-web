@@ -1,0 +1,43 @@
+<div class="scope-detail">
+	<p class="scope-desc" [class.scope-desc-empty]="!cap().descripcion">
+		{{ cap().descripcion || 'Sin descripción todavía' }}
+	</p>
+
+	<div class="scope-row">
+		<span class="scope-label">Nivel</span>
+		<span class="scope-chip">{{ levelLabel() }}</span>
+	</div>
+
+	<div class="scope-row">
+		<span class="scope-label">Habilita</span>
+		<div class="scope-body">
+			@if (cap().ruta) {
+				<div class="scope-page">
+					<span class="scope-sub">Página</span>
+					<code class="scope-mono">/{{ cap().ruta }}</code>
+				</div>
+			}
+
+			@if (scope(); as s) {
+				@if (s.endpoints.length === 0) {
+					<p class="scope-note">Solo habilita acceso a la página; no protege endpoints</p>
+				} @else {
+					@for (group of groups(); track group.method) {
+						<div class="scope-group">
+							<span class="scope-sub">{{ group.method }}</span>
+							<ul class="scope-endpoints">
+								@for (ep of group.endpoints; track ep.method + ep.route + ep.action) {
+									<li>
+										<code class="scope-mono">{{ ep.method.toUpperCase() }} {{ ep.route }}</code>
+									</li>
+								}
+							</ul>
+						</div>
+					}
+				}
+			} @else {
+				<p class="scope-note">Alcance no cargado</p>
+			}
+		</div>
+	</div>
+</div>

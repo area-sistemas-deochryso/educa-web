@@ -109,6 +109,23 @@ export interface CapabilityAuth {
 	ruta: string | null;
 }
 
+/** Nivel de acceso que una capability otorga sobre sus endpoints. */
+export type CapabilityAccessLevel = 'Read' | 'Write' | 'ReadWrite';
+
+export interface CapabilityEndpoint {
+	method: string;
+	route: string;
+	/** "Controller.Accion". */
+	action: string;
+}
+
+/** Alcance real de una capability: nivel y endpoints que protege. */
+export interface CapabilityScope {
+	codigo: string;
+	accessLevel: CapabilityAccessLevel;
+	endpoints: CapabilityEndpoint[];
+}
+
 export interface CapabilityCatalogItem {
 	id: number;
 	codigo: string;
@@ -118,6 +135,8 @@ export interface CapabilityCatalogItem {
 	orden: number;
 	ruta?: string | null;
 	estado: boolean | number | null;
+	/** null si el código no existe en el enum del backend. */
+	accessLevel?: CapabilityAccessLevel | null;
 }
 
 export interface CreateCapabilityRequest {

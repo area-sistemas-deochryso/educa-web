@@ -37,9 +37,13 @@ function createMockApi() {
 	};
 }
 
+interface WalConfig {
+	optimistic?: { apply: () => void; rollback: () => void };
+}
+
 function createMockWal() {
 	return {
-		execute: vi.fn((config: { optimistic?: { apply: () => void } }) => {
+		execute: vi.fn((config: WalConfig) => {
 			config.optimistic?.apply();
 		}),
 	};
@@ -85,49 +89,26 @@ describe('PermissionsRolesFacade', () => {
 	});
 	// #endregion
 
-	// #region UI commands — dialog
-	describe('dialog commands', () => {
-		it('should open edit dialog with row data', () => {
+	// #region UI commands — selection
+	describe('selectRole / discard', () => {
+		it('should select a role with its capabilities and no unsaved changes', () => {
 			store.setCatalog(mockCatalog);
-			facade.openEditDialog(mockMatrixRows[0]);
+			facade.selectRole(mockMatrixRows[0]);
 
-			expect(store.dialogVisible()).toBe(true);
-			expect(store.isEditing()).toBe(true);
 			expect(store.selectedRow()).toEqual(mockMatrixRows[0]);
 			expect(store.selectedCapIds()).toEqual([1, 2]);
+			expect(store.dirtyCount()).toBe(0);
 		});
 
-		it('should close dialog', () => {
+		it('should discard unsaved changes', () => {
 			store.setCatalog(mockCatalog);
-			facade.openEditDialog(mockMatrixRows[0]);
-			facade.closeDialog();
-			expect(store.dialogVisible()).toBe(false);
-		});
-	});
-	// #endregion
+			facade.selectRole(mockMatrixRows[0]);
+			facade.toggleCapability(3);
 
-	// #region Detail drawer
-	describe('detail drawer', () => {
-		it('should open detail', () => {
-			facade.openDetail(mockMatrixRows[0]);
-			expect(store.detailDrawerVisible()).toBe(true);
-			expect(store.selectedRow()).toEqual(mockMatrixRows[0]);
-		});
+			facade.discard();
 
-		it('should close detail', () => {
-			facade.openDetail(mockMatrixRows[0]);
-			facade.closeDetail();
-			expect(store.detailDrawerVisible()).toBe(false);
-		});
-
-		it('should edit from detail', () => {
-			store.setCatalog(mockCatalog);
-			facade.openDetail(mockMatrixRows[0]);
-			facade.editFromDetail();
-
-			expect(store.detailDrawerVisible()).toBe(false);
-			expect(store.dialogVisible()).toBe(true);
-			expect(store.isEditing()).toBe(true);
+			expect(store.selectedCapIds()).toEqual([1, 2]);
+			expect(store.dirtyCount()).toBe(0);
 		});
 	});
 	// #endregion
@@ -136,7 +117,7 @@ describe('PermissionsRolesFacade', () => {
 	describe('WAL operations', () => {
 		it('should call WAL execute on save with UPDATE operation', () => {
 			store.setCatalog(mockCatalog);
-			facade.openEditDialog(mockMatrixRows[0]);
+			facade.selectRole(mockMatrixRows[0]);
 
 			facade.saveCapabilities();
 
@@ -149,25 +130,42 @@ describe('PermissionsRolesFacade', () => {
 			);
 		});
 
-		it('should close dialog on save (optimistic)', () => {
-			store.setCatalog(mockCatalog);
-			facade.openEditDialog(mockMatrixRows[0]);
-
+		it('should do nothing on save without a selected role', () => {
 			facade.saveCapabilities();
-
-			expect(store.dialogVisible()).toBe(false);
+			expect(wal.execute).not.toHaveBeenCalled();
 		});
 
-		it('should update row capabilities optimistically', () => {
+		it('should update row and selected row optimistically so dirtyCount returns to 0', () => {
 			store.setMatrixRows(mockMatrixRows);
 			store.setCatalog(mockCatalog);
-			facade.openEditDialog(mockMatrixRows[0]);
-			store.setSelectedCapIds([1, 2, 3]);
+			facade.selectRole(mockMatrixRows[0]);
+			facade.toggleCapability(3);
+			expect(store.dirtyCount()).toBe(1);
 
 			facade.saveCapabilities();
 
-			const updated = store.matrixRows().find((r) => r.rolId === 1);
-			expect(updated?.capabilityIds).toEqual([1, 2, 3]);
+			expect(store.matrixRows().find((r) => r.rolId === 1)?.capabilityIds).toEqual([1, 2, 3]);
+			expect(store.selectedRow()?.capabilityIds).toEqual([1, 2, 3]);
+			expect(store.dirtyCount()).toBe(0);
+		});
+
+		it('should roll back the row and selected row, leaving the edit dirty again', () => {
+			let rollback: () => void = () => undefined;
+			wal.execute.mockImplementation((config: WalConfig) => {
+				config.optimistic?.apply();
+				rollback = config.optimistic?.rollback ?? rollback;
+			});
+			store.setMatrixRows(mockMatrixRows);
+			store.setCatalog(mockCatalog);
+			facade.selectRole(mockMatrixRows[0]);
+			facade.toggleCapability(3);
+			facade.saveCapabilities();
+
+			rollback();
+
+			expect(store.matrixRows().find((r) => r.rolId === 1)?.capabilityIds).toEqual([1, 2]);
+			expect(store.selectedRow()?.capabilityIds).toEqual([1, 2]);
+			expect(store.dirtyCount()).toBe(1);
 		});
 	});
 	// #endregion
@@ -175,25 +173,20 @@ describe('PermissionsRolesFacade', () => {
 	// #region Form delegation
 	describe('form delegation', () => {
 		it('should delegate toggleCapability', () => {
-			const modulos = [{
-				nombre: 'Admin',
-				capabilities: [mockCatalog[0]],
-				seleccionadas: 0,
-				total: 1,
-			}];
-			store.setModulosCapabilities(modulos);
+			store.setCatalog(mockCatalog);
 			facade.toggleCapability(1);
 			expect(store.selectedCapIds()).toContain(1);
+		});
+
+		it('should delegate toggleModuloAt', () => {
+			store.setCatalog(mockCatalog);
+			facade.toggleModuloAt(0);
+			expect(store.selectedCapIds()).toEqual([1, 2]);
 		});
 
 		it('should delegate setCapBusqueda', () => {
 			facade.setCapBusqueda('user');
 			expect(store.capBusqueda()).toBe('user');
-		});
-
-		it('should delegate setActiveModuloIndex', () => {
-			facade.setActiveModuloIndex(2);
-			expect(store.activeModuloIndex()).toBe(2);
 		});
 	});
 	// #endregion

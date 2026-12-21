@@ -21,21 +21,3 @@ export function buildModuloCapabilities(
 		total: caps.length,
 	}));
 }
-
-export function buildModuloCapabilitiesForDetail(
-	capabilityIds: number[],
-	catalog: CapabilityCatalogItem[],
-): ModuloCapabilities[] {
-	const resolved = capabilityIds
-		.map((id) => catalog.find((c) => c.id === id))
-		.filter((c): c is CapabilityCatalogItem => c !== undefined);
-
-	const grouped = groupBy(resolved, (c) => capitalize(c.modulo));
-
-	return sortedEntries(grouped).map(([nombre, caps]) => ({
-		nombre,
-		capabilities: caps.sort((a, b) => a.orden - b.orden),
-		seleccionadas: caps.length,
-		total: caps.length,
-	}));
-}

@@ -6,6 +6,12 @@
 			<span>{{ vm().error }}</span>
 		</div>
 	}
+	@if (scopesError()) {
+		<div class="error-banner">
+			<i class="pi pi-exclamation-triangle"></i>
+			<span>{{ scopesError() }}</span>
+		</div>
+	}
 
 	<!-- #region Filters -->
 	<section class="filters-section" #filtersEl>
@@ -123,7 +129,26 @@
 									<span class="text-muted">—</span>
 								}
 							</app-card-row>
+							<app-card-row label="Descripción">
+								@if (cap.descripcion) {
+									<span>{{ cap.descripcion }}</span>
+								} @else {
+									<span class="text-muted">Sin descripción todavía</span>
+								}
+							</app-card-row>
+							<app-card-row label="Nivel"><span class="level-chip">{{ levelLabel(cap.accessLevel) }}</span></app-card-row>
+							@if (isExpanded(cap.id)) {
+								<app-capability-scope-detail [cap]="cap" [scope]="scopes().get(cap.codigo) ?? null" />
+							}
 							<app-card-actions>
+								<edu-button
+									[icon]="isExpanded(cap.id) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+									[text]="true"
+									[rounded]="true"
+									[attr.aria-expanded]="isExpanded(cap.id)"
+									[attr.aria-label]="isExpanded(cap.id) ? 'Ocultar alcance' : 'Ver alcance'"
+									(click)="toggleExpanded(cap.id)"
+								/>
 								<edu-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="info" aria-label="Editar" (click)="editCapability(cap)" />
 								<edu-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" aria-label="Eliminar" (click)="deleteCapability(cap)" />
 							</app-card-actions>
@@ -156,8 +181,9 @@
 						<th style="width: 120px" eduSortableColumn="modulo" data-info-anchor="tabla-orden-columna">MÓDULO</th>
 						<th eduSortableColumn="codigo" data-info-anchor="tabla-orden-columna">CÓDIGO</th>
 						<th eduSortableColumn="nombre" data-info-anchor="tabla-orden-columna">NOMBRE</th>
+						<th style="width: 160px" eduSortableColumn="accessLevel" data-info-anchor="tabla-orden-columna">NIVEL</th>
 						<th eduSortableColumn="ruta" data-info-anchor="tabla-orden-columna">RUTA / DESCRIPCIÓN</th>
-						<th style="width: 100px">ACCIONES</th>
+						<th style="width: 140px">ACCIONES</th>
 					</tr>
 				</ng-template>
 
@@ -177,6 +203,14 @@
 						</td>
 						<td>
 							<span class="nombre-text">{{ cap.nombre }}</span>
+							@if (cap.descripcion) {
+								<small class="desc-text">{{ cap.descripcion }}</small>
+							} @else {
+								<small class="desc-text desc-empty">Sin descripción todavía</small>
+							}
+						</td>
+						<td>
+							<span class="level-chip">{{ levelLabel(cap.accessLevel) }}</span>
 						</td>
 						<td>
 							@if (cap.ruta) {
@@ -192,6 +226,16 @@
 						</td>
 						<td>
 							<div class="actions">
+								<edu-button
+									[icon]="isExpanded(cap.id) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+									[text]="true"
+									[rounded]="true"
+									[eduTooltip]="isExpanded(cap.id) ? 'Ocultar alcance' : 'Ver alcance'"
+									eduTooltipPosition="top"
+									[attr.aria-expanded]="isExpanded(cap.id)"
+									[attr.aria-label]="isExpanded(cap.id) ? 'Ocultar alcance' : 'Ver alcance'"
+									(click)="toggleExpanded(cap.id)"
+								/>
 								<edu-button
 									icon="pi pi-pencil"
 									[text]="true"
@@ -217,11 +261,18 @@
 							</div>
 						</td>
 					</tr>
+					@if (isExpanded(cap.id)) {
+						<tr class="scope-row-detail">
+							<td colspan="7">
+								<app-capability-scope-detail [cap]="cap" [scope]="scopes().get(cap.codigo) ?? null" />
+							</td>
+						</tr>
+					}
 				</ng-template>
 
 				<ng-template #emptymessage>
 					<tr>
-						<td colspan="6" class="empty-message">
+						<td colspan="7" class="empty-message">
 							<div class="empty-state">
 								<i class="pi pi-shield"></i>
 								<p>No se encontraron capabilities</p>

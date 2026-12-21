@@ -4,6 +4,7 @@ import {
 	ActualizarVistaRequest,
 	CapabilityAuth,
 	CapabilityCatalogItem,
+	CapabilityScope,
 	CreateCapabilityRequest,
 	CrearPermisoRolRequest,
 	CrearPermisoUsuarioRequest,
@@ -250,6 +251,10 @@ export class PermissionsService {
 
 	getCapabilityCatalog(): Observable<CapabilityCatalogItem[]> {
 		return this.http.get<CapabilityCatalogItem[]>(`${this.capAdminUrl}/roles/catalog`);
+	}
+
+	getCapabilityScopes(): Observable<CapabilityScope[]> {
+		return this.http.get<CapabilityScope[]>(`${this.capAdminUrl}/alcance`);
 	}
 
 	createCapability(request: CreateCapabilityRequest): Observable<CapabilityCatalogItem> {

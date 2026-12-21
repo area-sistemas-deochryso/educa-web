@@ -4,9 +4,24 @@ import { FormsModule } from '@angular/forms';
 import { ConclusionBlockComponent, PageContainerComponent, type ConclusionTone } from '@shared/components';
 import type { UsuarioBusqueda } from '@core/services';
 
-import { PermisosNavComponent } from '../permisos-hub';
+import {
+	CapabilityAccessChecksComponent,
+	CapabilityScopeDetailComponent,
+	CapabilityScopesFacade,
+	PermisosNavComponent,
+} from '../permisos-hub';
 import { PermissionsUsersDataFacade } from './services';
-import { EduAutoComplete, EduButton, EduDialog, EduInputText, EduSelect, EduTag, EduTemplate, EduTooltip } from '@edu-ui';
+import { EduAutoComplete, EduButton, EduInputText, EduSelect, EduTemplate, EduTooltip } from '@edu-ui';
+
+type OverrideMode = 'role' | 'grant' | 'deny';
+type RowStateKey = 'inherited' | 'grant' | 'deny' | 'none';
+
+interface RowState {
+	key: RowStateKey;
+	label: string;
+	icon: string;
+	mode: OverrideMode;
+}
 
 @Component({
 	selector: 'app-permissions-users',
@@ -14,16 +29,17 @@ import { EduAutoComplete, EduButton, EduDialog, EduInputText, EduSelect, EduTag,
 	imports: [
 		FormsModule,
 		EduButton,
-		EduDialog,
 		EduTooltip,
-		EduTag,
 		EduSelect,
 		EduInputText,
 		EduAutoComplete,
 		EduTemplate,
 		PageContainerComponent,
 		ConclusionBlockComponent,
-		PermisosNavComponent],
+		PermisosNavComponent,
+		CapabilityAccessChecksComponent,
+		CapabilityScopeDetailComponent,
+	],
 	templateUrl: './permisos-usuarios.component.html',
 	styleUrl: './permisos-usuarios.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,7 +47,10 @@ import { EduAutoComplete, EduButton, EduDialog, EduInputText, EduSelect, EduTag,
 export class PermissionsUsersComponent implements OnInit {
 	private facade = inject(PermissionsUsersDataFacade);
 	readonly vm = this.facade.vm;
+	private scopesFacade = inject(CapabilityScopesFacade);
+	readonly scopes = this.scopesFacade.scopes;
 	readonly saving = signal(false);
+	private readonly expanded = signal<ReadonlySet<number>>(new Set());
 
 	/** Qué decir arriba: sin usuario elegido guía; con usuario resume sus excepciones sobre el rol. */
 	readonly conclusion = computed<{ tone: ConclusionTone; eyebrow: string; text: string; detail: string | null }>(() => {
@@ -59,6 +78,7 @@ export class PermissionsUsersComponent implements OnInit {
 
 	ngOnInit(): void {
 		this.facade.loadCatalogAndMatrix();
+		this.scopesFacade.load();
 	}
 
 	refresh(): void {
@@ -82,42 +102,51 @@ export class PermissionsUsersComponent implements OnInit {
 		this.facade.setSelectedRolId(rolId);
 	}
 
-	openEditDialog(): void {
-		this.facade.openEditDialog();
-	}
-
 	saveOverrides(): void {
 		this.saving.set(true);
 		this.facade.saveOverrides(() => this.saving.set(false));
 	}
 
-	closeDialog(): void {
-		this.facade.closeDialog();
+	discardChanges(): void {
+		this.facade.discardChanges();
 	}
 
-	toggleGrant(capId: number): void {
-		this.facade.toggleGrant(capId);
-	}
-
-	toggleDeny(capId: number): void {
-		this.facade.toggleDeny(capId);
-	}
-
-	onActiveModuloIndexChange(index: number): void {
-		this.facade.setActiveModuloIndex(index);
+	setOverride(capId: number, mode: OverrideMode): void {
+		this.facade.setOverride(capId, mode);
 	}
 
 	onCapBusquedaChange(term: string): void {
 		this.facade.setCapBusqueda(term);
 	}
 
+	onSoloExcepcionChange(value: boolean): void {
+		this.facade.setSoloExcepcion(value);
+	}
+
 	resetSelection(): void {
 		this.facade.resetSelection();
 	}
 
-	onDialogVisibleChange(visible: boolean): void {
-		if (!visible) {
-			this.facade.closeDialog();
+	isExpanded(capId: number): boolean {
+		return this.expanded().has(capId);
+	}
+
+	toggleExpanded(capId: number): void {
+		this.expanded.update((current) => {
+			const next = new Set(current);
+			if (!next.delete(capId)) next.add(capId);
+			return next;
+		});
+	}
+
+	/** Estado de la capability respecto al rol: texto + icono, no solo color. */
+	rowState(capId: number): RowState {
+		const { grantIds, denyIds, overview } = this.vm();
+		if (denyIds.includes(capId)) return { key: 'deny', label: 'Negada', icon: 'pi-ban', mode: 'deny' };
+		if (grantIds.includes(capId)) return { key: 'grant', label: 'Concedida', icon: 'pi-plus-circle', mode: 'grant' };
+		if (overview?.inheritedCapabilityIds.includes(capId)) {
+			return { key: 'inherited', label: 'Heredada', icon: 'pi-id-card', mode: 'role' };
 		}
+		return { key: 'none', label: 'Sin acceso', icon: 'pi-minus-circle', mode: 'role' };
 	}
 }

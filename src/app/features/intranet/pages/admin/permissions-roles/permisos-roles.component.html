@@ -33,264 +33,153 @@
 		</div>
 	}
 
-	<!-- #region Table -->
-	<section class="page-card table-section" aria-label="Roles del sistema">
-		<edu-table
-					[value]="vm().matrixRows"
-					[dataKey]="'rolId'"
-					[loading]="vm().loading"
-					class="p-datatable-sm"
+	<div class="split">
+		<!-- #region Roles list -->
+		<nav class="page-card roles" aria-label="Roles del sistema">
+			@for (row of vm().matrixRows; track row.rolId) {
+				<button
+					type="button"
+					class="role"
+					[class.role--active]="vm().selectedRow?.rolId === row.rolId"
+					[attr.aria-current]="vm().selectedRow?.rolId === row.rolId ? 'true' : null"
+					[attr.aria-disabled]="isRoleLocked(row) ? 'true' : null"
+					[attr.title]="isRoleLocked(row) ? 'Guarda o descarta los cambios del rol actual para cambiar de rol' : null"
+					data-info-anchor="admin-permissions-roles-rol-item"
+					(click)="selectRole(row)"
 				>
-						<ng-template #header>
-							<tr>
-								<th style="width: 160px">ROL</th>
-								<th style="width: 100px">CAPABILITIES</th>
-								<th>DESCRIPCIÓN</th>
-								<th style="width: 120px">ACCIONES</th>
-							</tr>
-						</ng-template>
+					<span class="role__name">{{ row.rolNombre }}</span>
+					<span class="role__count">{{ row.capabilityIds.length }}</span>
+				</button>
+			} @empty {
+				<p class="empty">{{ vm().loading ? 'Cargando roles…' : 'No se encontraron roles' }}</p>
+			}
+		</nav>
+		<!-- #endregion -->
 
-						<ng-template #body let-row>
-							<tr>
-								<td>
-									<edu-tag [value]="row.rolNombre" styleClass="tag-neutral" />
-								</td>
-								<td class="text-center">
-									<span class="count-badge">{{ row.capabilityIds.length }}</span>
-								</td>
-								<td>
-									<span class="role-description">{{ roleDescription(row.rolNombre) }}</span>
-								</td>
-								<td>
-									<div class="actions">
-										<edu-button
-											icon="pi pi-eye"
-											[text]="true"
-											[rounded]="true"
-											severity="secondary"
-											eduTooltip="Ver detalles"
-											aria-label="Ver detalles"
-											data-info-anchor="admin-permissions-roles-ver-detalle-btn"
-											(click)="openDetail(row)"
-										/>
-										<edu-button
-											icon="pi pi-pencil"
-											[text]="true"
-											[rounded]="true"
-											severity="success"
-											eduTooltip="Editar"
-											aria-label="Editar"
-											data-info-anchor="admin-permissions-roles-editar-btn"
-											(click)="editRole(row)"
-										/>
-									</div>
-								</td>
-							</tr>
-						</ng-template>
-
-						<ng-template #emptymessage>
-							<tr>
-								<td colspan="4" class="empty-message">
-									<div class="empty-state">
-										<i class="pi pi-inbox"></i>
-										<p>No se encontraron roles</p>
-									</div>
-								</td>
-							</tr>
-						</ng-template>
-					</edu-table>
-	</section>
-	<!-- #endregion -->
-</app-page-container>
-
-<!-- #region Detail Drawer -->
-<edu-drawer
-	[visible]="vm().detailDrawerVisible"
-	(visibleChange)="onDrawerVisibleChange($event)"
-	position="right"
-	[style]="{ width: '500px' }"
-	[modal]="true"
->
-	<ng-template #header>
-		<div class="drawer-header">
-			<span>Capabilities: {{ vm().selectedRow?.rolNombre }}</span>
-		</div>
-	</ng-template>
-
-	@if (vm().selectedRow) {
-		<div class="detail-content">
-			<div class="detail-summary">
-				<div class="summary-item">
-					<span class="summary-label">Rol</span>
-					<edu-tag [value]="vm().selectedRow?.rolNombre || ''" styleClass="tag-neutral" />
-				</div>
-				<div class="summary-item">
-					<span class="summary-label">Capabilities</span>
-					<span class="summary-value">{{ vm().selectedRow?.capabilityIds?.length }}</span>
-				</div>
-			</div>
-
-			<div class="detail-modules">
-				<h3>Módulos y Capabilities</h3>
-				@for (modulo of vm().moduloCapabilitiesForDetail; track modulo.nombre) {
-					<div class="module-group">
-						<div class="module-header">
-							<i class="pi pi-folder"></i>
-							<span class="module-name">{{ modulo.nombre }}</span>
-							<span class="module-count">{{ modulo.capabilities.length }}</span>
-						</div>
-						<div class="module-vistas">
-							@for (cap of modulo.capabilities; track cap.id) {
-								<div class="vista-item">
-									<i class="pi pi-check-circle"></i>
-									<div class="vista-info">
-										<span class="vista-nombre">{{ cap.nombre }}</span>
-										<span class="vista-ruta">{{ cap.codigo }}</span>
-									</div>
-								</div>
-							}
-						</div>
+		<!-- #region Role detail -->
+		<section class="page-card detail" [attr.aria-label]="'Capabilities de ' + (vm().selectedRow?.rolNombre ?? 'rol')">
+			@if (vm().selectedRow; as selected) {
+				<header class="detail__head">
+					<div>
+						<h2 class="detail__title">{{ selected.rolNombre }}</h2>
+						<p class="detail__desc">{{ roleDescription(selected.rolNombre) }}</p>
 					</div>
-				}
-			</div>
-		</div>
+					<span class="detail__count">{{ vm().capsCountLabel }}</span>
+				</header>
 
-		<div class="drawer-footer">
-			<edu-button
-				label="Cerrar"
-				icon="pi pi-times"
-				[text]="true"
-				data-info-anchor="cerrar-drawer-btn"
-				(click)="closeDetail()"
-			/>
-			<edu-button
-				label="Editar Capabilities"
-				icon="pi pi-pencil"
-				severity="primary"
-				data-info-anchor="admin-permissions-roles-editar-desde-detalle-btn"
-				(click)="editFromDetail()"
-			/>
-		</div>
-	}
-</edu-drawer>
-<!-- #endregion -->
-
-<!-- #region Edit Dialog -->
-<edu-dialog
-	[visible]="vm().dialogVisible"
-	(visibleChange)="onDialogVisibleChange($event)"
-	[header]="'Editar Capabilities - ' + (vm().selectedRow?.rolNombre || '')"
-	[modal]="true"
-	[style]="{ width: '900px', maxHeight: '90vh' }"
-	[draggable]="false"
-	[resizable]="false"
-	class="edit-permisos-dialog"
->
-	<div class="dialog-content">
-		<div class="dialog-role-header">
-			<div class="role-info">
-				<i class="pi pi-id-card"></i>
-				<edu-tag [value]="vm().selectedRow?.rolNombre || ''" styleClass="tag-neutral" />
-			</div>
-			<div class="vistas-count">
-				<i class="pi pi-check"></i> {{ vm().capsCountLabel }}
-			</div>
-		</div>
-
-		@if (vm().modulosCapabilities.length > 0) {
-			<div class="modules-tabs-container">
-				<div class="modules-tabs">
-					@for (modulo of vm().modulosCapabilities; track modulo.nombre; let i = $index) {
-						<button
-							class="module-tab"
-							[class.active]="vm().activeModuloIndex === i"
-							data-info-anchor="admin-permissions-roles-modulo-tab"
-							(click)="onActiveModuloIndexChange(i)"
-						>
-							<i class="pi pi-folder"></i>
-							{{ modulo.nombre }}
-							<span
-								class="tab-count"
-								[class.has-selection]="modulo.seleccionadas > 0"
-								>{{ modulo.seleccionadas }}/{{ modulo.total }}</span
-							>
-						</button>
-					}
+				<div class="search">
+					<i class="pi pi-search" aria-hidden="true"></i>
+					<input
+						type="text"
+						eduInputText
+						placeholder="Buscar por nombre, código o descripción..."
+						aria-label="Buscar capabilities"
+						data-info-anchor="admin-permissions-roles-buscar-input"
+						[ngModel]="vm().capBusqueda"
+						(ngModelChange)="onCapBusquedaChange($event)"
+					/>
 				</div>
 
-				<div class="vistas-content">
-					<div class="vistas-header">
-						<label class="select-all">
-							<edu-checkbox
-								[ngModel]="vm().isAllModuloSelected"
-								data-info-anchor="admin-permissions-roles-select-all-checkbox"
-								(ngModelChange)="toggleAllCapabilitiesModulo()"
-								[binary]="true"
-							/>
-							<span>Seleccionar todas</span>
-						</label>
-						<span class="selection-count">
-							{{ vm().modulosCapabilities[vm().activeModuloIndex]?.seleccionadas }} de
-							{{ vm().modulosCapabilities[vm().activeModuloIndex]?.total }} seleccionadas
-						</span>
-					</div>
-
-					<div class="vistas-search">
-						<i class="pi pi-search"></i>
-						<input
-							type="text"
-							eduInputText
-							placeholder="Buscar por nombre o código..."
-							data-info-anchor="admin-permissions-roles-buscar-input"
-							[ngModel]="vm().capBusqueda"
-							(ngModelChange)="onCapBusquedaChange($event)"
-						/>
-					</div>
-
-					<div class="vistas-grid">
-						@for (cap of vm().capsFiltradas; track cap.id) {
-							<div
-								class="vista-checkbox"
-								[class.selected]="vm().selectedCapIds.includes(cap.id)"
-							>
-								<edu-checkbox
-									[ngModel]="vm().selectedCapIds.includes(cap.id)"
-									data-info-anchor="admin-permissions-roles-cap-checkbox"
-									(ngModelChange)="toggleCapability(cap.id)"
-									[binary]="true"
+				@for (modulo of vm().visibleModulos; track modulo.nombre) {
+					<section class="modulo" [attr.data-modulo-index]="modulo.index">
+						<header class="modulo__head">
+							<h3 class="modulo__name">{{ modulo.nombre }}</h3>
+							<span class="modulo__count">{{ modulo.seleccionadas }} de {{ modulo.total }}</span>
+							<label class="modulo__all">
+								<input
+									type="checkbox"
+									class="check"
+									[checked]="modulo.allSelected"
+									[indeterminate]="modulo.seleccionadas > 0 && !modulo.allSelected"
+									[disabled]="saving()"
+									data-info-anchor="admin-permissions-roles-select-all-checkbox"
+									(change)="toggleModulo(modulo.index)"
 								/>
-								<div class="vista-details" data-info-anchor="admin-permissions-roles-cap-checkbox" (click)="toggleCapability(cap.id)">
-									<span class="vista-name">{{ cap.nombre }}</span>
-									<span class="vista-path">{{ cap.codigo }}</span>
-								</div>
-							</div>
-						}
-					</div>
-				</div>
-			</div>
-		}
+								Seleccionar módulo
+							</label>
+						</header>
+
+						<ul class="caps">
+							@for (cap of modulo.capabilities; track cap.id) {
+								<li class="cap">
+									<div class="cap__row">
+										<app-capability-access-checks
+											[level]="cap.accessLevel ?? null"
+											[checked]="vm().selectedCapIds.includes(cap.id)"
+											[disabled]="saving()"
+											[name]="cap.nombre"
+											data-info-anchor="admin-permissions-roles-cap-checkbox"
+											(toggled)="toggleCapability(cap.id)"
+										/>
+										<div class="cap__info">
+											<span class="cap__name">{{ cap.nombre }}</span>
+											<code class="cap__code">{{ cap.codigo }}</code>
+										</div>
+										<button
+											type="button"
+											class="cap__expand"
+											[attr.aria-expanded]="isExpanded(cap.id)"
+											[attr.aria-controls]="'scope-' + cap.id"
+											(click)="toggleExpanded(cap.id)"
+										>
+											<i
+												class="pi"
+												[class.pi-chevron-down]="!isExpanded(cap.id)"
+												[class.pi-chevron-up]="isExpanded(cap.id)"
+												aria-hidden="true"
+											></i>
+											Qué habilita
+										</button>
+									</div>
+									@if (isExpanded(cap.id)) {
+										<div class="cap__scope" [id]="'scope-' + cap.id">
+											<app-capability-scope-detail [cap]="cap" [scope]="scopes().get(cap.codigo) ?? null" />
+										</div>
+									}
+								</li>
+							}
+						</ul>
+					</section>
+				} @empty {
+					<p class="empty">
+						{{ vm().capBusqueda ? 'Ninguna capability coincide con la búsqueda' : 'No hay capabilities en el catálogo' }}
+					</p>
+				}
+			} @else {
+				<p class="empty">{{ vm().loading ? 'Cargando…' : 'Selecciona un rol' }}</p>
+			}
+		</section>
+		<!-- #endregion -->
 	</div>
 
-	<ng-template #footer>
-		<div class="dialog-footer">
-			<edu-button
-				label="Cancelar"
-				icon="pi pi-times"
-				[text]="true"
-				data-info-anchor="admin-permissions-roles-editar-cancelar-btn"
-				(click)="onDialogVisibleChange(false)"
-			/>
-			<edu-button
-				label="Guardar Cambios"
-				icon="pi pi-check"
-				severity="success"
-				[loading]="saving()"
-				data-info-anchor="admin-permissions-roles-editar-guardar-btn"
-				(click)="saveCapabilities()"
-				[disabled]="vm().selectedCapIds.length === 0 || saving()"
-			/>
+	<!-- #region Save bar -->
+	@if (vm().dirtyCount > 0) {
+		<div class="savebar" role="region" aria-label="Cambios sin guardar">
+			<span class="savebar__text" aria-live="polite">
+				{{ vm().dirtyCount }} {{ vm().dirtyCount === 1 ? 'cambio sin guardar' : 'cambios sin guardar' }}
+				· se aplican a todos los {{ vm().selectedRow?.rolNombre }}
+			</span>
+			<div class="savebar__actions">
+				<edu-button
+					label="Descartar"
+					icon="pi pi-times"
+					[text]="true"
+					[disabled]="saving()"
+					data-info-anchor="admin-permissions-roles-editar-cancelar-btn"
+					(click)="discard()"
+				/>
+				<edu-button
+					label="Guardar"
+					icon="pi pi-check"
+					severity="success"
+					[loading]="saving()"
+					[disabled]="vm().selectedCapIds.length === 0 || saving()"
+					data-info-anchor="admin-permissions-roles-editar-guardar-btn"
+					(click)="saveCapabilities()"
+				/>
+			</div>
 		</div>
-	</ng-template>
-</edu-dialog>
-<!-- #endregion -->
+	}
+	<!-- #endregion -->
+</app-page-container>
 <!-- #endregion -->

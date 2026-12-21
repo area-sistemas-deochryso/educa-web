@@ -42,14 +42,11 @@ interface MockWalConfig {
 	http$?: () => Observable<unknown>;
 	onCommit?: (result?: unknown) => void;
 	onError?: (err?: unknown) => void;
-	optimistic?: { apply: () => void; rollback: () => void };
 }
 
 function createMockWal() {
 	return {
-		execute: vi.fn((config: MockWalConfig) => {
-			config.optimistic?.apply();
-		}),
+		execute: vi.fn((_config: MockWalConfig) => undefined),
 	};
 }
 // #endregion
@@ -115,17 +112,14 @@ describe('PermissionsUsersDataFacade', () => {
 			);
 		});
 
-		it('should show success, close the dialog and reload the overview on commit', () => {
+		it('should show success and reload the overview on commit', () => {
 			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
-				config.optimistic?.apply();
 				config.onCommit?.();
 			});
-			store.openDialog();
 
 			facade.saveOverrides();
 
 			expect(errorHandler.showSuccess).toHaveBeenCalled();
-			expect(store.dialogVisible()).toBe(false);
 			expect(api.getUsuarioCapabilityOverview).toHaveBeenCalledWith(200, 5);
 		});
 
@@ -140,18 +134,16 @@ describe('PermissionsUsersDataFacade', () => {
 			expect(onSettled).toHaveBeenCalled();
 		});
 
-		it('should reopen the dialog and invoke onSettled on WAL error, without saving', () => {
+		it('should keep the pending edits and invoke onSettled on WAL error', () => {
 			wal.execute.mockImplementationOnce((config: MockWalConfig) => {
-				config.optimistic?.apply();
-				config.optimistic?.rollback();
 				config.onError?.(new Error('fail'));
 			});
-			store.closeDialog();
+			store.toggleGrant(9);
 			const onSettled = vi.fn();
 
 			facade.saveOverrides(onSettled);
 
-			expect(store.dialogVisible()).toBe(true);
+			expect(store.grantIds()).toContain(9);
 			expect(onSettled).toHaveBeenCalled();
 		});
 
