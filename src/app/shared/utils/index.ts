@@ -12,3 +12,5 @@ export * from './group-by-month.utils';
 export * from './year-options.utils';
 export * from './date-string.utils';
 export * from './pagos-lenguaje.utils';
+
+export * from './ficha-requisito.utils';

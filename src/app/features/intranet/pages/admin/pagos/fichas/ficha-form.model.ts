@@ -2,6 +2,7 @@
 import type {
 	FichaDetalle,
 	FichaDocumentoTipo,
+	FichaPeriodo,
 	FichaResponsableRol,
 	FichaSexo,
 	PersonaFichaDetalle,
@@ -42,6 +43,10 @@ export interface PersonaForm {
 
 export interface FichaForm {
 	anio: number | null;
+	/** Verano (enero-febrero) o regular (marzo-diciembre): una ficha por alumno, año y periodo (INV-PG27). */
+	periodo: FichaPeriodo;
+	/** `null` = sin sede aún; en una ficha de postulante la sede se puede completar al promover. */
+	sedeId: number | null;
 	nombres: string;
 	apellidoPaterno: string;
 	apellidoMaterno: string;
@@ -126,6 +131,8 @@ export function personaVacia(): PersonaForm {
 export function fichaVacia(hoy: Date): FichaForm {
 	return {
 		anio: hoy.getFullYear() + 1,
+		periodo: 'REGULAR',
+		sedeId: null,
 		nombres: '',
 		apellidoPaterno: '',
 		apellidoMaterno: '',
@@ -195,6 +202,8 @@ export function personaDesdeDetalle(p: PersonaFichaDetalle | null): PersonaForm 
 export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
 	return {
 		anio: d.anio,
+		periodo: d.periodo ?? 'REGULAR',
+		sedeId: d.sedeId ?? null,
 		nombres: d.nombres,
 		apellidoPaterno: d.apellidoPaterno,
 		apellidoMaterno: d.apellidoMaterno ?? '',

@@ -1,0 +1,54 @@
+@use '../styles/pagos' as pagos;
+
+:host {
+	display: block;
+}
+
+.lienzo {
+	position: relative;
+	border: 2px dashed var(--surface-400);
+	border-radius: 12px;
+	background: #fff;
+
+	&:focus-within {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+
+	&--deshabilitado {
+		opacity: 0.6;
+		pointer-events: none;
+	}
+
+	&__canvas {
+		display: block;
+		width: 100%;
+		// Proporción fija: el trazo normalizado se escala igual en ancho y alto al girar el dispositivo.
+		aspect-ratio: 2 / 1;
+		min-height: 11rem;
+		// El dedo dibuja; no desplaza ni hace zoom sobre el lienzo.
+		touch-action: none;
+		cursor: crosshair;
+		border-radius: 10px;
+		outline: none;
+	}
+
+	&__guia {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		color: var(--surface-400);
+		font-size: 1.125rem;
+		pointer-events: none;
+	}
+}
+
+.ayuda {
+	@include pagos.hint;
+	margin-top: 0.375rem;
+}
+
+.sr-only {
+	@include pagos.sr-only;
+}

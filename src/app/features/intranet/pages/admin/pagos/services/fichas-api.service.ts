@@ -6,10 +6,16 @@ import { Observable } from 'rxjs';
 import { environment } from '@config/environment';
 import { clampSearch } from '@core/helpers';
 import type {
+	FichaAlumnosFiltros,
+	FichaAlumnosLista,
 	FichaDetalle,
 	FichaDocumentoTipo,
 	FichaFiltros,
+	FichaFirmaCongelada,
+	FichaFirmaDatos,
+	FichaFirmanteRol,
 	FichaLista,
+	FichaPeriodo,
 	GuardarFichaPayload,
 	GuardarFichaResultado,
 	PersonaPorDocumento,
@@ -38,12 +44,37 @@ export class FichasApiService {
 	listar(filtros: FichaFiltros): Observable<FichaLista> {
 		let params = new HttpParams();
 		if (filtros.anio != null) params = params.set('anio', filtros.anio);
+		if (filtros.periodo) params = params.set('periodo', filtros.periodo);
 		if (filtros.situacion) params = params.set('situacion', filtros.situacion);
 		const buscar = filtros.buscar?.trim();
 		if (buscar) params = params.set('buscar', clampSearch(buscar));
 		if (filtros.page != null) params = params.set('page', filtros.page);
 		if (filtros.pageSize != null) params = params.set('pageSize', filtros.pageSize);
 		return this.http.get<FichaLista>(this.apiUrl, { params, ...SIN_TOAST });
+	}
+
+	/**
+	 * Alumnos activos con su ficha del año y periodo (xrepo-125 F9). `pageSize` máx. 100. `estado` `PENDIENTE|FIRMADA`
+	 * solo entre quienes ya tienen ficha. El nombre del alumno puede viajar en `buscar`: no se registra en logs.
+	 */
+	alumnos(filtros: FichaAlumnosFiltros): Observable<FichaAlumnosLista> {
+		let params = new HttpParams().set('anio', filtros.anio).set('periodo', filtros.periodo);
+		if (filtros.estado) params = params.set('estado', filtros.estado);
+		if (filtros.sedeId != null) params = params.set('sedeId', filtros.sedeId);
+		if (filtros.gradoId != null) params = params.set('gradoId', filtros.gradoId);
+		const buscar = filtros.buscar?.trim();
+		if (buscar) params = params.set('buscar', clampSearch(buscar));
+		if (filtros.page != null) params = params.set('page', filtros.page);
+		if (filtros.pageSize != null) params = params.set('pageSize', filtros.pageSize);
+		return this.http.get<FichaAlumnosLista>(`${this.apiUrl}/estudiantes`, { params, ...SIN_TOAST });
+	}
+
+	/**
+	 * Abre la ficha del alumno del año y periodo (xrepo-125 F7). Idempotente: si ya existe la devuelve sin cambiarla.
+	 * Si no, la precarga con lo que ya se sabe del alumno.
+	 */
+	abrirDeAlumno(estudianteId: number, anio: number, periodo: FichaPeriodo): Observable<FichaDetalle> {
+		return this.http.post<FichaDetalle>(`${this.apiUrl}/estudiantes/${estudianteId}`, { anio, periodo }, SIN_TOAST);
 	}
 
 	detalle(id: number): Observable<FichaDetalle> {
@@ -86,4 +117,34 @@ export class FichasApiService {
 	promover(id: number, sedeId: number, salonId: number | null = null): Observable<PromocionFichaResultado> {
 		return this.http.post<PromocionFichaResultado>(`${this.apiUrl}/${id}/promover`, { sedeId, salonId }, SIN_TOAST);
 	}
+
+	// #region Firma en pantalla (xrepo-125 F8/F10, INV-PG28)
+	/** Estado de la firma, texto a aceptar, quién puede firmar e historial. `version` se devuelve al firmar. */
+	firma(id: number): Observable<FichaFirmaDatos> {
+		return this.http.get<FichaFirmaDatos>(`${this.apiUrl}/${id}/firma`, SIN_TOAST);
+	}
+
+	/**
+	 * Firma la ficha: `multipart/form-data` con `imagen` (PNG, máx. 500 KB), `firmante` y `version` (la del GET). Los
+	 * POST llevan el token CSRF por la configuración XSRF global de `provideHttpClient`; aquí no se agrega nada propio.
+	 * Requiere conexión: una imagen no se reaplica con seguridad desde una cola.
+	 */
+	firmar(id: number, imagen: Blob, firmante: FichaFirmanteRol, version: string): Observable<FichaFirmaDatos> {
+		const cuerpo = new FormData();
+		cuerpo.append('imagen', imagen, 'firma.png');
+		cuerpo.append('firmante', firmante);
+		cuerpo.append('version', version);
+		return this.http.post<FichaFirmaDatos>(`${this.apiUrl}/${id}/firma`, cuerpo, SIN_TOAST);
+	}
+
+	/** Lo congelado de una firma: texto aceptado y foto de los datos al firmar. */
+	firmaCongelada(id: number, firmaId: number): Observable<FichaFirmaCongelada> {
+		return this.http.get<FichaFirmaCongelada>(`${this.apiUrl}/${id}/firma/${firmaId}`, SIN_TOAST);
+	}
+
+	/** PNG de la firma servido por el API (`no-store`, nunca una URL pública): quien llama crea y revoca su object URL. */
+	firmaImagen(id: number, firmaId: number): Observable<Blob> {
+		return this.http.get(`${this.apiUrl}/${id}/firma/${firmaId}/imagen`, { responseType: 'blob', ...SIN_TOAST });
+	}
+	// #endregion
 }

@@ -1,0 +1,196 @@
+<section class="fichas" aria-label="Fichas de los alumnos">
+	<nav class="fichas__vistas" aria-label="Tipo de ficha">
+		<a routerLink="/intranet/admin/pagos/fichas">Postulantes</a>
+		<a routerLink="/intranet/admin/pagos/fichas/alumnos" aria-current="page">Alumnos</a>
+	</nav>
+
+	<details class="fichas__ayuda">
+		<summary>¿Cómo funciona la ficha de un alumno?</summary>
+		<ol>
+			<li>Cada alumno tiene <strong>una ficha por año y periodo</strong>: verano (enero y febrero) o regular (marzo a diciembre). Quien hace verano y regular tiene dos.</li>
+			<li>Pulsa <strong>Abrir ficha</strong> en un alumno sin ficha: se crea precargada con lo que ya se sabe de él (y de su ficha anterior, si la tiene). Revísala y complétala.</li>
+			<li>Si el alumno ya venía de una ficha de postulante con el mismo documento, se enlaza esa ficha en lugar de crear otra.</li>
+			<li>Filtra por <strong>Sin ficha</strong> o <strong>Pendiente de firma</strong> para ver a quiénes les falta.</li>
+		</ol>
+	</details>
+
+	<div class="fichas__filtros">
+		<div class="campo">
+			<span id="filtro-anio">Año</span>
+			<edu-select
+				[options]="opcionesAnio"
+				[ngModel]="facade.anio()"
+				(ngModelChange)="facade.setAnio($event)"
+				optionLabel="etiqueta"
+				optionValue="valor"
+				appendTo="body"
+				[pt]="{ root: { 'aria-labelledby': 'filtro-anio' } }"
+			/>
+		</div>
+		<div class="campo">
+			<span id="filtro-periodo">Periodo</span>
+			<edu-select
+				[options]="opcionesPeriodo"
+				[ngModel]="facade.periodo()"
+				(ngModelChange)="facade.setPeriodo($event)"
+				optionLabel="etiqueta"
+				optionValue="valor"
+				appendTo="body"
+				[pt]="{ root: { 'aria-labelledby': 'filtro-periodo' } }"
+			/>
+		</div>
+		<div class="campo">
+			<span id="filtro-estado">Estado de la ficha</span>
+			<edu-select
+				[options]="opcionesEstado"
+				[ngModel]="facade.estado()"
+				(ngModelChange)="cambiarEstado($event)"
+				optionLabel="etiqueta"
+				optionValue="valor"
+				appendTo="body"
+				[pt]="{ root: { 'aria-labelledby': 'filtro-estado' } }"
+			/>
+		</div>
+		<div class="campo">
+			<span id="filtro-sede">Sede</span>
+			<edu-select
+				[options]="opcionesSede()"
+				[ngModel]="facade.sedeId()"
+				(ngModelChange)="facade.setSede($event)"
+				optionLabel="nombre"
+				optionValue="id"
+				appendTo="body"
+				[pt]="{ root: { 'aria-labelledby': 'filtro-sede' } }"
+			/>
+		</div>
+		<div class="campo">
+			<span id="filtro-grado">Grado</span>
+			<edu-select
+				[options]="opcionesGrado()"
+				[ngModel]="facade.gradoId()"
+				(ngModelChange)="facade.setGrado($event)"
+				optionLabel="nombre"
+				optionValue="id"
+				appendTo="body"
+				[pt]="{ root: { 'aria-labelledby': 'filtro-grado' } }"
+			/>
+		</div>
+		<label class="campo">
+			<span>Buscar alumno</span>
+			<input
+				maxlength="200"
+				#buscador
+				type="search"
+				placeholder="Nombre o DNI"
+				autocomplete="off"
+				[value]="facade.buscar()"
+				(input)="facade.onSearchInput($any($event.target).value)"
+			/>
+		</label>
+	</div>
+
+	@if (facade.mensajeAccion(); as mensaje) {
+		<edu-message severity="danger">{{ mensaje }}</edu-message>
+	}
+
+	<!-- Región viva siempre presente: el lector de pantalla anuncia la recarga; lo visible es el texto de abajo. -->
+	<div class="sr-only" role="status">{{ actualizando() ? 'Actualizando…' : '' }}</div>
+	@if (actualizando()) {
+		<p class="fichas__actualizando" aria-hidden="true"><i class="pi pi-spin pi-spinner"></i> Actualizando…</p>
+	}
+
+	@if (facade.error()) {
+		<app-error-state
+			message="No se pudo cargar la lista de alumnos. Revisa tu conexión y pulsa Reintentar; si sigue, avisa a sistemas."
+			[announce]="true"
+			(retry)="facade.reload()"
+		/>
+	} @else if (facade.loading() && !facade.data()) {
+		<app-table-skeleton [columns]="skeletonColumns" [rows]="8" />
+	} @else if (facade.data()) {
+		@if (facade.total() === 0) {
+			@if (!facade.loading()) {
+				<div class="fichas__vacio" data-testid="sin-resultados">
+					@if (facade.hasFilters()) {
+						<p>Sin resultados para el filtro aplicado.</p>
+						<edu-button label="Quitar filtros" icon="pi pi-times" size="small" severity="secondary" (click)="quitarFiltros()" />
+					} @else {
+						<p>No hay alumnos para ese año y periodo. En verano solo salen quienes tienen un cargo de verano o ya una ficha de verano.</p>
+					}
+				</div>
+			}
+		} @else {
+			<div class="fichas__tabla" [class.fichas__tabla--loading]="facade.loading()" [attr.aria-busy]="facade.loading()">
+				@if (esMovil()) {
+					<div class="fichas__tarjetas">
+						<app-record-card-list aria-label="Alumnos y su ficha">
+							@for (fila of facade.filas(); track fila.estudianteId) {
+								<app-record-card [title]="fila.nombreCompleto" [fields]="campos(fila)">
+									<button
+										actions
+										type="button"
+										class="accion"
+										[disabled]="facade.abriendoEn() !== null"
+										[attr.aria-label]="verbo(fila) + ' de ' + fila.nombreCompleto"
+										(click)="abrir(fila)"
+									>
+										{{ facade.abriendoEn() === fila.estudianteId ? 'Abriendo…' : verbo(fila) }}
+									</button>
+								</app-record-card>
+							}
+						</app-record-card-list>
+					</div>
+				} @else {
+					<div class="fichas__wrap">
+						<table class="tabla">
+							<caption>Alumnos y su ficha de {{ facade.anio() }}</caption>
+							<thead>
+								<tr>
+									<th scope="col">Alumno</th>
+									<th scope="col">Grado</th>
+									<th scope="col">Sede</th>
+									<th scope="col">Ficha</th>
+									<th scope="col"><span class="sr-only">Acciones</span></th>
+								</tr>
+							</thead>
+							<tbody>
+								@for (fila of facade.filas(); track fila.estudianteId) {
+									<tr>
+										<td class="nombre">{{ fila.nombreCompleto }}</td>
+										<td>{{ fila.grado ?? '' }}</td>
+										<td>{{ fila.sede ?? '' }}</td>
+										<td>
+											<edu-tag [value]="estadoDeFila(fila).etiqueta" [severity]="estadoDeFila(fila).severidad" />
+										</td>
+										<td>
+											<span class="acciones-fila">
+												<button
+													type="button"
+													class="ver"
+													[disabled]="facade.abriendoEn() !== null"
+													[attr.aria-label]="verbo(fila) + ' de ' + fila.nombreCompleto"
+													(click)="abrir(fila)"
+												>
+													{{ facade.abriendoEn() === fila.estudianteId ? 'Abriendo…' : verbo(fila) }}
+												</button>
+											</span>
+										</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				}
+				<edu-paginator
+					[rows]="facade.pageSize()"
+					[first]="facade.first()"
+					[totalRecords]="facade.total()"
+					[rowsPerPageOptions]="[10, 20, 50, 100]"
+					[showCurrentPageReport]="true"
+					currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} alumnos"
+					(onPageChange)="onPage($event)"
+				/>
+			</div>
+		}
+	}
+</section>

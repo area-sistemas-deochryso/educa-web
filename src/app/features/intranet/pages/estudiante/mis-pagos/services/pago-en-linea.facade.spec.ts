@@ -124,6 +124,34 @@ describe('PagoEnLineaFacade', () => {
 		expect(pasarela.iniciar).not.toHaveBeenCalled();
 	});
 
+	it('FICHA_FIRMA_REQUERIDA vuelve a la selección con año y periodo, sin reintentar ni aviso genérico (INV-PG29)', async () => {
+		api.iniciarIntento.mockReturnValue(
+			throwError(() => ({
+				status: 400,
+				error: {
+					errorCode: 'FICHA_FIRMA_REQUERIDA',
+					data: { faltantes: [{ anio: 2027, periodo: 'REGULAR', fichaId: 9, estudiante: 'Ana' }] },
+				},
+			})),
+		);
+		crear();
+		facade.iniciar(PEDIDO);
+		await microtareas();
+
+		expect(facade.fase()).toBe('seleccion');
+		expect(facade.faltantesFicha()).toEqual([{ anio: 2027, periodo: 'REGULAR' }]);
+		expect(facade.aviso()).toBeNull();
+		expect(api.iniciarIntento).toHaveBeenCalledTimes(1);
+		expect(pasarela.iniciar).not.toHaveBeenCalled();
+
+		// Tras el aviso, pagar vuelve a estar disponible: es otro intento, con otra clave y sin el aviso anterior.
+		api.iniciarIntento.mockReturnValue(of(INTENTO));
+		facade.iniciar(PEDIDO);
+		await microtareas();
+		expect(facade.faltantesFicha()).toBeNull();
+		expect(api.iniciarIntento.mock.calls[1][1]).not.toBe(api.iniciarIntento.mock.calls[0][1]);
+	});
+
 	it('si el servidor calcula otro total, no se cobra hasta que la persona confirme', async () => {
 		api.iniciarIntento.mockReturnValue(of({ ...INTENTO, monto: 250 }));
 		crear();

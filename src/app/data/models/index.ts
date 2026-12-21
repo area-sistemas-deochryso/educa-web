@@ -29,4 +29,5 @@ export * from './pagos-meses-pagados.models';
 export * from './pagos-sin-dato.models';
 export * from './pagos-importacion.models';
 export * from './pagos-ficha.models';
+export * from './pagos-ficha-firma.models';
 export * from './mis-pagos.models';

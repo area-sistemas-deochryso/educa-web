@@ -1,0 +1,23 @@
+<div class="lienzo" [class.lienzo--deshabilitado]="deshabilitado()">
+	<canvas
+		#lienzo
+		class="lienzo__canvas"
+		role="img"
+		tabindex="0"
+		[attr.aria-label]="etiqueta()"
+		[attr.aria-disabled]="deshabilitado() ? 'true' : null"
+		aria-describedby="lienzo-ayuda"
+		(pointerdown)="alBajar($event)"
+		(pointermove)="alMover($event)"
+		(pointerup)="alSoltar($event)"
+		(pointercancel)="alSoltar($event)"
+		(keydown)="alTecla($event)"
+	></canvas>
+	@if (!hayTrazo()) {
+		<span class="lienzo__guia" aria-hidden="true">Firma aquí</span>
+	}
+</div>
+<p class="ayuda" id="lienzo-ayuda">
+	Firma con el dedo, un lápiz o el mouse. Con el lienzo enfocado, Supr o Esc lo vacían. La firma requiere un puntero: si no puedes usarlo, pide ayuda en el colegio.
+</p>
+<p class="sr-only" role="status">{{ anuncio() }}</p>

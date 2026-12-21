@@ -5,7 +5,7 @@ import { disabled, form } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 
 import { logger } from '@core/helpers';
-import type { AdvertenciaFicha, FichaDetalle, HermanoSugerido, PersonaFichaDetalle } from '@data/models';
+import type { AdvertenciaFicha, FichaDetalle, HermanoSugerido, PersonaFichaDetalle, SedeFicha } from '@data/models';
 import { GradosService } from '@features/intranet/pages/admin/cursos/services';
 import { FichasApiService } from '../services/fichas-api.service';
 import { diferenciasPersona, rellenarVacios } from './ficha-form.diff';
@@ -45,6 +45,11 @@ export class FichaFormFacade {
 	/** Una ficha promovida o descartada se consulta, no se edita: la regla bloquea todos los campos de una vez. */
 	readonly campos = form(this.model, (raiz) => {
 		disabled(raiz, () => this.soloLectura());
+		// La ficha de un alumno se edita, pero su año, periodo y documento no cambian (FICHA_ALUMNO_DATO_FIJO).
+		disabled(raiz.anio, () => this.esDeAlumno());
+		disabled(raiz.periodo, () => this.esDeAlumno());
+		disabled(raiz.documentoTipo, () => this.esDeAlumno());
+		disabled(raiz.documentoNumero, () => this.esDeAlumno());
 	});
 
 	readonly detalle = signal<FichaDetalle | null>(null);
@@ -57,6 +62,8 @@ export class FichaFormFacade {
 
 	readonly grados = signal<OpcionGrado[]>([]);
 	readonly errorGrados = signal(false);
+	readonly sedes = signal<SedeFicha[]>([]);
+	readonly errorSedes = signal(false);
 
 	/** Persona ya guardada que se encontró por documento, por bloque. Es contra lo que se marcan las diferencias. */
 	readonly guardadas = signal<Partial<Record<BloquePersona, PersonaFichaDetalle>>>({});
@@ -68,9 +75,13 @@ export class FichaFormFacade {
 
 	readonly id = computed(() => this.detalle()?.id ?? null);
 	readonly esNueva = computed(() => this.id() === null);
+	/** La ficha nació de un alumno o ya está enlazada a uno (xrepo-125 F7): se edita, con año, periodo y documento fijos. */
+	readonly esDeAlumno = computed(() => (this.detalle()?.estudianteId ?? null) !== null);
+	/** Solo se consulta una ficha descartada o una promovida que no quedó enlazada a un estudiante. */
 	readonly soloLectura = computed(() => {
 		const d = this.detalle();
-		return d !== null && d.situacion !== 'EN_PROCESO';
+		if (d === null) return false;
+		return d.situacion === 'DESCARTADO' || (d.situacion === 'PROMOVIDO' && !this.esDeAlumno());
 	});
 	readonly hermanosSugeridos = computed<HermanoSugerido[]>(() => this.detalle()?.hermanosSugeridos ?? []);
 
@@ -92,12 +103,14 @@ export class FichaFormFacade {
 	iniciarNueva(): void {
 		this.aplicar(null, fichaVacia(new Date()));
 		this.cargarGrados();
+		this.cargarSedes();
 	}
 
 	async cargar(id: number): Promise<void> {
 		this.cargando.set(true);
 		this.errorCarga.set(false);
 		this.cargarGrados();
+		this.cargarSedes();
 		try {
 			this.aplicarDetalle(await firstValueFrom(this.api.detalle(id)));
 		} catch (err) {
@@ -106,6 +119,19 @@ export class FichaFormFacade {
 		} finally {
 			this.cargando.set(false);
 		}
+	}
+
+	private cargarSedes(): void {
+		if (this.sedes().length > 0) return;
+		this.errorSedes.set(false);
+		// La sede es opcional al guardar: si la lista no carga, la ficha se guarda igual.
+		this.api
+			.sedes()
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: (lista) => this.sedes.set(lista),
+				error: () => this.errorSedes.set(true),
+			});
 	}
 
 	private cargarGrados(): void {

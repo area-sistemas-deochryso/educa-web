@@ -1,0 +1,220 @@
+<section class="firma" aria-label="Firmar ficha de inscripción">
+	@if (idFicha(); as id) {
+		<a class="firma__volver" [routerLink]="['/intranet/admin/pagos/fichas', id]">
+			<i class="pi pi-arrow-left" aria-hidden="true"></i> Volver a la ficha
+		</a>
+	} @else {
+		<a class="firma__volver" routerLink="/intranet/admin/pagos/fichas">
+			<i class="pi pi-arrow-left" aria-hidden="true"></i> Volver a la lista
+		</a>
+	}
+
+	@if (facade.errorCarga(); as mensaje) {
+		<app-error-state [message]="mensaje" [announce]="true" (retry)="facade.recargar()" />
+	} @else if (facade.cargando()) {
+		<p class="firma__cargando" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Cargando la ficha…</p>
+	} @else if (facade.firma(); as firma) {
+		<div class="firma__encabezado">
+			<h2 class="firma__titulo">Firmar ficha</h2>
+			<edu-tag
+				[value]="firma.estado === 'FIRMADA' ? 'Firmada' : 'Pendiente de firma'"
+				[severity]="firma.estado === 'FIRMADA' ? 'success' : 'warn'"
+			/>
+		</div>
+
+		@if (facade.firmada()) {
+			<div class="firma__aviso firma__aviso--ok" role="status" data-testid="firma-confirmacion">
+				<p><strong>Firma registrada.</strong> La ficha quedó firmada; la firma anterior, si la había, se conserva en el historial.</p>
+			</div>
+		}
+
+		@if (facade.errorFirma(); as mensaje) {
+			<div class="firma__aviso firma__aviso--error" role="alert" data-testid="firma-error">
+				<p>{{ mensaje }}</p>
+			</div>
+		}
+
+		<section class="bloque" aria-labelledby="firma-resumen">
+			<h3 class="bloque__titulo" id="firma-resumen">Datos de la ficha</h3>
+			<dl class="resumen">
+				@for (linea of resumen(); track linea.etiqueta) {
+					<div class="resumen__fila">
+						<dt>{{ linea.etiqueta }}</dt>
+						<dd>{{ linea.valor }}</dd>
+					</div>
+				}
+			</dl>
+		</section>
+
+		<section class="bloque" aria-labelledby="firma-texto">
+			<h3 class="bloque__titulo" id="firma-texto">Texto que se acepta</h3>
+			@if (firma.textoProvisional) {
+				<edu-tag value="Texto provisional" severity="warn" />
+			}
+			<blockquote class="texto" data-testid="firma-texto-aceptado">{{ firma.textoAceptado }}</blockquote>
+		</section>
+
+		@switch (facade.motivo()) {
+			@case ('descartada') {
+				<edu-message severity="warn">
+					La ficha está descartada: reábrela antes de firmarla.
+					@if (idFicha(); as id) {
+						<a [routerLink]="['/intranet/admin/pagos/fichas', id]">Ir a la ficha</a>
+					}
+				</edu-message>
+			}
+			@case ('sede') {
+				<edu-message severity="warn" data-testid="firma-falta-sede">
+					La ficha no tiene sede, y se necesita para firmar.
+					@if (idFicha(); as id) {
+						<a [routerLink]="['/intranet/admin/pagos/fichas', id]">Editar la ficha y elegir la sede</a>
+					}
+				</edu-message>
+			}
+			@case ('sin-firmantes') {
+				<edu-message severity="warn" data-testid="firma-sin-firmantes">
+					Falta registrar quién puede firmar: el padre o la madre, o, si no hay ninguno, un apoderado responsable con documento.
+					@if (idFicha(); as id) {
+						<a [routerLink]="['/intranet/admin/pagos/fichas', id]">Editar la ficha</a>
+					}
+				</edu-message>
+			}
+			@default {
+				<fieldset class="bloque firmantes">
+					<legend class="bloque__titulo">¿Quién firma?</legend>
+					@for (f of firma.firmantes; track f.rol) {
+						<label class="firmante" [class.firmante--elegido]="facade.firmante() === f.rol">
+							<input
+								type="radio"
+								name="firmante"
+								[value]="f.rol"
+								[checked]="facade.firmante() === f.rol"
+								[disabled]="facade.enviando()"
+								(change)="facade.elegirFirmante(f.rol)"
+							/>
+							<span>
+								<strong>{{ etiquetaFirmante[f.rol] }}</strong>
+								<span class="firmante__nombre">{{ f.nombreCompleto }}</span>
+							</span>
+						</label>
+					}
+				</fieldset>
+
+				<section class="bloque" aria-labelledby="firma-lienzo-titulo">
+					<h3 class="bloque__titulo" id="firma-lienzo-titulo">Firma</h3>
+					<app-firma-canvas
+						[etiqueta]="'Lienzo para la firma de ' + (facade.firmante() ? etiquetaFirmante[facade.firmante()!] : 'quien firma')"
+						[deshabilitado]="facade.enviando()"
+						(trazoCambio)="facade.setHayTrazo($event)"
+					/>
+					<div class="barra">
+						<edu-button
+							type="button"
+							label="Borrar"
+							icon="pi pi-eraser"
+							severity="secondary"
+							[outlined]="true"
+							[disabled]="!facade.hayTrazo() || facade.enviando()"
+							(click)="borrar()"
+							data-testid="firma-borrar"
+						/>
+						<edu-button
+							type="button"
+							label="Confirmar firma"
+							icon="pi pi-check"
+							[loading]="facade.enviando()"
+							[disabled]="!facade.puedeConfirmar()"
+							(click)="confirmar()"
+							data-testid="firma-confirmar"
+						/>
+						@if (!facade.firmante() && facade.hayTrazo()) {
+							<span class="barra__nota" role="status">Elige quién firma para confirmar.</span>
+						}
+					</div>
+				</section>
+			}
+		}
+
+		<section class="bloque" aria-labelledby="firma-historial">
+			<h3 class="bloque__titulo" id="firma-historial">Historial de firmas</h3>
+			@if (firma.firmas.length === 0) {
+				<p class="vacio">Esta ficha todavía no tiene firmas.</p>
+			} @else {
+				<ul class="historial">
+					@for (h of firma.firmas; track h.id) {
+						<li class="historial__item">
+							<div class="historial__datos">
+								<span>
+									<strong>{{ etiquetaFirmante[h.firmanteRol] }}</strong> · {{ h.firmanteNombre }}
+								</span>
+								<span class="historial__meta">
+									{{ fecha(h.fecha) }} · capturada por {{ h.capturadaPor }}
+									@if (h.textoProvisional) {
+										· texto provisional
+									}
+								</span>
+								@if (h.vigente) {
+									<edu-tag value="Vigente" severity="success" />
+								}
+							</div>
+							<edu-button
+								type="button"
+								label="Ver firma"
+								icon="pi pi-eye"
+								size="small"
+								severity="secondary"
+								[outlined]="true"
+								[attr.aria-label]="'Ver la firma del ' + fecha(h.fecha)"
+								[disabled]="facade.cargandoCongelada()"
+								(click)="facade.ver(h.id)"
+							/>
+						</li>
+					}
+				</ul>
+			}
+		</section>
+
+		@if (facade.verId() !== null) {
+			<section class="bloque congelada" aria-labelledby="firma-congelada" data-testid="firma-congelada">
+				<h3 class="bloque__titulo" id="firma-congelada">Firma registrada</h3>
+				@if (facade.cargandoCongelada()) {
+					<p role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Cargando la firma…</p>
+				} @else if (facade.errorCongelada(); as mensaje) {
+					<div class="firma__aviso firma__aviso--error" role="alert">
+						<p>{{ mensaje }}</p>
+					</div>
+				} @else if (facade.congelada(); as c) {
+					<p class="historial__meta">
+						{{ etiquetaFirmante[c.firma.firmanteRol] }} · {{ c.firma.firmanteNombre }} · {{ fecha(c.firma.fecha) }}
+					</p>
+					@if (facade.imagenUrl(); as url) {
+						<img class="congelada__imagen" [src]="url" [alt]="'Firma de ' + c.firma.firmanteNombre" />
+					}
+					<h4 class="bloque__sub">Texto aceptado</h4>
+					<blockquote class="texto">{{ c.textoAceptado }}</blockquote>
+					<h4 class="bloque__sub">Datos al momento de firmar</h4>
+					<dl class="resumen">
+						<div class="resumen__fila">
+							<dt>Sede</dt>
+							<dd>{{ c.foto.sede ?? 'Sin sede' }}</dd>
+						</div>
+						<div class="resumen__fila">
+							<dt>Grado</dt>
+							<dd>{{ c.foto.grado ?? 'Sin grado' }}</dd>
+						</div>
+					</dl>
+				}
+				<edu-button
+					type="button"
+					label="Cerrar"
+					severity="secondary"
+					[outlined]="true"
+					(click)="facade.cerrarVista()"
+					data-testid="firma-cerrar-vista"
+				/>
+			</section>
+		}
+	}
+
+	<edu-confirm-dialog />
+</section>

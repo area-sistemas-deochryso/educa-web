@@ -74,6 +74,8 @@ export function fichaAPayload(f: FichaForm, rowVersion: string | null): GuardarF
 	const numero = textoONull(documentoNormalizado(f.documentoNumero));
 	return {
 		anio: f.anio ?? 0,
+		periodo: f.periodo,
+		sedeId: f.sedeId,
 		nombres: textoONull(f.nombres),
 		apellidoPaterno: textoONull(f.apellidoPaterno),
 		apellidoMaterno: textoONull(f.apellidoMaterno),

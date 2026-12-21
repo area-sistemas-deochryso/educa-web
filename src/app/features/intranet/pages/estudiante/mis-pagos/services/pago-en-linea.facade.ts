@@ -2,6 +2,11 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { type Subscription } from 'rxjs';
 
+import {
+	type ErrorFichaRequerida,
+	type FaltanteFichaEstudiante,
+	faltantesEstudianteDe,
+} from '@shared/utils';
 import type { IntentoPago, IntentoPagoEstado, MedioPago } from '@data/models';
 import type { ErrorHttp } from '../mis-pagos.logic';
 import { type TipoErrorIntento, clasificarErrorIntento } from '../pago-en-linea.logic';
@@ -48,6 +53,11 @@ export class PagoEnLineaFacade {
 	/** Texto para la persona cuando se vuelve a `seleccion` o `errorRed` tras un fallo. */
 	readonly aviso = signal<string | null>(null);
 	readonly tipoError = signal<TipoErrorIntento | null>(null);
+	/**
+	 * `FICHA_FIRMA_REQUERIDA` (INV-PG29): año y periodo de las fichas sin firmar. `null` = el último rechazo fue otro.
+	 * Vacía = el servidor no dio filas usables: el aviso dice solo que falta firmar. Se limpia con el aviso.
+	 */
+	readonly faltantesFicha = signal<FaltanteFichaEstudiante[] | null>(null);
 	readonly consultando = signal(false);
 	/** El polling llegó a los 10 min sin respuesta final. */
 	readonly detenido = signal(false);
@@ -179,6 +189,12 @@ export class PagoEnLineaFacade {
 			case 'enCurso':
 				this.retomarIntentoEnCurso(clasificado.texto);
 				return;
+			case 'fichaFirma':
+				// 4xx de negocio: no se reintenta. Clave nueva, y el botón de pagar sigue disponible tras el aviso.
+				this.clave = null;
+				this.faltantesFicha.set(faltantesEstudianteDe(err as ErrorFichaRequerida));
+				this.fase.set('seleccion');
+				return;
 			case 'cuotasCambiaron':
 				this.clave = null;
 				this.aviso.set(clasificado.texto);
@@ -285,6 +301,7 @@ export class PagoEnLineaFacade {
 
 	private limpiarAviso(): void {
 		this.aviso.set(null);
+		this.faltantesFicha.set(null);
 		this.tipoError.set(null);
 		this.totalDelServidor.set(null);
 		this.detenido.set(false);

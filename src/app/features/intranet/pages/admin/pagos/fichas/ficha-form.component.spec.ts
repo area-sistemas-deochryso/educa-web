@@ -45,7 +45,7 @@ describe('FichaFormComponent', () => {
 	};
 
 	async function montar(id: string, apiExtra: Record<string, unknown> = {}): Promise<void> {
-		api = { crear: vi.fn(() => of({ ficha: detalle(), advertencias: [] })), ...(apiExtra as Record<string, ReturnType<typeof vi.fn>>) };
+		api = { sedes: vi.fn(() => of([{ id: 7, nombre: 'Sede Central' }])), crear: vi.fn(() => of({ ficha: detalle(), advertencias: [] })), ...(apiExtra as Record<string, ReturnType<typeof vi.fn>>) };
 		await TestBed.configureTestingModule({
 			imports: [FichaFormComponent],
 			providers: [
