@@ -1,6 +1,6 @@
 :host {
 	display: block;
-	padding: 1.5rem;
+	padding-block: 1.5rem;
 }
 
 // #region Page Header
@@ -477,7 +477,7 @@
 
 @media (max-width: 768px) {
 	:host {
-		padding: 1rem 1.25rem;
+		padding-block: 1rem;
 	}
 
 	.page-header {
@@ -602,7 +602,7 @@
 
 @media (max-width: 480px) {
 	:host {
-		padding: 0.75rem 1rem;
+		padding-block: 0.75rem;
 	}
 
 	.page-header {

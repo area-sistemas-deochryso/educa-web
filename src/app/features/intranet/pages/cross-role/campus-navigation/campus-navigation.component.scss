@@ -5,7 +5,7 @@
 .campus-navigation {
 	display: flex;
 	gap: 1.5rem;
-	padding: 1rem;
+	padding-block: 1rem;
 	min-height: calc(100vh - 120px);
 }
 
@@ -103,7 +103,7 @@
 @media (max-width: 768px) {
 	.campus-navigation {
 		flex-direction: column;
-		padding: 0.5rem;
+		padding-block: 0.5rem;
 	}
 
 	.schedule-sidebar {

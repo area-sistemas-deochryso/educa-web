@@ -1,5 +1,8 @@
 // #region Host
 :host {
+	// Gutters compartidos cabecera / contenido / banners (una sola fuente para que no se desalineen).
+	--intranet-header-outer: 3rem;
+	--intranet-header-inner: 1.75rem;
 	display: flex;
 	flex-direction: column;
 	min-height: 100vh;
@@ -10,7 +13,7 @@
 // #region Header
 .intranet-header {
 	background-color: var(--surface-card);
-	padding: env(safe-area-inset-top, 0) 3rem 0 !important;
+	padding: env(safe-area-inset-top, 0) var(--intranet-header-outer) 0 !important;
 	border-bottom: 1px solid var(--surface-border);
 	overflow: visible;
 	position: sticky;
@@ -28,7 +31,7 @@
 }
 
 .desktop-header {
-	padding: 0 1.75rem;
+	padding: 0 var(--intranet-header-inner);
 	gap: 0.5rem;
 }
 
@@ -187,7 +190,7 @@ app-user-profile-menu {
 // #region Active section breadcrumb (brief 428, P84 F6)
 .active-section-breadcrumb {
 	height: auto;
-	padding: 0.5rem 1.75rem;
+	padding: 0.5rem var(--intranet-header-inner);
 	border-top: 1px solid var(--intranet-border-color);
 
 	nav {
@@ -295,17 +298,24 @@ app-user-profile-menu {
 .intranet-content {
 	flex: 1;
 	background-color: var(--surface-ground);
-	// Contenedor único: los bordes del contenido coinciden con los de la cabecera (.header-container:
-	// max-width 1400px + relleno 1.75rem). Las páginas no fijan su propio ancho máximo.
+	// Contenedor único: los bordes del contenido coinciden con los de la cabecera. Misma cuenta que ella:
+	// relleno externo de `.intranet-header` + centrado de `.header-container` (max 1400px) + relleno de
+	// `.desktop-header`. Las páginas no fijan su propio ancho máximo ni relleno horizontal.
 	padding-block: 2rem;
-	padding-inline: max(1rem, calc((100% - 1400px) / 2 + 1.75rem));
+	padding-inline: calc(
+		var(--intranet-header-outer) + max(0px, (100% - 2 * var(--intranet-header-outer) - 1400px) / 2) +
+			var(--intranet-header-inner)
+	);
 }
 // #endregion
 
 // #region Responsive
 @media screen and (max-width: 1300px) {
+	:host {
+		--intranet-header-inner: 1rem;
+	}
+
 	.desktop-header {
-		padding: 0 1rem;
 		gap: 0.75rem;
 	}
 
@@ -316,10 +326,6 @@ app-user-profile-menu {
 }
 
 @media screen and (max-width: 1100px) {
-	.intranet-header {
-		padding: 0 2rem;
-	}
-
 	.nav-item {
 		font-size: 0.8rem;
 		padding: 0.5rem 0.375rem;
@@ -345,6 +351,12 @@ app-user-profile-menu {
 }
 
 @media screen and (max-width: 840px) {
+	// Móvil: cabecera y contenido comparten el mismo margen lateral (1.25rem).
+	:host {
+		--intranet-header-outer: 1.25rem;
+		--intranet-header-inner: 0px;
+	}
+
 	.desktop-header {
 		display: none;
 	}
@@ -355,11 +367,6 @@ app-user-profile-menu {
 
 	.mobile-only {
 		display: block;
-	}
-
-	.active-section-breadcrumb {
-		padding-left: 1rem;
-		padding-right: 1rem;
 	}
 
 	.logo {

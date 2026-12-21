@@ -1,6 +1,6 @@
 <app-page-header icon="pi pi-check-square" title="Asistencia por curso" subtitle="Elige un curso para ver en qué clases estuviste." />
 
-<div class="p-4 pt-0">
+<div class="pb-4">
 	@if (pageLoading()) {
 		<edu-state-block kind="loading" title="Cargando tus cursos" />
 	} @else if (horariosError()) {

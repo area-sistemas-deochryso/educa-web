@@ -4,16 +4,9 @@
 	--page-container-pad-top: 16px;
 }
 
-// Mismo ancho y márgenes que `app-page-container`, para que las píldoras alineen con el contenido.
+// Sin ancho ni padding horizontal propios: hereda el contenedor de `main.intranet-content`,
+// así las píldoras alinean con el header y con el contenido de las páginas.
 .shell-nav {
 	box-sizing: border-box;
-	max-width: 1180px;
-	margin: 0 auto;
-	padding: 24px 32px 0;
-}
-
-@media (max-width: 640px) {
-	.shell-nav {
-		padding: 16px 16px 0;
-	}
+	padding: 0;
 }

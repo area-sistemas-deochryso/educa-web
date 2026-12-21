@@ -17,7 +17,7 @@ import { EduButton, EduSpinner } from '@edu-ui';
 	template: `
 		<app-page-header icon="pi pi-heart" title="Permisos de Salud" subtitle="Administra los permisos de salud registrados por estudiante" />
 
-		<div class="p-4 pt-0">
+		<div class="pb-4">
 			<!-- #region Selector de salon -->
 			<div class="salon-selector">
 				<label class="font-semibold">Salón</label>

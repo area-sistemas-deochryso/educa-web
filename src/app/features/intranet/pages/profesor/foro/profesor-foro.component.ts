@@ -33,7 +33,7 @@ import { estadoForo, iniciales, resumenSalon } from './profesor-foro.logic';
 		<div class="foro-intro">
 			<p class="foro-subtitle">Escribe a los estudiantes de cada curso y revisa lo que se ha conversado.</p>
 		</div>
-		<div class="p-4 pt-0">
+		<div class="pb-4">
 			@switch (estado()) {
 				@case ('cargando') {
 					<edu-state-block kind="loading" title="Cargando tus salones…" />
