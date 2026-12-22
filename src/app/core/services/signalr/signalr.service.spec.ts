@@ -125,6 +125,36 @@ describe('SignalRService', () => {
 			expect(hubUrls).toEqual([`/chathub?correlationId=${TestBed.inject(SessionCorrelationService).id}`]);
 		});
 
+		it('shares one in-flight connect between concurrent callers (no orphan connection)', async () => {
+			let release!: () => void;
+			mockConn.start.mockImplementation(
+				() =>
+					new Promise<void>((resolve) => {
+						release = () => {
+							mockConn.state = HubConnectionState.Connected;
+							resolve();
+						};
+					}),
+			);
+
+			const first = service.connect();
+			const second = service.connect();
+			release();
+			await Promise.all([first, second]);
+
+			expect(mockConn.start).toHaveBeenCalledOnce();
+			expect(hubUrls).toHaveLength(1);
+		});
+
+		it('allows a new connect after a failed attempt', async () => {
+			mockConn.start.mockRejectedValueOnce(new Error('boom'));
+			await expect(service.connect()).rejects.toThrow('boom');
+
+			await service.connect();
+
+			expect(mockConn.start).toHaveBeenCalledTimes(2);
+		});
+
 		it('no-ops if already connected', async () => {
 			await service.connect();
 			mockConn.start.mockClear();

@@ -55,8 +55,21 @@ export class AttendanceSignalRService {
 	// #endregion
 
 	// #region Connection lifecycle
-	async connect(): Promise<void> {
-		if (this.connection?.state === signalR.HubConnectionState.Connected) return;
+	private connectPromise: Promise<void> | null = null;
+
+	/** Concurrent callers share one in-flight connect so no HubConnection is orphaned. */
+	connect(): Promise<void> {
+		if (this.connection?.state === signalR.HubConnectionState.Connected) return Promise.resolve();
+		if (this.connectPromise) return this.connectPromise;
+
+		const attempt = this.doConnect().finally(() => {
+			if (this.connectPromise === attempt) this.connectPromise = null;
+		});
+		this.connectPromise = attempt;
+		return attempt;
+	}
+
+	private async doConnect(): Promise<void> {
 
 		// Netlify no soporta WebSocket upgrade ni SSE persistente (timeout ~26s).
 		// Long Polling es el único transporte compatible con Netlify.

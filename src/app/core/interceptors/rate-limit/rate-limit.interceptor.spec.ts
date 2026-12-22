@@ -52,6 +52,17 @@ describe('rateLimitInterceptor', () => {
 			httpMock.expectOne('/api/sistema/reportes-usuario').flush({});
 		});
 
+		it('auth refresh bypassea la cola aunque los 10 slots esten tomados (no deadlock con 401 en espera)', () => {
+			for (let i = 0; i < 10; i++) http.get(`/api/busy/${i}`).subscribe();
+			let refreshed = false;
+			http.post('/api/Auth/refresh', {}).subscribe(() => (refreshed = true));
+
+			httpMock.expectOne('/api/Auth/refresh').flush({});
+			expect(refreshed).toBe(true);
+
+			for (let i = 0; i < 10; i++) httpMock.expectOne(`/api/busy/${i}`).flush({});
+		});
+
 		it('errors bypassea la cola', () => {
 			http.post('/api/sistema/errors', {}).subscribe();
 			httpMock.expectOne('/api/sistema/errors').flush({});

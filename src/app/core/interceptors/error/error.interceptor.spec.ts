@@ -9,9 +9,9 @@ import {
 } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
-import { errorInterceptor } from './error.interceptor';
+import { errorInterceptor, resetErrorInterceptorState } from './error.interceptor';
 import { ErrorHandlerService, ErrorReporterService } from '@core/services/error';
 // eslint-disable-next-line layer-enforcement/imports-error -- DEBT: AuthApiService is internal to auth/
 import { AuthApiService } from '@core/services/auth/auth-api.service';
@@ -223,6 +223,53 @@ describe('errorInterceptor', () => {
 
 			expect(responseData).toEqual({ data: 'recovered' });
 			expect(forceLogoutMock.emit).not.toHaveBeenCalled();
+		});
+
+		it('should not hang a 401 that arrives after refresh completed but before the retry ends', () => {
+			resetErrorInterceptorState();
+			let aData: unknown;
+			let bData: unknown;
+			let bCompleted = false;
+			let bError: unknown;
+
+			httpClient.get('/api/a').subscribe({ next: (d) => (aData = d), error: () => {} });
+			httpMock.expectOne('/api/a').flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+			// Refresh finished synchronously; retry of /api/a is still pending so isRefreshing is still true.
+			const retryA = httpMock.expectOne('/api/a');
+
+			httpClient.get('/api/b').subscribe({
+				next: (d) => (bData = d),
+				error: (e) => (bError = e),
+				complete: () => (bCompleted = true),
+			});
+			httpMock.expectOne('/api/b').flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+			// B must be retried with the refreshed session instead of completing empty.
+			httpMock.expectOne('/api/b').flush({ data: 'b-ok' });
+			retryA.flush({ data: 'a-ok' });
+
+			expect(bData).toEqual({ data: 'b-ok' });
+			expect(bCompleted).toBe(true);
+			expect(bError).toBeUndefined();
+			expect(aData).toEqual({ data: 'a-ok' });
+			expect(authApiMock.refresh).toHaveBeenCalledTimes(1);
+		});
+
+		it('should fail with 401 (not complete empty) when the refresh subject completes without a value', () => {
+			resetErrorInterceptorState();
+			authApiMock.refresh = vi.fn().mockReturnValue(new Subject());
+			let bError: HttpErrorResponse | undefined;
+			let bEmitted = false;
+
+			httpClient.get('/api/a').subscribe({ error: () => {} });
+			httpMock.expectOne('/api/a').flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+			httpClient.get('/api/b').subscribe({ next: () => (bEmitted = true), error: (e) => (bError = e) });
+			httpMock.expectOne('/api/b').flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+			resetErrorInterceptorState();
+
+			expect(bEmitted).toBe(false);
+			expect(bError?.status).toBe(401);
 		});
 
 		it('should force logout when refresh fails', () => {

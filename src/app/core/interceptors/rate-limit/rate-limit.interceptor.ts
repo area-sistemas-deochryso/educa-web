@@ -39,14 +39,17 @@ function isApiRequest(req: HttpRequest<unknown>): boolean {
 
 /**
  * Endpoints que bypassean la cola de concurrencia: trazabilidad y reportes
- * manuales del usuario. Deben poder ejecutarse incluso con la cola saturada
+ * manuales del usuario, más el refresh de token. Deben poder ejecutarse incluso con la cola saturada
  * por otras operaciones — son canales de diagnóstico que no deben quedarse
  * sin cupo.
  */
 function bypassConcurrencyQueue(req: HttpRequest<unknown>): boolean {
 	return (
 		req.url.includes('/api/sistema/reportes-usuario') ||
-		req.url.includes('/api/sistema/errors')
+		req.url.includes('/api/sistema/errors') ||
+		// El refresh de token no puede competir por cupo con los requests 401 que
+		// esperan su resultado: con los slots tomados por esos waiters nunca avanzaría.
+		req.url.toLowerCase().includes('/api/auth/refresh')
 	);
 }
 

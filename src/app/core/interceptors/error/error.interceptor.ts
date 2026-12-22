@@ -1,7 +1,7 @@
 // #region Imports
 import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Observable, Subject, catchError, filter, finalize, switchMap, take, throwError, timeout } from 'rxjs';
+import { Observable, ReplaySubject, catchError, defaultIfEmpty, filter, finalize, switchMap, take, throwError, timeout } from 'rxjs';
 
 import { logger, parseProblemDetails } from '@core/helpers';
 // eslint-disable-next-line layer-enforcement/imports-error -- DEBT: AuthApiService is internal to auth/
@@ -13,12 +13,14 @@ import { ForceLogoutSignal } from '@core/services/session';
 
 // Refresh lock: prevents multiple concurrent refresh attempts from 401s.
 let isRefreshing = false;
-let refreshResult$ = new Subject<boolean>();
+// ReplaySubject(1): a 401 that arrives after the refresh finished but before isRefreshing
+// is cleared (it stays true until the original retry ends) still receives the outcome.
+let refreshResult$ = new ReplaySubject<boolean>(1);
 
 export function resetErrorInterceptorState(): void {
 	isRefreshing = false;
 	refreshResult$.complete();
-	refreshResult$ = new Subject<boolean>();
+	refreshResult$ = new ReplaySubject<boolean>(1);
 }
 
 /** URLs that should never trigger a refresh-on-401 (prevents infinite loops). */
@@ -160,6 +162,8 @@ function handle401(
 		return refreshResult$.pipe(
 			filter((success) => success !== undefined),
 			take(1),
+			// Subject completed without a value (state reset): treat as failed refresh, never hang/empty.
+			defaultIfEmpty(false),
 			timeout(REFRESH_WAIT_TIMEOUT),
 			switchMap((success): Observable<HttpEvent<unknown>> => {
 				if (success) {
@@ -173,7 +177,7 @@ function handle401(
 
 	// First 401 — trigger the refresh
 	isRefreshing = true;
-	refreshResult$ = new Subject<boolean>();
+	refreshResult$ = new ReplaySubject<boolean>(1);
 
 	return authApi.refresh().pipe(
 		switchMap(() => {
