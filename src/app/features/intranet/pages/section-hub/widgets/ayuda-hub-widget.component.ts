@@ -6,6 +6,7 @@ import { UserPermissionsService } from '@core/services';
 import { SkeletonLoaderComponent } from '@shared/components';
 
 import { TicketAdminService } from '../../admin/ayuda-tickets/services/ticket-admin.service';
+import { ChartBarsComponent, ChartDonutComponent } from './charts';
 import { AYUDA_BANDEJA_ROUTE, AyudaHubSummary, buildAyudaSummary } from './ayuda-hub-widget.logic';
 
 const AYUDA_TICKET_API_MANAGE = 'AYUDA_TICKET_API_MANAGE';
@@ -18,7 +19,7 @@ const AYUDA_TICKET_API_MANAGE = 'AYUDA_TICKET_API_MANAGE';
 @Component({
 	selector: 'app-ayuda-hub-widget',
 	standalone: true,
-	imports: [RouterLink, SkeletonLoaderComponent],
+	imports: [RouterLink, SkeletonLoaderComponent, ChartBarsComponent, ChartDonutComponent],
 	templateUrl: './ayuda-hub-widget.component.html',
 	styleUrl: './ayuda-hub-widget.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

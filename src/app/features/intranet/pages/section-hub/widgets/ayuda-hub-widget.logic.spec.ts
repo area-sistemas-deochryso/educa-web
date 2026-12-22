@@ -54,3 +54,26 @@ describe('formatAge', () => {
 		expect(formatAge(72)).toBe('hace 3 días');
 	});
 });
+
+describe('buildAyudaSummary charts', () => {
+	it('hides both charts when there are no tickets', () => {
+		const s = buildAyudaSummary([], NOW);
+		expect(s.statusChart).toEqual([]);
+		expect(s.ageChart).toEqual([]);
+	});
+
+	it('groups tickets by status and open tickets by age bucket', () => {
+		const s = buildAyudaSummary(
+			[ticket(1, 'PENDIENTE', 2), ticket(2, 'EN_REVISION', 30), ticket(3, 'PENDIENTE', 100), ticket(4, 'RESUELTO', 200)],
+			NOW,
+		);
+		expect(s.statusChart.map((d) => d.value)).toEqual([2, 1, 1]);
+		expect(s.ageChart.map((d) => d.value)).toEqual([1, 1, 1]);
+	});
+
+	it('hides the age chart when every ticket is resolved but keeps the status chart', () => {
+		const s = buildAyudaSummary([ticket(1, 'RESUELTO', 5)], NOW);
+		expect(s.ageChart).toEqual([]);
+		expect(s.statusChart.length).toBe(3);
+	});
+});

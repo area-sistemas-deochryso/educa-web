@@ -1,6 +1,7 @@
 import type { HorarioResponseDto, SalonAdminListDto } from '@data/models';
 import { formatCantidad } from '@shared/utils';
-import { type ReporteRendimientoDto, ordenarPorOutlier, tieneOutlier } from '../../admin/admin-rendimiento/models';
+import { type ReporteRendimientoDto, ordenarPorOutlier, outlierScore, tieneOutlier } from '../../admin/admin-rendimiento/models';
+import type { ChartDatum } from './charts';
 
 export type AcademicoKpiTone = 'danger' | 'warn' | 'success' | 'neutral';
 
@@ -126,3 +127,39 @@ export function mapAtencion(d: AcademicoData): AcademicoAtencion[] {
 	}
 	return filas;
 }
+
+// #region Datos de graficos
+/** Donut de salones activos con/sin horario. Vacio si no hay salones o falta alguna fuente. */
+export function buildSalonesSegments(salonesActivos: number | null, sinHorario: number | null): ChartDatum[] {
+	if (salonesActivos === null || sinHorario === null || salonesActivos <= 0) return [];
+	const sin = Math.min(sinHorario, salonesActivos);
+	return [
+		{ label: 'Con horario', value: salonesActivos - sin, tone: 'success' },
+		{ label: 'Sin horario', value: sin, tone: 'warn' },
+	].filter((s) => s.value > 0) as ChartDatum[];
+}
+
+/** Estudiantes por grado en salones activos (orden por grado, maximo `limit` grados). */
+export function buildEstudiantesPorGrado(salones: SalonAdminListDto[], limit = 8): ChartDatum[] {
+	const byGrado = new Map<string, { orden: number; total: number }>();
+	for (const s of activeSalones(salones)) {
+		const prev = byGrado.get(s.grado);
+		byGrado.set(s.grado, { orden: s.gradoOrden, total: (prev?.total ?? 0) + s.totalEstudiantes });
+	}
+	return [...byGrado.entries()]
+		.filter(([, v]) => v.total > 0)
+		.sort((a, b) => a[1].orden - b[1].orden)
+		.slice(0, limit)
+		.map(([label, v]) => ({ label, value: v.total, tone: 'info' as const }));
+}
+
+/** Cursos con mayor desvio de rendimiento (magnitud en puntos). Vacio si ninguno se desvia. */
+export function buildDesvios(cursos: ReporteRendimientoDto[], limit = 5): ChartDatum[] {
+	return ordenarPorOutlier(cursos.filter(tieneOutlier))
+		.slice(0, limit)
+		.map((c) => {
+			const score = Math.round(outlierScore(c) * 10) / 10;
+			return { label: `${c.cursoNombre} · ${c.salonDescripcion}`, value: score, tone: score >= 3 ? ('danger' as const) : ('warn' as const) };
+		});
+}
+// #endregion

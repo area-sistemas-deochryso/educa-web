@@ -1,7 +1,9 @@
 import type { CapabilityCatalogItem, RolCapabilityMatrixRow } from '@core/services';
 import { formatCantidad } from '@shared/utils';
 
+import { buildPermisosMatrix, type MatrixCellState } from '../../admin/permisos-hub/permisos-matrix';
 import { buildStats } from '../../admin/permisos-hub/permisos-hub.summary';
+import type { ChartDatum } from './charts';
 
 export type PermisosKpiTone = 'danger' | 'warn' | 'success' | 'neutral';
 
@@ -19,10 +21,54 @@ export interface PermisosAtencion {
 	ruta: string;
 }
 
+export interface HeatmapCell {
+	state: MatrixCellState;
+	/** Texto accesible de la celda: «Rol, Módulo: acceso completo». */
+	label: string;
+}
+
+export interface HeatmapRow {
+	rolNombre: string;
+	cells: HeatmapCell[];
+}
+
+export interface PermisosHeatmap {
+	modulos: string[];
+	rows: HeatmapRow[];
+	hiddenRoles: number;
+	hiddenModulos: number;
+	ariaLabel: string;
+}
+
+export interface PermisosProgress {
+	value: number;
+	goal: number;
+}
+
+export interface PermisosCharts {
+	/** Roles con / sin capabilities; `null` si no hay roles. */
+	donut: ChartDatum[] | null;
+	donutTotal: number;
+	/** Cruce rol x módulo (recortado); `null` si no hay roles o módulos. */
+	heatmap: PermisosHeatmap | null;
+	/** Capabilities con descripción sobre el total; `null` si el catálogo está vacío. */
+	progress: PermisosProgress | null;
+}
+
 export interface PermisosWidgetSummary {
 	kpis: PermisosKpi[];
 	atencion: PermisosAtencion[];
+	charts: PermisosCharts;
 }
+
+export const HEATMAP_MAX_ROLES = 8;
+export const HEATMAP_MAX_MODULOS = 10;
+
+export const HEATMAP_STATE_TEXT: Readonly<Record<MatrixCellState, string>> = {
+	full: 'acceso completo',
+	partial: 'acceso parcial',
+	none: 'sin acceso',
+};
 
 const ROLES_ROUTE = '/intranet/admin/permisos/roles';
 const CATALOGO_ROUTE = '/intranet/admin/permisos/catalogo';
@@ -34,6 +80,56 @@ export function countSinDescripcion(catalog: readonly CapabilityCatalogItem[]): 
 
 function plural(n: number, one: string, many: string): string {
 	return `${formatCantidad(n)} ${n === 1 ? one : many}`;
+}
+
+export function buildPermisosCharts(
+	catalog: readonly CapabilityCatalogItem[],
+	matrix: readonly RolCapabilityMatrixRow[],
+): PermisosCharts {
+	const roles = matrix.length;
+	const sinCaps = matrix.filter((r) => r.capabilityIds.length === 0).length;
+	const donut: ChartDatum[] | null =
+		roles === 0
+			? null
+			: (
+					[
+						{ label: 'Con capabilities', value: roles - sinCaps, tone: 'success' },
+						{ label: 'Sin capabilities', value: sinCaps, tone: 'warn' },
+					] satisfies ChartDatum[]
+				).filter((d) => d.value > 0);
+
+	const cross = buildPermisosMatrix(catalog, matrix);
+	let heatmap: PermisosHeatmap | null = null;
+	if (cross.rows.length > 0 && cross.modulos.length > 0) {
+		const modulos = cross.modulos.slice(0, HEATMAP_MAX_MODULOS);
+		const rows = cross.rows.slice(0, HEATMAP_MAX_ROLES).map(
+			(r): HeatmapRow => ({
+				rolNombre: r.rolNombre,
+				cells: r.cells.slice(0, modulos.length).map((c) => ({
+					state: c.state,
+					label: `${r.rolNombre}, ${c.modulo}: ${HEATMAP_STATE_TEXT[c.state]} (${c.granted} de ${c.total})`,
+				})),
+			}),
+		);
+		const hiddenRoles = cross.rows.length - rows.length;
+		const hiddenModulos = cross.modulos.length - modulos.length;
+		const sinAcceso = rows.reduce((n, r) => n + r.cells.filter((c) => c.state === 'none').length, 0);
+		heatmap = {
+			modulos,
+			rows,
+			hiddenRoles,
+			hiddenModulos,
+			ariaLabel: `Mapa de acceso de ${rows.length} roles por ${modulos.length} módulos: ${sinAcceso} combinaciones sin acceso.`,
+		};
+	}
+
+	const conDescripcion = catalog.length - countSinDescripcion(catalog);
+	return {
+		donut,
+		donutTotal: roles,
+		heatmap,
+		progress: catalog.length === 0 ? null : { value: conDescripcion, goal: catalog.length },
+	};
 }
 
 export function buildPermisosWidgetSummary(
@@ -90,5 +186,5 @@ export function buildPermisosWidgetSummary(
 			ruta: CATALOGO_ROUTE,
 		});
 	}
-	return { kpis, atencion };
+	return { kpis, atencion, charts: buildPermisosCharts(catalog, matrix) };
 }

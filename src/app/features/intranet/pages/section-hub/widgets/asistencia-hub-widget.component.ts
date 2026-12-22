@@ -10,8 +10,12 @@ import { AttendancesAdminService } from '@features/intranet/pages/admin/attendan
 import { HubWidgetsFacade } from './hub-widgets.facade';
 import { SkeletonLoaderComponent } from '@shared/components';
 
+import { BlockIllustrationComponent, ChartBarsComponent, ChartDonutComponent } from './charts';
+
 import {
 	buildAsistenciaAttention,
+	buildAsistenciaDonut,
+	buildAsistenciaPending,
 	buildAsistenciaKpis,
 	countPendingJustifications,
 } from './asistencia-hub-widget.logic';
@@ -26,7 +30,7 @@ const CAPABILITY_JUSTIFICATIONS = 'JUSTIFICACION_ASISTENCIA_API_APPROVE';
 @Component({
 	selector: 'app-asistencia-hub-widget',
 	standalone: true,
-	imports: [RouterLink, SkeletonLoaderComponent],
+	imports: [RouterLink, SkeletonLoaderComponent, BlockIllustrationComponent, ChartBarsComponent, ChartDonutComponent],
 	templateUrl: './asistencia-hub-widget.component.html',
 	styleUrl: './asistencia-hub-widget.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,6 +51,8 @@ export class AsistenciaHubWidgetComponent implements OnInit {
 	protected readonly enabled = this.canSeeStats || this.canSeeJustifications;
 	protected readonly kpis = computed(() => buildAsistenciaKpis(this.stats(), this.pending()));
 	protected readonly attention = computed(() => buildAsistenciaAttention(this.stats(), this.pending()));
+	protected readonly donut = computed(() => buildAsistenciaDonut(this.stats()));
+	protected readonly pendingBars = computed(() => buildAsistenciaPending(this.pending()));
 	protected readonly skeletonCount = Array.from(
 		{ length: (this.canSeeStats ? 3 : 0) + (this.canSeeJustifications ? 1 : 0) },
 		(_, i) => i,

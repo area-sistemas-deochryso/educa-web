@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { countSlowQueries, mapAtencion, mapKpis, normalizePattern } from './diagnostico-hub-widget.logic';
+import { countSlowQueries, latencyGauge, mapAtencion, mapKpis, normalizePattern, slowQueryBars, threadPoolGauge } from './diagnostico-hub-widget.logic';
 
 const ok = { pattern: 'OK' as const };
 
@@ -45,5 +45,36 @@ describe('normalizePattern', () => {
 		expect(normalizePattern(3)).toBe('OVERLOAD');
 		expect(normalizePattern('STARVATION')).toBe('STARVATION');
 		expect(normalizePattern(undefined)).toBe('UNKNOWN');
+	});
+});
+
+describe('diagnostico charts', () => {
+	it('computes ThreadPool occupancy and hides it without capacity', () => {
+		const g = threadPoolGauge({ pattern: 'OK', threadPool: { workerThreadsBusy: 8, workerThreadsMax: 32 } });
+		expect(g?.value).toBe(25);
+		expect(g?.detail).toBe('8 de 32 hilos');
+		expect(threadPoolGauge({ pattern: 'OK', threadPool: { workerThreadsBusy: 0, workerThreadsMax: 0 } })).toBeNull();
+		expect(threadPoolGauge(null)).toBeNull();
+	});
+
+	it('hides latency without traffic and shows p95 otherwise', () => {
+		expect(latencyGauge({ pattern: 'OK', requests: { p95Ms: 0, countLast5Min: 0 } })).toBeNull();
+		expect(latencyGauge({ pattern: 'OK' })).toBeNull();
+		expect(latencyGauge({ pattern: 'OK', requests: { p95Ms: 320.4, countLast5Min: 10 } })?.value).toBe(320);
+	});
+
+	it('returns top 5 queries by CPU with unique ordered labels', () => {
+		const queries = Array.from({ length: 7 }, (_, i) => ({ avgCpuMs: (i + 1) * 500, sqlText: 'SELECT  *\nFROM t' }));
+		const bars = slowQueryBars(queries);
+		expect(bars).toHaveLength(5);
+		expect(bars[0].value).toBe(3500);
+		expect(bars[0].tone).toBe('danger');
+		expect(bars[0].label).toBe('1. SELECT * FROM t');
+		expect(new Set(bars.map((b) => b.label)).size).toBe(5);
+	});
+
+	it('returns no bars without queries', () => {
+		expect(slowQueryBars(null)).toEqual([]);
+		expect(slowQueryBars([{ avgCpuMs: 0 }])).toEqual([]);
 	});
 });

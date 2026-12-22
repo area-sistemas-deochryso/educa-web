@@ -1,4 +1,5 @@
 import type { TicketAdminDto } from '../../admin/ayuda-tickets/models/ticket-admin.models';
+import type { ChartDatum } from './charts';
 
 export const AYUDA_BANDEJA_ROUTE = '/intranet/admin/ayuda/tickets/bandeja';
 export const STALE_HOURS = 48;
@@ -24,6 +25,10 @@ export interface AyudaAttentionRow {
 export interface AyudaHubSummary {
 	kpis: AyudaKpi[];
 	attention: AyudaAttentionRow[];
+	/** Tickets por estado; vacío si no hay tickets. */
+	statusChart: ChartDatum[];
+	/** Tickets abiertos por antigüedad; vacío si no hay abiertos. */
+	ageChart: ChartDatum[];
 }
 
 const HOUR_MS = 3_600_000;
@@ -102,5 +107,24 @@ export function buildAyudaSummary(tickets: readonly TicketAdminDto[], now: Date 
 			ageLabel: formatAge(ageHours(t, now)),
 		}));
 
-	return { kpis, attention };
+	const count = (estado: TicketAdminDto['estado']): number => tickets.filter((t) => t.estado === estado).length;
+	const statusChart: ChartDatum[] = [
+		{ label: 'Pendientes', value: count('PENDIENTE'), tone: 'danger' },
+		{ label: 'En revisión', value: count('EN_REVISION'), tone: 'warn' },
+		{ label: 'Resueltos', value: count('RESUELTO'), tone: 'success' },
+	];
+	const within24 = open.filter((t) => ageHours(t, now) <= 24).length;
+	const over48 = stale.length;
+	const ageChart: ChartDatum[] = [
+		{ label: 'Hasta 24 h', value: within24, tone: 'success' },
+		{ label: '24 a 48 h', value: open.length - within24 - over48, tone: 'warn' },
+		{ label: 'Más de 48 h', value: over48, tone: 'danger' },
+	];
+
+	return {
+		kpis,
+		attention,
+		statusChart: tickets.length > 0 ? statusChart : [],
+		ageChart: open.length > 0 ? ageChart : [],
+	};
 }

@@ -1,0 +1,70 @@
+@use './chart-base' as base;
+
+@include base.chart-tones;
+
+:host {
+	display: block;
+}
+
+.spark {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.spark__head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.spark__label {
+	font-size: 0.8125rem;
+	color: var(--text-color-secondary);
+}
+
+.spark__last {
+	font-size: 1.125rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--eduui-brand-ink);
+}
+
+.spark__svg {
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+
+.spark__line {
+	stroke: var(--tone);
+}
+
+.spark__area {
+	fill: var(--tone);
+	fill-opacity: 0.14;
+}
+
+.spark__dot {
+	fill: var(--tone);
+	stroke: var(--surface-card);
+	stroke-width: 2;
+}
+
+.spark__empty {
+	stroke: var(--surface-border);
+}
+
+@keyframes spark-in {
+	from {
+		stroke-dasharray: 300;
+		stroke-dashoffset: 300;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.animate {
+		animation: spark-in 0.7s ease-out both;
+	}
+}

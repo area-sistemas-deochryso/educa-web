@@ -1,6 +1,8 @@
 import type { EventoCalendarioActivo, NotificacionLista } from '@data/models';
 import { dateToYmd, formatCantidad, ymdToDate } from '@shared/utils';
 
+import type { ChartDatum } from './charts';
+
 export type ComunicacionKpiTone = 'warn' | 'success' | 'neutral';
 
 export interface ComunicacionKpi {
@@ -64,7 +66,7 @@ export function recentNotifications(list: NotificacionLista[], today: string, da
 }
 
 export interface VideoconferenceLike {
-	momentoHoy: 'proxima' | 'en_curso' | 'terminada' | null;
+	momentoHoy?: 'proxima' | 'en_curso' | 'terminada' | null;
 }
 
 /** Clases con videoconferencia hoy que aún no terminaron. */
@@ -128,4 +130,48 @@ export function mapAtencion(events: EventoCalendarioActivo[] | null, today: stri
 	const manana = eventsOn(events, addDays(today, 1));
 	if (manana.length) filas.push({ id: 'eventos-manana', texto: describeEvents('mañana', manana), ruta: RUTA_EVENTOS });
 	return filas;
+}
+
+const WEEKDAY_SHORT = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+/** Eventos por día de los próximos 7 días (hoy incluido). `null` si no hay ningún evento: el gráfico se oculta. */
+export function buildWeekTimeline(events: EventoCalendarioActivo[] | null, today: string, days = WINDOW_DAYS): ChartDatum[] | null {
+	if (!events) return null;
+	const bars: ChartDatum[] = [];
+	for (let i = 0; i < days; i++) {
+		const ymd = addDays(today, i);
+		const date = ymdToDate(ymd);
+		const value = eventsOn(events, ymd).length;
+		const prefix = i === 0 ? 'Hoy' : date ? WEEKDAY_SHORT[date.getDay()] : ymd.slice(8);
+		bars.push({ label: `${prefix} ${ymd.slice(8)}`, value, tone: value > 0 ? 'info' : 'neutral' });
+	}
+	return bars.some((b) => b.value > 0) ? bars : null;
+}
+
+export interface VideoconferenceProgress {
+	done: number;
+	total: number;
+}
+
+/** Clases con videoconferencia hoy: terminadas sobre total. `null` si hoy no hay ninguna. */
+export function videoconferenceProgress(items: VideoconferenceLike[]): VideoconferenceProgress | null {
+	const today = items.filter((i) => i.momentoHoy);
+	if (today.length === 0) return null;
+	return { done: today.filter((i) => i.momentoHoy === 'terminada').length, total: today.length };
+}
+
+export interface LastNotification {
+	titulo: string;
+	fecha: string;
+}
+
+/** Última notificación enviada (por fecha de creación; sin ella, por inicio de vigencia). */
+export function lastNotification(list: NotificacionLista[] | null): LastNotification | null {
+	if (!list?.length) return null;
+	const stamp = (n: NotificacionLista): string => n.fechaCreacion || n.fechaInicio || '';
+	const latest = [...list].sort((a, b) => stamp(b).localeCompare(stamp(a)))[0];
+	const ymd = stamp(latest).slice(0, 10);
+	const date = ymdToDate(ymd);
+	if (!date || !latest.titulo) return null;
+	return { titulo: latest.titulo, fecha: `${WEEKDAY_SHORT[date.getDay()]} ${ymd.slice(8)}/${ymd.slice(5, 7)}` };
 }

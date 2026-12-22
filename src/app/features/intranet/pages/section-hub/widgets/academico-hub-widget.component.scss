@@ -62,6 +62,26 @@
 		}
 	}
 
+	&__charts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+		gap: 0.75rem;
+	}
+
+	&__chart {
+		min-width: 0;
+		padding: 0.85rem 1rem;
+		border: 1px solid var(--surface-border);
+		border-radius: 0.75rem;
+		background: var(--surface-card);
+
+		h3 {
+			margin: 0 0 0.5rem;
+			font-size: 0.9rem;
+			color: var(--text-color-secondary);
+		}
+	}
+
 	&__attention {
 		border: 1px solid var(--surface-border);
 		border-radius: 0.75rem;

@@ -8,13 +8,36 @@
 			</div>
 			<edu-skeleton height="3rem" />
 		} @else {
-			<div class="comunicacion-widget__kpis">
-				@for (kpi of kpis(); track kpi.id) {
-					<article class="comunicacion-widget__kpi comunicacion-widget__kpi--{{ kpi.tone }}">
-						<span class="comunicacion-widget__kpi-title">{{ kpi.titulo }}</span>
-						<strong class="comunicacion-widget__kpi-value">{{ kpi.valor }}</strong>
-						<span class="comunicacion-widget__kpi-sub">{{ kpi.subtitulo }}</span>
-					</article>
+			<div class="comunicacion-widget__main" [class.comunicacion-widget__main--solo]="!hasCharts()">
+				<div class="comunicacion-widget__kpis">
+					@for (kpi of kpis(); track kpi.id) {
+						<article class="comunicacion-widget__kpi comunicacion-widget__kpi--{{ kpi.tone }}">
+							<span class="comunicacion-widget__kpi-title">{{ kpi.titulo }}</span>
+							<strong class="comunicacion-widget__kpi-value">{{ kpi.valor }}</strong>
+							<span class="comunicacion-widget__kpi-sub">{{ kpi.subtitulo }}</span>
+						</article>
+					}
+				</div>
+				@if (hasCharts()) {
+					<div class="comunicacion-widget__charts">
+						@if (timeline(); as bars) {
+							<div class="comunicacion-widget__chart">
+								<h3>Eventos de los próximos 7 días</h3>
+								<app-chart-bars [items]="bars" orientation="vertical" ariaTitle="Eventos por día, próximos 7 días" />
+							</div>
+						}
+						@if (vcProgress(); as vc) {
+							<div class="comunicacion-widget__chart">
+								<app-chart-progress [value]="vc.done" [goal]="vc.total" label="Videoconferencias de hoy realizadas" unit=" clases" />
+							</div>
+						}
+						@if (lastNotif(); as last) {
+							<p class="comunicacion-widget__last">
+								<i class="pi pi-bell" aria-hidden="true"></i>
+								<span>Última notificación: <strong>{{ last.titulo }}</strong> ({{ last.fecha }})</span>
+							</p>
+						}
+					</div>
 				}
 			</div>
 			<div class="comunicacion-widget__attention">

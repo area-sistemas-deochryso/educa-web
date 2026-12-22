@@ -1,11 +1,11 @@
 // #region Imports
 import { DatePipe, NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { FeatureFlagsFacade } from '@core/services/feature-flags';
 import { UserPermissionsService } from '@core/services/permissions';
 import { UserProfileService } from '@core/services/user';
+import { BlockHeaderComponent } from '@features/intranet/pages/section-hub/widgets/charts';
 import { BLOCK_WIDGET_LOADERS } from '@features/intranet/pages/section-hub/hub-widgets.registry';
 
 import { resolveAdminBlocks, type AdminBlockKey } from './admin-home.priorities';
@@ -20,7 +20,7 @@ import { resolveAdminBlocks, type AdminBlockKey } from './admin-home.priorities'
 @Component({
 	selector: 'app-admin-home',
 	standalone: true,
-	imports: [DatePipe, NgComponentOutlet, RouterLink],
+	imports: [BlockHeaderComponent, DatePipe, NgComponentOutlet],
 	templateUrl: './admin-home.component.html',
 	styleUrl: './admin-home.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,7 +7,51 @@ import {
 	type HubBadges,
 	type LinkBadge,
 } from '../../admin/monitoreo/models/monitoreo-hub-badges.models';
-import { mapMonitoreoAtencion, mapMonitoreoKpis, toneFromLevel } from './monitoreo-hub-widget.logic';
+import {
+	mapMonitoreoAtencion,
+	mapMonitoreoCorreosChart,
+	mapMonitoreoKpis,
+	mapMonitoreoPendientesBars,
+	toneFromLevel,
+} from './monitoreo-hub-widget.logic';
+
+describe('mapMonitoreoCorreosChart', () => {
+	it('is empty without outbox data or sends', () => {
+		expect(mapMonitoreoCorreosChart(initialHubExtras()).segments).toEqual([]);
+		const empty = { ...initialHubExtras(), outbox: { total: 0, enviados: 0, pendientes: 0, fallidos: 0 } };
+		expect(mapMonitoreoCorreosChart(empty).segments).toEqual([]);
+	});
+
+	it('builds sent/pending/failed segments with total and window', () => {
+		const extras = {
+			...initialHubExtras(),
+			outbox: { total: 10, enviados: 7, pendientes: 2, fallidos: 1, timeWindowLabel: 'Hoy' },
+		};
+		const chart = mapMonitoreoCorreosChart(extras);
+		expect(chart.segments.map((s) => [s.label, s.value, s.tone])).toEqual([
+			['Enviados', 7, 'success'],
+			['Pendientes', 2, 'warn'],
+			['Fallidos', 1, 'danger'],
+		]);
+		expect(chart.total).toBe(10);
+		expect(chart.window).toBe('Hoy');
+	});
+});
+
+describe('mapMonitoreoPendientesBars', () => {
+	it('is empty when nothing loaded or everything is zero', () => {
+		expect(mapMonitoreoPendientesBars(initialHubExtras())).toEqual([]);
+		expect(mapMonitoreoPendientesBars({ ...initialHubExtras(), errorsNuevos: 0, reportesNuevos: 0 })).toEqual([]);
+	});
+
+	it('keeps only the loaded topics', () => {
+		const bars = mapMonitoreoPendientesBars({ ...initialHubExtras(), errorsNuevos: 3, rateLimitRechazados: 0 });
+		expect(bars.map((b) => [b.label, b.value])).toEqual([
+			['Errores nuevos', 3],
+			['Rechazos rate limit (1 h)', 0],
+		]);
+	});
+});
 
 function badge(count: number, level: LinkBadge['level']): LinkBadge {
 	return { count, level, label: '' };

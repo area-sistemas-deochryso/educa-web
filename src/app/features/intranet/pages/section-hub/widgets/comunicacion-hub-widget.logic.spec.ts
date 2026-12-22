@@ -4,10 +4,13 @@ import type { EventoCalendarioActivo, NotificacionLista } from '@data/models';
 import {
 	addDays,
 	mapAtencion,
+	buildWeekTimeline,
+	lastNotification,
 	mapKpis,
 	pendingVideoconferencesToday,
 	recentNotifications,
 	upcomingEvents,
+	videoconferenceProgress,
 	windowYears,
 } from './comunicacion-hub-widget.logic';
 
@@ -59,5 +62,26 @@ describe('comunicacion-hub-widget.logic', () => {
 		expect(mapAtencion(list, TODAY).map((f) => f.texto)).toEqual(['Hoy: Izamiento', '2 eventos mañana']);
 		expect(mapAtencion(null, TODAY)).toEqual([]);
 		expect(mapAtencion([], TODAY)).toEqual([]);
+	});
+	it('builds a 7-day timeline and hides it without events', () => {
+		const bars = buildWeekTimeline([evento(1, '2026-12-22'), evento(2, '2026-12-23', '2026-12-24')], TODAY);
+		expect(bars).toHaveLength(7);
+		expect(bars?.map((b) => b.value)).toEqual([1, 1, 1, 0, 0, 0, 0]);
+		expect(bars?.[0].label).toBe('Hoy 22');
+		expect(buildWeekTimeline([evento(3, '2027-02-01')], TODAY)).toBeNull();
+		expect(buildWeekTimeline(null, TODAY)).toBeNull();
+	});
+
+	it('computes videoconference progress only when there are classes today', () => {
+		expect(videoconferenceProgress([{ momentoHoy: null }])).toBeNull();
+		expect(videoconferenceProgress([{ momentoHoy: 'terminada' }, { momentoHoy: 'proxima' }, {}])).toEqual({ done: 1, total: 2 });
+	});
+
+	it('picks the most recently created notification', () => {
+		const a = { ...notif(1, '2026-12-20'), titulo: 'Vieja', fechaCreacion: '2026-12-20T10:00:00' } as NotificacionLista;
+		const b = { ...notif(2, '2026-12-21'), titulo: 'Nueva', fechaCreacion: '2026-12-21T09:00:00' } as NotificacionLista;
+		expect(lastNotification([a, b])).toEqual({ titulo: 'Nueva', fecha: 'Lun 21/12' });
+		expect(lastNotification([])).toBeNull();
+		expect(lastNotification(null)).toBeNull();
 	});
 });

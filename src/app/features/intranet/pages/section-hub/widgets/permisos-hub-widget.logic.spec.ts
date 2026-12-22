@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CapabilityCatalogItem, RolCapabilityMatrixRow } from '@core/services';
-import { buildPermisosWidgetSummary, countSinDescripcion } from './permisos-hub-widget.logic';
+import { buildPermisosCharts, buildPermisosWidgetSummary, countSinDescripcion } from './permisos-hub-widget.logic';
 
 function cap(id: number, modulo: string, descripcion?: string): CapabilityCatalogItem {
 	return { id, codigo: `C_${id}`, nombre: `Cap ${id}`, modulo, descripcion, orden: id, estado: true };
@@ -39,5 +39,30 @@ describe('permisos-hub-widget.logic', () => {
 		expect(s.atencion).toEqual([]);
 		expect(s.kpis[0].tone).toBe('success');
 		expect(s.kpis[2].tone).toBe('success');
+	});
+
+	it('builds donut, heatmap and description progress', () => {
+		const c = buildPermisosCharts(catalog, [row(1, 'Admin', [1, 2, 3]), row(2, 'Vacío', []), row(3, 'Parcial', [1])]);
+		expect(c.donut?.map((d) => d.value)).toEqual([2, 1]);
+		expect(c.donutTotal).toBe(3);
+		expect(c.progress).toEqual({ value: 1, goal: 3 });
+		expect(c.heatmap?.rows).toHaveLength(3);
+		expect(c.heatmap?.rows[0].cells.every((x) => x.state === 'full')).toBe(true);
+		expect(c.heatmap?.rows[1].cells.every((x) => x.state === 'none')).toBe(true);
+		expect(c.heatmap?.rows[2].cells.some((x) => x.state === 'partial')).toBe(true);
+	});
+
+	it('hides charts without data and caps the heatmap size', () => {
+		const empty = buildPermisosCharts([], []);
+		expect(empty.donut).toBeNull();
+		expect(empty.heatmap).toBeNull();
+		expect(empty.progress).toBeNull();
+		const caps = Array.from({ length: 12 }, (_, i) => cap(i + 1, `Mod ${i}`, 'd'));
+		const rows = Array.from({ length: 10 }, (_, i) => row(i, `Rol ${i}`, [1]));
+		const big = buildPermisosCharts(caps, rows).heatmap;
+		expect(big?.rows).toHaveLength(8);
+		expect(big?.modulos).toHaveLength(10);
+		expect(big?.hiddenRoles).toBe(2);
+		expect(big?.hiddenModulos).toBe(2);
 	});
 });

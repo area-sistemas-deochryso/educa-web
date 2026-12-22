@@ -4,6 +4,9 @@ import type { HorarioResponseDto, SalonAdminListDto } from '@data/models';
 import type { ReporteRendimientoDto } from '../../admin/admin-rendimiento/models';
 import {
 	EMPTY_ACADEMICO_DATA,
+	buildDesvios,
+	buildEstudiantesPorGrado,
+	buildSalonesSegments,
 	countHorariosSinProfesor,
 	countSalonesSinHorario,
 	mapAtencion,
@@ -51,5 +54,25 @@ describe('academico-hub-widget.logic', () => {
 		expect(filas.map((f) => f.id)).toEqual(['salones-sin-horario', 'rendimiento']);
 		expect(filas[0].texto).toContain('1 salón activo sin horario');
 		expect(filas[1].texto).toContain('mayor desvío: C2 · S');
+	});
+
+	it('builds the salones donut segments and hides it without data', () => {
+		expect(buildSalonesSegments(10, 3).map((x) => x.value)).toEqual([7, 3]);
+		expect(buildSalonesSegments(4, 0)).toHaveLength(1);
+		expect(buildSalonesSegments(0, 0)).toEqual([]);
+		expect(buildSalonesSegments(null, 1)).toEqual([]);
+	});
+
+	it('groups students by grado in order', () => {
+		const s = (grado: string, gradoOrden: number, totalEstudiantes: number) => ({ id: 1, estado: true, grado, gradoOrden, totalEstudiantes }) as SalonAdminListDto;
+		const r = buildEstudiantesPorGrado([s('2do', 2, 10), s('1ro', 1, 5), s('1ro', 1, 7), s('3ro', 3, 0)]);
+		expect(r.map((x) => [x.label, x.value])).toEqual([['1ro', 12], ['2do', 10]]);
+	});
+
+	it('lists the courses with the largest deviation', () => {
+		const r = buildDesvios([curso(1, 0.5), curso(2, -3), curso(3, null)]);
+		expect(r[0].label).toBe('C2 · S');
+		expect(r[0].tone).toBe('danger');
+		expect(buildDesvios([curso(1, null)])).toEqual([]);
 	});
 });

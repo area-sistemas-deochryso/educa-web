@@ -1,3 +1,4 @@
+import type { ChartDatum } from './charts';
 import type { AsistenciaAdminEstadisticas, SolicitudJustificacionAsistenciaDto } from '@data/models';
 
 export type HubKpiTone = 'ok' | 'warn' | 'danger' | 'neutral';
@@ -124,4 +125,27 @@ export function buildAsistenciaAttention(
 	}
 
 	return rows.slice(0, MAX_ATTENTION_ROWS);
+}
+
+export interface AsistenciaDonutData {
+	readonly segments: ChartDatum[];
+	readonly centerValue: string;
+}
+
+/** Donut del día (presentes / tardanzas / faltas). `null` si no hay registros que graficar. */
+export function buildAsistenciaDonut(stats: AsistenciaAdminEstadisticas | null): AsistenciaDonutData | null {
+	if (!stats) return null;
+	const segments: ChartDatum[] = [
+		{ label: 'Presentes', value: stats.asistio, tone: 'success' },
+		{ label: 'Tardanzas', value: stats.tardanza, tone: 'warn' },
+		{ label: 'Faltas', value: stats.falta, tone: 'danger' },
+	];
+	if (segments.every((s) => !(s.value > 0))) return null;
+	return { segments, centerValue: `${Math.round(stats.porcentajeAsistencia)}%` };
+}
+
+/** Barra de pendientes: solo existe si la fuente está disponible (`null` = sin permiso o con error). */
+export function buildAsistenciaPending(pendingJustifications: number | null): ChartDatum[] {
+	if (pendingJustifications === null) return [];
+	return [{ label: 'Justificaciones', value: pendingJustifications, tone: pendingJustifications > 0 ? 'warn' : 'success' }];
 }

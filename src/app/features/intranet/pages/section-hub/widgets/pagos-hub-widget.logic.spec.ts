@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PanelCobranza } from '@data/models';
-import { alumnosDeuda1a30, mapAtencion, mapKpis } from './pagos-hub-widget.logic';
+import { alumnosDeuda1a30, mapAgingChart, mapAtencion, mapKpis, mapSituacionChart } from './pagos-hub-widget.logic';
 
 function panel(over: Partial<PanelCobranza> = {}): PanelCobranza {
 	return {
@@ -64,5 +64,19 @@ describe('pagos-hub-widget.logic', () => {
 		expect(filas[2].ruta).toBe('/intranet/admin/pagos/fichas');
 		expect(mapAtencion(panel({ aging: [], conteos: { ...base.conteos, conDatosSinConfirmar: 0 } }), 0)).toEqual([]);
 		expect(mapAtencion(null, 1).map((f) => f.id)).toEqual(['fichas-sin-promover']);
+	});
+
+	it('builds the situation chart omitting empty segments', () => {
+		const data = mapSituacionChart(panel({ conteos: { alDia: 80, pagoParcial: 0, conDeuda: 10, conDatosSinConfirmar: 3, sinCargos: 0 } }));
+		expect(data.map((d) => d.label)).toEqual(['Al día', 'Con deuda']);
+		expect(mapSituacionChart(null)).toEqual([]);
+		expect(mapSituacionChart(panel({ anioSinParametros: true }))).toEqual([]);
+	});
+
+	it('builds the aging chart with labels and escalating tone', () => {
+		const data = mapAgingChart(panel());
+		expect(data.map((d) => d.label)).toEqual(['1-30 días', '+90 días']);
+		expect(data.map((d) => d.tone)).toEqual(['warn', 'danger']);
+		expect(mapAgingChart(panel({ aging: [] }))).toEqual([]);
 	});
 });

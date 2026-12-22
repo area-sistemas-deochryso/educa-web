@@ -10,7 +10,16 @@ import { EduSkeleton } from '@edu-ui';
 import { dateToYmd } from '@shared/utils';
 import { VideoconferenciasFacade } from '@features/intranet/pages/cross-role/videoconferencias/services/videoconferencias.facade';
 import { HubWidgetsFacade } from './hub-widgets.facade';
-import { mapAtencion, mapKpis, pendingVideoconferencesToday, windowYears } from './comunicacion-hub-widget.logic';
+import { ChartBarsComponent, ChartProgressComponent } from './charts';
+import {
+	buildWeekTimeline,
+	lastNotification,
+	mapAtencion,
+	mapKpis,
+	pendingVideoconferencesToday,
+	videoconferenceProgress,
+	windowYears,
+} from './comunicacion-hub-widget.logic';
 
 const CAPABILITY_EVENTS = 'EVENTOS_CALENDARIO_API_MANAGE';
 const CAPABILITY_CALENDAR = 'CALENDARIO_PAGE_USE';
@@ -21,7 +30,7 @@ const NOTIFICATIONS_PAGE_SIZE = 100;
 @Component({
 	selector: 'app-comunicacion-hub-widget',
 	standalone: true,
-	imports: [RouterLink, EduSkeleton],
+	imports: [RouterLink, EduSkeleton, ChartBarsComponent, ChartProgressComponent],
 	templateUrl: './comunicacion-hub-widget.component.html',
 	styleUrl: './comunicacion-hub-widget.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +60,12 @@ export class ComunicacionHubWidgetComponent implements OnInit {
 		}),
 	);
 	protected readonly atencion = computed(() => mapAtencion(this.events(), this.today()));
+	protected readonly timeline = computed(() => buildWeekTimeline(this.events(), this.today()));
+	protected readonly vcProgress = computed(() =>
+		environment.features.videoconferencias ? videoconferenceProgress(this.videoconferences.vm().items) : null,
+	);
+	protected readonly lastNotif = computed(() => lastNotification(this.notifications()));
+	protected readonly hasCharts = computed(() => !!this.timeline() || !!this.vcProgress() || !!this.lastNotif());
 	/** Sin ningún dato (todo falló) el widget se oculta. */
 	protected readonly hasData = computed(() => this.kpis().length > 0);
 

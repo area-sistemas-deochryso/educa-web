@@ -1,4 +1,5 @@
 import type { SaturationPattern } from '../../admin/sistema/runtime-health/models/runtime-health.models';
+import type { ChartDatum, ChartTone, GaugeThresholds } from './charts';
 
 export type DiagnosticoKpiTone = 'danger' | 'warn' | 'success' | 'neutral';
 
@@ -19,6 +20,8 @@ export interface DiagnosticoAtencion {
 /** Datos mínimos que el widget necesita de cada fuente (null = no disponible o sin permiso). */
 export interface DiagnosticoRuntime {
 	pattern: SaturationPattern;
+	threadPool?: { workerThreadsBusy: number; workerThreadsMax: number };
+	requests?: { p95Ms: number; countLast5Min?: number };
 }
 
 export interface DiagnosticoBlocking {
@@ -27,6 +30,7 @@ export interface DiagnosticoBlocking {
 
 export interface DiagnosticoQuery {
 	avgCpuMs: number;
+	sqlText?: string;
 }
 
 /** CPU promedio (ms) desde la cual una consulta se considera lenta. */
@@ -139,3 +143,76 @@ export function mapAtencion(
 	}
 	return filas;
 }
+
+// #region Gráficos
+
+/** Ocupación del ThreadPool (%) desde la cual se pasa a atención / crítico. */
+export const THREADPOOL_THRESHOLDS: GaugeThresholds = { warn: 70, danger: 90 };
+/** Latencia p95 (ms) desde la cual se pasa a atención / crítico; la escala del medidor llega a LATENCY_MAX_MS. */
+export const LATENCY_THRESHOLDS: GaugeThresholds = { warn: 500, danger: 1000 };
+export const LATENCY_MAX_MS = 2000;
+const QUERY_LABEL_MAX = 30;
+const TOP_QUERIES = 5;
+
+export interface DiagnosticoGauge {
+	value: number;
+	label: string;
+	detail: string;
+	unit: string;
+	max: number;
+	thresholds: GaugeThresholds;
+}
+
+/** Ocupación del ThreadPool de workers; null si no hay telemetría válida. */
+export function threadPoolGauge(runtime: DiagnosticoRuntime | null): DiagnosticoGauge | null {
+	const tp = runtime?.threadPool;
+	if (!tp || tp.workerThreadsMax <= 0) return null;
+	const busy = Math.max(0, tp.workerThreadsBusy);
+	return {
+		value: Math.round((busy / tp.workerThreadsMax) * 100),
+		label: 'ThreadPool ocupado',
+		detail: `${busy} de ${tp.workerThreadsMax} hilos`,
+		unit: '%',
+		max: 100,
+		thresholds: THREADPOOL_THRESHOLDS,
+	};
+}
+
+/** Latencia p95 de requests; null si no hay tráfico reciente o dato. */
+export function latencyGauge(runtime: DiagnosticoRuntime | null): DiagnosticoGauge | null {
+	const req = runtime?.requests;
+	if (!req || req.p95Ms === undefined || req.p95Ms === null) return null;
+	if (req.p95Ms <= 0 && !req.countLast5Min) return null;
+	return {
+		value: Math.round(req.p95Ms),
+		label: 'Latencia p95',
+		detail: `Atención desde ${LATENCY_THRESHOLDS.warn} ms`,
+		unit: ' ms',
+		max: LATENCY_MAX_MS,
+		thresholds: LATENCY_THRESHOLDS,
+	};
+}
+
+function queryLabel(sqlText: string | undefined, index: number): string {
+	const clean = (sqlText ?? '').replace(/\s+/g, ' ').trim();
+	const short = clean.length > QUERY_LABEL_MAX ? `${clean.slice(0, QUERY_LABEL_MAX - 1)}…` : clean;
+	return `${index + 1}. ${short || 'Consulta'}`;
+}
+
+function queryTone(avgCpuMs: number): ChartTone {
+	if (avgCpuMs >= SLOW_QUERY_CPU_MS * 3) return 'danger';
+	if (avgCpuMs >= SLOW_QUERY_CPU_MS) return 'warn';
+	return 'info';
+}
+
+/** Top 5 de consultas por CPU promedio (ms); vacío si no hay consultas. */
+export function slowQueryBars(queries: DiagnosticoQuery[] | null): ChartDatum[] {
+	if (!queries) return [];
+	return [...queries]
+		.filter((q) => q.avgCpuMs > 0)
+		.sort((a, b) => b.avgCpuMs - a.avgCpuMs)
+		.slice(0, TOP_QUERIES)
+		.map((q, i) => ({ label: queryLabel(q.sqlText, i), value: Math.round(q.avgCpuMs), tone: queryTone(q.avgCpuMs) }));
+}
+
+// #endregion

@@ -9,9 +9,45 @@
 	padding: 0;
 }
 
+.overview {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+
+	@media (min-width: 992px) {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+		align-items: start;
+	}
+}
+
+.charts {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+
+	@media (min-width: 640px) and (max-width: 991px) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.chart-card {
+	min-width: 0;
+	padding: 12px 14px;
+	border: 1px solid var(--surface-border);
+	border-radius: 10px;
+	background: var(--surface-card);
+	color: var(--eduui-brand-ink);
+}
+
+.chart-card__title {
+	margin: 0 0 8px;
+	font-size: 0.8125rem;
+	font-weight: 700;
+}
+
 .kpis {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 	gap: 8px;
 	margin: 0;
 	padding: 0;

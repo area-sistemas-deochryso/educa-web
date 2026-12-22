@@ -1,5 +1,6 @@
 import type { PanelCobranza } from '@data/models';
 import { formatCantidad, formatSoles } from '@shared/utils';
+import type { ChartDatum } from './charts';
 
 export type PagosKpiTone = 'danger' | 'warn' | 'success' | 'neutral';
 
@@ -81,4 +82,35 @@ export function mapAtencion(panel: PanelCobranza | null, fichasSinPromover: numb
 		});
 	}
 	return filas;
+}
+
+/** Alumnos por situación de cobranza; omite los tramos en cero. Sin año parametrizado o sin alumnos devuelve []. */
+/** Alumnos con cargos por situación (misma base que el panel de cobranza); «sin dato» y «sin cargos» no suman a esa base. */
+export function mapSituacionChart(panel: PanelCobranza | null): ChartDatum[] {
+	if (!panel || panel.anioSinParametros) return [];
+	const c = panel.conteos;
+	const items: ChartDatum[] = [
+		{ label: 'Al día', value: c.alDia, tone: 'success' },
+		{ label: 'Pago parcial', value: c.pagoParcial, tone: 'warn' },
+		{ label: 'Con deuda', value: c.conDeuda, tone: 'danger' },
+	];
+	return items.filter((i) => i.value > 0);
+}
+
+function tramoLabel(desde: number, hasta: number | null, etiqueta: string): string {
+	if (hasta === null) return `+${Math.max(desde - 1, 0)} días`;
+	if (desde > 0 && hasta > 0) return `${desde}-${hasta} días`;
+	return etiqueta;
+}
+
+/** Alumnos con deuda por antigüedad; el tono sube de warn a danger con la antigüedad. [] si no hay deuda. */
+export function mapAgingChart(panel: PanelCobranza | null): ChartDatum[] {
+	if (!panel || panel.anioSinParametros) return [];
+	const tramos = [...panel.aging].sort((a, b) => a.desde - b.desde);
+	if (!tramos.some((t) => t.alumnos > 0)) return [];
+	return tramos.map((t) => ({
+		label: tramoLabel(t.desde, t.hasta, t.etiqueta),
+		value: t.alumnos,
+		tone: t.desde > 60 ? 'danger' : 'warn',
+	}));
 }

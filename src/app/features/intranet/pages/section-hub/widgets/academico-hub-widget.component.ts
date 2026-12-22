@@ -11,19 +11,23 @@ import type { ReporteRendimientoDto } from '../../admin/admin-rendimiento/models
 import {
 	type AcademicoData,
 	activeSalones,
+	buildDesvios,
+	buildEstudiantesPorGrado,
+	buildSalonesSegments,
 	countHorariosSinProfesor,
 	countSalonesSinHorario,
 	mapAtencion,
 	mapKpis,
 	summarizePerformance,
 } from './academico-hub-widget.logic';
+import { ChartBarsComponent, ChartDonutComponent } from './charts';
 import { HubWidgetsFacade } from './hub-widgets.facade';
 
 /** Widget en vivo del hub «Académico»: KPIs de cursos, salones, horarios y rendimiento, y filas que requieren atención. Falla en silencio. */
 @Component({
 	selector: 'app-academico-hub-widget',
 	standalone: true,
-	imports: [RouterLink, EduSkeleton],
+	imports: [RouterLink, EduSkeleton, ChartDonutComponent, ChartBarsComponent],
 	templateUrl: './academico-hub-widget.component.html',
 	styleUrl: './academico-hub-widget.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +67,20 @@ export class AcademicoHubWidgetComponent implements OnInit {
 
 	protected readonly kpis = computed(() => mapKpis(this.data()));
 	protected readonly atencion = computed(() => mapAtencion(this.data()));
+	protected readonly salonesSegments = computed(() => {
+		const d = this.data();
+		return buildSalonesSegments(d.salonesActivos, d.salonesSinHorario);
+	});
+	protected readonly salonesTotal = computed(() => String(this.salonesSegments().reduce((n, s) => n + s.value, 0)));
+	protected readonly gradoBars = computed(() => {
+		const salones = this.salones();
+		return salones ? buildEstudiantesPorGrado(salones) : [];
+	});
+	protected readonly desvioBars = computed(() => {
+		const r = this.rendimiento();
+		return r ? buildDesvios(r) : [];
+	});
+	protected readonly hasCharts = computed(() => this.salonesSegments().length > 0 || this.gradoBars().length > 0 || this.desvioBars().length > 0);
 	/** Sin ningún dato (todas las fuentes fallaron) el widget se oculta. */
 	protected readonly hasData = computed(() => this.kpis().length > 0);
 

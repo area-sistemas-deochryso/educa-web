@@ -19,6 +19,28 @@
 					}
 				</div>
 			}
+			@if (hasCharts()) {
+				<div class="academico-widget__charts">
+					@if (salonesSegments().length) {
+						<div class="academico-widget__chart">
+							<h3>Salones con horario</h3>
+							<app-chart-donut [segments]="salonesSegments()" centerLabel="Salones" [centerValue]="salonesTotal()" ariaTitle="Salones activos con y sin horario" />
+						</div>
+					}
+					@if (gradoBars().length) {
+						<div class="academico-widget__chart">
+							<h3>Estudiantes por grado</h3>
+							<app-chart-bars [items]="gradoBars()" ariaTitle="Estudiantes por grado" />
+						</div>
+					}
+					@if (desvioBars().length) {
+						<div class="academico-widget__chart">
+							<h3>Mayores desvíos de rendimiento (puntos)</h3>
+							<app-chart-bars [items]="desvioBars()" ariaTitle="Cursos con mayor desvío de rendimiento, en puntos" />
+						</div>
+					}
+				</div>
+			}
 			<div class="academico-widget__attention">
 				<div class="academico-widget__attention-head">
 					<h3>Requiere atención</h3>

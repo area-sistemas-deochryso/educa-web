@@ -1,0 +1,75 @@
+@use './chart-base' as base;
+
+@include base.chart-tones;
+
+:host {
+	display: block;
+}
+
+.gauge {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.25rem;
+	margin: 0;
+}
+
+.gauge__svg {
+	width: 100%;
+	max-width: 12rem;
+}
+
+.gauge__track {
+	stroke: var(--surface-border);
+}
+
+.gauge__fill {
+	stroke: var(--tone);
+}
+
+.gauge__value {
+	font-size: 18px;
+	font-weight: 700;
+	fill: var(--eduui-brand-ink);
+}
+
+.gauge__min,
+.gauge__max {
+	font-size: 7px;
+	fill: var(--text-color-secondary);
+}
+
+.gauge__caption {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.375rem;
+	font-size: 0.8125rem;
+}
+
+.gauge__label {
+	color: var(--text-color-secondary);
+}
+
+// Estado en texto (no depende solo del color): fondo suave + texto del tono (>= 4.5:1).
+.gauge__state {
+	padding: 0.0625rem 0.5rem;
+	border-radius: 999px;
+	background: var(--tone-bg);
+	color: var(--tone-fg);
+	font-size: 0.75rem;
+	font-weight: 700;
+}
+
+@keyframes gauge-in {
+	from {
+		stroke-dasharray: 0 100;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.animate {
+		animation: gauge-in 0.7s ease-out both;
+	}
+}

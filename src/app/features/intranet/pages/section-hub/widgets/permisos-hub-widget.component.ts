@@ -5,7 +5,8 @@ import { RouterLink } from '@angular/router';
 import { UserPermissionsService } from '@core/services/permissions';
 import { EduSkeleton } from '@edu-ui';
 import { HubWidgetsFacade } from './hub-widgets.facade';
-import { buildPermisosWidgetSummary, type PermisosWidgetSummary } from './permisos-hub-widget.logic';
+import { BlockIllustrationComponent, ChartDonutComponent, ChartProgressComponent } from './charts';
+import { HEATMAP_STATE_TEXT, buildPermisosWidgetSummary, type PermisosWidgetSummary } from './permisos-hub-widget.logic';
 
 const CAPABILITY_PERMISOS = 'PERMISOS_ROL_API_MANAGE';
 
@@ -13,7 +14,7 @@ const CAPABILITY_PERMISOS = 'PERMISOS_ROL_API_MANAGE';
 @Component({
 	selector: 'app-permisos-hub-widget',
 	standalone: true,
-	imports: [RouterLink, EduSkeleton],
+	imports: [RouterLink, EduSkeleton, ChartDonutComponent, ChartProgressComponent, BlockIllustrationComponent],
 	templateUrl: './permisos-hub-widget.component.html',
 	styleUrl: './permisos-hub-widget.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +30,9 @@ export class PermisosHubWidgetComponent implements OnInit {
 
 	protected readonly kpis = computed(() => this.summary()?.kpis ?? []);
 	protected readonly atencion = computed(() => this.summary()?.atencion ?? []);
+	protected readonly charts = computed(() => this.summary()?.charts ?? null);
+	protected readonly heatmapStateText = HEATMAP_STATE_TEXT;
+	protected readonly heatmapSymbol = { full: '●', partial: '◐', none: '○' } as const;
 	/** Sin datos (la carga falló) el widget se oculta. */
 	protected readonly hasData = computed(() => this.summary() !== null);
 

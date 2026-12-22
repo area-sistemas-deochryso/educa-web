@@ -9,13 +9,31 @@
 			<edu-skeleton height="3rem" />
 		} @else {
 			@if (kpis().length) {
-				<div class="pagos-widget__kpis">
-					@for (kpi of kpis(); track kpi.id) {
-						<article class="pagos-widget__kpi pagos-widget__kpi--{{ kpi.tone }}">
-							<span class="pagos-widget__kpi-title">{{ kpi.titulo }}</span>
-							<strong class="pagos-widget__kpi-value">{{ kpi.valor }}</strong>
-							<span class="pagos-widget__kpi-sub">{{ kpi.subtitulo }}</span>
-						</article>
+				<div class="pagos-widget__overview">
+					<div class="pagos-widget__kpis">
+						@for (kpi of kpis(); track kpi.id) {
+							<article class="pagos-widget__kpi pagos-widget__kpi--{{ kpi.tone }}">
+								<span class="pagos-widget__kpi-title">{{ kpi.titulo }}</span>
+								<strong class="pagos-widget__kpi-value">{{ kpi.valor }}</strong>
+								<span class="pagos-widget__kpi-sub">{{ kpi.subtitulo }}</span>
+							</article>
+						}
+					</div>
+					@if (situacion().length || aging().length) {
+						<div class="pagos-widget__charts">
+							@if (situacion().length) {
+								<div class="pagos-widget__chart">
+									<h3>Alumnos por situación</h3>
+									<app-chart-stacked-bar [segments]="situacion()" ariaTitle="Alumnos por situación de pago" />
+								</div>
+							}
+							@if (aging().length) {
+								<div class="pagos-widget__chart">
+									<h3>Antigüedad de la deuda</h3>
+									<app-chart-bars [items]="aging()" orientation="vertical" ariaTitle="Alumnos con deuda por antigüedad" />
+								</div>
+							}
+						</div>
 					}
 				</div>
 			}

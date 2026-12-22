@@ -8,7 +8,8 @@ import { FICHA_SITUACION, type PanelCobranza } from '@data/models';
 import { EduSkeleton } from '@edu-ui';
 import { PanelCobranzaFacade } from '../../admin/pagos/panel-cobranza/panel-cobranza.facade';
 import { HubWidgetsFacade } from './hub-widgets.facade';
-import { mapAtencion, mapKpis } from './pagos-hub-widget.logic';
+import { ChartBarsComponent, ChartStackedBarComponent } from './charts';
+import { mapAgingChart, mapAtencion, mapKpis, mapSituacionChart } from './pagos-hub-widget.logic';
 
 const CAPABILITY_PAGOS = 'PAGOS_API_MANAGE';
 
@@ -16,7 +17,7 @@ const CAPABILITY_PAGOS = 'PAGOS_API_MANAGE';
 @Component({
 	selector: 'app-pagos-hub-widget',
 	standalone: true,
-	imports: [RouterLink, EduSkeleton],
+	imports: [RouterLink, EduSkeleton, ChartStackedBarComponent, ChartBarsComponent],
 	templateUrl: './pagos-hub-widget.component.html',
 	styleUrl: './pagos-hub-widget.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +37,8 @@ export class PagosHubWidgetComponent implements OnInit {
 		const p = this.panel();
 		return p ? mapKpis(p) : [];
 	});
+	protected readonly situacion = computed(() => mapSituacionChart(this.panel()));
+	protected readonly aging = computed(() => mapAgingChart(this.panel()));
 	protected readonly atencion = computed(() => mapAtencion(this.panel(), this.fichas()));
 	/** Sin ningún dato (todo falló o el año no tiene parámetros) el widget se oculta. */
 	protected readonly hasData = computed(() => this.kpis().length > 0 || this.fichas() !== null);

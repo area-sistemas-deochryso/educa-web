@@ -6,7 +6,17 @@ import { Observable, catchError, of } from 'rxjs';
 import { environment } from '@config/environment';
 import { UserPermissionsService } from '@core/services/permissions';
 import { EduSkeleton } from '@edu-ui';
-import { type DiagnosticoBlocking, type DiagnosticoQuery, type DiagnosticoRuntime, mapAtencion, mapKpis } from './diagnostico-hub-widget.logic';
+import { BlockIllustrationComponent, ChartBarsComponent, ChartGaugeComponent } from './charts';
+import {
+	type DiagnosticoBlocking,
+	type DiagnosticoQuery,
+	type DiagnosticoRuntime,
+	latencyGauge,
+	mapAtencion,
+	mapKpis,
+	slowQueryBars,
+	threadPoolGauge,
+} from './diagnostico-hub-widget.logic';
 import { HubWidgetsFacade } from './hub-widgets.facade';
 
 const CAP_RUNTIME = 'SISTEMA_RUNTIME_HEALTH_API_VIEW';
@@ -16,10 +26,10 @@ const CAP_DB = 'SISTEMA_DB_DIAGNOSTICS_API_VIEW';
 @Component({
 	selector: 'app-diagnostico-hub-widget',
 	standalone: true,
-	imports: [RouterLink, EduSkeleton],
+	imports: [RouterLink, EduSkeleton, ChartGaugeComponent, ChartBarsComponent, BlockIllustrationComponent],
 	templateUrl: './diagnostico-hub-widget.component.html',
 	// Mismo lenguaje visual que el widget de Pagos: se reutilizan sus estilos.
-	styleUrl: './pagos-hub-widget.component.scss',
+	styleUrls: ['./pagos-hub-widget.component.scss', './diagnostico-hub-widget.component.scss'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DiagnosticoHubWidgetComponent implements OnInit {
@@ -38,6 +48,10 @@ export class DiagnosticoHubWidgetComponent implements OnInit {
 
 	protected readonly kpis = computed(() => mapKpis(this.runtime(), this.blocking(), this.queries()));
 	protected readonly atencion = computed(() => mapAtencion(this.runtime(), this.blocking(), this.queries()));
+	protected readonly threadGauge = computed(() => threadPoolGauge(this.runtime()));
+	protected readonly latGauge = computed(() => latencyGauge(this.runtime()));
+	protected readonly queryBars = computed(() => slowQueryBars(this.queries()));
+	protected readonly hasCharts = computed(() => !!this.threadGauge() || !!this.latGauge() || this.queryBars().length > 0);
 	/** Sin ninguna fuente disponible (todo falló) el widget se oculta. */
 	protected readonly hasData = computed(() => this.kpis().length > 0);
 

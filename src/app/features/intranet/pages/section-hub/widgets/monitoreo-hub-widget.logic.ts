@@ -1,4 +1,32 @@
 import type { BadgeLevel, HubBadges, HubExtras } from '../../admin/monitoreo/models/monitoreo-hub-badges.models';
+import type { ChartDatum } from './charts';
+
+/** Donut de correos por estado (enviados/pendientes/fallidos) y la ventana que cubre. Vacío si no hay envíos. */
+export function mapMonitoreoCorreosChart(extras: HubExtras): { segments: ChartDatum[]; total: number; window: string } {
+	const o = extras.outbox;
+	if (!o) return { segments: [], total: 0, window: '' };
+	const segments: ChartDatum[] = [
+		{ label: 'Enviados', value: o.enviados, tone: 'success' },
+		{ label: 'Pendientes', value: o.pendientes, tone: 'warn' },
+		{ label: 'Fallidos', value: o.fallidos, tone: 'danger' },
+	];
+	const total = segments.reduce((sum, s) => sum + Math.max(0, s.value || 0), 0);
+	return total > 0 ? { segments, total, window: o.timeWindowLabel ?? '' } : { segments: [], total: 0, window: '' };
+}
+
+/** Barras de pendientes de revisión por tema. Omite lo que no cargó; vacío si todo es 0. */
+export function mapMonitoreoPendientesBars(extras: HubExtras): ChartDatum[] {
+	const rows: { label: string; value: number | null; tone: ChartDatum['tone'] }[] = [
+		{ label: 'Errores nuevos', value: extras.errorsNuevos, tone: 'danger' },
+		{ label: 'Reportes nuevos', value: extras.reportesNuevos, tone: 'warn' },
+		{ label: 'Reportes en curso', value: extras.reportesEnProgreso, tone: 'info' },
+		{ label: 'Candidatas a bloqueo', value: extras.candidatosBlacklist, tone: 'warn' },
+		{ label: 'Rechazos rate limit (1 h)', value: extras.rateLimitRechazados, tone: 'danger' },
+	];
+	const known: ChartDatum[] = [];
+	for (const r of rows) if (r.value !== null) known.push({ label: r.label, value: r.value, tone: r.tone });
+	return known.some((r) => r.value > 0) ? known : [];
+}
 
 export type MonitoreoKpiTone = 'danger' | 'warn' | 'success';
 

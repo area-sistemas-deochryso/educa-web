@@ -4,6 +4,8 @@ import type { AsistenciaAdminEstadisticas, SolicitudJustificacionAsistenciaDto }
 
 import {
 	buildAsistenciaAttention,
+	buildAsistenciaDonut,
+	buildAsistenciaPending,
 	buildAsistenciaKpis,
 	countPendingJustifications,
 	presentTone,
@@ -83,5 +85,22 @@ describe('asistencia-hub-widget.logic', () => {
 		const rows = buildAsistenciaAttention(stats({ total: 10, falta: 1, incompletas: 2, tardanza: 3 }), 5);
 		expect(rows.map((r) => r.id)).toEqual(['justificaciones', 'faltas', 'incompletas', 'tardanzas']);
 		expect(rows[0].route).toBe('/intranet/justificacion-asistencia');
+	});
+
+	it('donut sin datos o sin registros no se dibuja', () => {
+		expect(buildAsistenciaDonut(null)).toBeNull();
+		expect(buildAsistenciaDonut(stats())).toBeNull();
+	});
+
+	it('donut arma segmentos y % central', () => {
+		const donut = buildAsistenciaDonut(stats({ total: 20, asistio: 17, tardanza: 2, falta: 1, porcentajeAsistencia: 85 }));
+		expect(donut?.segments.map((s) => s.value)).toEqual([17, 2, 1]);
+		expect(donut?.centerValue).toBe('85%');
+	});
+
+	it('pendientes: vacío sin fuente, tono según cantidad', () => {
+		expect(buildAsistenciaPending(null)).toEqual([]);
+		expect(buildAsistenciaPending(0)[0].tone).toBe('success');
+		expect(buildAsistenciaPending(4)[0]).toMatchObject({ value: 4, tone: 'warn' });
 	});
 });

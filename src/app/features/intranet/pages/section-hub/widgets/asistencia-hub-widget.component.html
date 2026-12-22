@@ -1,7 +1,10 @@
 @if (enabled) {
 	<section class="ahw" aria-label="Resumen de asistencia de hoy" [attr.aria-busy]="loading()">
 		<header class="ahw__head">
-			<h2 class="ahw__title">Hoy en asistencia</h2>
+			<div class="ahw__heading">
+				<app-block-illustration class="ahw__art" kind="asistencia" />
+				<h2 class="ahw__title">Hoy en asistencia</h2>
+			</div>
 			<button type="button" class="ahw__refresh" [disabled]="loading()" (click)="load()" aria-label="Actualizar resumen">
 				<i class="pi pi-refresh" [class.pi-spin]="loading()" aria-hidden="true"></i>
 			</button>
@@ -15,6 +18,7 @@
 			</div>
 			<app-skeleton-loader variant="card" height="72px" />
 		} @else if (kpis().length > 0) {
+			<div class="ahw__body">
 			<ul class="ahw__kpis">
 				@for (kpi of kpis(); track kpi.id) {
 					<li class="kpi" [class]="'kpi kpi--' + kpi.tone">
@@ -24,6 +28,22 @@
 					</li>
 				}
 			</ul>
+
+			@if (donut(); as d) {
+				<div class="ahw__chart">
+					<h3 class="ahw__subtitle">Asistencia del día</h3>
+					<app-chart-donut [segments]="d.segments" centerLabel="asistencia" [centerValue]="d.centerValue" ariaTitle="Asistencia de hoy" />
+					@if (pendingBars().length > 0) {
+						<app-chart-bars class="ahw__pending" [items]="pendingBars()" ariaTitle="Pendientes de revisión" />
+					}
+				</div>
+			} @else if (pendingBars().length > 0) {
+				<div class="ahw__chart">
+					<h3 class="ahw__subtitle">Pendientes</h3>
+					<app-chart-bars [items]="pendingBars()" ariaTitle="Pendientes de revisión" />
+				</div>
+			}
+			</div>
 
 			<div class="ahw__attention">
 				<h3 class="ahw__subtitle">Requiere atención</h3>

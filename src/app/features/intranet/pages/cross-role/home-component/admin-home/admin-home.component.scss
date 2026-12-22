@@ -32,6 +32,36 @@
 // #endregion
 
 // #region Saludo
+.inicio-header {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 0.75rem 1.5rem;
+	overflow: hidden;
+	padding: 1.25rem 1.5rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 20px;
+	background: var(--eduui-brand-primary-soft-bg);
+	color: var(--eduui-brand-primary-soft-fg);
+}
+
+// Forma decorativa: hereda el color de marca y queda detras del texto.
+.inicio-deco {
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: min(18rem, 60%);
+	height: 100%;
+	pointer-events: none;
+}
+
+.inicio-header__texto,
+.inicio-conteo {
+	position: relative;
+}
+
 .inicio-header h1 {
 	margin: 0;
 	font-size: 2.25rem;
@@ -45,7 +75,7 @@
 	margin: 0 0 0.375rem;
 	font-size: 0.875rem;
 	font-weight: 500;
-	color: var(--text-color-secondary);
+	color: var(--eduui-brand-primary-soft-fg);
 
 	&::first-letter {
 		text-transform: uppercase;
@@ -55,7 +85,30 @@
 .inicio-resumen {
 	margin: 0.5rem 0 0;
 	font-size: 1rem;
-	color: var(--text-color-secondary);
+	color: var(--eduui-brand-primary-soft-fg);
+}
+
+.inicio-conteo {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.375rem;
+	margin: 0;
+	padding: 0.375rem 0.875rem;
+	border-radius: 999px;
+	background: var(--surface-card);
+	font-size: 0.8125rem;
+	color: var(--text-color);
+
+	strong {
+		font-size: 1.125rem;
+		color: var(--eduui-brand-ink);
+	}
+}
+
+@media (max-width: 600px) {
+	.inicio-header h1 {
+		font-size: 1.75rem;
+	}
 }
 // #endregion
 
@@ -69,39 +122,5 @@
 	border: 1px solid var(--surface-border);
 	border-radius: 20px;
 	background: var(--surface-card);
-}
-
-.bloque__header {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem;
-}
-
-.bloque__titulo {
-	display: flex;
-	align-items: center;
-	gap: 0.625rem;
-	margin: 0;
-	font-size: 1.0625rem;
-	font-weight: 700;
-	color: var(--eduui-brand-ink);
-}
-
-// 44 px touch target; brand text color (light and dark variants) keeps AA contrast.
-.bloque__link {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.375rem;
-	min-height: 44px;
-	font-size: 0.875rem;
-	font-weight: 600;
-	color: var(--eduui-brand-primary-soft-fg);
-	text-decoration: none;
-
-	&:hover {
-		text-decoration: underline;
-	}
 }
 // #endregion
