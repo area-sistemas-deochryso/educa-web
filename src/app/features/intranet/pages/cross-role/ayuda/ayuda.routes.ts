@@ -18,7 +18,7 @@ export default [
 			import('./sections/ayuda-ticket/ayuda-ticket.component').then(
 				(m) => m.AyudaTicketComponent,
 			),
-		title: 'Intranet - Ayuda: Generar ticket',
+		title: 'Intranet - Ayuda: Tickets',
 	},
 	{
 		path: 'salud-sede',
