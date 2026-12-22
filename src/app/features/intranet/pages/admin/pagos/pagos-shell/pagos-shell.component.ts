@@ -6,6 +6,7 @@ import { filter, map } from 'rxjs/operators';
 
 import { PageHeaderComponent } from '@intranet-shared/components';
 
+import { HubSiblingsNavComponent } from '@features/intranet/pages/section-hub';
 import { PagosScreen, SCREEN_HEADERS } from './pagos-nav.config';
 import { PagosNavComponent } from './pagos-nav.component';
 // #endregion
@@ -17,7 +18,7 @@ import { PagosNavComponent } from './pagos-nav.component';
 @Component({
 	selector: 'app-pagos-shell',
 	standalone: true,
-	imports: [RouterOutlet, PageHeaderComponent, PagosNavComponent],
+	imports: [RouterOutlet, PageHeaderComponent, PagosNavComponent, HubSiblingsNavComponent],
 	templateUrl: './pagos-shell.component.html',
 	styleUrl: './pagos-shell.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

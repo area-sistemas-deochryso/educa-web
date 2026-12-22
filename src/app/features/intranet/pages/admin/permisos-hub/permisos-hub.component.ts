@@ -9,6 +9,7 @@ import { PermissionsService } from '@core/services';
 import { UserPermissionsService } from '@core/services/permissions';
 import { ConclusionBlockComponent, PageContainerComponent } from '@shared/components';
 
+import { HubSiblingsNavComponent } from '../../section-hub/hub-siblings-nav.component';
 import { PERMISOS_SECTIONS, type PermisosSection } from './permisos.catalog';
 import { PermisosNavComponent } from './permisos-nav.component';
 import { buildConclusion, buildStats, type PermisosStats } from './permisos-hub.summary';
@@ -19,7 +20,7 @@ import { buildPermisosMatrix, type PermisosMatrix } from './permisos-matrix';
 @Component({
 	selector: 'app-permisos-hub',
 	standalone: true,
-	imports: [NgTemplateOutlet, RouterLink, PageContainerComponent, ConclusionBlockComponent, PermisosNavComponent],
+	imports: [NgTemplateOutlet, RouterLink, PageContainerComponent, ConclusionBlockComponent, PermisosNavComponent, HubSiblingsNavComponent],
 	templateUrl: './permisos-hub.component.html',
 	styleUrl: './permisos-hub.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

@@ -6,6 +6,7 @@ import { environment } from '@config/environment';
 import { UserPermissionsService } from '@core/services';
 import { ConclusionBlockComponent, PageContainerComponent, ToneChipComponent } from '@shared/components';
 
+import { HubSiblingsNavComponent } from '../../section-hub/hub-siblings-nav.component';
 import { EmailMonitoreoFacade } from '../email-outbox-dashboard-dia/services';
 import { EmailDeferFailBannerComponent } from '../email-outbox-shared';
 import { DomainId } from './models/monitoreo-hub-badges.models';
@@ -33,6 +34,7 @@ interface HubDomain {
 		PageContainerComponent,
 		ToneChipComponent,
 		MonitoreoNavComponent,
+		HubSiblingsNavComponent,
 	],
 	templateUrl: './monitoreo-hub.component.html',
 	styleUrl: './monitoreo-hub.component.scss',

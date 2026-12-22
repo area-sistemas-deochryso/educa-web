@@ -1,0 +1,45 @@
+:host {
+	display: block;
+}
+
+a:focus-visible {
+	outline: 2px solid var(--eduui-brand-primary-text);
+	outline-offset: 2px;
+}
+
+.areas {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+
+.area {
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 0 14px;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	text-decoration: none;
+	color: var(--text-color-secondary);
+
+	&:hover {
+		color: var(--eduui-brand-ink);
+	}
+
+	&--active {
+		border-color: var(--surface-card-border);
+		background: var(--surface-card);
+		font-weight: 700;
+		color: var(--eduui-brand-ink);
+	}
+}
+
+@media (pointer: coarse) {
+	.area {
+		min-height: 44px;
+	}
+}

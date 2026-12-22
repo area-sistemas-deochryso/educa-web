@@ -3,7 +3,7 @@ import type { CapabilityCode } from '@shared/types';
 // #endregion
 
 // #region Tipos
-export type PermisosSectionId = 'roles' | 'catalogo' | 'usuarios';
+export type PermisosSectionId = 'roles' | 'catalogo' | 'usuarios' | 'cuentas';
 
 export interface PermisosSection {
 	id: PermisosSectionId;
@@ -49,6 +49,15 @@ export const PERMISOS_SECTIONS: readonly PermisosSection[] = [
 		permissionPath: PERMISOS_USUARIOS_PATH,
 		capability: 'PERMISOS_USUARIO_API_MANAGE',
 		description: 'Excepciones por persona: concede o niega sobre lo que da su rol.',
+	},
+	{
+		id: 'cuentas',
+		label: 'Cuentas',
+		icon: 'pi pi-user-edit',
+		route: '/intranet/admin/usuarios',
+		permissionPath: 'intranet/admin/usuarios',
+		capability: 'USUARIOS_API_MANAGE',
+		description: 'Crea y administra las cuentas de usuarios del sistema.',
 	},
 ];
 // #endregion

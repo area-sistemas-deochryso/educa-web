@@ -4,23 +4,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { UserPermissionsService } from '@core/services/permissions';
-import { MENU_ITEMS } from '@intranet-shared/config/intranet-menu.config';
-import {
-	filterMenuItems,
-	resolveGroupHubRoute,
-	slugifyGroupLabel,
-} from '@intranet-shared/config/intranet-menu-hubs';
 import { ConclusionBlockComponent, PageContainerComponent } from '@shared/components';
 
-import { asModuloId, injectEffectiveRol, resolveSectionHub } from './section-hub.access';
+import { HubSiblingsNavComponent } from './hub-siblings-nav.component';
+import { injectEffectiveRol, resolveSectionHub } from './section-hub.access';
 import { buildHubConclusion } from './section-hub.summary';
 // #endregion
-
-interface SiblingPill {
-	label: string;
-	route: string;
-	active: boolean;
-}
 
 /**
  * Hub genérico de una sección del menú (`/intranet/hub/:modulo/:grupo`). Dirigido por datos desde
@@ -29,7 +18,7 @@ interface SiblingPill {
 @Component({
 	selector: 'app-section-hub',
 	standalone: true,
-	imports: [RouterLink, ConclusionBlockComponent, PageContainerComponent],
+	imports: [RouterLink, ConclusionBlockComponent, PageContainerComponent, HubSiblingsNavComponent],
 	templateUrl: './section-hub.component.html',
 	styleUrl: './section-hub.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,28 +38,4 @@ export class SectionHubComponent {
 	});
 
 	readonly conclusion = computed(() => buildHubConclusion(this.hub()));
-
-	/** Pills hacia los demás hubs del mismo módulo (misma regla de filtrado que el menú). */
-	readonly siblings = computed((): SiblingPill[] => {
-		this.perms.loaded();
-		const current = this.hub();
-		const moduloId = asModuloId(this.params().get('modulo'));
-		if (!current || !moduloId) return [];
-		const visible = filterMenuItems(
-			MENU_ITEMS.filter((i) => i.modulo === moduloId && i.group),
-			{ userCapabilities: this.perms.userCapabilities(), rol: this.rol(), routeAccess: this.perms },
-		);
-		const byGroup = new Map<string, typeof visible>();
-		for (const item of visible) {
-			const label = item.group?.label ?? '';
-			byGroup.set(label, [...(byGroup.get(label) ?? []), item]);
-		}
-		return [...byGroup.entries()]
-			.map(([label, items]) => ({
-				label,
-				route: resolveGroupHubRoute(moduloId, label, items),
-				active: slugifyGroupLabel(label) === current.slug,
-			}))
-			.sort((a, b) => a.label.localeCompare(b.label, 'es'));
-	});
 }

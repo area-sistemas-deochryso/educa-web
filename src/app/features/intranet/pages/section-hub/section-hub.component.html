@@ -1,20 +1,6 @@
 <app-page-container [heading]="hub()?.groupLabel ?? 'Sección'">
 	@if (hub(); as h) {
-		@if (siblings().length > 1) {
-			<nav class="areas" [attr.aria-label]="'Secciones de ' + h.moduloId">
-				@for (pill of siblings(); track pill.route) {
-					<a
-						class="area"
-						[routerLink]="pill.route"
-						[class.area--active]="pill.active"
-						[attr.aria-current]="pill.active ? 'page' : null"
-						data-info-anchor="tab-switch"
-					>
-						{{ pill.label }}
-					</a>
-				}
-			</nav>
-		}
+		<app-hub-siblings-nav [moduloId]="h.moduloId" [activeSlug]="h.slug" />
 
 		<app-conclusion-block
 			[roomy]="true"

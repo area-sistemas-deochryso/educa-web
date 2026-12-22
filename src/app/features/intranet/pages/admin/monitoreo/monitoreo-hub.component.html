@@ -1,5 +1,7 @@
 <app-page-container heading="Monitoreo">
 	@if (domains().length > 0) {
+		<app-hub-siblings-nav [moduloId]="'administrador'" [activeSlug]="'monitoreo'" />
+
 		<!-- #region Selector de área -->
 		<app-monitoreo-nav>
 			<div class="refresh">
