@@ -11,6 +11,7 @@ import { StorageService } from '../storage';
 import { AuthUser, LoginResponse, StoredSession } from './auth.models';
 import { UI_AUTH_MESSAGES } from '@app/shared/constants';
 import { AuthStore } from '@core/store';
+import { WalDbService } from '../wal/wal-db.service';
 
 // #endregion
 
@@ -48,6 +49,7 @@ describe('AuthService', () => {
 	let service: AuthService;
 	let storageMock: Partial<StorageService>;
 	let apiMock: Partial<AuthApiService>;
+	let walDbMock: { clear: ReturnType<typeof vi.fn> };
 
 	beforeEach(() => {
 		storageMock = {
@@ -66,9 +68,12 @@ describe('AuthService', () => {
 			getSessions: vi.fn().mockReturnValue(of([])),
 		};
 
+		walDbMock = { clear: vi.fn().mockResolvedValue(undefined) };
+
 		TestBed.configureTestingModule({
 			providers: [
 				AuthService,
+				{ provide: WalDbService, useValue: walDbMock },
 				{ provide: StorageService, useValue: storageMock },
 				{ provide: AuthApiService, useValue: apiMock },
 			],
@@ -207,6 +212,22 @@ describe('AuthService', () => {
 
 	// #region Logout
 	describe('logout', () => {
+		it('clears the offline WAL queue so the next user never inherits it', () => {
+			service.logout();
+
+			expect(walDbMock.clear).toHaveBeenCalledTimes(1);
+		});
+
+		it('still finishes logout when clearing the WAL queue fails', async () => {
+			walDbMock.clear.mockRejectedValue(new Error('idb blocked'));
+
+			expect(() => service.logout()).not.toThrow();
+			await Promise.resolve();
+
+			expect(storageMock.clearAuth).toHaveBeenCalled();
+			expect(service.isAuthenticated).toBe(false);
+		});
+
 		it('should clear auth state on logout', () => {
 			// Login first
 			service.login('12345678', 'password', 'Estudiante').subscribe();

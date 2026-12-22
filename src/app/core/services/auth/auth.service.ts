@@ -17,6 +17,7 @@ import { resetErrorInterceptorState } from '@core/interceptors/error/error.inter
 import { resetRateLimitState } from '@core/interceptors/rate-limit/rate-limit.interceptor';
 import { UI_AUTH_MESSAGES } from '@app/shared/constants';
 import { AuthStore } from '@core/store';
+import { WalDbService } from '../wal/wal-db.service';
 
 // #endregion
 // #region Implementation
@@ -33,6 +34,7 @@ export class AuthService {
 	private activityTracker = inject(ActivityTrackerService);
 	private errorReporter = inject(ErrorReporterService);
 	private authStore = inject(AuthStore);
+	private walDb = inject(WalDbService);
 
 	// #region Reactive state
 	private readonly _isAuthenticated = signal(this.storage.hasUserInfo());
@@ -162,6 +164,11 @@ export class AuthService {
 		this.storage.clearPermisos();
 		this.storage.clearAuth();
 
+		// Offline queue belongs to the user who is leaving: drop it so a later login on
+		// the same device never finds (or replays) their pending payloads. Token refresh
+		// does not go through logout(), so same-user pending ops survive a refresh.
+		this.clearOfflineQueue();
+
 		resetErrorInterceptorState();
 		resetRateLimitState();
 		this.errorReporter.resetOnLogout();
@@ -170,6 +177,14 @@ export class AuthService {
 		this.setCurrentUser(null);
 		this._dimensionesSaludCritica.set([]);
 		this.resetAttempts();
+	}
+
+	private clearOfflineQueue(): void {
+		try {
+			this.walDb.clear().catch((err) => logger.warn('[Auth] Could not clear the WAL queue on logout', err));
+		} catch (err) {
+			logger.warn('[Auth] Could not clear the WAL queue on logout', err);
+		}
 	}
 
 	resetAttempts(): void {
