@@ -1,4 +1,3 @@
-/* eslint-disable max-lines -- Razón: el flujo de quick-login con contraseña de Administrador (diálogo + manejo de ACCOUNT_LOCKED/INVALID_CREDENTIALS) vive en el mismo componente que la sesión rápida; partirlo excede el alcance del paquete F6. */
 import { AppValidators, LoginFormGroup } from '@intranet-shared/validators';
 import {
 	AuthService,
@@ -7,9 +6,8 @@ import {
 	UserPermissionsService,
 	UserRole,
 } from '@core/services';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
 	LoginButtonComponent,
 	LoginErrorMessageComponent,
@@ -26,13 +24,15 @@ import { Router } from '@angular/router';
 import { DigitsOnlyInputDirective, UppercaseInputDirective } from '@intranet-shared/directives';
 import { InitialsPipe } from '@intranet-shared/pipes';
 import { TrackClickDirective, TrackSubmitDirective } from '@shared/directives';
-import { logger } from '@core/helpers';
+import { AdminSwitchService } from './admin-switch.service';
+import { LockCountdown, lockMinutes } from './lock-countdown';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UI_AUTH_MESSAGES, UI_LOGIN_MESSAGES } from '@app/shared/constants';
 import { EduAvatar, EduInputText, EduSelect, EduToggle, EduTooltip } from '@edu-ui';
 
 @Component({
 	selector: 'app-login-intranet',
+	providers: [AdminSwitchService],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	imports: [
 		ReactiveFormsModule,
@@ -65,6 +65,7 @@ export class LoginIntranetComponent implements OnInit {
 	private userPermissionsService = inject(UserPermissionsService);
 	private swService = inject(SwService);
 	private destroyRef = inject(DestroyRef);
+	private adminSwitch = inject(AdminSwitchService);
 	// #endregion
 
 	// #region Form y estado
@@ -85,10 +86,10 @@ export class LoginIntranetComponent implements OnInit {
 	// * Stored sessions for quick-login (server-side, no passwords exposed).
 	storedSessions = signal<StoredSession[]>([]);
 
-	/** Tarjeta de Administrador a la espera de contraseña (null = sin diálogo). */
-	pendingAdminSession = signal<StoredSession | null>(null);
-	/** Contraseña solo en memoria del control; se limpia al enviar o cancelar. Nunca se persiste ni se registra. */
-	switchPassword = new FormControl('', { nonNullable: true, validators: [Validators.required] });
+	pendingAdminSession = this.adminSwitch.pendingAdminSession;
+	switchPassword = this.adminSwitch.switchPassword;
+	/** Segundos restantes del bloqueo 429 de la sesión rápida (0 = sin bloqueo). */
+	switchLockSeconds = this.adminSwitch.lock.seconds;
 
 	roles: RolOption[] = [
 		{ label: 'Estudiante', value: 'Estudiante' },
@@ -102,13 +103,22 @@ export class LoginIntranetComponent implements OnInit {
 	// #endregion
 
 	// #region Lifecycle
+	constructor() {
+		this.adminSwitch.attach({
+			isLoading: this.isLoading,
+			errorMessage: this.errorMessage,
+			showError: this.showError,
+			onSessionGone: (session) => this.onSessionGone(session),
+		});
+	}
+
 	ngOnInit(): void {
 		// ! If already authenticated, skip login UI entirely.
 		if (this.authService.isAuthenticated) {
 			this.router.navigate(['/intranet']);
 			return;
 		}
-		this.destroyRef.onDestroy(() => this.stopLockTimer());
+		this.destroyRef.onDestroy(() => this.accountLock.stop());
 		this.authService.resetAttempts();
 		this.syncAccountLock();
 		this.loadStoredSessions();
@@ -135,110 +145,26 @@ export class LoginIntranetComponent implements OnInit {
 			});
 	}
 
-	/**
-	 * Quick-login using a stored server session.
-	 * On error: removes the dead session from UI and reloads from server.
-	 */
 	quickLogin(session: StoredSession): void {
-		// * Solo Administrador exige contraseña; el resto entra con un clic.
-		if (session.rol === 'Administrador') {
-			this.switchPassword.reset('');
-			this.errorMessage.set('');
-			this.showError.set(false);
-			this.pendingAdminSession.set(session);
-			return;
-		}
-		this.performSwitch(session);
+		this.adminSwitch.quickLogin(session);
 	}
 
 	submitAdminPassword(): void {
-		const session = this.pendingAdminSession();
-		if (!session || this.isLoading()) return;
-		if (this.switchPassword.invalid) {
-			this.switchPassword.markAsTouched();
-			return;
-		}
-		const password = this.switchPassword.value;
-		this.performSwitch(session, password);
+		this.adminSwitch.submitAdminPassword();
 	}
 
 	cancelAdminPassword(): void {
-		this.switchPassword.reset('');
-		this.pendingAdminSession.set(null);
-		this.showError.set(false);
-		this.errorMessage.set('');
+		this.adminSwitch.cancelAdminPassword();
 	}
 
-	private performSwitch(session: StoredSession, password?: string): void {
-		this.isLoading.set(true);
-		this.showError.set(false);
-
-		this.authService
-			.switchSession(session.sessionId, password)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: () => {
-					this.switchPassword.reset('');
-					this.pendingAdminSession.set(null);
-					this.swService.clearCache();
-					this.userPermissionsService.clear();
-					window.location.href = '/intranet';
-				},
-				error: (err: HttpErrorResponse) => {
-					this.isLoading.set(false);
-					this.handleQuickLoginError(err, session);
-				},
-			});
-	}
-
-	private handleQuickLoginError(err: HttpErrorResponse, session: StoredSession): void {
-		const errorCode = err.error?.errorCode;
-
-		// * Errores de credencial/bloqueo: la tarjeta sigue vigente, no se elimina.
-		if (err.status === 429 && errorCode === 'ACCOUNT_LOCKED') {
-			const retryAfter = Number(err.headers?.get('Retry-After'));
-			const seconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 15 * 60;
-			this.switchPassword.reset('');
-			this.errorMessage.set(UI_AUTH_MESSAGES.accountLocked(Math.max(1, Math.ceil(seconds / 60))));
-			this.showError.set(true);
-			return;
-		}
-		if (err.status === 401 && errorCode === 'SWITCH_PASSWORD_REQUIRED') {
-			this.switchPassword.reset('');
-			this.pendingAdminSession.set(session);
-			this.errorMessage.set(UI_AUTH_MESSAGES.switchPasswordRequired);
-			this.showError.set(true);
-			return;
-		}
-		if (err.status === 401 && errorCode === 'INVALID_CREDENTIALS') {
-			this.switchPassword.reset('');
-			this.errorMessage.set(UI_AUTH_MESSAGES.switchInvalidPassword);
-			this.showError.set(true);
-			return;
-		}
-
-		this.cancelAdminPassword();
-		// Remove the dead session from UI immediately to prevent retry loop
+	/** Sesión guardada inválida: se quita de la UI para evitar bucles de reintento. */
+	private onSessionGone(session: StoredSession): void {
 		this.storedSessions.update((sessions) =>
 			sessions.filter((s) => s.sessionId !== session.sessionId),
 		);
-
-		// Show specific error based on status
-		const isSessionGone = err.status === 404 || err.status === 401;
-		this.errorMessage.set(
-			isSessionGone
-				? 'La sesión expiró o fue eliminada. Inicia sesión nuevamente.'
-				: 'Error al cambiar de sesión. Intenta de nuevo.',
-		);
-		this.showError.set(true);
-
-		logger.warn('[QuickLogin] Session switch failed', err.status, session.sessionId);
-
-		// If no sessions left, show login form
 		if (this.storedSessions().length === 0) {
 			this.showLoginForm.set(true);
 		} else {
-			// Reload sessions from server to sync with current state
 			this.reloadSessions();
 		}
 	}
@@ -265,43 +191,28 @@ export class LoginIntranetComponent implements OnInit {
 		return this.authService.isBlocked;
 	}
 
-	/** Segundos restantes del bloqueo por cuenta impuesto por el BE (0 = sin bloqueo). */
-	accountLockSeconds = signal(0);
-	private lockTimer: ReturnType<typeof setInterval> | null = null;
+	/** Bloqueo por cuenta impuesto por el BE (login normal). */
+	private accountLock = new LockCountdown();
+	/** Segundos restantes del bloqueo (0 = sin bloqueo). */
+	accountLockSeconds = this.accountLock.seconds;
 
 	get isDisabled(): boolean {
 		return this.isBlocked || this.isLoading() || this.accountLockSeconds() > 0;
 	}
 
+	/** Refresca el mensaje cuando cambian los minutos; al llegar a cero rehabilita el envío. */
 	private syncAccountLock(): void {
-		const seconds = this.authService.accountLockRemainingSeconds ?? 0;
-		this.accountLockSeconds.set(seconds);
-		if (seconds <= 0) {
-			this.stopLockTimer();
-			return;
-		}
-		if (this.lockTimer === null) {
-			this.lockTimer = setInterval(() => {
-				const left = this.authService.accountLockRemainingSeconds ?? 0;
-				this.accountLockSeconds.set(left);
+		this.accountLock.start(
+			() => this.authService.accountLockRemainingSeconds ?? 0,
+			(left) => {
 				if (left <= 0) {
-					this.stopLockTimer();
 					this.showError.set(false);
 					this.errorMessage.set('');
 				} else {
-					this.errorMessage.set(
-						UI_AUTH_MESSAGES.accountLocked(Math.max(1, Math.ceil(left / 60))),
-					);
+					this.errorMessage.set(UI_AUTH_MESSAGES.accountLocked(lockMinutes(left)));
 				}
-			}, 1000);
-		}
-	}
-
-	private stopLockTimer(): void {
-		if (this.lockTimer !== null) {
-			clearInterval(this.lockTimer);
-			this.lockTimer = null;
-		}
+			},
+		);
 	}
 	// #endregion
 

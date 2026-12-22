@@ -76,7 +76,7 @@
 							<button type="button" class="back-to-sessions" (click)="cancelAdminPassword()">
 								Cancelar
 							</button>
-							<button type="submit" class="use-other-account" [disabled]="isLoading()">
+							<button type="submit" class="use-other-account" [disabled]="isLoading() || switchLockSeconds() > 0">
 								Entrar
 							</button>
 						</div>

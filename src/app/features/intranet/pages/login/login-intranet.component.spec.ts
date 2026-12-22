@@ -312,6 +312,37 @@ describe('LoginIntranetComponent', () => {
 			expect(component.storedSessions().length).toBe(2);
 		});
 
+		it('ACCOUNT_LOCKED refreshes the minutes every minute and re-enables submit at zero', () => {
+			vi.useFakeTimers();
+			try {
+				authServiceMock.switchSession = vi.fn().mockReturnValue(
+					throwError(
+						() =>
+							new HttpErrorResponse({
+								status: 429,
+								error: { errorCode: 'ACCOUNT_LOCKED' },
+								headers: new HttpHeaders({ 'Retry-After': '120' }),
+							}),
+					),
+				);
+				component.quickLogin(admin);
+				component.switchPassword.setValue('bad');
+				component.submitAdminPassword();
+				expect(component.errorMessage()).toContain('2 minutos');
+				expect(component.switchLockSeconds()).toBeGreaterThan(0);
+
+				vi.advanceTimersByTime(61_000);
+				expect(component.errorMessage()).toContain('1 minuto');
+
+				vi.advanceTimersByTime(60_000);
+				expect(component.switchLockSeconds()).toBe(0);
+				expect(component.showError()).toBe(false);
+				expect(component.errorMessage()).toBe('');
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+
 		it('cancel clears the prompt and password', () => {
 			component.quickLogin(admin);
 			component.switchPassword.setValue('x');
