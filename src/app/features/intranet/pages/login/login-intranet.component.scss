@@ -117,10 +117,18 @@ app-login-role-selector:focus-within .login-field__icon {
 
 .role-card {
 	display: flex;
+	flex-direction: column;
 	align-items: center;
 	justify-content: center;
+	gap: 0.35rem;
 	text-align: center;
-	min-height: 48px;
+	min-height: 76px;
+
+	> i {
+		font-size: 1.35rem;
+		opacity: 0.85;
+	}
+
 	padding: 0.5rem 0.75rem;
 	border: 1.5px solid var(--surface-border);
 	background: var(--surface-card);
@@ -160,6 +168,16 @@ app-login-role-selector:focus-within .login-field__icon {
 .step-back {
 	margin-top: 1rem;
 	min-height: 44px;
+}
+
+.role-summary-text {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+
+	> i {
+		color: var(--intranet-accent-color-blue);
+	}
 }
 
 .role-summary {

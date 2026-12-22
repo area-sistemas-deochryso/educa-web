@@ -38,7 +38,7 @@ import { TrackClickDirective, TrackSubmitDirective } from '@shared/directives';
 import { logger } from '@core/helpers';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UI_LOGIN_MESSAGES } from '@app/shared/constants';
-import { LOGIN_PRIMARY_ROLES, LOGIN_ROLES } from './login-roles';
+import { LOGIN_PRIMARY_ROLES, LOGIN_ROLES, LOGIN_ROLE_ICONS } from './login-roles';
 import { EduAvatar, EduInputText, EduToggle, EduTooltip } from '@edu-ui';
 
 export type LoginStep = 'role' | 'credentials';
@@ -103,6 +103,7 @@ export class LoginIntranetComponent implements OnInit {
 	storedSessions = signal<StoredSession[]>([]);
 
 	roles: RolOption[] = LOGIN_ROLES;
+	readonly roleIcons = LOGIN_ROLE_ICONS;
 
 	// * Roles de uso diario primero; el personal administrativo agrupado aparte.
 	readonly primaryRoles = LOGIN_ROLES.slice(0, LOGIN_PRIMARY_ROLES);

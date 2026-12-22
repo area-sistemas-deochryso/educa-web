@@ -9,10 +9,10 @@ const ctx = { userCapabilities: new Set(MENU_ITEMS.map((i) => i.capability)), ro
 
 describe('buildHubConclusion', () => {
 	it('lidera con el conteo de páginas disponibles', () => {
-		const hub = buildSectionHub('administrador', 'pagos', MENU_ITEMS, ctx);
+		const hub = buildSectionHub('administrador', 'ayuda', MENU_ITEMS, ctx);
 		const result = buildHubConclusion(hub);
 
-		expect(result.conclusion).toBe(`Tienes ${hub?.total} páginas disponibles en Pagos.`);
+		expect(result.conclusion).toBe(`Tienes ${hub?.total} páginas disponibles en Ayuda.`);
 		expect(result.explanation).toBeNull();
 	});
 

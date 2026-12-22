@@ -86,12 +86,17 @@ describe('orden de páginas dentro de cada hub (frecuencia, no alfabético)', ()
 		expect(hubLabels('profesor', 'mi-aula', 'Profesor')).toEqual(['Mi Horario', 'Mis Cursos', 'Mis Salones', 'Videoconferencias']);
 	});
 
-	it('Pagos: cobranza, registrar, estado de cuenta, sin dato', () => {
+	it('Pagos: operación diaria primero y configuración al final', () => {
 		expect(hubLabels('administrador', 'pagos', 'Administrador')).toEqual([
 			'Panel de cobranza',
 			'Registrar pago',
+			'Meses pagados',
 			'Estado de cuenta',
 			'Sin dato',
+			'Fichas',
+			'Consistencia',
+			'Configurar año',
+			'Importar',
 		]);
 	});
 
@@ -117,8 +122,11 @@ describe('orden de páginas dentro de cada hub (frecuencia, no alfabético)', ()
 		expect(pagos?.children?.map((c) => c.label)).toEqual([
 			'Panel de cobranza',
 			'Registrar pago',
+			'Meses pagados',
 			'Estado de cuenta',
 			'Sin dato',
+			'Fichas',
+			'Configuración',
 		]);
 	});
 });

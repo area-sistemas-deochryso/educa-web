@@ -13,3 +13,14 @@ export const LOGIN_ROLES: RolOption[] = [
 
 /** Cantidad de roles de uso diario al inicio de `LOGIN_ROLES`. */
 export const LOGIN_PRIMARY_ROLES = 2;
+
+/** Ícono de cada rol (tarjetas del paso 1 y resumen del paso 2). */
+export const LOGIN_ROLE_ICONS: Record<string, string> = {
+	Estudiante: 'pi pi-graduation-cap',
+	Profesor: 'pi pi-book',
+	'Asistente Administrativo': 'pi pi-clipboard',
+	'Coordinador Académico': 'pi pi-sitemap',
+	Promotor: 'pi pi-megaphone',
+	Director: 'pi pi-star',
+	Administrador: 'pi pi-shield',
+};

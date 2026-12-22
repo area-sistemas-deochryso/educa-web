@@ -100,7 +100,8 @@
 										[disabled]="isDisabled"
 										(click)="selectRole(r.value)"
 									>
-										{{ r.label }}
+										<i [class]="roleIcons[r.value]" aria-hidden="true"></i>
+										<span>{{ r.label }}</span>
 									</button>
 								}
 							</div>
@@ -116,7 +117,8 @@
 										[disabled]="isDisabled"
 										(click)="selectRole(r.value)"
 									>
-										{{ r.label }}
+										<i [class]="roleIcons[r.value]" aria-hidden="true"></i>
+										<span>{{ r.label }}</span>
 									</button>
 								}
 							</div>
@@ -132,7 +134,10 @@
 					<!-- * Paso 2: credenciales -->
 					<div class="step step-credentials">
 						<div class="role-summary">
-							<span class="role-summary-text">Ingresando como <strong>{{ selectedRole }}</strong></span>
+							<span class="role-summary-text">
+								<i [class]="roleIcons[selectedRole]" aria-hidden="true"></i>
+								Ingresando como <strong>{{ selectedRole }}</strong>
+							</span>
 							<button type="button" class="change-role" (click)="changeRole()">
 								<i class="pi pi-arrow-left"></i>
 								<span>Cambiar rol</span>
