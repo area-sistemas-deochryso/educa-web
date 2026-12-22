@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChil
 
 import { FaqDto } from '@features/intranet/pages/cross-role/ayuda/models/faq.models';
 import { EduButton } from '@edu-ui';
+import { FaqDocumentoButtonComponent } from '../faq-documento-button/faq-documento-button.component';
 import { CategoriaChip } from '../../services/ayuda-qa.facade';
 
 /**
@@ -12,7 +13,7 @@ import { CategoriaChip } from '../../services/ayuda-qa.facade';
 @Component({
 	selector: 'app-faq-header',
 	standalone: true,
-	imports: [EduButton],
+	imports: [EduButton, FaqDocumentoButtonComponent],
 	templateUrl: './faq-header.component.html',
 	styleUrl: './faq-header.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

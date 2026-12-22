@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { FaqDto, FaqMotivo, FaqVoto, GuideProgress } from '@features/intranet/pages/cross-role/ayuda/models/faq.models';
 import { EduButton } from '@edu-ui';
 import { FaqGuideComponent } from '../faq-guide/faq-guide.component';
+import { FaqDocumentoButtonComponent } from '../faq-documento-button/faq-documento-button.component';
 
 export interface FaqVoteEvent {
 	util: boolean;
@@ -32,7 +33,7 @@ const MOTIVOS: readonly { value: FaqMotivo; label: string }[] = [
 @Component({
 	selector: 'app-faq-detail',
 	standalone: true,
-	imports: [EduButton, FaqGuideComponent],
+	imports: [EduButton, FaqGuideComponent, FaqDocumentoButtonComponent],
 	templateUrl: './faq-detail.component.html',
 	styleUrl: './faq-detail.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

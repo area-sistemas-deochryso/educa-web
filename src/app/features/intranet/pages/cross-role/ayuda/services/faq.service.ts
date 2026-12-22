@@ -20,6 +20,12 @@ export class FaqService {
 	private readonly http = inject(HttpClient);
 	private readonly apiUrl = `${environment.apiUrl}/api/faq`;
 
+	/** Word con las guías visibles para la persona (todas o solo `faqId`); el servidor aplica el filtro por permisos. */
+	descargarDocumento(faqId: number | null): Observable<Blob> {
+		const params: Record<string, string> = faqId === null ? {} : { faqId: String(faqId) };
+		return this.http.get(`${this.apiUrl}/documento`, { params, responseType: 'blob' });
+	}
+
 	getFaqs(categoria?: string | null, q?: string | null): Observable<FaqDto[]> {
 		const params: Record<string, string> = {};
 		if (categoria) params['categoria'] = categoria;
