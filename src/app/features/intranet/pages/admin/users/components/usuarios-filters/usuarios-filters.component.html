@@ -16,29 +16,44 @@
 		</div>
 		<div class="selects">
 			@if (showSalonFilter()) {
-				<edu-select
-					[options]="salonOptions()"
-					[optionLabel]="'label'"
-					[optionValue]="'value'"
-					[ngModel]="filterSalonId()"
-					(ngModelChange)="salonChange.emit($event)"
-					placeholder="Salón"
-					[pt]="{ root: { 'aria-label': 'Filtrar por salón' } }"
-					appendTo="body"
+				<app-salon-picker
+					[salones]="salonesPeriodo()"
+					[value]="filterSalonId()"
+					(valueChange)="salonChange.emit($event)"
 					data-info-anchor="admin-users-salon-filter"
 				/>
 			}
-			<edu-select
-				[options]="sortOptions"
-				[optionLabel]="'label'"
-				[optionValue]="'value'"
-				[ngModel]="sortKey()"
-				(ngModelChange)="sortChange.emit($event)"
-				placeholder="Orden"
-				[pt]="{ root: { 'aria-label': 'Ordenar personas' } }"
-				appendTo="body"
+			<button
+				type="button"
+				class="sort-trigger"
+				aria-haspopup="listbox"
+				aria-label="Ordenar personas"
 				data-info-anchor="tabla-orden-columna"
-			/>
+				(click)="sortPop.toggle($event)"
+			>
+				<i [class]="sortIcon()" aria-hidden="true"></i>
+				<span>{{ sortLabel() }}</span>
+				<i class="pi pi-chevron-down sort-trigger__caret" aria-hidden="true"></i>
+			</button>
+			<edu-popover #sortPop appendTo="body">
+				<ng-template>
+					<div class="sort-list" role="listbox" aria-label="Ordenar personas">
+						@for (opt of sortOptions; track opt.value) {
+							<button
+								type="button"
+								role="option"
+								class="sort-list__item"
+								[class.sort-list__item--on]="opt.value === sortKey()"
+								[attr.aria-selected]="opt.value === sortKey()"
+								(click)="onSortPick(opt.value, sortPop)"
+							>
+								<i [class]="sortIcons[opt.value]" aria-hidden="true"></i>
+								{{ opt.label }}
+							</button>
+						}
+					</div>
+				</ng-template>
+			</edu-popover>
 			@if (hasActiveFilters()) {
 				<button type="button" class="clear" data-info-anchor="admin-users-clear-filters-btn" (click)="clearFilters.emit()">
 					<i class="pi pi-filter-slash" aria-hidden="true"></i>
@@ -61,7 +76,8 @@
 					data-info-anchor="tab-switch"
 					(click)="onTabClick(chip.key)"
 				>
-					{{ chip.label }}
+					<i [class]="chip.icon" aria-hidden="true"></i>
+				{{ chip.label }}
 					@if (chip.count !== null) {
 						<span class="chip__count">{{ chip.count }}</span>
 					}
@@ -82,7 +98,8 @@
 							[attr.aria-pressed]="chip.active"
 							(click)="cargoChange.emit(chip.key === '' ? null : chip.key)"
 						>
-							{{ chip.label }}
+							<i [class]="chip.icon" aria-hidden="true"></i>
+				{{ chip.label }}
 							@if (chip.count !== null) {
 								<span class="chip__count">{{ chip.count }}</span>
 							}
@@ -104,7 +121,8 @@
 					data-info-anchor="admin-users-estado-filter"
 					(click)="onEstadoClick(chip.key)"
 				>
-					{{ chip.label }}
+					<i [class]="chip.icon" aria-hidden="true"></i>
+				{{ chip.label }}
 					@if (chip.count !== null) {
 						<span class="chip__count">{{ chip.count }}</span>
 					}
