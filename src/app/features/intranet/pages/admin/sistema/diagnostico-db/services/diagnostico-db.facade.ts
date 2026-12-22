@@ -6,6 +6,17 @@ import { ErrorHandlerService } from '@core/services/error';
 import { DiagnosticoDbService } from './diagnostico-db.service';
 import { DiagnosticoDbStore } from './diagnostico-db.store';
 
+export type DiagnosticoDbTab =
+	| 'resource-stats'
+	| 'top-queries'
+	| 'active-blocking'
+	| 'storage'
+	| 'table-sizes'
+	| 'missing-indexes'
+	| 'index-fragmentation'
+	| 'unused-indexes'
+	| 'identity-values';
+
 const RESOURCE_STATS_LAST_MINUTES = 60;
 const POLL_INTERVAL_MS = 30_000;
 
@@ -28,6 +39,7 @@ export class DiagnosticoDbFacade {
 	private readonly identityValuesLoader = this.loaderFor((loading) => this.store.setIdentityValuesLoading(loading));
 
 	private pollHandle: ReturnType<typeof setInterval> | null = null;
+	private readonly loadedTabs = new Set<DiagnosticoDbTab>();
 	// #endregion
 
 	// #region Estado expuesto
@@ -47,17 +59,18 @@ export class DiagnosticoDbFacade {
 	}
 
 	// #region Comandos públicos
-	init(): void {
-		this.loadResourceStats();
-		this.loadTopQueries();
-		this.loadActiveBlocking();
-		this.loadStorage();
-		this.loadTableSizes();
-		this.loadMissingIndexes();
-		this.loadIndexFragmentation();
-		this.loadUnusedIndexes();
-		this.loadIdentityValues();
-		this.startPolling();
+	/**
+	 * Activa una pestaña: la carga una sola vez (la primera vez que se abre; después se
+	 * refresca con el botón de cada widget) y mantiene el polling solo mientras la pestaña
+	 * activa es Recursos o Bloqueos activos.
+	 */
+	selectTab(tab: DiagnosticoDbTab): void {
+		this.stopPolling();
+		if (!this.loadedTabs.has(tab)) {
+			this.loadedTabs.add(tab);
+			this.loadTab(tab);
+		}
+		if (tab === 'resource-stats' || tab === 'active-blocking') this.startPolling(tab);
 	}
 
 	loadResourceStats(): void {
@@ -149,12 +162,27 @@ export class DiagnosticoDbFacade {
 	}
 	// #endregion
 
-	// #region Polling — resource stats + active blocking, cada 30s
-	private startPolling(): void {
-		if (this.pollHandle) return;
+	// #region Carga por pestaña
+	private loadTab(tab: DiagnosticoDbTab): void {
+		switch (tab) {
+			case 'resource-stats': return this.loadResourceStats();
+			case 'top-queries': return this.loadTopQueries();
+			case 'active-blocking': return this.loadActiveBlocking();
+			case 'storage': return this.loadStorage();
+			case 'table-sizes': return this.loadTableSizes();
+			case 'missing-indexes': return this.loadMissingIndexes();
+			case 'index-fragmentation': return this.loadIndexFragmentation();
+			case 'unused-indexes': return this.loadUnusedIndexes();
+			case 'identity-values': return this.loadIdentityValues();
+		}
+	}
+	// #endregion
+
+	// #region Polling — solo la pestaña activa (Recursos o Bloqueos), cada 30s
+	private startPolling(tab: 'resource-stats' | 'active-blocking'): void {
 		this.pollHandle = setInterval(() => {
-			this.loadResourceStats();
-			this.loadActiveBlocking();
+			if (tab === 'resource-stats') this.loadResourceStats();
+			else this.loadActiveBlocking();
 		}, POLL_INTERVAL_MS);
 	}
 

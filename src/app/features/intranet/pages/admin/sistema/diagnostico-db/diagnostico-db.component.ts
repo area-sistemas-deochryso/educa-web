@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 
 import { PageHeaderComponent } from '@intranet-shared/components/page-header';
 
@@ -11,7 +11,7 @@ import { StorageGaugesComponent } from './components/storage-gauges/storage-gaug
 import { TableSizesTableComponent } from './components/table-sizes-table/table-sizes-table.component';
 import { TopQueriesTableComponent } from './components/top-queries-table/top-queries-table.component';
 import { UnusedIndexesTableComponent } from './components/unused-indexes-table/unused-indexes-table.component';
-import { DiagnosticoDbFacade } from './services/diagnostico-db.facade';
+import { DiagnosticoDbFacade, type DiagnosticoDbTab } from './services/diagnostico-db.facade';
 import { EduTab, EduTabPanel, EduTabs } from '@edu-ui';
 
 @Component({
@@ -23,7 +23,7 @@ import { EduTab, EduTabPanel, EduTabs } from '@edu-ui';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	providers: [DiagnosticoDbFacade],
 })
-export class DiagnosticoDbPageComponent implements OnInit {
+export class DiagnosticoDbPageComponent {
 	private readonly facade = inject(DiagnosticoDbFacade);
 
 	readonly resourceStatsVm = this.facade.resourceStatsVm;
@@ -38,8 +38,11 @@ export class DiagnosticoDbPageComponent implements OnInit {
 
 	readonly activeTab = signal('resource-stats');
 
-	ngOnInit(): void {
-		this.facade.init();
+	constructor() {
+		effect(() => {
+			const tab = this.activeTab() as DiagnosticoDbTab;
+			untracked(() => this.facade.selectTab(tab));
+		});
 	}
 
 	onResourceStatsRefresh(): void {
