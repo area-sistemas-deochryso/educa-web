@@ -1,5 +1,5 @@
 import { Injectable, DestroyRef, computed, inject, signal } from '@angular/core';
-import { finalize } from 'rxjs';
+import { finalize, type Subscription } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { AttendanceSignalRService } from '@core/services';
@@ -35,6 +35,15 @@ export class AttendanceViewController {
 	private swService = inject(SwService);
 	private destroyRef = inject(DestroyRef);
 	private config!: AttendanceViewConfig;
+
+	// Una carga nueva cancela la anterior de su mismo tipo: una respuesta lenta de otro
+	// mes/fecha no debe sobrescribir el estado del periodo actualmente seleccionado.
+	private estudiantesSub: Subscription | null = null;
+	private diaSub: Subscription | null = null;
+	private readonly tableSubs: Record<'ingresos' | 'salidas', Subscription | null> = {
+		ingresos: null,
+		salidas: null,
+	};
 
 	// Flow summary:
 	// - Month mode: loadEstudiantes -> restoreSelectedEstudiante -> loadEstudianteAsistencias.
@@ -145,10 +154,14 @@ export class AttendanceViewController {
 		const ctx = this.config.getSelectorContext();
 		if (!ctx) { this.loading.set(false); return; }
 
+		// Cancelar antes de marcar loading: el finalize de la carga cancelada no debe apagar el flag de la nueva.
+		this.estudiantesSub?.unsubscribe();
+		this.tableSubs.ingresos?.unsubscribe();
+		this.tableSubs.salidas?.unsubscribe();
 		this.loading.set(true);
 		const { selectedMonth, selectedYear } = this.ingresos();
 
-		this.config
+		this.estudiantesSub = this.config
 			.loadEstudiantes(ctx.grado, ctx.seccion, selectedMonth, selectedYear)
 			.pipe(
 				takeUntilDestroyed(this.destroyRef),
@@ -240,7 +253,8 @@ export class AttendanceViewController {
 		const source = kind === 'ingresos' ? this.ingresos() : this.salidas();
 		const { selectedMonth, selectedYear } = source;
 
-		this.config
+		this.tableSubs[kind]?.unsubscribe();
+		this.tableSubs[kind] = this.config
 			.loadEstudiantes(ctx.grado, ctx.seccion, selectedMonth, selectedYear)
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
@@ -268,8 +282,13 @@ export class AttendanceViewController {
 	setViewMode(mode: ViewMode): void {
 		if (this.viewMode() === mode) return;
 		this.viewMode.set(mode);
-		if (mode === VIEW_MODE.Dia) this.loadAsistenciaDia();
-		else this.loadEstudiantes();
+		if (mode === VIEW_MODE.Dia) {
+			this.estudiantesSub?.unsubscribe();
+			this.loadAsistenciaDia();
+		} else {
+			this.diaSub?.unsubscribe();
+			this.loadEstudiantes();
+		}
 	}
 
 	onFechaDiaChange(fecha: Date): void { this.fechaDia.set(fecha); this.loadAsistenciaDia(); }
@@ -277,8 +296,9 @@ export class AttendanceViewController {
 	loadAsistenciaDia(): void {
 		const ctx = this.config.getSelectorContext();
 		if (!ctx) { this.loading.set(false); return; }
+		this.diaSub?.unsubscribe();
 		this.loading.set(true);
-		this.config
+		this.diaSub = this.config
 			.loadDia(ctx.grado, ctx.seccion, this.fechaDia())
 			.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false)))
 			.subscribe({

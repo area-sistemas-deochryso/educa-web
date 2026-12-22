@@ -4,7 +4,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 
 import { ViewAsFiltrosService, ViewAsSujetosService } from '@core/services/view-as';
 import { ViewAsPickerComponent } from './view-as-picker.component';
@@ -70,6 +70,20 @@ describe('ViewAsPickerComponent', () => {
 		fixture.componentInstance.onFiltroChange();
 
 		expect(buscar).toHaveBeenLastCalledWith('Profesor', undefined, undefined, 5);
+	});
+
+	it('una respuesta vieja que llega tarde no pisa los resultados de la búsqueda más reciente (#170)', () => {
+		fixture.detectChanges();
+		const first$ = new Subject<{ usuarios: unknown[]; total: number }>();
+		const second$ = new Subject<{ usuarios: unknown[]; total: number }>();
+		buscar.mockReturnValueOnce(first$).mockReturnValueOnce(second$);
+
+		fixture.componentInstance.onSearch({ query: 'an' } as never);
+		fixture.componentInstance.onSearch({ query: 'ana' } as never);
+		second$.next({ usuarios: [{ id: 2, nombreCompleto: 'Ana', rol: 'Profesor' }], total: 1 });
+		first$.next({ usuarios: [{ id: 1, nombreCompleto: 'Andrés', rol: 'Profesor' }], total: 1 });
+
+		expect(fixture.componentInstance.suggestions().map((u) => u.id)).toEqual([2]);
 	});
 
 	it('onSelect emite el usuario elegido con el rol del input', () => {

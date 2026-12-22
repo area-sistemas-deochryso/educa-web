@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WalCrossTabRefetchService, WalFacadeHelper } from '@core/services/wal';
@@ -193,10 +193,21 @@ describe('AdminHealthPermissionsFacade', () => {
 			expect(store.loadError()).toBe(true);
 		});
 
-		it('no recarga si ya está loading', () => {
-			store.setLoading(true);
-			facade.loadResumen(1);
-			expect(api.getResumen).not.toHaveBeenCalled();
+		it('cambiar de salón con una carga en vuelo cancela la anterior y deja los datos del salón nuevo (#198)', () => {
+			const slow$ = new Subject<{ permisosSalida: HealthExitPermissionDto[]; justificaciones: [] }>();
+			store.setSintomas([{ codigo: 'X', nombre: 'X' }]);
+			api.getEstudiantes.mockReturnValue(of([]));
+			api.getResumen
+				.mockReturnValueOnce(slow$)
+				.mockReturnValueOnce(of({ permisosSalida: [makePermiso({ id: 7 })], justificaciones: [] }));
+
+			facade.onSalonChange(1);
+			facade.onSalonChange(2);
+			slow$.next({ permisosSalida: [makePermiso({ id: 99 })], justificaciones: [] });
+
+			expect(api.getResumen).toHaveBeenCalledTimes(2);
+			expect(store.permisosSalida().map((p) => p.id)).toEqual([7]);
+			expect(store.loading()).toBe(false);
 		});
 	});
 

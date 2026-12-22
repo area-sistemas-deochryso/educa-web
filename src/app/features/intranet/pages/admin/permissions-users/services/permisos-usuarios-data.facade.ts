@@ -130,6 +130,14 @@ export class PermissionsUsersDataFacade {
 		const rolId = this.store.selectedRolId();
 		if (!usuario || !rolId) return;
 
+		// Solo se guarda sobre el usuario/rol cuyo overview terminó de cargar; las ediciones
+		// en pantalla pertenecen a ese overview y no deben viajar a otro usuario.
+		const overview = this.store.overview();
+		if (this.store.loading() || !overview || overview.entityId !== usuario.id || overview.rolId !== rolId) {
+			onSettled?.(false);
+			return;
+		}
+
 		const grants = this.store.grantIds();
 		const denies = this.store.denyIds();
 

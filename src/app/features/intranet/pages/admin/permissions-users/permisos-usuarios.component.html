@@ -251,7 +251,7 @@
 						icon="pi pi-check"
 						severity="success"
 						[loading]="saving()"
-						[disabled]="saving()"
+						[disabled]="saving() || vm().loading"
 						data-info-anchor="admin-permissions-users-editar-guardar-btn"
 						(click)="saveOverrides()"
 					/>

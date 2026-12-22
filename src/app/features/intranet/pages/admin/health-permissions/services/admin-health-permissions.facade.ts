@@ -97,7 +97,8 @@ export class AdminHealthPermissionsFacade {
 	}
 
 	loadResumen(salonId: number): void {
-		if (this.store.loading()) return;
+		// No se descarta la solicitud si hay otra en vuelo: el loader cancela la anterior,
+		// así la selección vigente siempre termina con sus propios datos.
 		this.store.setLoadError(false);
 
 		const requests$ = this.store.sintomas().length > 0

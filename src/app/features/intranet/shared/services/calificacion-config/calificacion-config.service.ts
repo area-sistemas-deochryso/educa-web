@@ -76,11 +76,13 @@ export class CalificacionConfigService {
 			)
 			.pipe(
 				map((data) => (data && typeof data === 'object' && !('success' in data) ? data : null)),
+				tap((config) => this.resolvedCache.set(key, config)),
 				catchError((err) => {
 					logger.warn('[CalificacionConfig] getConfig failed — fallback null', err?.status);
+					// No se cachea el fallo: un error transitorio (red, 5xx, 429) no debe dejar null hasta recargar.
+					this.cache.delete(key);
 					return of(null);
 				}),
-				tap((config) => this.resolvedCache.set(key, config)),
 				shareReplay(1),
 			);
 

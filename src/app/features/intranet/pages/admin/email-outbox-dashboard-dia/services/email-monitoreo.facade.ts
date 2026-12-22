@@ -37,6 +37,8 @@ export class EmailMonitoreoFacade {
 
 	private deferFailPollSub: Subscription | null = null;
 	private hubStarted = false;
+	/** Suscripciones a los eventos del hub: el facade es root, así que `destroyRef` no las limpia al salir de la página. */
+	private hubSubs: Subscription | null = null;
 
 	// #region Estado expuesto
 	readonly vm = this.store.vm;
@@ -132,27 +134,30 @@ export class EmailMonitoreoFacade {
 		if (this.hubStarted) return;
 		this.hubStarted = true;
 
-		this.hub.blacklistEntryCreated$
+		const subs = new Subscription();
+		this.hubSubs = subs;
+
+		subs.add(this.hub.blacklistEntryCreated$
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe(() => {
 				this.store.markBlacklistEvent();
 				// Refresca tile candidatos sin polling — un destinatario salió a blacklist.
 				this.loadCandidatos();
-			});
+			}));
 
-		this.hub.deferFailStatusUpdated$
+		subs.add(this.hub.deferFailStatusUpdated$
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe(() => {
 				// Refresca el snapshot completo del defer-fail-status.
 				this.loadDeferFailStatus();
-			});
+			}));
 
-		this.hub.candidatoBlacklistDetectado$
+		subs.add(this.hub.candidatoBlacklistDetectado$
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe(() => {
 				// Early warning — refresca tile candidatos sin polling.
 				this.loadCandidatos();
-			});
+			}));
 
 		try {
 			await this.hub.connect();
@@ -165,6 +170,8 @@ export class EmailMonitoreoFacade {
 
 	async stopHub(): Promise<void> {
 		this.hubStarted = false;
+		this.hubSubs?.unsubscribe();
+		this.hubSubs = null;
 		this.stopDeferFailPolling();
 		await this.hub.disconnect();
 	}

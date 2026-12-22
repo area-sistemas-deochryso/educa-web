@@ -158,13 +158,24 @@ describe('PermissionsUsersStore', () => {
 			expect(store.denyIds()).toEqual([3]);
 		});
 
-		it('setOverview con null no debería modificar grants/denies', () => {
+		it('setOverview con null debería limpiar grants/denies para que no sobrevivan a una carga fallida', () => {
 			store.setOverview(mockOverview);
 			store.setOverview(null);
 
 			expect(store.overview()).toBeNull();
-			expect(store.grantIds()).toEqual([4]);
-			expect(store.denyIds()).toEqual([3]);
+			expect(store.grantIds()).toEqual([]);
+			expect(store.denyIds()).toEqual([]);
+		});
+
+		it('cambiar de usuario debería descartar overview y overrides del usuario anterior', () => {
+			store.setSelectedUsuario(mockUsuario);
+			store.setOverview(mockOverview);
+
+			store.setSelectedUsuario({ ...mockUsuario, id: mockUsuario.id + 1 });
+
+			expect(store.overview()).toBeNull();
+			expect(store.grantIds()).toEqual([]);
+			expect(store.denyIds()).toEqual([]);
 		});
 	});
 	// #endregion

@@ -54,6 +54,8 @@ export class SalonMensajeriaFacade {
 	private lastConversacionesFetchMs = 0;
 	private static readonly REFETCH_THROTTLE_MS = 5_000;
 	private readonly pendingSends = new PendingSends();
+	/** Contador incremental de ids temporales (negativos): `-Date.now()` colisiona con dos envíos en el mismo ms. */
+	private nextTempId = -1;
 	// #endregion
 
 	// #region Estado expuesto
@@ -73,7 +75,7 @@ export class SalonMensajeriaFacade {
 				// el eco de SignalR llega con un id que no matchea el tempId optimista
 				// y duplicaba la burbuja. Ver brief 418 F5.
 				if (mensaje.remitenteDni === this.auth.currentUser?.dni) return;
-				const ownTempId = this.pendingSends.take(mensaje.contenido);
+				const ownTempId = this.pendingSends.take(mensaje.contenido, this.currentConversacionId);
 				if (ownTempId !== null) {
 					this.store.replaceTempMensaje(ownTempId, mensaje.id);
 					return;
@@ -265,8 +267,8 @@ export class SalonMensajeriaFacade {
 		const userName = this.auth.currentUser?.nombreCompleto ?? '';
 
 		// Temporary ID for optimistic add (replaced by server ID on commit or SignalR dedup)
-		const tempId = -Date.now();
-		this.pendingSends.add(tempId, contenido);
+		const tempId = this.nextTempId--;
+		this.pendingSends.add(tempId, contenido, conversacionId);
 		const optimisticMensaje: MensajeDto = {
 			id: tempId,
 			remitenteDni: userDni,

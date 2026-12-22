@@ -156,11 +156,15 @@ export class PermissionsUsersStore {
 		this._usuariosSugeridos.set(usuarios);
 	}
 
+	/** Cambiar de usuario descarta el overview y las ediciones del anterior: nunca deben sobrevivir al nuevo usuario. */
 	setSelectedUsuario(usuario: UsuarioBusqueda | null): void {
+		if (this._selectedUsuario()?.id !== usuario?.id) this.clearOverrideState();
 		this._selectedUsuario.set(usuario);
 	}
 
+	/** Cambiar de rol descarta el overview y las ediciones del rol anterior. */
 	setSelectedRolId(rolId: number | null): void {
+		if (this._selectedRolId() !== rolId) this.clearOverrideState();
 		this._selectedRolId.set(rolId);
 	}
 
@@ -169,7 +173,16 @@ export class PermissionsUsersStore {
 		if (overview) {
 			this._grantIds.set([...overview.grantIds]);
 			this._denyIds.set([...overview.denyIds]);
+		} else {
+			this._grantIds.set([]);
+			this._denyIds.set([]);
 		}
+	}
+
+	private clearOverrideState(): void {
+		this._overview.set(null);
+		this._grantIds.set([]);
+		this._denyIds.set([]);
 	}
 	// #endregion
 

@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import type { Subscription } from 'rxjs';
 
 import type { UsuarioBusqueda } from '@core/services/permissions';
 import {
@@ -83,6 +84,9 @@ export class ViewAsPickerComponent implements OnInit {
 	/** Recordado para reaplicar el mismo texto libre cuando cambia un filtro. */
 	private lastTermino: string | undefined;
 
+	/** Búsqueda en vuelo: cada búsqueda nueva cancela la anterior para que una respuesta vieja no pise la lista. */
+	private searchSub: Subscription | null = null;
+
 	readonly placeholder = computed(() =>
 		this.rol() === 'Profesor' ? 'Buscar profesor por nombre o DNI...' : 'Buscar estudiante por nombre o DNI...',
 	);
@@ -113,7 +117,8 @@ export class ViewAsPickerComponent implements OnInit {
 	private runSearch(termino?: string): void {
 		this.lastTermino = termino;
 		this.searching.set(true);
-		this.api
+		this.searchSub?.unsubscribe();
+		this.searchSub = this.api
 			.buscar(this.rol(), termino, this.selectedSalonId() ?? undefined, this.selectedCursoId() ?? undefined)
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({

@@ -90,6 +90,26 @@ describe('SalonMensajeriaFacade — foro y eco propio', () => {
 		expect(store.mensajes()[0]).toMatchObject({ id: 50, esMio: true });
 	});
 
+	it('dos envíos seguidos tienen ids temporales distintos aunque ocurran en el mismo ms (#216)', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+		facade.enviarMensaje(1, 'a');
+		facade.enviarMensaje(1, 'b');
+
+		const ids = store.mensajes().map((m) => m.id);
+		expect(new Set(ids).size).toBe(2);
+		vi.restoreAllMocks();
+	});
+
+	it('un mensaje ajeno idéntico en otra conversación no consume el envío propio pendiente (#216)', async () => {
+		facade.enviarMensaje(1, 'ok');
+		await (facade as unknown as { joinConversacion(id: number): Promise<void> }).joinConversacion(2);
+		echo(60, 'ok', '33333333');
+
+		const ajeno = store.mensajes().find((m) => m.id === 60);
+		expect(ajeno).toMatchObject({ esMio: false });
+		expect(store.mensajes().some((m) => m.id < 0 && m.esMio)).toBe(true);
+	});
+
 	it('un mensaje de otra persona con distinto contenido se agrega', () => {
 		facade.enviarMensaje(1, 'Hola');
 		echo(51, 'Buenos días', '33333333');

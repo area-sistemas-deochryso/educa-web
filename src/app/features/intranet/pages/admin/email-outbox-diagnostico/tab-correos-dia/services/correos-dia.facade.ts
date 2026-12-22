@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DestroyRef, inject, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, of, Subject, switchMap } from 'rxjs';
+import { catchError, finalize, forkJoin, of, Subject, switchMap } from 'rxjs';
 
 import { ErrorHandlerService } from '@core/services/error';
 import { logger } from '@core/helpers';
@@ -27,6 +27,9 @@ export class CorreosDiaFacade {
 
 	// #region Estado expuesto
 	readonly vm = this.store.vm;
+
+	/** `true` mientras un reencolado está en vuelo: evita POST duplicados que reencolarían correos dos veces. */
+	readonly reencolando = signal(false);
 	// #endregion
 
 	// #region Comandos
@@ -94,9 +97,13 @@ export class CorreosDiaFacade {
 	 * BE es la fuente de verdad, no el conteo optimista del toast.
 	 */
 	reencolar(asistenciaIds: number[]): void {
-		if (asistenciaIds.length === 0) return;
+		if (asistenciaIds.length === 0 || this.reencolando()) return;
 
-		this.api.reencolar(asistenciaIds).subscribe({
+		this.reencolando.set(true);
+		this.api.reencolar(asistenciaIds).pipe(
+			takeUntilDestroyed(this.destroyRef),
+			finalize(() => this.reencolando.set(false)),
+		).subscribe({
 			next: (resultado) => {
 				logger.tagged(LOG_TAG, 'info', 'reencolar_result', resultado);
 

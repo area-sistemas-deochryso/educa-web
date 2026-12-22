@@ -2,13 +2,13 @@
 // #region Imports
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { AttendanceApoderadoComponent } from './attendance-apoderado.component';
-import { StorageService } from '@core/services';
+import { ErrorHandlerService, StorageService } from '@core/services';
 import { HijoApoderado } from '@data/models';
 import { AttendanceService } from '@intranet-shared/services';
 import { AttendanceDataService } from '@features/intranet/services/attendance/attendance-data.service';
@@ -76,6 +76,7 @@ describe('AttendanceApoderadoComponent', () => {
 	let asistenciaServiceMock: Partial<AttendanceService>;
 	let storageServiceMock: Partial<StorageService>;
 	let attendanceDataServiceMock: Partial<AttendanceDataService>;
+	const errorHandlerMock = { showError: vi.fn() };
 
 	beforeEach(() => {
 		asistenciaServiceMock = {
@@ -108,6 +109,7 @@ describe('AttendanceApoderadoComponent', () => {
 				AttendanceApoderadoComponent,
 				{ provide: AttendanceService, useValue: asistenciaServiceMock },
 				{ provide: StorageService, useValue: storageServiceMock },
+				{ provide: ErrorHandlerService, useValue: errorHandlerMock },
 				{ provide: AttendanceDataService, useValue: attendanceDataServiceMock },
 			],
 		});
@@ -163,6 +165,32 @@ describe('AttendanceApoderadoComponent', () => {
 		component.reload();
 
 		expect(asistenciaServiceMock.getAsistenciaHijo).toHaveBeenCalled();
+	});
+
+	it('#210: la respuesta lenta del hijo anterior no pisa las tablas del hijo seleccionado', () => {
+		component.ngOnInit();
+		const slow$ = new Subject<unknown>();
+		(asistenciaServiceMock.getAsistenciaHijo as ReturnType<typeof vi.fn>).mockReturnValueOnce(slow$ as never);
+		(attendanceDataServiceMock.processAsistencias as ReturnType<typeof vi.fn>).mockClear();
+
+		component.selectHijo(2); // petición lenta del hijo 2
+		component.selectHijo(1); // el apoderado vuelve al hijo 1 (responde rápido)
+		slow$.next({ estudianteId: 2, detalle: [], conteoEstados: {} });
+
+		const nombres = (attendanceDataServiceMock.processAsistencias as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[3]);
+		expect(nombres).toEqual(['Juan Pérez']);
+	});
+
+	it('#210: un error al cargar avisa al usuario y limpia la tabla vieja', () => {
+		component.ngOnInit();
+		errorHandlerMock.showError.mockClear();
+		(asistenciaServiceMock.getAsistenciaHijo as ReturnType<typeof vi.fn>).mockReturnValueOnce(throwError(() => new Error('fail')));
+
+		component.reload();
+
+		expect(errorHandlerMock.showError).toHaveBeenCalled();
+		expect(component.loading()).toBe(false);
+		expect(component.ingresos()).toEqual(emptyTable);
 	});
 
 	// #region Plan 27 · INV-C11 — Fuera de alcance biométrico

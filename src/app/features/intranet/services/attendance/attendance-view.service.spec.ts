@@ -309,6 +309,37 @@ describe('AttendanceViewController', () => {
 			expect(config.loadDia).toHaveBeenCalled();
 		});
 	});
+
+	// #region respuestas obsoletas (#175)
+	describe('respuestas obsoletas', () => {
+		it('una respuesta lenta de una fecha anterior no pisa la del día seleccionado', () => {
+			const slow$ = new Subject<{ estudiantes: EstudianteAsistencia[]; estadisticas: unknown }>();
+			const fast$ = new Subject<{ estudiantes: EstudianteAsistencia[]; estadisticas: unknown }>();
+			const { controller, config } = setup();
+			vi.mocked(config.loadDia).mockReturnValueOnce(slow$ as never).mockReturnValueOnce(fast$ as never);
+
+			controller.onFechaDiaChange(new Date(2026, 3, 9));
+			controller.onFechaDiaChange(new Date(2026, 3, 10));
+			fast$.next({ estudiantes: [buildEstudiante(2, 'Beto')], estadisticas: { total: 1 } });
+			slow$.next({ estudiantes: [buildEstudiante(1, 'Ana')], estadisticas: { total: 1 } });
+
+			expect(controller.estudiantesDia().map((e) => e.estudianteId)).toEqual([2]);
+		});
+
+		it('una respuesta lenta del mes anterior no pisa la lista de estudiantes del mes actual', () => {
+			const slow$ = new Subject<EstudianteAsistencia[]>();
+			const fast$ = new Subject<EstudianteAsistencia[]>();
+			const { controller, config } = setup();
+			vi.mocked(config.loadEstudiantes).mockReturnValueOnce(slow$).mockReturnValueOnce(fast$);
+
+			controller.loadEstudiantes();
+			controller.loadEstudiantes();
+			fast$.next([buildEstudiante(2, 'Beto')]);
+			slow$.next([buildEstudiante(1, 'Ana')]);
+
+			expect(controller.estudiantes().map((e) => e.estudianteId)).toEqual([2]);
+		});
+	});
 	// #endregion
 
 	// #region pdfFecha computed

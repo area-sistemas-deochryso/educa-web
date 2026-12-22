@@ -1,5 +1,5 @@
 // #region Imports
-import { StorageService } from '@core/services';
+import { ErrorHandlerService, StorageService } from '@core/services';
 import { HijoApoderado } from '@data/models';
 import { AttendanceService } from '@intranet-shared/services';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -11,7 +11,7 @@ import { AttendanceTable } from '../models/attendance.types';
 import { AttendanceHeatmapComponent } from '@features/intranet/components/attendance/attendance-heatmap/attendance-heatmap.component';
 import { EmptyStateComponent } from '@features/intranet/components/attendance/empty-state/empty-state.component';
 import { UMBRAL_GRADO_ASISTENCIA_DIARIA } from '@shared/constants';
-import { finalize } from 'rxjs';
+import { finalize, type Subscription } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 /**
@@ -37,6 +37,13 @@ export class AttendanceApoderadoComponent implements OnInit {
 	private storage = inject(StorageService);
 	private attendanceDataService = inject(AttendanceDataService);
 	private destroyRef = inject(DestroyRef);
+	private errorHandler = inject(ErrorHandlerService);
+
+	// Una carga nueva cancela la anterior de su tipo: la respuesta lenta de otro hijo/mes
+	// no debe pintar su asistencia bajo el nombre del hijo actualmente seleccionado.
+	private asistenciasSub: Subscription | null = null;
+	private ingresosSub: Subscription | null = null;
+	private salidasSub: Subscription | null = null;
 
 	// * Local state for child list + selection.
 	readonly loading = signal(false);
@@ -133,10 +140,13 @@ export class AttendanceApoderadoComponent implements OnInit {
 		}
 
 		// * Fetch month summary for the selected child and map to tables.
+		this.asistenciasSub?.unsubscribe();
+		this.ingresosSub?.unsubscribe();
+		this.salidasSub?.unsubscribe();
 		this.loading.set(true);
 		const { selectedMonth, selectedYear } = this.ingresos();
 
-		this.asistenciaService
+		this.asistenciasSub = this.asistenciaService
 			.getAsistenciaHijo(hijoId, selectedMonth, selectedYear)
 			.pipe(
 				takeUntilDestroyed(this.destroyRef),
@@ -160,6 +170,7 @@ export class AttendanceApoderadoComponent implements OnInit {
 						this.salidas.set(this.attendanceDataService.createEmptyTable('Salidas'));
 					}
 				},
+				error: () => this.onLoadError(),
 			});
 	}
 
@@ -182,7 +193,8 @@ export class AttendanceApoderadoComponent implements OnInit {
 
 		const { selectedMonth, selectedYear } = this.ingresos();
 
-		this.asistenciaService
+		this.ingresosSub?.unsubscribe();
+		this.ingresosSub = this.asistenciaService
 			.getAsistenciaHijo(hijoId, selectedMonth, selectedYear)
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
@@ -199,6 +211,7 @@ export class AttendanceApoderadoComponent implements OnInit {
 						this.ingresos.set(tables.ingresos);
 					}
 				},
+				error: () => this.onLoadError(),
 			});
 	}
 
@@ -209,7 +222,8 @@ export class AttendanceApoderadoComponent implements OnInit {
 
 		const { selectedMonth, selectedYear } = this.salidas();
 
-		this.asistenciaService
+		this.salidasSub?.unsubscribe();
+		this.salidasSub = this.asistenciaService
 			.getAsistenciaHijo(hijoId, selectedMonth, selectedYear)
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
@@ -226,7 +240,15 @@ export class AttendanceApoderadoComponent implements OnInit {
 						this.salidas.set(tables.salidas);
 					}
 				},
+				error: () => this.onLoadError(),
 			});
+	}
+
+	/** Avisa del fallo y no deja la asistencia vieja (de otro hijo o mes) a la vista. */
+	private onLoadError(): void {
+		this.ingresos.update((t) => ({ ...this.attendanceDataService.createEmptyTable('Ingresos'), selectedMonth: t.selectedMonth, selectedYear: t.selectedYear }));
+		this.salidas.update((t) => ({ ...this.attendanceDataService.createEmptyTable('Salidas'), selectedMonth: t.selectedMonth, selectedYear: t.selectedYear }));
+		this.errorHandler.showError('Error', 'No se pudo cargar la asistencia. Inténtalo nuevamente.');
 	}
 
 	reload(): void {

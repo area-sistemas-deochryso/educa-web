@@ -92,6 +92,8 @@ describe('PermissionsUsersDataFacade', () => {
 			store.setSelectedUsuario(mockUsuario);
 			store.setSelectedRolId(5);
 			store.setOverview({
+				entityId: 200,
+				rolId: 5,
 				inheritedCapabilityIds: [1, 2],
 				grantIds: [3],
 				denyIds: [1],
@@ -145,6 +147,26 @@ describe('PermissionsUsersDataFacade', () => {
 
 			expect(store.grantIds()).toContain(9);
 			expect(onSettled).toHaveBeenCalled();
+		});
+
+		it('should not save the previous user overrides onto a newly selected user (#205)', () => {
+			store.toggleGrant(9);
+			facade.selectUsuario({ id: 300, nombre: 'Otro', dni: '87654321' } as never);
+			const onSettled = vi.fn();
+
+			facade.saveOverrides(onSettled);
+
+			expect(wal.execute).not.toHaveBeenCalled();
+			expect(onSettled).toHaveBeenCalledWith(false);
+			expect(store.grantIds()).toEqual([]);
+		});
+
+		it('should not save while the overview of the selected user is still loading (#205)', () => {
+			store.setLoading(true);
+
+			facade.saveOverrides();
+
+			expect(wal.execute).not.toHaveBeenCalled();
 		});
 
 		it('should not call WAL execute without a selected usuario or rol', () => {

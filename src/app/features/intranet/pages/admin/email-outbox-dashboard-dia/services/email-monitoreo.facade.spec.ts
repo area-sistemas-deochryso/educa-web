@@ -64,5 +64,17 @@ describe('EmailMonitoreoFacade — SignalR handlers', () => {
 		expect(outboxApi.deferFailStatus).toHaveBeenCalledTimes(1);
 		expect(facade.vm().deferFailLoading).toBe(false);
 	});
+
+	it('entering and leaving the tab repeatedly does not multiply the reloads per hub event (#187)', async () => {
+		await facade.startHub();
+		await facade.stopHub();
+		await facade.startHub();
+		await facade.stopHub();
+		await facade.startHub();
+
+		deferFailStatusUpdated$.next({ status: 'WARNING', contadorActual: 5, threshold: 10 });
+
+		expect(outboxApi.deferFailStatus).toHaveBeenCalledTimes(1);
+	});
 });
 // #endregion

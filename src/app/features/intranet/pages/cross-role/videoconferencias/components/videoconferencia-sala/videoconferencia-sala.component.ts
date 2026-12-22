@@ -1,8 +1,10 @@
+/* eslint-disable max-lines -- Razón: el componente ya rozaba el límite (301 líneas); los guards de ciclo de vida (destroyed, takeUntilDestroyed, timer de conexión) suman ~14 líneas cohesivas con el manejo de Jitsi. Partirlo fragmentaría el flujo token→script→init sin ganancia real. */
 // #region Imports
 import {
 	Component,
 	ChangeDetectionStrategy,
 	inject,
+	DestroyRef,
 	OnInit,
 	OnDestroy,
 	ElementRef,
@@ -12,6 +14,7 @@ import {
 	computed,
 	HostListener,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { logger, resolveErrorMessage } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services';
@@ -55,6 +58,7 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 	private readonly facade = inject(VideoconferenciasFacade);
 	private readonly hostEl = inject(ElementRef);
 	private readonly errorHandler = inject(ErrorHandlerService);
+	private readonly destroyRef = inject(DestroyRef);
 	// #endregion
 
 	// #region Inputs
@@ -80,6 +84,9 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 	private jitsiApi: JitsiApi | null = null;
 	private expiryWarningTimer: ReturnType<typeof setTimeout> | null = null;
 	private stopPresencia: (() => void) | null = null;
+	private connectTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
+	/** Una respuesta o carga de script tardía no debe armar timers ni inyectar Jitsi tras salir de la sala. */
+	private destroyed = false;
 	// #endregion
 
 	// #region Participantes
@@ -120,6 +127,7 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 	}
 
 	ngOnDestroy(): void {
+		this.destroyed = true;
 		this.exitFullscreen();
 		this.disposeJitsi();
 	}
@@ -177,7 +185,7 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 			return;
 		}
 
-		this.facade.getJaaSToken(this.roomName()).subscribe({
+		this.facade.getJaaSToken(this.roomName()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
 			next: (response) => this.onTokenObtained(response.appId, response.jwt),
 			error: (err) => {
 				// Cubre la carrera "el estado mostrado en la tarjeta quedó desactualizado" (ej. el
@@ -191,6 +199,7 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 
 	/** Camino común tras obtener token (fetch inicial, excepción del moderador o reconexión). */
 	private onTokenObtained(appId: string, jwt: string): void {
+		if (this.destroyed) return;
 		if (!appId) {
 			this.errorMsg.set('Servicio de videoconferencia no configurado');
 			this.connecting.set(false);
@@ -228,7 +237,7 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 		this.errorMsg.set(null);
 		this.disposeJitsi();
 
-		this.facade.getJaaSToken(this.roomName()).subscribe({
+		this.facade.getJaaSToken(this.roomName()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
 			next: (response) => this.onTokenObtained(response.appId, response.jwt),
 			error: (err) => {
 				this.errorMsg.set(resolveErrorMessage(err, 'No se pudo reconectar a la sala'));
@@ -250,6 +259,7 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 		script.src = scriptUrl;
 		script.async = true;
 		script.onload = () => {
+			if (this.destroyed) return;
 			this.connectingStep.set('joining');
 			this.initJitsi(appId, jwt);
 		};
@@ -262,6 +272,7 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 	}
 
 	private initJitsi(appId: string, jwt: string): void {
+		if (this.destroyed) return;
 		const container = this.jitsiContainer()?.nativeElement;
 		if (!container) {
 			this.errorMsg.set('Error al inicializar la sala');
@@ -286,7 +297,8 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 			this.setupJitsiEvents();
 
 			// Fallback: si Jitsi nunca conecta en 10s, avisar en vez de spinner mudo (P10 DEP-9).
-			setTimeout(() => {
+			this.connectTimeoutTimer = setTimeout(() => {
+				this.connectTimeoutTimer = null;
 				if (this.connecting()) this.errorMsg.set('Videoconferencia no disponible temporalmente');
 				this.connecting.set(false);
 			}, 10000);
@@ -379,6 +391,10 @@ export class VideoconferenciaSalaComponent implements OnInit, OnDestroy {
 
 	private disposeJitsi(): void {
 		this.clearExpiryTimer();
+		if (this.connectTimeoutTimer) {
+			clearTimeout(this.connectTimeoutTimer);
+			this.connectTimeoutTimer = null;
+		}
 		this.stopPresencia?.();
 		this.stopPresencia = null;
 

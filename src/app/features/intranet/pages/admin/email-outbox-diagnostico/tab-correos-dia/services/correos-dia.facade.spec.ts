@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ErrorHandlerService } from '@core/services/error';
@@ -212,6 +212,24 @@ describe('CorreosDiaFacade', () => {
 
 			expect(errorHandler.showWarning).toHaveBeenCalled();
 			expect(errorHandler.showSuccess).not.toHaveBeenCalled();
+		});
+
+		it('una segunda solicitud mientras la primera sigue en vuelo se ignora (#188)', () => {
+			const inFlight$ = new Subject<{ encolados: number; rechazados: number; detalle: never[] }>();
+			api.reencolar.mockReturnValueOnce(inFlight$);
+
+			facade.reencolar([1]);
+			facade.reencolar([1]);
+			expect(api.reencolar).toHaveBeenCalledTimes(1);
+			expect(facade.reencolando()).toBe(true);
+
+			inFlight$.next({ encolados: 1, rechazados: 0, detalle: [] });
+			inFlight$.complete();
+			expect(facade.reencolando()).toBe(false);
+
+			api.reencolar.mockReturnValueOnce(of({ encolados: 1, rechazados: 0, detalle: [] }));
+			facade.reencolar([1]);
+			expect(api.reencolar).toHaveBeenCalledTimes(2);
 		});
 
 		it('error del API: muestra toast de error y no refresca', () => {
