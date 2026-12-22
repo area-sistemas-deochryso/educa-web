@@ -69,4 +69,26 @@ describe('AyudaTicketComponent — validación de formulario', () => {
 
 		expect(component.canSubmit()).toBe(true);
 	});
+
+	it('abre en «Mis tickets» y el formulario solo aparece al elegir «Generar ticket»', () => {
+		expect(component.vista()).toBe('lista');
+		expect(fixture.nativeElement.querySelector('.ticket-form')).toBeNull();
+
+		component.irANuevo();
+		fixture.detectChanges();
+
+		expect(fixture.nativeElement.querySelector('.ticket-form')).not.toBeNull();
+		expect(fixture.nativeElement.querySelector('.ticket-history')).toBeNull();
+	});
+
+	it('cancelar vuelve a la lista sin perder lo escrito', () => {
+		component.irANuevo();
+		component.onDescripcionChange('x'.repeat(25));
+
+		component.irALista();
+
+		expect(component.vista()).toBe('lista');
+		expect(component.descripcion()).toBe('x'.repeat(25));
+	});
+
 });
