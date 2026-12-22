@@ -183,6 +183,22 @@ describe('LoginIntranetComponent', () => {
 		it('should compute isDisabled correctly', () => {
 			expect(component.isDisabled).toBe(false);
 		});
+
+		it('should disable submit and show minutes when the account is locked by the server', () => {
+			authServiceMock.accountLockRemainingSeconds = 600;
+			authServiceMock.login = vi.fn().mockReturnValue(
+				of({ success: false, token: '', rol: 'Estudiante', nombreCompleto: '', entityId: 0, sedeId: 0, mensaje: 'Demasiados intentos fallidos. Intenta de nuevo en 10 minutos.' }),
+			);
+			component.loginForm.patchValue({ dni: '12345678', password: 'secret', rol: 'Estudiante' });
+
+			component.onLogin();
+
+			expect(component.errorMessage()).toContain('10 minutos');
+			expect(component.isDisabled).toBe(true);
+
+			component.onLogin();
+			expect(authServiceMock.login).toHaveBeenCalledTimes(1);
+		});
 	});
 	// #endregion
 

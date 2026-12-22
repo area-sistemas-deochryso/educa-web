@@ -1,6 +1,6 @@
 // * Tests for AuthService login/logout behavior (cookie-based auth).
 // #region Imports
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { of, throwError } from 'rxjs';
@@ -125,6 +125,25 @@ describe('AuthService', () => {
 
 			expect(service.loginAttempts).toBe(1);
 			expect(service.remainingAttempts).toBe(2);
+		});
+
+		it('should lock login on 429 ACCOUNT_LOCKED, expose minutes and not call the API again', () => {
+			const lockedError = new HttpErrorResponse({
+				status: 429,
+				error: { success: false, errorCode: 'ACCOUNT_LOCKED' },
+				headers: new HttpHeaders({ 'Retry-After': '900' }),
+			});
+			apiMock.login = vi.fn().mockReturnValue(throwError(() => lockedError));
+			let message = '';
+
+			service.login('12345678', 'wrong', 'Estudiante').subscribe((r) => (message = r.mensaje));
+
+			expect(message).toContain('15 minutos');
+			expect(service.accountLockRemainingSeconds).toBeGreaterThan(0);
+			expect(service.loginAttempts).toBe(0);
+
+			service.login('12345678', 'wrong', 'Estudiante').subscribe();
+			expect(apiMock.login).toHaveBeenCalledTimes(1);
 		});
 
 		it('should increment attempts on HTTP error', () => {

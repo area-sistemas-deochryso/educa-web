@@ -160,6 +160,8 @@ export const UI_ESTUDIANTE_ERROR_DETAILS = {
 export const UI_AUTH_MESSAGES = {
 	loginTooManyAttempts: 'Demasiados intentos fallidos. Intente más tarde.',
 	loginError: 'Error al iniciar sesión',
+	accountLocked: (minutes: number) =>
+		`Demasiados intentos fallidos. Intenta de nuevo en ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}.`,
 } as const;
 
 export const UI_LOGIN_MESSAGES = {

@@ -27,7 +27,7 @@ import { InitialsPipe } from '@intranet-shared/pipes';
 import { TrackClickDirective, TrackSubmitDirective } from '@shared/directives';
 import { logger } from '@core/helpers';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { UI_LOGIN_MESSAGES } from '@app/shared/constants';
+import { UI_AUTH_MESSAGES, UI_LOGIN_MESSAGES } from '@app/shared/constants';
 import { EduAvatar, EduInputText, EduSelect, EduToggle, EduTooltip } from '@edu-ui';
 
 @Component({
@@ -102,7 +102,9 @@ export class LoginIntranetComponent implements OnInit {
 			this.router.navigate(['/intranet']);
 			return;
 		}
+		this.destroyRef.onDestroy(() => this.stopLockTimer());
 		this.authService.resetAttempts();
+		this.syncAccountLock();
 		this.loadStoredSessions();
 	}
 
@@ -199,8 +201,43 @@ export class LoginIntranetComponent implements OnInit {
 		return this.authService.isBlocked;
 	}
 
+	/** Segundos restantes del bloqueo por cuenta impuesto por el BE (0 = sin bloqueo). */
+	accountLockSeconds = signal(0);
+	private lockTimer: ReturnType<typeof setInterval> | null = null;
+
 	get isDisabled(): boolean {
-		return this.isBlocked || this.isLoading();
+		return this.isBlocked || this.isLoading() || this.accountLockSeconds() > 0;
+	}
+
+	private syncAccountLock(): void {
+		const seconds = this.authService.accountLockRemainingSeconds ?? 0;
+		this.accountLockSeconds.set(seconds);
+		if (seconds <= 0) {
+			this.stopLockTimer();
+			return;
+		}
+		if (this.lockTimer === null) {
+			this.lockTimer = setInterval(() => {
+				const left = this.authService.accountLockRemainingSeconds ?? 0;
+				this.accountLockSeconds.set(left);
+				if (left <= 0) {
+					this.stopLockTimer();
+					this.showError.set(false);
+					this.errorMessage.set('');
+				} else {
+					this.errorMessage.set(
+						UI_AUTH_MESSAGES.accountLocked(Math.max(1, Math.ceil(left / 60))),
+					);
+				}
+			}, 1000);
+		}
+	}
+
+	private stopLockTimer(): void {
+		if (this.lockTimer !== null) {
+			clearInterval(this.lockTimer);
+			this.lockTimer = null;
+		}
 	}
 	// #endregion
 
@@ -215,6 +252,10 @@ export class LoginIntranetComponent implements OnInit {
 		if (this.loginForm.invalid) {
 			this.errorMessage.set(UI_LOGIN_MESSAGES.formInvalid);
 			this.showError.set(true);
+			return;
+		}
+
+		if (this.accountLockSeconds() > 0) {
 			return;
 		}
 
@@ -239,7 +280,12 @@ export class LoginIntranetComponent implements OnInit {
 						this.userPermissionsService.clear();
 						this.router.navigate(['/intranet']);
 					} else {
-						if (this.authService.isBlocked) {
+						if ((this.authService.accountLockRemainingSeconds ?? 0) > 0) {
+							// * Bloqueo por cuenta (BE): mostrar mensaje con minutos y deshabilitar el envío.
+							this.errorMessage.set(response.mensaje);
+							this.showError.set(true);
+							this.syncAccountLock();
+						} else if (this.authService.isBlocked) {
 							// * Soft lock: show message then return to public home.
 							this.errorMessage.set(
 								UI_LOGIN_MESSAGES.tooManyAttemptsRedirect,

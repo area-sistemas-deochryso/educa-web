@@ -45,6 +45,8 @@ export class AuthService {
 	 * (`[EnableRateLimiting("login")]` en `AuthController`, 60 intentos/min por IP).
 	 */
 	private readonly _loginAttempts = signal(0);
+	/** Epoch ms hasta el cual el BE bloqueó el login (429 ACCOUNT_LOCKED); 0 = sin bloqueo. */
+	private readonly _accountLockedUntil = signal(0);
 	/**
 	 * Dimensiones de salud de sede en estado Crítico para la sede del usuario
 	 * actual (solo poblado por el BE para roles del tier Administrativo — ver
@@ -59,6 +61,13 @@ export class AuthService {
 	get loginAttempts(): number { return this._loginAttempts(); }
 	get remainingAttempts(): number { return this.MAX_LOGIN_ATTEMPTS - this._loginAttempts(); }
 	get isBlocked(): boolean { return this._loginAttempts() >= this.MAX_LOGIN_ATTEMPTS; }
+
+	/** Epoch ms del fin del bloqueo por cuenta impuesto por el BE (0 si no hay). */
+	get accountLockedUntil(): number { return this._accountLockedUntil(); }
+	/** Segundos restantes del bloqueo por cuenta (0 si no hay). */
+	get accountLockRemainingSeconds(): number {
+		return Math.max(0, Math.ceil((this._accountLockedUntil() - Date.now()) / 1000));
+	}
 
 	readonly dimensionesSaludCritica = this._dimensionesSaludCritica.asReadonly();
 
@@ -91,6 +100,11 @@ export class AuthService {
 			});
 		}
 
+		// ! 429 ACCOUNT_LOCKED no se reintenta: mientras dure el bloqueo no se llama al BE.
+		if (this.accountLockRemainingSeconds > 0) {
+			return of(this.lockedResponse(rol, this.accountLockRemainingSeconds));
+		}
+
 		return this.api.login({ dni, contraseña: password, rol, rememberMe }).pipe(
 			tap((response) => {
 				if (response.success) {
@@ -100,6 +114,11 @@ export class AuthService {
 				}
 			}),
 			catchError((error) => {
+				const lockSeconds = this.extractAccountLockSeconds(error);
+				if (lockSeconds !== null) {
+					this._accountLockedUntil.set(Date.now() + lockSeconds * 1000);
+					return of(this.lockedResponse(rol, lockSeconds));
+				}
 				this.incrementAttempts();
 				return of({
 					success: false,
@@ -114,6 +133,26 @@ export class AuthService {
 				});
 			}),
 		);
+	}
+
+	private lockedResponse(rol: UserRole, seconds: number): LoginResponse {
+		return {
+			success: false,
+			token: '',
+			rol,
+			nombreCompleto: '',
+			entityId: 0,
+			sedeId: 0,
+			mensaje: UI_AUTH_MESSAGES.accountLocked(Math.max(1, Math.ceil(seconds / 60))),
+		};
+	}
+
+	/** Segundos de bloqueo si el error es 429 con errorCode ACCOUNT_LOCKED; null si no aplica. */
+	private extractAccountLockSeconds(error: unknown): number | null {
+		if (!(error instanceof HttpErrorResponse) || error.status !== 429) return null;
+		if (error.error?.errorCode !== 'ACCOUNT_LOCKED') return null;
+		const retryAfter = Number(error.headers?.get('Retry-After'));
+		return Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : 15 * 60;
 	}
 
 	/**
