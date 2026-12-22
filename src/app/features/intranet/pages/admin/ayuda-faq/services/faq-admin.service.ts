@@ -8,6 +8,7 @@ import {
 	ActualizarFaqRequest,
 	CrearFaqRequest,
 	FaqAdminDto,
+	FaqImagenSubida,
 } from '../models/faq-admin.models';
 
 /**
@@ -38,5 +39,16 @@ export class FaqAdminService {
 
 	eliminar(id: number): Observable<void> {
 		return this.http.delete<void>(`${this.apiUrl}/${id}`);
+	}
+
+	/**
+	 * Sube capturas de pasos al contenedor público de ayuda. Con `nombreUnico` el nombre lleva fecha y hora
+	 * (subida desde un paso); sin él conserva el nombre original y reemplaza si ya existe (carga masiva).
+	 */
+	subirImagenes(archivos: File[], nombreUnico: boolean): Observable<FaqImagenSubida[]> {
+		const body = new FormData();
+		archivos.forEach((f) => body.append('archivos', f, f.name));
+		body.append('nombreUnico', String(nombreUnico));
+		return this.http.post<FaqImagenSubida[]>(`${this.apiUrl}/imagenes`, body);
 	}
 }

@@ -312,4 +312,40 @@ describe('FaqAdminFacade', () => {
 		expect(onSuccess).not.toHaveBeenCalled();
 	});
 	// #endregion
+	// #region Capturas
+	it('subirImagenes() manda los archivos y el modo de nombre al endpoint de imágenes', () => {
+		const archivos = [new File(['a'], 'v2-uno.jpg'), new File(['b'], 'v2-dos.jpg')];
+		const onSuccess = vi.fn();
+
+		facade.subirImagenes(archivos, false, onSuccess);
+		const cfg = walHelper.execute.mock.calls[0][0] as CapturedConfig & { endpoint: string; http$: () => import('rxjs').Observable<unknown> };
+		expect(cfg.endpoint).toBe(`${FAQ_ADMIN_API}/imagenes`);
+		expect(facade.subiendoImagen()).toBe(true);
+
+		cfg.http$().subscribe();
+		const req = httpMock.expectOne(`${FAQ_ADMIN_API}/imagenes`);
+		const body = req.request.body as FormData;
+		expect(body.getAll('archivos').map((f) => (f as File).name)).toEqual(['v2-uno.jpg', 'v2-dos.jpg']);
+		expect(body.get('nombreUnico')).toBe('false');
+
+		const subidas = [{ fileName: 'v2-uno.jpg', url: 'https://almacen.test/ayuda-faq/v2-uno.jpg' }];
+		cfg.onCommit(subidas);
+		expect(facade.subiendoImagen()).toBe(false);
+		expect(onSuccess).toHaveBeenCalledWith(subidas);
+		expect(errorHandler.showSuccess).toHaveBeenCalled();
+	});
+
+	it('subirImagenes() con rechazo del servidor muestra su motivo y no llama al callback', () => {
+		const onSuccess = vi.fn();
+
+		facade.subirImagenes([new File(['x'], 'falsa.jpg')], true, onSuccess);
+		captureConfig().onError(
+			new HttpErrorResponse({ status: 400, error: { detail: '«falsa.jpg» no es una imagen válida.' } }),
+		);
+
+		expect(facade.subiendoImagen()).toBe(false);
+		expect(errorHandler.showError).toHaveBeenCalledWith('No se pudo subir', '«falsa.jpg» no es una imagen válida.');
+		expect(onSuccess).not.toHaveBeenCalled();
+	});
+	// #endregion
 });

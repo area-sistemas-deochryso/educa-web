@@ -13,6 +13,7 @@ import {
 	ActualizarFaqRequest,
 	CrearFaqRequest,
 	FaqAdminDto,
+	FaqImagenSubida,
 } from '../models/faq-admin.models';
 import { FaqAdminService } from './faq-admin.service';
 // #endregion
@@ -42,12 +43,15 @@ export class FaqAdminFacade {
 	private readonly _loading = signal(false);
 	private readonly _error = signal(false);
 	private readonly _saving = signal(false);
+	private readonly _subiendoImagen = signal(false);
 	private readonly _searchTerm = signal('');
 
 	readonly faqs = this._faqs.asReadonly();
 	readonly loading = this._loading.asReadonly();
 	readonly error = this._error.asReadonly();
 	readonly saving = this._saving.asReadonly();
+	/** `true` mientras se sube una o varias capturas. */
+	readonly subiendoImagen = this._subiendoImagen.asReadonly();
 	readonly searchTerm = this._searchTerm.asReadonly();
 
 	/** Filtro client-side por texto libre — sin endpoint de búsqueda propio en admin. */
@@ -181,9 +185,49 @@ export class FaqAdminFacade {
 	}
 	// #endregion
 
+	// #region Commands — capturas
+	/**
+	 * Sube capturas de pasos desde la intranet. `nombreUnico` = captura de un paso (nombre con fecha y hora);
+	 * sin él, carga masiva que conserva los nombres. El servidor valida que sean imágenes y no sube ninguna si una falla.
+	 */
+	subirImagenes(archivos: File[], nombreUnico: boolean, onSuccess: (subidas: FaqImagenSubida[]) => void): void {
+		this._subiendoImagen.set(true);
+
+		this.wal.execute<FaqImagenSubida[]>({
+			operation: 'CREATE',
+			resourceType: 'faq-imagen',
+			endpoint: `${this.apiUrl}/imagenes`,
+			method: 'POST',
+			payload: { archivos: archivos.map((f) => f.name), nombreUnico },
+			consistencyLevel: 'server-confirmed',
+			http$: () => this.api.subirImagenes(archivos, nombreUnico),
+			onCommit: (subidas) => {
+				this._subiendoImagen.set(false);
+				this.errorHandler.showSuccess('Imágenes subidas', `${subidas.length} imagen(es) disponibles para las guías.`);
+				onSuccess(subidas);
+			},
+			onError: (err) => {
+				this._subiendoImagen.set(false);
+				logger.error('[FaqAdminFacade] Error al subir imágenes', err);
+				this.errorHandler.showError('No se pudo subir', this.resolveUploadError(err));
+			},
+		});
+	}
+	// #endregion
+
 	// #region Private helpers
 	private extractStatus(err: unknown): number | null {
 		return err instanceof HttpErrorResponse ? err.status : null;
+	}
+
+	/** El servidor responde con el motivo exacto (tipo, tamaño o contenido inválido): se muestra tal cual. */
+	private resolveUploadError(err: unknown): string {
+		if (err instanceof HttpErrorResponse) {
+			if (err.status === 403) return 'No tienes permiso para administrar FAQ.';
+			const detalle = (err.error as { detail?: string; message?: string } | null)?.detail ?? (err.error as { message?: string } | null)?.message;
+			if (err.status === 400 && detalle) return detalle;
+		}
+		return 'Ocurrió un error al subir las imágenes. Intenta de nuevo.';
 	}
 
 	private resolveErrorMessage(err: unknown, action: string): string {
