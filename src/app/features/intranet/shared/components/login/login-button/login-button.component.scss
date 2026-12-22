@@ -51,4 +51,13 @@
 		opacity: 0.7;
 	}
 }
+@media screen and (max-width: 576px) {
+	.login-btn {
+		min-height: 48px;
+
+		.btn-label {
+			font-size: 1rem;
+		}
+	}
+}
 // #endregion

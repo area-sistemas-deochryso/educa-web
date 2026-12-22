@@ -17,6 +17,17 @@
 
 .login-logo {
 	width: 200px;
+	max-width: 100%;
 	height: auto;
+}
+
+@media screen and (max-width: 576px), screen and (max-height: 500px) {
+	.login-header {
+		margin-bottom: 1rem;
+	}
+
+	.login-logo {
+		width: 130px;
+	}
 }
 // #endregion

@@ -1,13 +1,24 @@
 import { AppValidators, LoginFormGroup } from '@intranet-shared/validators';
 import {
 	AuthService,
+	StorageService,
 	StoredSession,
 	SwService,
 	UserPermissionsService,
 	UserRole,
 } from '@core/services';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	DestroyRef,
+	ElementRef,
+	Injector,
+	OnInit,
+	afterNextRender,
+	inject,
+	signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
 	LoginButtonComponent,
@@ -27,7 +38,10 @@ import { TrackClickDirective, TrackSubmitDirective } from '@shared/directives';
 import { logger } from '@core/helpers';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UI_LOGIN_MESSAGES } from '@app/shared/constants';
+import { LOGIN_PRIMARY_ROLES, LOGIN_ROLES } from './login-roles';
 import { EduAvatar, EduInputText, EduToggle, EduTooltip } from '@edu-ui';
+
+export type LoginStep = 'role' | 'credentials';
 
 @Component({
 	selector: 'app-login-intranet',
@@ -61,6 +75,9 @@ export class LoginIntranetComponent implements OnInit {
 	private userPermissionsService = inject(UserPermissionsService);
 	private swService = inject(SwService);
 	private destroyRef = inject(DestroyRef);
+	private storage = inject(StorageService);
+	private injector = inject(Injector);
+	private host = inject<ElementRef<HTMLElement>>(ElementRef);
 	// #endregion
 
 	// #region Form y estado
@@ -77,19 +94,21 @@ export class LoginIntranetComponent implements OnInit {
 	isLoading = signal(false);
 	showPassword = signal(false);
 	showLoginForm = signal(false);
+	// * Wizard: 1) elegir rol, 2) credenciales.
+	step = signal<LoginStep>('role');
+	// * true cuando el rol vino de la memoria del último login (se muestra 'Cambiar rol').
+	rememberedRole = signal(false);
 
 	// * Stored sessions for quick-login (server-side, no passwords exposed).
 	storedSessions = signal<StoredSession[]>([]);
 
-	roles: RolOption[] = [
-		{ label: 'Estudiante', value: 'Estudiante' },
-		{ label: 'Profesor', value: 'Profesor' },
-		{ label: 'Asistente Administrativo', value: 'Asistente Administrativo' },
-		{ label: 'Coordinador Académico', value: 'Coordinador Académico' },
-		{ label: 'Promotor', value: 'Promotor' },
-		{ label: 'Director', value: 'Director' },
-		{ label: 'Administrador', value: 'Administrador' },
-	];
+	roles: RolOption[] = LOGIN_ROLES;
+
+	// * Roles de uso diario primero; el personal administrativo agrupado aparte.
+	readonly primaryRoles = LOGIN_ROLES.slice(0, LOGIN_PRIMARY_ROLES);
+	readonly staffRoles = LOGIN_ROLES.slice(LOGIN_PRIMARY_ROLES);
+
+	get selectedRole(): UserRole { return this.loginForm.controls.rol.value; }
 	// #endregion
 
 	// #region Lifecycle
@@ -100,6 +119,7 @@ export class LoginIntranetComponent implements OnInit {
 			return;
 		}
 		this.authService.resetAttempts();
+		this.restoreLastRole();
 		this.loadStoredSessions();
 	}
 
@@ -260,16 +280,47 @@ export class LoginIntranetComponent implements OnInit {
 			});
 	}
 
-	onForgotPassword(event: Event): void {
-		event.preventDefault();
-		// TODO: Implementar recuperación de contraseña.
-		// Flujo esperado: el usuario ingresa su DNI → backend envía un enlace/código al correo
-		// registrado → el usuario establece nueva contraseña. Requiere endpoint POST /api/auth/forgot-password
-		// y pantalla de reset. Mientras tanto, el Director puede resetear contraseñas manualmente desde Usuarios admin.
-	}
-
 	showForm(): void {
 		this.showLoginForm.set(true);
+		this.focusStep();
+	}
+
+	selectRole(role: UserRole): void {
+		this.loginForm.controls.rol.setValue(role);
+		this.storage.setLoginLastRole(role);
+		this.rememberedRole.set(false);
+		this.goToStep('credentials');
+	}
+
+	changeRole(): void {
+		this.showError.set(false);
+		this.errorMessage.set('');
+		this.goToStep('role');
+	}
+
+	private goToStep(step: LoginStep): void { this.step.set(step); this.focusStep(); }
+
+	private focusStep(): void {
+		afterNextRender(
+			() => {
+				const root = this.host.nativeElement;
+				const target =
+					this.step() === 'role'
+						? (root.querySelector<HTMLElement>('.role-card.on') ??
+							root.querySelector<HTMLElement>('.role-card'))
+						: root.querySelector<HTMLElement>('#login-dni');
+				target?.focus();
+			},
+			{ injector: this.injector },
+		);
+	}
+
+	private restoreLastRole(): void {
+		const match = this.roles.find((r) => r.value === this.storage.getLoginLastRole());
+		if (!match) return;
+		this.loginForm.controls.rol.setValue(match.value);
+		this.rememberedRole.set(true);
+		this.step.set('credentials');
 	}
 
 	backToSessions(): void {

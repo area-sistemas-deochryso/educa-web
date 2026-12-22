@@ -8,11 +8,16 @@
 	background: linear-gradient(145deg, #eef1fa 0%, #dde4f5 100%);
 	display: flex;
 	justify-content: center;
-	align-items: center;
+	align-items: safe center;
 	z-index: 1000;
 	font-family: var(--intranet-font-family);
 	overflow: auto;
 	padding: 1rem;
+	padding-top: max(1rem, env(safe-area-inset-top));
+	padding-bottom: max(1rem, env(safe-area-inset-bottom));
+	padding-left: max(1rem, env(safe-area-inset-left));
+	padding-right: max(1rem, env(safe-area-inset-right));
+	-webkit-overflow-scrolling: touch;
 }
 
 .login-modal {
@@ -86,20 +91,45 @@ app-login-role-selector:focus-within .login-field__icon {
 	margin: 0.9rem 0 0.35rem;
 }
 
-.role-chips {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
+.step-title {
+	display: block;
+	font-size: 1rem;
+	font-weight: 700;
+	color: var(--text-color);
+	margin: 0 0 0.75rem;
 }
 
-.role-chip {
+.role-group-label {
+	display: block;
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--text-color-secondary);
+	margin: 1rem 0 0.5rem;
+}
+
+.role-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.6rem;
+}
+
+.role-card {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	min-height: 48px;
+	padding: 0.5rem 0.75rem;
 	border: 1.5px solid var(--surface-border);
 	background: var(--surface-card);
-	color: var(--text-color-secondary);
-	border-radius: 999px;
-	padding: 0.4rem 0.8rem;
-	font-size: 0.82rem;
+	color: var(--text-color);
+	border-radius: 12px;
+	font-family: inherit;
+	font-size: 0.9rem;
 	font-weight: 600;
+	line-height: 1.2;
 	cursor: pointer;
 	transition:
 		border-color 0.15s,
@@ -120,6 +150,49 @@ app-login-role-selector:focus-within .login-field__icon {
 		outline: 2px solid var(--intranet-accent-color-blue);
 		outline-offset: 2px;
 	}
+
+	&:disabled {
+		opacity: 0.6;
+		cursor: not-allowed;
+	}
+}
+
+.step-back {
+	margin-top: 1rem;
+	min-height: 44px;
+}
+
+.role-summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+	padding: 0.6rem 0.85rem;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--intranet-accent-color-blue) 8%, var(--surface-card));
+	color: var(--text-color);
+	font-size: 0.9rem;
+	margin-bottom: 0.25rem;
+}
+
+.change-role {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 44px;
+	padding: 0 0.25rem;
+	border: none;
+	background: transparent;
+	color: var(--intranet-accent-color-blue);
+	font-family: inherit;
+	font-size: 0.85rem;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:hover {
+		text-decoration: underline;
+	}
 }
 
 .login-field__input {
@@ -127,6 +200,7 @@ app-login-role-selector:focus-within .login-field__icon {
 	border: none;
 	background: transparent;
 	font-size: 1rem;
+	min-width: 0;
 	color: var(--text-color);
 	outline: none;
 	font-weight: 400;
@@ -339,15 +413,83 @@ app-login-role-selector:focus-within .login-field__icon {
 
 // #region Responsive
 @media screen and (max-width: 576px) {
-	.login-modal {
-		padding: 1.5rem 1.25rem;
-		margin: 0.5rem;
+	.login-overlay {
+		padding-left: max(0.75rem, env(safe-area-inset-left));
+		padding-right: max(0.75rem, env(safe-area-inset-right));
+		// Espacio extra abajo: el teclado y las barras del navegador no tapan el botón.
+		padding-bottom: max(2rem, env(safe-area-inset-bottom));
+		align-items: flex-start;
 	}
 
-	// El calc(100% - 5rem) de arriba está pensado para centrar la lista en desktop;
-	// en mobile angosta demasiado el card y causa overflow + solape ícono/texto.
+	.login-modal {
+		padding: 1.25rem 1rem;
+		margin: 0 auto;
+		border-radius: 14px;
+	}
+
 	.stored-sessions {
 		width: 100%;
+	}
+
+	// La tarjeta completa ya inicia sesión: se libera ancho para el nombre.
+	.action-login {
+		display: none;
+	}
+
+	.session-name {
+		overflow-wrap: anywhere;
+		word-break: normal;
+	}
+
+	// 16px mínimo evita el zoom automático de iOS al enfocar.
+	.login-field__input {
+		font-size: 16px;
+	}
+
+	.password-toggle-btn {
+		min-height: 44px;
+		min-width: 44px;
+		font-size: 0.85rem;
+	}
+
+	.role-card {
+		min-height: 48px;
+		font-size: 0.88rem;
+	}
+
+	.back-to-sessions,
+	.use-other-account {
+		min-height: 44px;
+	}
+
+	.action-btn {
+		width: 44px;
+		height: 44px;
+	}
+}
+
+// Alturas bajas (landscape en móvil): compactar y permitir scroll del overlay.
+@media screen and (max-height: 500px) {
+	.login-overlay {
+		align-items: flex-start;
+	}
+
+	.login-modal {
+		padding: 1rem;
+	}
+
+	.login-label {
+		margin-top: 0.6rem;
+	}
+
+	.role-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media screen and (max-width: 340px) {
+	.role-grid {
+		grid-template-columns: minmax(0, 1fr);
 	}
 }
 
