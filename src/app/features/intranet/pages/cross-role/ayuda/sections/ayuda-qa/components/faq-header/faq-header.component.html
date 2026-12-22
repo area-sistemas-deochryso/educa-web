@@ -27,27 +27,6 @@
 			}
 		</label>
 
-		<div class="faq-seg" role="group" aria-label="Modo de vista">
-			<button
-				type="button"
-				class="faq-seg__btn"
-				[class.faq-seg__btn--on]="modoVista() === 'para-ti'"
-				[attr.aria-pressed]="modoVista() === 'para-ti'"
-				(click)="modoChange.emit('para-ti')"
-			>
-				Para ti <em class="faq-seg__count">{{ paraTiCount() }}</em>
-			</button>
-			<button
-				type="button"
-				class="faq-seg__btn"
-				[class.faq-seg__btn--on]="modoVista() === 'todas'"
-				[attr.aria-pressed]="modoVista() === 'todas'"
-				(click)="modoChange.emit('todas')"
-			>
-				Todas <em class="faq-seg__count">{{ todasCount() }}</em>
-			</button>
-		</div>
-
 		@if (hasFilters()) {
 			<button type="button" class="faq-clear" (click)="onClear()">
 				<i class="pi pi-filter-slash" aria-hidden="true"></i>

@@ -25,7 +25,7 @@ import { FaqHeaderComponent } from './components/faq-header/faq-header.component
 import { FaqListComponent } from './components/faq-list/faq-list.component';
 import { FaqRetomarComponent } from './components/faq-retomar/faq-retomar.component';
 import { FaqStickyBarComponent } from './components/faq-sticky-bar/faq-sticky-bar.component';
-import { AyudaQaFacade, ModoVista } from './services/ayuda-qa.facade';
+import { AyudaQaFacade } from './services/ayuda-qa.facade';
 import { EduButton, EduSpinner } from '@edu-ui';
 // #endregion
 
@@ -69,10 +69,7 @@ export class AyudaQaComponent implements OnInit, AfterViewInit {
 	readonly searchTerm = this.facade.searchTerm;
 	readonly loading = this.facade.loading;
 	readonly error = this.facade.error;
-	readonly modoVista = this.facade.modoVista;
 	readonly chips = this.facade.categoriaChips;
-	readonly paraTiCount = this.facade.paraTiCount;
-	readonly todasCount = this.facade.todasCount;
 	readonly populares = this.facade.populares;
 	readonly selectedFaq = this.facade.selectedFaq;
 	readonly relacionadas = this.facade.relacionadas;
@@ -194,10 +191,6 @@ export class AyudaQaComponent implements OnInit, AfterViewInit {
 
 	onSearchChange(value: string): void {
 		this.facade.setSearchTerm(value);
-	}
-
-	onModoVistaChange(modo: ModoVista): void {
-		this.facade.setModoVista(modo);
 	}
 
 	onFaqSelected(id: number | null): void {
