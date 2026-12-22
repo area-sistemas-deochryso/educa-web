@@ -5,9 +5,7 @@
 	left: 0;
 	width: 100%;
 	height: 100%;
-	background-color: rgba(0, 0, 0, 0.6);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
+	background: linear-gradient(145deg, #eef1fa 0%, #dde4f5 100%);
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -19,11 +17,12 @@
 
 .login-modal {
 	position: relative;
-	padding: 2rem 2.5rem 2.5rem;
+	padding: 2rem;
 	width: 100%;
-	max-width: 720px;
-	box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-	background-color: var(--intranet-background-color);
+	max-width: 480px;
+	border-radius: 16px;
+	box-shadow: 0 12px 40px rgba(37, 52, 112, 0.18);
+	background-color: var(--surface-card);
 
 	&::before {
 		content: '';
@@ -32,7 +31,8 @@
 		left: 0;
 		right: 0;
 		bottom: 0;
-		background-color: rgba(37, 52, 112, 0.04);
+		border-radius: inherit;
+		background-color: transparent;
 		pointer-events: none;
 	}
 }
@@ -66,10 +66,59 @@ app-login-role-selector:focus-within .login-field__icon {
 
 .password-toggle {
 	cursor: pointer;
-	transition: color 0.2s ease;
+}
 
-	&:hover {
+.password-toggle-btn {
+	border: 0;
+	background: none;
+	padding: 0.25rem;
+	color: var(--intranet-accent-color-blue);
+	font-weight: 600;
+	font-size: 0.8rem;
+	cursor: pointer;
+}
+
+.login-label {
+	display: block;
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--text-color);
+	margin: 0.9rem 0 0.35rem;
+}
+
+.role-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.role-chip {
+	border: 1.5px solid var(--surface-border);
+	background: var(--surface-card);
+	color: var(--text-color-secondary);
+	border-radius: 999px;
+	padding: 0.4rem 0.8rem;
+	font-size: 0.82rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		border-color 0.15s,
+		background-color 0.15s,
+		color 0.15s;
+
+	&:hover:not(:disabled) {
+		border-color: var(--intranet-accent-color-blue);
+	}
+
+	&.on {
+		border-color: var(--intranet-accent-color-blue);
+		background: color-mix(in srgb, var(--intranet-accent-color-blue) 10%, transparent);
 		color: var(--intranet-accent-color-blue);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--intranet-accent-color-blue);
+		outline-offset: 2px;
 	}
 }
 
@@ -77,13 +126,13 @@ app-login-role-selector:focus-within .login-field__icon {
 	flex: 1;
 	border: none;
 	background: transparent;
-	font-size: 1.1rem;
-	color: var(--intranet-soft-text-color);
+	font-size: 1rem;
+	color: var(--text-color);
 	outline: none;
 	font-weight: 400;
 
 	&::placeholder {
-		color: var(--intranet-soft-text-color);
+		color: var(--text-color-secondary);
 	}
 
 	&,
@@ -97,7 +146,7 @@ app-login-role-selector:focus-within .login-field__icon {
 		background-color: transparent !important;
 		-webkit-box-shadow: none !important;
 		box-shadow: none !important;
-		-webkit-text-fill-color: var(--intranet-soft-text-color) !important;
+		-webkit-text-fill-color: var(--text-color) !important;
 		transition: background-color 5000s ease-in-out 0s;
 	}
 }
@@ -108,8 +157,8 @@ app-login-role-selector:focus-within .login-field__icon {
 	display: flex;
 	flex-direction: column;
 	gap: 0.75rem;
-	width: calc(100% - 5rem);
-	margin: 0.5rem auto 0;
+	width: 100%;
+	margin: 0;
 }
 
 .sessions-label {
@@ -152,6 +201,7 @@ app-login-role-selector:focus-within .login-field__icon {
 	border-radius: 10px;
 	border: 1px solid var(--surface-border);
 	background: var(--surface-card);
+	cursor: pointer;
 	transition:
 		border-color 0.2s,
 		box-shadow 0.2s;
@@ -290,8 +340,8 @@ app-login-role-selector:focus-within .login-field__icon {
 // #region Responsive
 @media screen and (max-width: 576px) {
 	.login-modal {
-		padding: 2rem 1.5rem;
-		margin: 1rem;
+		padding: 1.5rem 1.25rem;
+		margin: 0.5rem;
 	}
 
 	// El calc(100% - 5rem) de arriba está pensado para centrar la lista en desktop;

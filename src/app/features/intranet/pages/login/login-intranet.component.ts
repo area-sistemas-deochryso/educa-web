@@ -15,7 +15,6 @@ import {
 	LoginHeaderComponent,
 	LoginInputComponent,
 	LoginOptionsComponent,
-	LoginRoleSelectorComponent,
 	RolOption,
 } from '@intranet-shared/components/login';
 import { FormErrorComponent } from '@intranet-shared/components/form-error';
@@ -28,7 +27,7 @@ import { TrackClickDirective, TrackSubmitDirective } from '@shared/directives';
 import { logger } from '@core/helpers';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UI_LOGIN_MESSAGES } from '@app/shared/constants';
-import { EduAvatar, EduInputText, EduSelect, EduToggle, EduTooltip } from '@edu-ui';
+import { EduAvatar, EduInputText, EduToggle, EduTooltip } from '@edu-ui';
 
 @Component({
 	selector: 'app-login-intranet',
@@ -39,12 +38,10 @@ import { EduAvatar, EduInputText, EduSelect, EduToggle, EduTooltip } from '@edu-
 		EduInputText,
 		EduToggle,
 		EduTooltip,
-		EduSelect,
 		FormErrorComponent,
 		LoginHeaderComponent,
 		LoginErrorMessageComponent,
 		LoginInputComponent,
-		LoginRoleSelectorComponent,
 		LoginOptionsComponent,
 		LoginButtonComponent,
 		UppercaseInputDirective,
