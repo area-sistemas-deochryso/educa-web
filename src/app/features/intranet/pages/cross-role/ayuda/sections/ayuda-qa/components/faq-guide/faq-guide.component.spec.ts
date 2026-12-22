@@ -243,4 +243,78 @@ describe('FaqGuideComponent', () => {
 
 		expect(img.alt).toBe('Captura del paso 2: Marca a cada estudiante');
 	});
+
+	describe('scroll-spy', () => {
+		function layout(tops: number[], progressBottom: number): void {
+			const root: HTMLElement = fixture.nativeElement;
+			root.querySelectorAll<HTMLElement>('.faq-guide__step').forEach((el, i) => {
+				el.getBoundingClientRect = () => ({ top: tops[i] }) as DOMRect;
+			});
+			const progress = root.querySelector<HTMLElement>('.faq-guide__progress');
+			if (progress) progress.getBoundingClientRect = () => ({ bottom: progressBottom }) as DOMRect;
+		}
+
+		function scrollWindow(): void {
+			window.dispatchEvent(new Event('scroll'));
+		}
+
+		beforeEach(() => {
+			// jsdom no maqueta: se simula una página larga, sin haber llegado al final.
+			Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 5000 });
+			Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+			vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+				cb(0);
+				return 1;
+			});
+		});
+
+		it('al hacer scroll, el paso actual y el índice lateral siguen al paso que está bajo el progreso', () => {
+			create();
+			fixture.detectChanges();
+			layout([-300, -10, 400], 100);
+
+			scrollWindow();
+			fixture.detectChanges();
+
+			expect(text('.faq-guide__now')).toContain('Paso 2');
+			expect(text('.faq-guide__index-item--current')).toContain('Marca a cada estudiante');
+		});
+
+		it('no guarda el avance solo por mirar: únicamente el scroll cambia el resalte', () => {
+			create();
+			fixture.detectChanges();
+			layout([-300, -10, 400], 100);
+
+			scrollWindow();
+
+			expect(emitted).toEqual([]);
+		});
+
+		it('al llegar al final de la página queda el último paso aunque no alcance la línea', () => {
+			create();
+			fixture.detectChanges();
+			layout([-300, -200, 500], 100);
+			Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 1000 });
+			Object.defineProperty(window, 'scrollY', { configurable: true, value: 1000 });
+
+			scrollWindow();
+			fixture.detectChanges();
+
+			expect(text('.faq-guide__now')).toContain('Paso 3');
+			Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+		});
+
+		it('mientras la guía hace su propio scroll (siguiente, índice) el scroll-spy no pisa el paso elegido', () => {
+			create();
+			fixture.detectChanges();
+			layout([-300, -10, 400], 100);
+
+			fixture.componentInstance.goTo(2);
+			scrollWindow();
+			fixture.detectChanges();
+
+			expect(text('.faq-guide__now')).toContain('Paso 3');
+		});
+	});
+
 });

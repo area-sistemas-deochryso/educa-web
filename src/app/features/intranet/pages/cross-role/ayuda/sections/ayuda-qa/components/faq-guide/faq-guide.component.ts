@@ -1,6 +1,7 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
+	DestroyRef,
 	ElementRef,
 	Injector,
 	afterNextRender,
@@ -36,6 +37,11 @@ import { clipGuideProgress, deriveStepTitle, estimateMinutes } from '../../helpe
 export class FaqGuideComponent {
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 	private readonly injector = inject(Injector);
+	private readonly destroyRef = inject(DestroyRef);
+
+	/** Mientras dura el scroll que provocó la propia guía (siguiente, índice), el scroll-spy no cambia el paso actual. */
+	private spyPausedUntil = 0;
+	private spyFrame = 0;
 
 	readonly faqId = input.required<number>();
 	readonly wizard = input.required<FaqWizardDto>();
@@ -100,6 +106,18 @@ export class FaqGuideComponent {
 			}
 		});
 	});
+
+	constructor() {
+		afterNextRender(() => {
+			const onScroll = () => this.scheduleSpy();
+			// En captura para oír el scroll de cualquier contenedor con scroll, no solo el de la ventana.
+			window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+			this.destroyRef.onDestroy(() => {
+				window.removeEventListener('scroll', onScroll, { capture: true });
+				cancelAnimationFrame(this.spyFrame);
+			});
+		}, { injector: this.injector });
+	}
 
 	toggle(index: number): void {
 		const marking = !this.done().has(index);
@@ -170,7 +188,51 @@ export class FaqGuideComponent {
 	private scrollToStep(index: number): void {
 		const step = this.host.nativeElement.querySelectorAll<HTMLElement>('.faq-guide__step')[index];
 		const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+		this.spyPausedUntil = Date.now() + (reduceMotion ? 150 : 900);
 		step?.scrollIntoView?.({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+	}
+
+	/** Un fotograma como máximo por ráfaga de scroll. */
+	private scheduleSpy(): void {
+		if (this.spyFrame) return;
+		this.spyFrame = requestAnimationFrame(() => {
+			this.spyFrame = 0;
+			this.syncCurrentWithScroll();
+		});
+	}
+
+	/**
+	 * Scroll-spy: el paso actual es el último cuya parte superior ya pasó por debajo del progreso pegado (o el último
+	 * si se llegó al final de la página). No guarda el avance: solo mueve el resalte y el índice lateral.
+	 */
+	private syncCurrentWithScroll(): void {
+		if (Date.now() < this.spyPausedUntil) return;
+		const root = this.host.nativeElement;
+		const steps = Array.from(root.querySelectorAll<HTMLElement>('.faq-guide__step'));
+		if (steps.length === 0) return;
+
+		const progress = root.querySelector<HTMLElement>('.faq-guide__progress');
+		const line = (progress?.getBoundingClientRect().bottom ?? 0) + 16;
+		const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+
+		let active = 0;
+		steps.forEach((el, i) => {
+			if (el.getBoundingClientRect().top <= line) active = i;
+		});
+		if (atBottom) active = steps.length - 1;
+
+		if (active !== this.currentIndex()) this.currentIndex.set(active);
+		this.keepIndexItemVisible(active);
+	}
+
+	/** El índice lateral puede ser más alto que la pantalla: se desplaza solo, sin mover la página. */
+	private keepIndexItemVisible(index: number): void {
+		const nav = this.host.nativeElement.querySelector<HTMLElement>('.faq-guide__index');
+		const item = nav?.querySelectorAll<HTMLElement>('.faq-guide__index-item')[index];
+		if (!nav || !item || nav.scrollHeight <= nav.clientHeight) return;
+		const top = item.offsetTop - nav.offsetTop;
+		if (top < nav.scrollTop) nav.scrollTop = top;
+		else if (top + item.offsetHeight > nav.scrollTop + nav.clientHeight) nav.scrollTop = top + item.offsetHeight - nav.clientHeight;
 	}
 
 	private persist(): void {

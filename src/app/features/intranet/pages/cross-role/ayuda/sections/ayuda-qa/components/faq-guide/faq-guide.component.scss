@@ -366,6 +366,10 @@ $progress-offset: 6.5rem;
 		display: block;
 		position: sticky;
 		top: calc(var(--ayuda-sticky-top, 4.9rem) + 0.5rem);
+		// Con muchos pasos el índice no se sale de la pantalla: tiene su propio scroll.
+		max-height: calc(100vh - var(--ayuda-sticky-top, 4.9rem) - 1.5rem);
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 }
 // #endregion
