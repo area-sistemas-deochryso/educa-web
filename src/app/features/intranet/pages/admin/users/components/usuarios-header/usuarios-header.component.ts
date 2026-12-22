@@ -39,7 +39,9 @@ export class UsersHeaderComponent {
 	readonly migrationSpotlight = input(false);
 
 	readonly overflowMenuItems = computed<EduMenuItem[]>(() => {
-		const items: EduMenuItem[] = [];
+		const items: EduMenuItem[] = [
+			{ label: 'Importar estudiantes (Excel)', icon: 'pi pi-upload', command: () => this.importUsuarios.emit() },
+		];
 		if (this.canExportCredenciales()) {
 			items.push({ label: 'Exportar credenciales', icon: 'pi pi-download', command: () => this.onOpenExportDialog() });
 		}

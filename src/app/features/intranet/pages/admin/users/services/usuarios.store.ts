@@ -30,6 +30,9 @@ import {
 
 type UsuarioFormData = Partial<CrearUsuarioRequest & ActualizarUsuarioRequest>;
 
+/** Debe coincidir con `USUARIOS_SORT['nombre-asc']` (selector de orden de la página). */
+const DEFAULT_SORT = { field: 'nombreCompleto', order: 'asc' } as const;
+
 const DEFAULT_FORM_DATA: UsuarioFormData = {
 	dni: '',
 	nombres: '',
@@ -80,8 +83,9 @@ export class UsersStore extends BaseCrudStore<UsuarioLista, UsuarioFormData, Usu
 	private readonly _filterSinCorreoApoderado = signal(false);
 	private readonly _refreshCounter = signal(0);
 	private readonly _activeTab = signal<RoleTab>(null);
-	private readonly _sortField = signal<string | null>(null);
-	private readonly _sortOrder = signal<'asc' | 'desc' | null>(null);
+	// * Orden inicial = el valor por defecto del selector de orden («Nombre A–Z»): la tabla carga ya ordenada.
+	private readonly _sortField = signal<string | null>(DEFAULT_SORT.field);
+	private readonly _sortOrder = signal<'asc' | 'desc' | null>(DEFAULT_SORT.order);
 
 	// ProfesorCurso — cursos asignados al profesor en edición
 	private readonly _profesorCursos = signal<ProfesorCursoListaDto[]>([]);

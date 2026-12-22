@@ -104,13 +104,15 @@ describe('UsersStore', () => {
 			expect(store.filterSalonId()).toBe(7);
 		});
 
-		it('setSort updates sortField and sortOrder together', () => {
-			expect(store.sortField()).toBeNull();
-			expect(store.sortOrder()).toBeNull();
-
-			store.setSort('nombreCompleto', 'asc');
+		it('starts sorted by name A–Z (the selector default)', () => {
 			expect(store.sortField()).toBe('nombreCompleto');
 			expect(store.sortOrder()).toBe('asc');
+		});
+
+		it('setSort updates sortField and sortOrder together', () => {
+			store.setSort('fechaRegistro', 'desc');
+			expect(store.sortField()).toBe('fechaRegistro');
+			expect(store.sortOrder()).toBe('desc');
 
 			store.setSort(null, null);
 			expect(store.sortField()).toBeNull();

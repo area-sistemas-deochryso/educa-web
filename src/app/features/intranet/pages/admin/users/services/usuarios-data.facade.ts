@@ -173,10 +173,13 @@ export class UsersDataFacade {
 	}
 
 	/** Cargar una pagina especifica (llamado desde onLazyLoad de p-table) */
-	loadPage(page: number, pageSize: number, sortField: string | null = null, sortOrder: 'asc' | 'desc' | null = null): void {
+	loadPage(page: number, pageSize: number, sortField?: string | null, sortOrder?: 'asc' | 'desc' | null): void {
 		this.store.setPage(page);
 		this.store.setPageSize(pageSize);
-		this.store.setSort(sortField, sortOrder);
+		// Sin orden explícito se conserva el vigente (por defecto, el del selector).
+		if (sortField !== undefined || sortOrder !== undefined) {
+			this.store.setSort(sortField ?? this.store.sortField(), sortOrder ?? this.store.sortOrder());
+		}
 		this.refreshUsuariosOnly();
 	}
 

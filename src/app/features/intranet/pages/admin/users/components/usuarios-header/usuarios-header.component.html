@@ -2,17 +2,6 @@
 <app-page-header icon="pi pi-address-book" title="Directorio" [subtitle]="subtitle()">
 	<div class="header-actions">
 		<edu-button
-			icon="pi pi-upload"
-			label="Importar"
-			size="small"
-			severity="secondary"
-			[outlined]="true"
-			(click)="importUsuarios.emit()"
-			data-info-anchor="admin-users-import-btn"
-			[pt]="{ root: { 'aria-label': 'Importar estudiantes desde Excel' } }"
-		/>
-
-		<edu-button
 			icon="pi pi-user-plus"
 			label="Nueva persona"
 			size="small"
