@@ -1,0 +1,145 @@
+<!-- #region Template -->
+@if (usuario(); as u) {
+	<div class="resumen">
+		<div class="resumen__cards">
+			@if (showPagos()) {
+				<section class="card" aria-labelledby="resumen-pagos">
+					<h3 class="card__title" id="resumen-pagos"><i class="pi pi-wallet" aria-hidden="true"></i> Pagos</h3>
+					@switch (pagos().status) {
+						@case ('loading') {
+							<edu-skeleton height="5rem" />
+						}
+						@case ('ready') {
+							@if (pagos(); as state) {
+								@if (state.status === 'ready') {
+									<div class="card__row">
+										<app-tone-chip [label]="state.data.categoriaLabel" [tone]="categoriaTone(state.data.categoria)" />
+										@if (state.data.sinConfirmar) {
+											<app-tone-chip label="Datos sin confirmar" tone="info" />
+										}
+									</div>
+									<dl class="figures">
+										<div>
+											<dt>Cuotas vencidas</dt>
+											<dd>{{ state.data.cuotasVencidas }}</dd>
+										</div>
+										<div>
+											<dt>Deuda vencida</dt>
+											<dd>{{ formatSoles(state.data.deudaVencida) }}</dd>
+										</div>
+										<div>
+											<dt>Saldo pendiente</dt>
+											<dd>{{ formatSoles(state.data.pendienteTotal) }}</dd>
+										</div>
+									</dl>
+									@if (state.data.segments.length > 0) {
+										<app-chart-stacked-bar [segments]="state.data.segments" ariaTitle="Cuotas por situación" />
+									}
+								}
+							}
+						}
+						@default {
+							<p class="card__empty">No disponible por ahora.</p>
+						}
+					}
+				</section>
+			}
+
+			@if (showAsistencia()) {
+				<section class="card" aria-labelledby="resumen-asistencia">
+					<h3 class="card__title" id="resumen-asistencia"><i class="pi pi-calendar-clock" aria-hidden="true"></i> Asistencia del mes</h3>
+					@switch (asistencia().status) {
+						@case ('loading') {
+							<edu-skeleton height="5rem" />
+						}
+						@case ('ready') {
+							@if (asistencia(); as state) {
+								@if (state.status === 'ready') {
+									@if (state.data.porcentaje !== null) {
+										<app-chart-gauge
+											[value]="state.data.porcentaje"
+											label="Asistencia"
+											[thresholds]="{ warn: 90, danger: 80 }"
+										/>
+									} @else {
+										<p class="card__empty">Sin registros este mes.</p>
+									}
+									<dl class="figures">
+										<div>
+											<dt>Presente</dt>
+											<dd>{{ state.data.presentes }}</dd>
+										</div>
+										<div>
+											<dt>Tardanza</dt>
+											<dd>{{ state.data.tardanzas }}</dd>
+										</div>
+										<div>
+											<dt>Falta</dt>
+											<dd>{{ state.data.faltas }}</dd>
+										</div>
+										<div>
+											<dt>Justificada</dt>
+											<dd>{{ state.data.justificados }}</dd>
+										</div>
+									</dl>
+								}
+							}
+						}
+						@case ('empty') {
+							<p class="card__empty">Sin cifra de asistencia para este mes.</p>
+						}
+						@default {
+							<p class="card__empty">No disponible por ahora.</p>
+						}
+					}
+				</section>
+			}
+
+			@if (cuenta(); as c) {
+				<section class="card" aria-labelledby="resumen-cuenta">
+					<h3 class="card__title" id="resumen-cuenta"><i class="pi pi-id-card" aria-hidden="true"></i> Cuenta</h3>
+					<dl class="facts">
+						<div>
+							<dt>Correo</dt>
+							<dd>
+								@if (c.correo) {
+									{{ c.correo }}
+								} @else {
+									<app-tone-chip label="Sin correo" tone="warn" />
+								}
+							</dd>
+						</div>
+						@if (c.registrado) {
+							<div>
+								<dt>Registrada</dt>
+								<dd>{{ c.registrado }}</dd>
+							</div>
+						}
+						@if (c.modificado) {
+							<div>
+								<dt>Última modificación</dt>
+								<dd>{{ c.modificado }}</dd>
+							</div>
+						}
+					</dl>
+				</section>
+			}
+		</div>
+
+		@if (links().length > 0) {
+			<nav class="links" aria-label="Ir a otros módulos con esta persona">
+				@for (link of links(); track link.key) {
+					<a class="link" [routerLink]="link.commands" [queryParams]="link.queryParams">
+						<i [class]="link.icon" aria-hidden="true"></i>
+						<span class="link__text">
+							<span class="link__label">{{ link.label }}</span>
+							<span class="link__desc">{{ link.description }}</span>
+						</span>
+						<i class="pi pi-arrow-right link__go" aria-hidden="true"></i>
+					</a>
+				}
+			</nav>
+		}
+	</div>
+}
+<!-- #endregion -->

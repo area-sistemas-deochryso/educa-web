@@ -18,7 +18,7 @@
  *   Linea/area con el ultimo valor destacado.
  * - `<app-chart-progress [value]="n" [goal]="n" label="Meta del mes" unit="" [toneOverride]="ChartTone?" />`
  *   Barra de progreso con meta ("x% de la meta" / "Meta alcanzada").
- * - `<app-block-header kind="pagos|asistencia|ayuda|monitoreo|diagnostico|permisos|comunicacion|academico" title="Pagos" [route]="'/intranet/...'" subtitle="" linkLabel="Ver todo" headingId="" />`
+ * - `<app-block-header kind="pagos|asistencia|ayuda|monitoreo|diagnostico|permisos|comunicacion|academico|personas" title="Pagos" [route]="'/intranet/...'" subtitle="" linkLabel="Ver todo" headingId="" />`
  *   Cabecera de bloque con ilustracion del area (`app-block-illustration` se puede usar suelto con `[kind]`).
  *
  * Calculos puros (angulos, escalas, porcentajes, tonos) en `charts.logic.ts`.

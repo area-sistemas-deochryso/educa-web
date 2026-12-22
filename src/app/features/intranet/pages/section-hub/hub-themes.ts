@@ -3,7 +3,7 @@ import type { SectionHubView } from '@intranet-shared/config/intranet-menu-hubs'
 // #endregion
 
 // #region Tema por hub
-export type HubIllustration = 'coin' | 'calendar' | 'book' | 'chat' | 'lock' | 'help' | 'chart' | 'pulse' | 'tools' | 'generic';
+export type HubIllustration = 'coin' | 'calendar' | 'book' | 'chat' | 'lock' | 'help' | 'chart' | 'pulse' | 'people' | 'tools' | 'generic';
 
 export interface HubTheme {
 	/** Inicio del degradado. Ambos acentos deben dar >= 4,5:1 con texto blanco (lo verifica hub-themes.spec); en modo oscuro el hero los oscurece. */
@@ -63,6 +63,14 @@ export const HUB_THEMES: Record<string, HubTheme> = {
 		tagline: 'Avisa a las familias y mantén el calendario institucional.',
 		illustration: 'chat',
 		primaryRoute: '/intranet/admin/notificaciones',
+	},
+	'administrador|Personas': {
+		accent1: '#0f5f73',
+		accent2: '#0e7490',
+		title: 'Personas',
+		tagline: 'Estudiantes, profesores y personal: datos, cuentas y calidad de la información.',
+		illustration: 'people',
+		primaryRoute: '/intranet/admin/usuarios',
 	},
 	'administrador|Permisos': {
 		accent1: '#334155',

@@ -27,6 +27,18 @@ describe('admin-home priorities', () => {
 		}
 	});
 
+	it('todos los roles administrativos ven Personas si tienen USUARIOS_API_MANAGE, tras Académico/Comunicación cuando los tienen', () => {
+		for (const rol of Object.keys(ADMIN_HOME_PRIORITIES)) {
+			expect(keysOf(rol)).toContain('personas');
+		}
+		const director = keysOf('Director');
+		expect(director.indexOf('personas')).toBeGreaterThan(director.indexOf('comunicacion'));
+		const coordinador = keysOf('Coordinador Académico');
+		expect(coordinador.indexOf('personas')).toBeGreaterThan(coordinador.indexOf('comunicacion'));
+		const sinCapability: AdminBlockAccess = { ...allowAll, hasCapability: (c) => c !== 'USUARIOS_API_MANAGE' };
+		expect(keysOf('Director', sinCapability)).not.toContain('personas');
+	});
+
 	it('oculta los bloques sin capability y el primero visible queda como primario', () => {
 		const access: AdminBlockAccess = { ...allowAll, hasCapability: (c) => c !== 'PAGOS_API_MANAGE' };
 		const blocks = resolveAdminBlocks('Director', access);

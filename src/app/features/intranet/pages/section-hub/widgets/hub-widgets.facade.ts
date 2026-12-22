@@ -19,6 +19,8 @@ import { FICHA_SITUACION } from '@data/models';
 import { PagosApiService } from '@features/intranet/pages/admin/pagos/services/pagos-api.service';
 import { AttendancesAdminService } from '@features/intranet/pages/admin/attendances/services';
 import { TicketAdminService } from '@features/intranet/pages/admin/ayuda-tickets/services/ticket-admin.service';
+import { UsersService } from '@features/intranet/pages/admin/users/services/usuarios.service';
+import { AuditoriaCorreosService } from '@features/intranet/pages/admin/auditoria-correos/services/auditoria-correos.service';
 
 /** Opciones de lectura de los widgets: `force` salta la caché (botón refrescar). */
 export interface HubReadOptions {
@@ -168,6 +170,32 @@ export class HubWidgetsFacade {
 			ttlMs: 60_000,
 			force,
 		});
+	}
+	// #endregion
+
+	// #region Consultas cacheadas: personas (HubQueryCache; `force` = botón refrescar)
+	private readonly usersApi = inject(UsersService);
+	private readonly emailAuditApi = inject(AuditoriaCorreosService);
+
+	/** Totales de personas por rol y estado (120 s). */
+	getCachedUsuariosEstadisticas(force = false): ReturnType<UsersService['obtenerEstadisticas']> {
+		return this.cache.get('hub:personas:estadisticas', () => this.usersApi.obtenerEstadisticas(), { ttlMs: 120_000, force });
+	}
+
+	/** Total de estudiantes sin correo de apoderado (pageSize 1: solo se usa el conteo; 120 s). */
+	getCachedSinCorreoApoderadoCount(force = false): Observable<number> {
+		return this.cache
+			.get(
+				'hub:personas:sin-correo-apoderado',
+				() => this.usersApi.listarUsuariosPaginado(1, 1, 'Estudiante', undefined, undefined, undefined, null, null, true),
+				{ ttlMs: 120_000, force },
+			)
+			.pipe(map((r) => r.total));
+	}
+
+	/** Auditoría de correos inválidos o ausentes (120 s). */
+	getCachedAuditoriaCorreos(force = false): ReturnType<AuditoriaCorreosService['listar']> {
+		return this.cache.get('hub:personas:auditoria-correos', () => this.emailAuditApi.listar(), { ttlMs: 120_000, force });
 	}
 	// #endregion
 }

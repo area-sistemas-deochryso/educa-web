@@ -4,7 +4,7 @@ import type { UserRole } from '@core/services/auth';
 
 // #region Tipos
 /** Claves de los bloques del inicio administrativo (cada una es un widget con KPIs y «Requiere atención»). */
-export type AdminBlockKey = 'pagos' | 'asistencia' | 'academico' | 'comunicacion' | 'ayuda' | 'monitoreo' | 'diagnostico' | 'permisos';
+export type AdminBlockKey = 'pagos' | 'asistencia' | 'academico' | 'comunicacion' | 'ayuda' | 'monitoreo' | 'diagnostico' | 'permisos' | 'personas';
 
 /** Una fuente de acceso: el bloque se muestra si el usuario tiene AL MENOS una (con su feature flag encendido). */
 export interface AdminBlockSource {
@@ -32,6 +32,13 @@ export interface ResolvedAdminBlock extends AdminBlockDef {
 const hub = (label: string): string => buildHubRoute('administrador', label);
 
 export const ADMIN_BLOCKS: Readonly<Record<AdminBlockKey, AdminBlockDef>> = {
+	personas: {
+		key: 'personas',
+		title: 'Personas',
+		icon: 'pi pi-users',
+		hubRoute: hub('Personas'),
+		sources: [{ capability: 'USUARIOS_API_MANAGE' }],
+	},
 	pagos: {
 		key: 'pagos',
 		title: 'Pagos',
@@ -113,11 +120,11 @@ export const ADMIN_BLOCKS: Readonly<Record<AdminBlockKey, AdminBlockDef>> = {
 
 // #region Prioridades por rol (SSOT): orden de los bloques; Pagos y Asistencia siempre primero salvo Coordinador/Promotor
 export const ADMIN_HOME_PRIORITIES: Readonly<Record<string, readonly AdminBlockKey[]>> = {
-	Administrador: ['pagos', 'asistencia', 'monitoreo', 'diagnostico', 'permisos', 'ayuda'],
-	Director: ['pagos', 'asistencia', 'academico', 'comunicacion', 'ayuda'],
-	'Coordinador Académico': ['asistencia', 'academico', 'comunicacion', 'ayuda', 'pagos'],
-	'Asistente Administrativo': ['pagos', 'asistencia', 'ayuda', 'comunicacion'],
-	Promotor: ['pagos', 'comunicacion', 'asistencia', 'ayuda'],
+	Administrador: ['pagos', 'asistencia', 'personas', 'monitoreo', 'diagnostico', 'permisos', 'ayuda'],
+	Director: ['pagos', 'asistencia', 'academico', 'comunicacion', 'personas', 'ayuda'],
+	'Coordinador Académico': ['asistencia', 'academico', 'comunicacion', 'personas', 'ayuda', 'pagos'],
+	'Asistente Administrativo': ['pagos', 'asistencia', 'ayuda', 'comunicacion', 'personas'],
+	Promotor: ['pagos', 'comunicacion', 'personas', 'asistencia', 'ayuda'],
 };
 // #endregion
 

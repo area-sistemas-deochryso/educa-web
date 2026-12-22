@@ -38,6 +38,13 @@ import type { HubIllustration } from '../hub-themes';
 					<circle cx="60" cy="74" r="5" />
 					<path d="M60 79v8" />
 				}
+				@case ('people') {
+					<circle cx="60" cy="42" r="14" fill="currentColor" fill-opacity="0.15" />
+					<path d="M32 94c0-16 12-26 28-26s28 10 28 26" fill="currentColor" fill-opacity="0.15" />
+					<circle cx="30" cy="50" r="9" />
+					<circle cx="90" cy="50" r="9" />
+					<path d="M12 86c0-10 7-17 18-17M108 86c0-10-7-17-18-17" />
+				}
 				@case ('help') {
 					<circle cx="60" cy="60" r="38" fill="currentColor" fill-opacity="0.15" />
 					<path d="M48 50c0-8 6-13 13-13s13 5 13 12c0 10-13 11-13 21" />

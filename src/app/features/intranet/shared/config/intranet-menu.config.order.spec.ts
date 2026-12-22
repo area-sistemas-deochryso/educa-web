@@ -41,6 +41,7 @@ describe('orden del menú por rol (uso diario primero, técnico al final)', () =
 			'Asistencia',
 			'Pagos',
 			'Académico',
+			'Personas',
 			'Comunicación',
 			'Permisos',
 			'Ayuda',
@@ -67,10 +68,10 @@ describe('orden del menú por rol (uso diario primero, técnico al final)', () =
 		]);
 	});
 
-	it('Usuarios vive en el hub de Permisos (accesible desde un hub)', () => {
-		const usuarios = MENU_ITEMS.find((i) => i.route === '/intranet/admin/usuarios');
+	it('el Directorio de personas vive en su propio grupo Personas', () => {
+		const directorio = MENU_ITEMS.find((i) => i.route === '/intranet/admin/usuarios');
 
-		expect(usuarios?.group?.label).toBe('Permisos');
+		expect(directorio?.group?.label).toBe('Personas');
 	});
 
 	it('entradas no listadas van al final, en orden alfabético', () => {

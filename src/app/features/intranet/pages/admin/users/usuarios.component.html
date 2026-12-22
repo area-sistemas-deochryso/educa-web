@@ -1,8 +1,8 @@
 <!-- #region Template -->
-<div class="usuarios-container">
-	<!-- * Header with search + contextual "Nuevo" + overflow menu -->
+<div class="directory" [class.directory--detail]="panelOpen()">
+	<!-- * Header: título con conteos, Importar, Nueva persona y menú de acciones -->
 	<app-users-header
-		[activeTab]="vm().activeTab"
+		[subtitle]="subtitle()"
 		[showMigration]="canMigrarContrasenas() && !migracionCompletada()"
 		[migrationLoading]="migracionLoading()"
 		[migrationSpotlight]="migrationPhase() === 'spotlight'"
@@ -29,90 +29,85 @@
 		</div>
 	}
 
-	<!-- * Compact stat bar with clickable role badges -->
-	@if (!vm().statsReady) {
-		<app-users-stats-skeleton />
-	} @else if (vm().hasEstadisticas) {
-		<app-users-stats
-			[estadisticas]="vm().estadisticas!"
-			[activeTab]="vm().activeTab"
-			(tabChange)="onTabChange($event)"
-		/>
-	}
+	<div class="directory__split">
+		<!-- * Lista: filtros (chips con conteo) y personas -->
+		<div class="directory__list">
+			<app-users-filters
+				[estadisticas]="vm().estadisticas"
+				[activeTab]="vm().activeTab"
+				[filterRol]="vm().filterRol"
+				[searchTerm]="vm().searchTerm"
+				[filterEstado]="vm().filterEstado"
+				[filterSalonId]="vm().filterSalonId"
+				[filterSinCorreoApoderado]="vm().filterSinCorreoApoderado"
+				[salones]="vm().salonesFilter"
+				[sortKey]="sortKey()"
+				(tabChange)="onTabChange($event)"
+				(cargoChange)="onCargoChange($event)"
+				(searchChange)="onSearchChange($event)"
+				(estadoChange)="onFilterEstadoChange($event)"
+				(salonChange)="onFilterSalonIdChange($event)"
+				(sinCorreoApoderadoChange)="onFilterSinCorreoApoderadoChange($event)"
+				(sortChange)="onSortChange($event)"
+				(clearFilters)="onClearFilters()"
+			/>
 
-	<!-- * Filters: search + estado + salón (visible when relevant) -->
-	<app-users-filters
-		[searchTerm]="vm().searchTerm"
-		[filterEstado]="vm().filterEstado"
-		[filterSalonId]="vm().filterSalonId"
-		[filterSinCorreoApoderado]="vm().filterSinCorreoApoderado"
-		[salones]="vm().salonesFilter"
-		[options]="filterOptions"
-		[activeTab]="vm().activeTab"
-		(searchChange)="onSearchChange($event)"
-		(filterEstadoChange)="onFilterEstadoChange($event)"
-		(filterSalonIdChange)="onFilterSalonIdChange($event)"
-		(filterSinCorreoApoderadoChange)="onFilterSinCorreoApoderadoChange($event)"
-		(clearFilters)="onClearFilters()"
-	/>
+			@if (vm().error) {
+				<app-error-state [message]="vm().error!" (retry)="dataFacade.loadData()" />
+			} @else {
+				<app-users-list
+					[usuarios]="vm().usuarios"
+					[loading]="vm().loading"
+					[skeleton]="!vm().tableReady"
+					[totalRecords]="vm().totalRecords"
+					[rows]="vm().pageSize"
+					[first]="(vm().page - 1) * vm().pageSize"
+					[selectedKey]="selectedKey()"
+					[pendingSaveKeys]="vm().pendingSaveKeys"
+					(selectUsuario)="onSelectUsuario($event)"
+					(pageChange)="onPageChange($event)"
+				/>
+			}
+		</div>
 
-	<!-- * Table with row expansion -->
-	@if (!vm().tableReady) {
-		<app-users-table-skeleton />
-	} @else if (vm().error) {
-		<app-error-state [message]="vm().error!" (retry)="dataFacade.loadData()" />
-	} @else {
-		<app-users-table
-			[usuarios]="vm().usuarios"
-			[loading]="vm().loading"
-			[totalRecords]="vm().totalRecords"
-			[rows]="vm().pageSize"
-			[first]="(vm().page - 1) * vm().pageSize"
-			[activeTab]="vm().activeTab"
-			[sortField]="vm().sortField"
-			[sortOrder]="vm().sortOrder"
-			[pendingSaveKeys]="vm().pendingSaveKeys"
-			(view)="onViewUsuario($event)"
-			(edit)="onEditUsuario($event)"
-			(toggleEstado)="onToggleEstado($event)"
-			(lazyLoad)="onLazyLoad($event)"
-			(copyDni)="onCopyDni($event)"
-		/>
-	}
+		<!-- * Detalle: la persona elegida (o el alta) se ve y se edita aquí -->
+		<div class="directory__detail">
+			@if (panelOpen()) {
+				<app-usuario-panel
+					[usuario]="vm().isEditing ? vm().selectedUsuario : null"
+					[isEditing]="vm().isEditing"
+					[formData]="formData()"
+					[errors]="formErrors()"
+					[isFormValid]="vm().isFormValid"
+					[dirty]="vm().isDirty"
+					[saving]="panelSaving()"
+					[salones]="vm().salones"
+					[sedes]="vm().sedes"
+					[profesorCursos]="vm().profesorCursos"
+					[cursosDisponibles]="vm().cursosDisponibles"
+					[profesorCursosLoading]="vm().profesorCursosLoading"
+					[matriculaOferta]="matriculaOferta()"
+					[ofreceMatricula]="puedeOfrecerMatricula()"
+					[formKey]="formKey()"
+					(fieldChange)="onFormFieldChange($event)"
+					(save)="onSaveUsuario()"
+					(discard)="onDiscard()"
+					(closePanel)="onClosePanel()"
+					(toggleEstado)="onToggleSelectedEstado()"
+					(asignarCursos)="onAsignarCursos($event)"
+					(desasignarCurso)="onDesasignarCurso($event)"
+					(ofertaTerminada)="onOfertaTerminada()"
+				/>
+			} @else {
+				<div class="detail-empty page-card" role="note">
+					<i class="pi pi-address-book" aria-hidden="true"></i>
+					<p>Elige una persona de la lista</p>
+					<span>Aquí verás y editarás sus datos. También puedes crear una con «Nueva persona».</span>
+				</div>
+			}
+		</div>
+	</div>
 </div>
-
-<!-- * Read-only detail drawer (B5 "ver" action) -->
-<app-user-detail-drawer
-	[visible]="vm().detailDrawerVisible"
-	[usuario]="vm().selectedUsuario"
-	(visibleChange)="onCloseDetailDrawer()"
-	(closeDrawer)="onCloseDetailDrawer()"
-	(edit)="onEditFromDetailDrawer()"
-/>
-
-<!-- * Create/Edit form dialog -->
-<app-user-form-dialog
-	[visible]="vm().dialogVisible"
-	[isEditing]="vm().isEditing"
-	[formData]="formData()"
-	[errors]="formErrors()"
-	[isFormValid]="vm().isFormValid"
-	[loading]="vm().loading"
-	[salones]="vm().salones"
-	[sedes]="vm().sedes"
-	[profesorCursos]="vm().profesorCursos"
-	[cursosDisponibles]="vm().cursosDisponibles"
-	[profesorCursosLoading]="vm().profesorCursosLoading"
-	[matriculaOferta]="matriculaOferta()"
-	[ofreceMatricula]="puedeOfrecerMatricula()"
-	(ofertaTerminada)="onOfertaTerminada()"
-	(visibleChange)="onDialogVisibleChange($event)"
-	(fieldChange)="onFormFieldChange($event)"
-	(save)="onSaveUsuario()"
-	(cancelDialog)="onCancelDialog()"
-	(asignarCursos)="onAsignarCursos($event)"
-	(desasignarCurso)="onDesasignarCurso($event)"
-/>
 
 <!-- * Confirmation dialog host -->
 <edu-confirm-dialog (onHide)="onConfirmDialogHide()" />

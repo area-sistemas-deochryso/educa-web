@@ -1,39 +1,35 @@
 <!-- #region Template -->
-<app-page-header icon="pi pi-users" title="Administración de Usuarios" subtitle="Gestiona todos los usuarios del sistema">
+<app-page-header icon="pi pi-address-book" title="Directorio" [subtitle]="subtitle()">
 	<div class="header-actions">
-		<!-- * Migration button (dev only, sits next to "Nuevo") -->
-		@if (showMigration()) {
-			<edu-button
-				icon="pi pi-shield"
-				label="Migrar Contraseñas"
-				size="small"
-				severity="warn"
-				class="migration-header-btn"
-				[class.migration-header-btn--spotlight]="migrationSpotlight()"
-				[loading]="migrationLoading()"
-				(click)="migratePasswords.emit()"
-				data-info-anchor="admin-users-migrate-passwords-btn"
-				[pt]="{ root: { 'aria-label': 'Migrar contraseñas a campo encriptado' } }"
-			/>
-		}
+		<edu-button
+			icon="pi pi-upload"
+			label="Importar"
+			size="small"
+			severity="secondary"
+			[outlined]="true"
+			(click)="importUsuarios.emit()"
+			data-info-anchor="admin-users-import-btn"
+			[pt]="{ root: { 'aria-label': 'Importar estudiantes desde Excel' } }"
+		/>
 
-		<!-- * Contextual new button -->
 		<edu-button
 			icon="pi pi-user-plus"
-			[label]="newButtonLabel()"
+			label="Nueva persona"
 			size="small"
 			severity="success"
 			(click)="onNewUsuario()"
 			data-info-anchor="admin-users-new-btn"
-			[pt]="{ root: { 'aria-label': newButtonLabel() } }"
+			[pt]="{ root: { 'aria-label': 'Nueva persona' } }"
 		/>
 
-		<!-- * Overflow menu -->
+		<!-- * Overflow menu (el aviso de migración, solo en desarrollo, resalta este botón) -->
 		<edu-button
 			icon="pi pi-ellipsis-v"
 			[text]="true"
 			size="small"
 			class="btn-icon"
+			[class.migration-header-btn--spotlight]="migrationSpotlight()"
+			[loading]="migrationLoading()"
 			(click)="overflowMenu.toggle($event)"
 			data-info-anchor="admin-users-overflow-menu-btn"
 			[pt]="{ root: { 'aria-label': 'Más acciones' } }"

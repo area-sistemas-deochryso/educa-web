@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type BlockIllustrationKind = 'pagos' | 'asistencia' | 'ayuda' | 'monitoreo' | 'diagnostico' | 'permisos' | 'comunicacion' | 'academico';
+export type BlockIllustrationKind = 'pagos' | 'asistencia' | 'ayuda' | 'monitoreo' | 'diagnostico' | 'permisos' | 'comunicacion' | 'academico' | 'personas';
 
 /** Ilustracion SVG pequena por area (mismo estilo que `HubIllustrationComponent`); dibuja con `currentColor`. */
 @Component({
@@ -39,6 +39,13 @@ export type BlockIllustrationKind = 'pagos' | 'asistencia' | 'ayuda' | 'monitore
 					<path d="M32 7l20 7v15c0 13-9 22-20 27C21 51 12 42 12 29V14l20-7z" fill="currentColor" fill-opacity="0.15" />
 					<rect x="23" y="29" width="18" height="14" rx="3" />
 					<path d="M26.5 29v-4a5.5 5.5 0 0 1 11 0v4" />
+				}
+				@case ('personas') {
+					<circle cx="32" cy="22" r="9" fill="currentColor" fill-opacity="0.15" />
+					<path d="M14 52c0-11 8-18 18-18s18 7 18 18" fill="currentColor" fill-opacity="0.15" />
+					<circle cx="15" cy="27" r="6" />
+					<circle cx="49" cy="27" r="6" />
+					<path d="M5 48c0-7 4-12 10-12M59 48c0-7-4-12-10-12" />
 				}
 				@case ('comunicacion') {
 					<path d="M10 26v12h8l22 12V14L18 26h-8z" fill="currentColor" fill-opacity="0.15" />

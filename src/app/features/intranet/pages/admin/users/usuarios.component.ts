@@ -1,6 +1,6 @@
-/* eslint-disable max-lines -- Razón: god-page admin/usuarios concentra CRUD + dev migration + validation dialog + excel export + autoOpen (Plan 43 A13). Extracciones aplicadas (helpers/, services/payload.builder, helpers/auto-open-from-query). Resto requiere refactor mayor fuera del scope del brief 147. */
+/* eslint-disable max-lines -- Razón: god-page admin/usuarios concentra CRUD + dev migration + validation dialog + excel export + autoOpen + aviso de cambios (Plan 43 A13). Extracciones aplicadas (helpers/, services/payload.builder, helpers/auto-open-from-query). Resto requiere refactor mayor fuera del scope del brief 147. */
 // #region Imports
-import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -13,23 +13,17 @@ import {
 import { RoleTab } from './models';
 import { UsersService } from './services/usuarios.service';
 import { UsersMatriculaOfertaService } from './services/usuarios-matricula-oferta.service';
+import { buildUsuarioKey } from './services/usuarios-pending-saves';
 import { UsersHeaderComponent } from './components/usuarios-header/usuarios-header.component';
-import { UsersStatsComponent } from './components/usuarios-stats/usuarios-stats.component';
-import { UsersStatsSkeletonComponent } from './components/usuarios-stats-skeleton/usuarios-stats-skeleton.component';
 import {
-	FilterOptions,
+	USUARIOS_SORT,
 	UsersFiltersComponent,
+	type UsuariosSortKey,
 } from './components/usuarios-filters/usuarios-filters.component';
-import { withAllOption } from '@shared/models';
-import { UsersTableComponent } from './components/usuarios-table/usuarios-table.component';
-import { UsersTableSkeletonComponent } from './components/usuarios-table-skeleton/usuarios-table-skeleton.component';
-import {
-	FormValidationErrors,
-	UsuarioFormData,
-	UserFormDialogComponent,
-} from './components/usuario-form-dialog/usuario-form-dialog.component';
+import { UsersListComponent } from './components/usuarios-list/usuarios-list.component';
+import { UsuarioPanelComponent } from './components/usuario-panel/usuario-panel.component';
+import { FormValidationErrors, UsuarioFormData } from './components/usuario-form/usuario-form.component';
 import { UsersImportDialogComponent } from './components/usuarios-import-dialog/usuarios-import-dialog.component';
-import { UserDetailDrawerComponent } from './components/usuario-detail-drawer/usuario-detail-drawer.component';
 import {
 	UsuarioValidacionItem,
 	UsersValidationDialogComponent,
@@ -42,8 +36,10 @@ import {
 } from '@app/shared/constants';
 import { environment } from '@config/environment';
 import { logger } from '@core/helpers';
+import type { HasPendingChanges } from '@core/guards';
 import { ErrorStateComponent } from '@shared/components';
 import { ExcelService, UserPermissionsService } from '@core/services';
+import { UnsavedChangesPromptService } from '@intranet-shared/services';
 import type { ImportarEstudianteItem } from './services';
 import { validarUsuarios } from './usuarios-validation.helpers';
 import {
@@ -51,23 +47,27 @@ import {
 	findAutoOpenMatch,
 	readAutoOpenQueryParams,
 } from './helpers/auto-open-from-query.helper';
-import { EduConfirmDialog, EduConfirmationService, EduTab } from '@edu-ui';
+import { EduConfirmDialog, EduConfirmationService } from '@edu-ui';
 import { resolveModoAsignacion } from '@data/adapters';
 
 const USUARIOS_MIGRAR_CONTRASENAS_MANAGE = 'USUARIOS_MIGRAR_CONTRASENAS_MANAGE';
 
 // #endregion
 // #region Implementation
+/**
+ * Directorio de personas: lista con filtros a la izquierda y panel de detalle a la derecha (en móvil,
+ * la lista o el detalle a pantalla completa). Se ve y se edita en el panel, sin cajón ni diálogo.
+ */
 @Component({
 	selector: 'app-users',
 	standalone: true,
-	imports: [EduConfirmDialog, UsersHeaderComponent, UsersStatsComponent, UsersStatsSkeletonComponent, UsersFiltersComponent, UsersTableComponent, UsersTableSkeletonComponent, UserFormDialogComponent, UsersImportDialogComponent, UsersValidationDialogComponent, UserDetailDrawerComponent, ErrorStateComponent, EduTab],
-	providers: [EduConfirmationService],
+	imports: [EduConfirmDialog, UsersHeaderComponent, UsersFiltersComponent, UsersListComponent, UsuarioPanelComponent, UsersImportDialogComponent, UsersValidationDialogComponent, ErrorStateComponent],
+	providers: [EduConfirmationService, UnsavedChangesPromptService],
 	templateUrl: './usuarios.component.html',
 	styleUrl: './usuarios.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class UsersComponent implements AfterViewInit {
+export class UsersComponent implements HasPendingChanges {
 	protected dataFacade = inject(UsersDataFacade);
 	private crudFacade = inject(UsersCrudFacade);
 	private matriculaOfertaService = inject(UsersMatriculaOfertaService);
@@ -75,6 +75,7 @@ export class UsersComponent implements AfterViewInit {
 	protected readonly matriculaOferta = this.matriculaOfertaService.oferta;
 	private uiFacade = inject(UsersUiFacade);
 	private confirmationService = inject(EduConfirmationService);
+	private unsavedPrompt = inject(UnsavedChangesPromptService);
 	private usuariosApi = inject(UsersService);
 	private excelService = inject(ExcelService);
 	private destroyRef = inject(DestroyRef);
@@ -86,6 +87,11 @@ export class UsersComponent implements AfterViewInit {
 	readonly puedeOfrecerMatricula = computed(() => this.userPermisos.hasCapability('PAGOS_API_MANAGE'));
 
 	private autoOpenTarget = signal<AutoOpenTarget | null>(null);
+
+	/** Cambia al descartar: recrea el formulario para que no queden estados locales del borrador. */
+	private readonly discardEpoch = signal(0);
+	/** Cambia en cada alta nueva: dos altas seguidas no comparten estado local. */
+	private readonly newEpoch = signal(0);
 
 	// * Migration state (one-time, only in development)
 	readonly isDev = !environment.production;
@@ -106,12 +112,6 @@ export class UsersComponent implements AfterViewInit {
 
 	readonly vm = this.dataFacade.vm;
 
-	readonly filterOptions: FilterOptions = {
-		estadoOptions: withAllOption([
-			{ label: 'Activos', value: true },
-			{ label: 'Inactivos', value: false }]),
-	};
-
 	readonly formData = computed<UsuarioFormData>(() => this.vm().formData as UsuarioFormData);
 
 	readonly formErrors = computed<FormValidationErrors>(() => ({
@@ -121,6 +121,43 @@ export class UsersComponent implements AfterViewInit {
 		nombreApoderadoError: this.vm().nombreApoderadoError,
 		telefonoApoderadoError: this.vm().telefonoApoderadoError,
 	}));
+
+	/** Resumen bajo el título: cuántas personas hay y cuántas están activas. */
+	readonly subtitle = computed(() => {
+		const stats = this.vm().estadisticas;
+		if (!stats) return 'Estudiantes, profesores y personal';
+		return `${stats.totalUsuarios} personas · ${stats.usuariosActivos} activas · ${stats.usuariosInactivos} inactivas`;
+	});
+
+	readonly sortKey = computed<UsuariosSortKey>(() => {
+		const { sortField, sortOrder } = this.vm();
+		const match = (Object.keys(USUARIOS_SORT) as UsuariosSortKey[]).find(
+			(key) => USUARIOS_SORT[key].field === sortField && USUARIOS_SORT[key].order === (sortOrder ?? 'asc'),
+		);
+		return match ?? 'nombre-asc';
+	});
+
+	/** Hay una persona o un alta abierta en el panel. */
+	readonly panelOpen = computed(() => this.vm().dialogVisible);
+
+	/** Persona abierta en el panel (`rol:id`), para resaltar su fila. */
+	readonly selectedKey = computed(() => {
+		const { dialogVisible, isEditing, selectedUsuario } = this.vm();
+		return dialogVisible && isEditing && selectedUsuario ? buildUsuarioKey(selectedUsuario.rol, selectedUsuario.id) : null;
+	});
+
+	/** Guardado en vuelo de la persona abierta (o alta esperando al servidor): bloquea el formulario. */
+	readonly panelSaving = computed(() => {
+		const { isEditing, selectedUsuario, pendingSaveKeys, loading } = this.vm();
+		if (isEditing && selectedUsuario) return pendingSaveKeys.has(buildUsuarioKey(selectedUsuario.rol, selectedUsuario.id));
+		return loading;
+	});
+
+	readonly formKey = computed(() => {
+		const { isEditing, selectedUsuario } = this.vm();
+		const who = isEditing && selectedUsuario ? buildUsuarioKey(selectedUsuario.rol, selectedUsuario.id) : `nueva-${this.newEpoch()}`;
+		return `${who}#${this.discardEpoch()}`;
+	});
 
 	constructor() {
 		this.dataFacade.loadData();
@@ -152,11 +189,32 @@ export class UsersComponent implements AfterViewInit {
 		});
 	}
 
-	ngAfterViewInit(): void {
-		this.fixConfirmDialogAria('Confirmación');
+	// #region Cambios sin guardar
+	hasPendingChanges(): boolean {
+		return this.vm().isDirty && this.matriculaOferta() === null;
 	}
 
-	// #region EduTab + Data & Filter handlers
+	/** `true` si se puede seguir: sin borrador o el usuario eligió salir sin guardar. */
+	confirmLeave(): Promise<boolean> {
+		if (!this.hasPendingChanges()) return Promise.resolve(true);
+		const { isEditing, selectedUsuario } = this.vm();
+		const who = isEditing && selectedUsuario ? ` de ${selectedUsuario.nombreCompleto}` : ' de la nueva persona';
+		return this.unsavedPrompt.confirmProceed({
+			message: `Tienes cambios sin guardar${who}. Se pierden si sigues sin guardar.`,
+			// Guardar desde fuera del panel se saltaría las validaciones y avisos del formulario.
+			canSave: false,
+			save: () => Promise.resolve(false),
+		});
+	}
+
+	/** Recargar o cerrar la pestaña no pasa por el router: solo el navegador puede preguntar. */
+	@HostListener('window:beforeunload', ['$event'])
+	protected onBeforeUnload(event: BeforeUnloadEvent): void {
+		if (this.hasPendingChanges()) event.preventDefault();
+	}
+	// #endregion
+
+	// #region Data & Filter handlers
 	onTabChange(tab: RoleTab): void {
 		this.dataFacade.setActiveTab(tab);
 		this.router.navigate([], {
@@ -166,32 +224,29 @@ export class UsersComponent implements AfterViewInit {
 		});
 	}
 
+	onCargoChange(rol: string | null): void { this.dataFacade.setFilterRol(rol); }
 	onRefresh(): void { this.dataFacade.refresh(); }
-
-	onSearchChange(value: string): void {
-		this.dataFacade.setSearchTerm(value);
-	}
-
-	onFilterEstadoChange(value: boolean | null): void {
-		this.dataFacade.setFilterEstado(value);
-	}
-
-	onFilterSalonIdChange(value: number | null): void {
-		this.dataFacade.setFilterSalonId(value);
-	}
-
-	onFilterSinCorreoApoderadoChange(value: boolean): void {
-		this.dataFacade.setFilterSinCorreoApoderado(value);
-	}
-
+	onSearchChange(value: string): void { this.dataFacade.setSearchTerm(value); }
+	onFilterEstadoChange(value: boolean | null): void { this.dataFacade.setFilterEstado(value); }
+	onFilterSalonIdChange(value: number | null): void { this.dataFacade.setFilterSalonId(value); }
+	onFilterSinCorreoApoderadoChange(value: boolean): void { this.dataFacade.setFilterSinCorreoApoderado(value); }
 	onClearFilters(): void { this.dataFacade.clearFilters(); }
-	onLazyLoad(event: { page: number; pageSize: number; sortField: string | null; sortOrder: 'asc' | 'desc' | null }): void {
-		this.dataFacade.loadPage(event.page, event.pageSize, event.sortField, event.sortOrder);
+
+	onSortChange(key: UsuariosSortKey): void {
+		const { field, order } = USUARIOS_SORT[key];
+		this.dataFacade.setSort(field, order);
+	}
+
+	onPageChange(event: { page: number; pageSize: number }): void {
+		const { sortField, sortOrder } = this.vm();
+		this.dataFacade.loadPage(event.page, event.pageSize, sortField, sortOrder);
 	}
 	// #endregion
 
-	// #region UI handlers
-	onNewUsuario(): void {
+	// #region Panel handlers
+	async onNewUsuario(): Promise<void> {
+		if (!(await this.confirmLeave())) return;
+		this.newEpoch.update((n) => n + 1);
 		this.uiFacade.openNew();
 		const tab = this.vm().activeTab;
 		if (tab === 'estudiantes') {
@@ -201,27 +256,24 @@ export class UsersComponent implements AfterViewInit {
 		}
 	}
 
-	onViewUsuario(usuario: UsuarioLista): void {
-		this.uiFacade.openDetail(usuario);
-	}
-
-	onCloseDetailDrawer(): void {
-		this.uiFacade.closeDetail();
-	}
-
-	onEditFromDetailDrawer(): void {
-		this.uiFacade.editFromDetail();
-	}
-
-	onEditUsuario(usuario: UsuarioLista): void {
+	async onSelectUsuario(usuario: UsuarioLista): Promise<void> {
+		if (this.selectedKey() === buildUsuarioKey(usuario.rol, usuario.id)) return;
+		if (!(await this.confirmLeave())) return;
 		this.uiFacade.editUsuario(usuario);
 	}
 
-	onCancelDialog(): void { this.uiFacade.hideDialog(); }
+	async onClosePanel(): Promise<void> {
+		if (!(await this.confirmLeave())) return;
+		this.uiFacade.hideDialog();
+	}
+
+	onDiscard(): void {
+		this.uiFacade.discardChanges();
+		this.discardEpoch.update((n) => n + 1);
+	}
+
 	onImportUsuarios(): void { this.uiFacade.openImportDialog(); }
 	onConfirmDialogHide(): void { this.uiFacade.closeConfirmDialog(); }
-
-	onDialogVisibleChange(visible: boolean): void { if (!visible) this.uiFacade.hideDialog(); }
 	onImportDialogVisibleChange(visible: boolean): void { if (!visible) this.uiFacade.closeImportDialog(); }
 
 	onFormFieldChange(event: { field: string; value: unknown }): void {
@@ -238,15 +290,14 @@ export class UsersComponent implements AfterViewInit {
 	onDesasignarCurso(profesorCursoId: number): void {
 		this.uiFacade.desasignarCurso(profesorCursoId);
 	}
-
-	onCopyDni(dni: string): void {
-		navigator.clipboard.writeText(dni).catch(() => {
-			logger.warn('Failed to copy DNI to clipboard');
-		});
-	}
 	// #endregion
 
 	// #region CRUD handlers
+	onToggleSelectedEstado(): void {
+		const usuario = this.vm().selectedUsuario;
+		if (usuario) this.onToggleEstado(usuario);
+	}
+
 	onToggleEstado(usuario: UsuarioLista): void {
 		const header = usuario.estado
 			? UI_CONFIRM_HEADERS.deactivateUser
@@ -263,6 +314,10 @@ export class UsersComponent implements AfterViewInit {
 			accept: () => {
 				if (this.vm().loading) return;
 				this.crudFacade.toggleEstado(usuario);
+				const abierta = this.vm().selectedUsuario;
+				if (abierta && abierta.id === usuario.id && abierta.rol === usuario.rol) {
+					this.uiFacade.syncEstado(!usuario.estado);
+				}
 			},
 			reject: () => {},
 		});
@@ -378,11 +433,13 @@ export class UsersComponent implements AfterViewInit {
 		}
 	}
 
-	onEditFromValidation(item: UsuarioValidacionItem): void {
+	async onEditFromValidation(item: UsuarioValidacionItem): Promise<void> {
 		const usuario = this.validationUsuarios().find(
 			(u) => u.dni === item.dni && u.rol === item.rol,
 		);
 		if (!usuario) return;
+		if (!(await this.confirmLeave())) return;
+		this.validationDialogVisible.set(false);
 		this.uiFacade.editUsuario(usuario);
 	}
 	// #endregion
@@ -421,6 +478,7 @@ export class UsersComponent implements AfterViewInit {
 						: false;
 					defaults.salones = [{ salonId: target.salonId, esTutor }];
 				}
+				this.newEpoch.update((n) => n + 1);
 				this.uiFacade.openNew(defaults);
 				return;
 			}

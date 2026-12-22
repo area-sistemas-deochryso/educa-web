@@ -15,6 +15,7 @@ export const BLOCK_WIDGET_LOADERS = {
 	permisos: () => import('./widgets/permisos-hub-widget.component').then((m) => m.PermisosHubWidgetComponent),
 	comunicacion: () => import('./widgets/comunicacion-hub-widget.component').then((m) => m.ComunicacionHubWidgetComponent),
 	academico: () => import('./widgets/academico-hub-widget.component').then((m) => m.AcademicoHubWidgetComponent),
+	personas: () => import('./widgets/personas-hub-widget.component').then((m) => m.PersonasHubWidgetComponent),
 } satisfies Record<string, WidgetLoader>;
 
 export type BlockWidgetKey = keyof typeof BLOCK_WIDGET_LOADERS;
@@ -31,4 +32,5 @@ export const HUB_WIDGETS: Record<string, WidgetLoader> = {
 	'administrador|Académico': BLOCK_WIDGET_LOADERS.academico,
 	'administrador|Diagnóstico': BLOCK_WIDGET_LOADERS.diagnostico,
 	'administrador|Permisos': BLOCK_WIDGET_LOADERS.permisos,
+	'administrador|Personas': BLOCK_WIDGET_LOADERS.personas,
 };

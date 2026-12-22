@@ -62,8 +62,8 @@ describe('UsersStore', () => {
 			expect(store.tableReady()).toBe(false);
 		});
 
-		it('should have drawers/import closed and no selected user', () => {
-			expect(store.detailDrawerVisible()).toBe(false);
+		it('should have panel/import closed and no selected user', () => {
+			expect(store.dialogVisible()).toBe(false);
 			expect(store.importDialogVisible()).toBe(false);
 			expect(store.importLoading()).toBe(false);
 			expect(store.importResult()).toBeNull();
@@ -147,13 +147,59 @@ describe('UsersStore', () => {
 			expect(store.formData().correo).toBe('maria@test.com');
 		});
 
-		it('opens and closes detail drawer with selected user', () => {
-			store.openDetailDrawer(mockDetalle);
-			expect(store.detailDrawerVisible()).toBe(true);
+		it('opens the panel with the selected user and closes it clearing the selection', () => {
+			store.openEditDialog(mockDetalle);
+			expect(store.dialogVisible()).toBe(true);
 			expect(store.selectedUsuario()).toEqual(mockDetalle);
 
-			store.closeDetailDrawer();
-			expect(store.detailDrawerVisible()).toBe(false);
+			store.closeDialog();
+			expect(store.dialogVisible()).toBe(false);
+			expect(store.selectedUsuario()).toBeNull();
+		});
+
+		it('is clean right after opening a person and dirty after editing a field', () => {
+			store.openEditDialog(mockDetalle);
+			expect(store.isDirty()).toBe(false);
+
+			store.updateFormDataWithPolicies({ correo: 'otro@test.com' });
+			expect(store.isDirty()).toBe(true);
+		});
+
+		it('markSaved makes the current form the new baseline without closing the panel', () => {
+			store.openEditDialog(mockDetalle);
+			store.updateFormDataWithPolicies({ correo: 'otro@test.com' });
+
+			store.markSaved();
+
+			expect(store.isDirty()).toBe(false);
+			expect(store.dialogVisible()).toBe(true);
+		});
+
+		it('refreshSelectedDetalle swaps the detail (new rowVersion) but keeps what the user typed', () => {
+			store.openEditDialog(mockDetalle);
+			store.updateFormDataWithPolicies({ correo: 'otro@test.com' });
+
+			store.refreshSelectedDetalle({ ...mockDetalle, rowVersion: 'v2' });
+
+			expect(store.selectedUsuario()?.rowVersion).toBe('v2');
+			expect(store.formData().correo).toBe('otro@test.com');
+			expect(store.isDirty()).toBe(true);
+		});
+
+		it('refreshSelectedDetalle ignores another person', () => {
+			store.openEditDialog(mockDetalle);
+
+			store.refreshSelectedDetalle({ ...mockDetalle, id: mockDetalle.id + 1, rowVersion: 'v9' });
+
+			expect(store.selectedUsuario()?.rowVersion).toBe(mockDetalle.rowVersion);
+		});
+
+		it('a new person is not dirty until the user types something', () => {
+			store.openNewDialog({ rol: 'Estudiante' });
+			expect(store.isDirty()).toBe(false);
+
+			store.updateFormDataWithPolicies({ nombres: 'ANA' });
+			expect(store.isDirty()).toBe(true);
 		});
 
 		it('opens import dialog clearing previous result', () => {

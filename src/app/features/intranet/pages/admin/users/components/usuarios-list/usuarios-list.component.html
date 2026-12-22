@@ -1,0 +1,74 @@
+<!-- #region Template -->
+<section class="user-list-card page-card" aria-label="Personas del directorio" [attr.aria-busy]="loading()">
+	@if (skeleton()) {
+		<ul class="user-list" aria-hidden="true">
+			@for (n of skeletonRows; track n) {
+				<li class="user-row user-row--skeleton">
+					<span class="sk sk--avatar"></span>
+					<span class="sk-lines"><span class="sk sk--line"></span><span class="sk sk--line sk--short"></span></span>
+				</li>
+			}
+		</ul>
+	} @else if (usuarios().length === 0) {
+		<div class="user-list__empty" role="status">
+			<i class="pi pi-users" aria-hidden="true"></i>
+			<p>{{ loading() ? 'Buscando personas…' : 'No se encontraron personas' }}</p>
+			@if (!loading()) {
+				<span>Ajusta los filtros o la búsqueda.</span>
+			}
+		</div>
+	} @else {
+		<ul class="user-list" [class.user-list--loading]="loading()">
+			@for (usuario of usuarios(); track keyOf(usuario)) {
+				<li>
+					<button
+						type="button"
+						class="user-row"
+						[class.user-row--selected]="isSelected(usuario)"
+						[class.user-row--inactive]="!usuario.estado"
+						[attr.aria-current]="isSelected(usuario) ? 'true' : null"
+						[disabled]="isSavePending(usuario)"
+						data-info-anchor="admin-users-row"
+						(click)="selectUsuario.emit(usuario)"
+					>
+						<edu-avatar [label]="initials(usuario)" [rol]="usuario.rol" shape="circle" variant="brand" />
+						<span class="user-row__main">
+							<span class="user-row__name">
+								{{ usuario.apellidos | fullName: usuario.nombres }}
+								@if (hasMissingGuardianEmail(usuario)) {
+									<i class="pi pi-exclamation-triangle user-row__warn" role="img" [attr.aria-label]="missingGuardianEmailLabel"></i>
+								}
+							</span>
+							<span class="user-row__meta">
+								{{ usuario.dni }}
+								@if (salonLabel(usuario); as salon) {
+									· {{ salon }}
+								}
+							</span>
+						</span>
+						<span class="user-row__tags">
+							<app-tone-chip [label]="usuario.rol" tone="info" />
+							@if (isSavePending(usuario)) {
+								<app-tone-chip label="Guardando…" tone="warn" />
+							} @else {
+								<app-tone-chip [label]="usuario.estado ? 'Activo' : 'Inactivo'" [tone]="usuario.estado ? 'ok' : 'neutral'" />
+							}
+						</span>
+					</button>
+				</li>
+			}
+		</ul>
+	}
+
+	<edu-paginator
+		class="user-list__paginator"
+		[rows]="rows()"
+		[first]="first()"
+		[totalRecords]="totalRecords()"
+		[rowsPerPageOptions]="rowsPerPageOptions"
+		[showCurrentPageReport]="true"
+		currentPageReportTemplate="{first}–{last} de {totalRecords}"
+		(onPageChange)="onPage($event)"
+	/>
+</section>
+<!-- #endregion -->

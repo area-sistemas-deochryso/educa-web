@@ -1,0 +1,135 @@
+:host {
+	display: block;
+	min-width: 0;
+}
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+}
+
+// #region Cabecera
+.panel__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+}
+
+.panel__id {
+	display: flex;
+	flex: 1 1 14rem;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.panel__name {
+	margin: 0;
+	font-size: 1.25rem;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+	color: var(--eduui-brand-ink);
+}
+
+.panel__pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+// Escritorio: una «×» a la derecha. Móvil: «‹ Volver a la lista» arriba, a todo el ancho.
+.panel__close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	order: 3;
+	width: 44px;
+	height: 44px;
+	margin-left: auto;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 8px;
+	background: var(--surface-card);
+	font: inherit;
+	color: var(--eduui-brand-ink);
+	cursor: pointer;
+
+	&:hover {
+		border-color: var(--eduui-brand-primary-soft-border);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--eduui-brand-primary-text);
+		outline-offset: 2px;
+	}
+}
+
+.panel__close-back,
+.panel__close-label {
+	display: none;
+}
+
+@media (max-width: 900px) {
+	.panel__close {
+		order: -1;
+		width: auto;
+		gap: 8px;
+		margin-left: 0;
+		padding: 0 14px;
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+
+	.panel__close-x,
+	.panel__close-sr {
+		display: none;
+	}
+
+	.panel__close-back,
+	.panel__close-label {
+		display: inline;
+	}
+}
+// #endregion
+
+// #region Acciones de la cuenta
+.panel__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding-top: 16px;
+	border-top: 1px solid var(--surface-card-border);
+}
+// #endregion
+
+// #region Barra de guardado
+.savebar {
+	position: sticky;
+	bottom: 0;
+	z-index: 5;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin-top: 4px;
+	padding: 10px 16px;
+	border: 1px solid var(--surface-border);
+	border-radius: 10px;
+	background: var(--surface-card);
+	box-shadow: 0 -2px 12px rgb(0 0 0 / 8%);
+}
+
+.savebar__text {
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--eduui-brand-ink);
+}
+
+.savebar__actions {
+	display: flex;
+	gap: 8px;
+}
+// #endregion

@@ -2,12 +2,13 @@
 import { DestroyRef, Injectable, effect, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs/operators';
-import { forkJoin, from, of, Subject } from 'rxjs';
+import { Observable, forkJoin, from, of, Subject } from 'rxjs';
 
 import { ErrorHandlerService, SwService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { createLoader, logger, withRetry, facadeErrorHandler, type FacadeErrorHandler, type Loader } from '@core/helpers';
 import { UI_ADMIN_ERROR_DETAILS } from '@app/shared/constants';
-import { RoleTab, SedeSimpleDto, UsuarioLista, UsuariosEstadisticas } from '../models';
+import { PERSONAL_ROLES, RoleTab, SedeSimpleDto, UsuarioLista, UsuariosEstadisticas } from '../models';
+import type { PaginatedResponse } from '@shared/models';
 import { UsersService } from './usuarios.service';
 import { UsersStore } from './usuarios.store';
 import { SedesApiService } from './sedes-api.service';
@@ -95,13 +96,6 @@ export class UsersDataFacade {
 
 		const page = this.store.page();
 		const pageSize = this.store.pageSize();
-		const rol = this.store.filterRol() ?? undefined;
-		const estado = (this.store.filterEstado() as boolean | null) ?? undefined;
-		const search = this.store.searchTerm() || undefined;
-		const salonId = this.store.filterSalonId() ?? undefined;
-		const sortField = this.store.sortField();
-		const sortOrder = this.store.sortOrder();
-		const sinCorreoApoderado = this.store.filterSinCorreoApoderado() || undefined;
 		const itemsRequestId = this.beginItemsRequest();
 
 		const source$ = forkJoin({
@@ -126,7 +120,7 @@ export class UsersDataFacade {
 					return of([] as SedeSimpleDto[]);
 				}),
 			),
-			usuarios: this.usuariosService.listarUsuariosPaginado(page, pageSize, rol, estado, search, salonId, sortField, sortOrder, sinCorreoApoderado).pipe(
+			usuarios: this.fetchUsuarios(page, this.store.searchTerm() || undefined).pipe(
 				withRetry({ tag: 'UsuariosDataFacade:loadUsuarios' }),
 				catchError((err) => {
 					this.errHandler.handle(err, 'cargar usuarios');
@@ -234,6 +228,12 @@ export class UsersDataFacade {
 		this.refreshUsuariosOnly();
 	}
 
+	setSort(field: string, order: 'asc' | 'desc'): void {
+		this.store.setSort(field, order);
+		this.store.setPage(1);
+		this.refreshUsuariosOnly();
+	}
+
 	clearFilters(): void {
 		this.store.clearFiltros();
 		this.refreshUsuariosOnly();
@@ -243,23 +243,57 @@ export class UsersDataFacade {
 	// #region Private Helpers
 
 	/**
+	 * Una página de personas con los filtros vigentes del store.
+	 * «Personal» sin cargo elegido no existe como rol en el servidor (el filtro es de un solo rol): se pide cada
+	 * cargo y se unen aquí; son pocas personas, así que ordenar y paginar en memoria no pesa.
+	 */
+	private fetchUsuarios(page: number, search: string | undefined): Observable<PaginatedResponse<UsuarioLista>> {
+		const pageSize = this.store.pageSize();
+		const rol = this.store.filterRol() ?? undefined;
+		const estado = (this.store.filterEstado() as boolean | null) ?? undefined;
+		const salonId = this.store.filterSalonId() ?? undefined;
+		const sortField = this.store.sortField();
+		const sortOrder = this.store.sortOrder();
+		const sinCorreoApoderado = this.store.filterSinCorreoApoderado() || undefined;
+
+		if (this.store.activeTab() === 'admin' && !rol) {
+			return forkJoin(
+				PERSONAL_ROLES.map((cargo) =>
+					this.usuariosService.listarUsuariosPaginado(1, 100, cargo.rol, estado, search, undefined, sortField, sortOrder),
+				),
+			).pipe(
+				map((paginas) => {
+					const todos = paginas.flatMap((p) => p.data);
+					todos.sort((a, b) => compareUsuarios(a, b, sortField, sortOrder));
+					const first = (page - 1) * pageSize;
+					const total = todos.length;
+					const totalPages = Math.max(1, Math.ceil(total / pageSize));
+					return {
+						data: todos.slice(first, first + pageSize),
+						total,
+						page,
+						pageSize,
+						totalPages,
+						hasNextPage: page < totalPages,
+						hasPreviousPage: page > 1,
+					};
+				}),
+			);
+		}
+
+		return this.usuariosService.listarUsuariosPaginado(page, pageSize, rol, estado, search, salonId, sortField, sortOrder, sinCorreoApoderado);
+	}
+
+	/**
 	 * Refresh solo la lista de usuarios paginada (sin resetear skeletons ni estadisticas).
 	 * @param silent - Si true, no muestra loading en la tabla (para refetch post-CRUD sin interrumpir UX)
 	 */
 	refreshUsuariosOnly(silent = false): void {
 		const page = this.store.page();
 		const pageSize = this.store.pageSize();
-		const rol = this.store.filterRol() ?? undefined;
-		const estado = (this.store.filterEstado() as boolean | null) ?? undefined;
-		const search = this.store.searchTerm() || undefined;
-		const salonId = this.store.filterSalonId() ?? undefined;
-		const sortField = this.store.sortField();
-		const sortOrder = this.store.sortOrder();
-		const sinCorreoApoderado = this.store.filterSinCorreoApoderado() || undefined;
 		const itemsRequestId = this.beginItemsRequest();
 
-		const source$ = this.usuariosService
-			.listarUsuariosPaginado(page, pageSize, rol, estado, search, salonId, sortField, sortOrder, sinCorreoApoderado)
+		const source$ = this.fetchUsuarios(page, this.store.searchTerm() || undefined)
 			.pipe(
 				withRetry({ tag: 'UsuariosDataFacade:refreshUsuariosOnly' }),
 				catchError((err) => {
@@ -351,16 +385,9 @@ export class UsersDataFacade {
 				switchMap((search) => {
 					const page = 1;
 					const pageSize = this.store.pageSize();
-					const rol = this.store.filterRol() ?? undefined;
-					const estado = (this.store.filterEstado() as boolean | null) ?? undefined;
-					const salonId = this.store.filterSalonId() ?? undefined;
-					const sortField = this.store.sortField();
-					const sortOrder = this.store.sortOrder();
-					const sinCorreoApoderado = this.store.filterSinCorreoApoderado() || undefined;
 					const itemsRequestId = this.beginItemsRequest();
 
-					return this.usuariosService
-						.listarUsuariosPaginado(page, pageSize, rol, estado, search || undefined, salonId, sortField, sortOrder, sinCorreoApoderado)
+					return this.fetchUsuarios(page, search || undefined)
 						.pipe(
 							withRetry({ tag: 'UsuariosDataFacade:searchUsuarios' }),
 							catchError((err) => {
@@ -448,4 +475,12 @@ export class UsersDataFacade {
 	}
 
 	// #endregion
+}
+
+/** Orden en memoria del listado unido de personal; el mismo criterio que el servidor (nombre por defecto). */
+function compareUsuarios(a: UsuarioLista, b: UsuarioLista, sortField: string | null, sortOrder: 'asc' | 'desc' | null): number {
+	const direction = sortOrder === 'desc' ? -1 : 1;
+	if (sortField === 'fechaRegistro') return direction * a.fechaRegistro.localeCompare(b.fechaRegistro);
+	if (sortField === 'rol') return direction * a.rol.localeCompare(b.rol, 'es') || a.nombreCompleto.localeCompare(b.nombreCompleto, 'es');
+	return direction * a.nombreCompleto.localeCompare(b.nombreCompleto, 'es');
 }

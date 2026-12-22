@@ -555,6 +555,15 @@ export const INTRANET_ROUTES: Routes = [
 				canDeactivate: [pendingChangesGuard],
 			},
 			{
+				// Debe ir antes de cualquier ruta que capture `admin/usuarios/:algo`.
+				// Misma `CAP_Ruta` que el Directorio (sin seed nuevo).
+				path: 'admin/usuarios/calidad',
+				loadComponent: () =>
+					import('./pages/admin/users/calidad').then((m) => m.PersonasCalidadComponent),
+				data: { permissionPath: 'intranet/admin/usuarios' },
+				title: 'Intranet - Calidad de datos',
+			},
+			{
 				path: 'admin/usuarios',
 				loadComponent: () =>
 					import('./pages/admin/users').then((m) => m.UsersComponent),

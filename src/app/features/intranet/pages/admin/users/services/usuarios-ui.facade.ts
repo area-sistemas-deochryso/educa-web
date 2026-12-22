@@ -22,7 +22,7 @@ import type { CursoListaDto } from '@features/intranet/pages/admin/schedules/mod
 import type { ProfesorCursoListaDto } from '@data/models';
 
 /**
- * Facade for UI state: dialogs, drawers, detail views, and form field updates.
+ * Facade for UI state: detail panel, dialogs and form field updates.
  * Thin orchestration layer between user interactions and store commands.
  */
 @Injectable({ providedIn: 'root' })
@@ -38,37 +38,6 @@ export class UsersUiFacade {
 		errorHandler: this.errorHandler,
 	});
 
-	// #region Detail View
-
-	openDetail(usuario: UsuarioLista): void {
-		if (this.blockIfSavePending(usuario.rol, usuario.id)) return;
-		this.usuariosService
-			.obtenerUsuario(usuario.rol, usuario.id)
-			.pipe(
-				withRetry({ tag: 'UsuariosUiFacade:openDetail' }),
-				takeUntilDestroyed(this.destroyRef),
-			)
-			.subscribe({
-				next: (detalle) => {
-					if (detalle) {
-						this.store.openDetailDrawer(detalle);
-					}
-				},
-				error: (err) => {
-					logger.error('Error al cargar detalle de usuario:', err);
-					this.errorHandler.showError(
-						UI_SUMMARIES.error,
-						resolveErrorMessage(err, UI_ADMIN_ERROR_DETAILS.loadUsuarios),
-					);
-				},
-			});
-	}
-
-	closeDetail(): void {
-		this.store.closeDetailDrawer();
-	}
-
-	// #endregion
 	// #region Dialog Management
 
 	openNew(defaults?: Parameters<typeof this.store.openNewDialog>[0]): void {
@@ -100,14 +69,19 @@ export class UsersUiFacade {
 			});
 	}
 
-	editFromDetail(): void {
-		const usuario = this.store.selectedUsuario();
-		if (usuario && !this.blockIfSavePending(usuario.rol, usuario.id)) {
-			this.store.closeDetailDrawer();
-			this.store.openEditDialog(usuario);
-		}
+	/** Vuelve el formulario a lo guardado en el servidor (sin otra lectura). */
+	discardChanges(): void {
+		const selected = this.store.selectedUsuario();
+		if (selected) this.store.openEditDialog(selected);
+		else this.store.closeDialog();
 	}
 
+	/** Refleja en el panel el nuevo estado tras activar o desactivar a la persona abierta. */
+	syncEstado(estado: boolean): void {
+		this.store.syncEstado(estado);
+	}
+
+	/** Cierra el panel de detalle (la persona deja de estar seleccionada). */
 	hideDialog(): void {
 		this.store.closeDialog();
 	}

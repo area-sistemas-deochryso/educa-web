@@ -4,14 +4,7 @@ import { PageHeaderComponent } from '@intranet-shared/components';
 import { periodoActual, esVerano } from '@shared/models';
 import { UserPermissionsService } from '@core/services';
 
-import { RoleTab } from '../../models';
 import { EduButton, EduDialog, EduMenu, EduSelect, EduTooltip, type EduMenuItem } from '@edu-ui';
-
-const NEW_BUTTON_LABELS: Record<string, string> = {
-	estudiantes: 'Nuevo Estudiante',
-	profesores: 'Nuevo Profesor',
-	admin: 'Nuevo Usuario',
-};
 
 const USUARIOS_EXPORT_CREDENCIALES_MANAGE = 'USUARIOS_EXPORT_CREDENCIALES_MANAGE';
 
@@ -39,27 +32,26 @@ export class UsersHeaderComponent {
 	readonly exportCredenciales = output<{ rol: string; esVerano: boolean; anio?: number }>();
 	readonly validarDatos = output<void>();
 	readonly migratePasswords = output<void>();
-	readonly activeTab = input<RoleTab>(null);
+	/** Resumen bajo el título (conteos del directorio). */
+	readonly subtitle = input('');
 	readonly showMigration = input(false);
 	readonly migrationLoading = input(false);
 	readonly migrationSpotlight = input(false);
 
-	readonly newButtonLabel = computed(() =>
-		NEW_BUTTON_LABELS[this.activeTab() ?? ''] ?? 'Nuevo Usuario',
-	);
-
 	readonly overflowMenuItems = computed<EduMenuItem[]>(() => {
-		const items: EduMenuItem[] = [
-			{ label: 'Refrescar', icon: 'pi pi-refresh', command: () => this.refresh.emit() },
-			{ label: 'Validar Datos', icon: 'pi pi-check-circle', command: () => this.validarDatos.emit() }];
+		const items: EduMenuItem[] = [];
 		if (this.canExportCredenciales()) {
-			items.splice(1, 0, { label: 'Exportar', icon: 'pi pi-download', command: () => this.onOpenExportDialog() });
+			items.push({ label: 'Exportar credenciales', icon: 'pi pi-download', command: () => this.onOpenExportDialog() });
 		}
-		if (this.activeTab() === 'estudiantes' || this.activeTab() === null) {
-			items.splice(this.canExportCredenciales() ? 2 : 1, 0, {
-				label: 'Importar',
-				icon: 'pi pi-upload',
-				command: () => this.importUsuarios.emit(),
+		items.push(
+			{ label: 'Validar datos', icon: 'pi pi-check-circle', command: () => this.validarDatos.emit() },
+			{ label: 'Refrescar', icon: 'pi pi-refresh', command: () => this.refresh.emit() },
+		);
+		if (this.showMigration()) {
+			items.push({
+				label: 'Migrar contraseñas (solo desarrollo)',
+				icon: 'pi pi-shield',
+				command: () => { if (!this.migrationLoading()) this.migratePasswords.emit(); },
 			});
 		}
 		return items;
