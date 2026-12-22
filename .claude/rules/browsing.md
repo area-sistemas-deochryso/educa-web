@@ -20,6 +20,8 @@ Con el proyecto corriendo en local y la BBDD de prueba activa — todo tipo de p
 
 En `/intranet/login` hay un switcher de sesión (mismo mecanismo en prod y en local). Normalmente ya hay una cuenta admin especial guardada y lista — un click en el item guardado alcanza, **sin pedir ni tipear credenciales**. Detalle de esa cuenta: `../educa-coord/.claude/claude-cowork/SETUP-COWORK.md` §3. Si el item guardado no aparece, recién ahí preguntar al usuario.
 
+**Cambio pendiente de despliegue (rama `chat/fixes-audit-2026-12`)**: la tarjeta de rol Administrador pedirá la contraseña al elegirla. Claude no teclea contraseñas: si aparece el campo de contraseña, parar y pedirle al usuario que inicie sesión; después se trabaja sobre esa pestaña abierta. Las tarjetas de otros roles no cambian. El login se bloquea 15 minutos tras 5 fallos por cuenta, así que nunca probar contraseñas.
+
 ## Ver también
 
 - `/verify-prod` (`educa-coord`) — flujo estructurado que exercita local+BBDD-prod para cerrar items de `awaiting-prod/`; nunca usa la URL pública porque necesita mutar (crear/desactivar un registro `TEST-`).
