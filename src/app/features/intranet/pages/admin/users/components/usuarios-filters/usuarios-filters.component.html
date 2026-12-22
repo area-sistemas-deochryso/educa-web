@@ -1,46 +1,65 @@
 <!-- #region Template -->
 <section class="filters page-card" aria-label="Filtros del directorio">
-	<div class="search-box">
-		<i class="pi pi-search" aria-hidden="true"></i>
-		<input
-			maxlength="200"
-			type="text"
-			eduInputText
-			placeholder="Buscar por nombre, DNI o correo…"
-			aria-label="Buscar por nombre, DNI o correo"
-			[ngModel]="searchTerm()"
-			(ngModelChange)="searchChange.emit($event)"
-			data-info-anchor="admin-users-search-input"
-		/>
+	<div class="filters__top">
+		<div class="search-box">
+			<i class="pi pi-search" aria-hidden="true"></i>
+			<input
+				maxlength="200"
+				type="text"
+				eduInputText
+				placeholder="Buscar por nombre, DNI o correo…"
+				aria-label="Buscar por nombre, DNI o correo"
+				[ngModel]="searchTerm()"
+				(ngModelChange)="searchChange.emit($event)"
+				data-info-anchor="admin-users-search-input"
+			/>
+		</div>
+		<div class="selects">
+			@if (showSalonFilter()) {
+				<edu-select
+					[options]="salonOptions()"
+					[optionLabel]="'label'"
+					[optionValue]="'value'"
+					[ngModel]="filterSalonId()"
+					(ngModelChange)="salonChange.emit($event)"
+					placeholder="Salón"
+					[pt]="{ root: { 'aria-label': 'Filtrar por salón' } }"
+					appendTo="body"
+					data-info-anchor="admin-users-salon-filter"
+				/>
+			}
+			<edu-select
+				[options]="sortOptions"
+				[optionLabel]="'label'"
+				[optionValue]="'value'"
+				[ngModel]="sortKey()"
+				(ngModelChange)="sortChange.emit($event)"
+				placeholder="Orden"
+				[pt]="{ root: { 'aria-label': 'Ordenar personas' } }"
+				appendTo="body"
+				data-info-anchor="tabla-orden-columna"
+			/>
+			@if (hasActiveFilters()) {
+				<button type="button" class="clear" data-info-anchor="admin-users-clear-filters-btn" (click)="clearFilters.emit()">
+					<i class="pi pi-filter-slash" aria-hidden="true"></i>
+					Limpiar
+				</button>
+			}
+		</div>
 	</div>
 
-	<div class="chip-group" role="group" aria-label="Tipo de persona">
-		@for (chip of tabChips(); track chip.key) {
-			<button
-				type="button"
-				class="chip"
-				[class.chip--active]="chip.active"
-				[attr.aria-pressed]="chip.active"
-				data-info-anchor="tab-switch"
-				(click)="onTabClick(chip.key)"
-			>
-				{{ chip.label }}
-				@if (chip.count !== null) {
-					<span class="chip__count">{{ chip.count }}</span>
-				}
-			</button>
-		}
-	</div>
-
-	@if (showCargos()) {
-		<div class="chip-group" role="group" aria-label="Cargo del personal">
-			@for (chip of cargoChips(); track chip.key) {
+	<div class="filters__chips">
+		<div class="filter-group">
+			<span class="filter-group__label" aria-hidden="true">Tipo</span>
+		<div class="chip-group" role="group" aria-label="Tipo de persona">
+			@for (chip of tabChips(); track chip.key) {
 				<button
 					type="button"
-					class="chip chip--sub"
+					class="chip"
 					[class.chip--active]="chip.active"
 					[attr.aria-pressed]="chip.active"
-					(click)="cargoChange.emit(chip.key === '' ? null : chip.key)"
+					data-info-anchor="tab-switch"
+					(click)="onTabClick(chip.key)"
 				>
 					{{ chip.label }}
 					@if (chip.count !== null) {
@@ -49,24 +68,51 @@
 				</button>
 			}
 		</div>
-	}
+		</div>
 
-	<div class="chip-group" role="group" aria-label="Estado de la cuenta">
-		@for (chip of estadoChips(); track chip.key) {
-			<button
-				type="button"
-				class="chip chip--sub"
-				[class.chip--active]="chip.active"
-				[attr.aria-pressed]="chip.active"
-				data-info-anchor="admin-users-estado-filter"
-				(click)="onEstadoClick(chip.key)"
-			>
-				{{ chip.label }}
-				@if (chip.count !== null) {
-					<span class="chip__count">{{ chip.count }}</span>
-				}
-			</button>
+		@if (showCargos()) {
+			<div class="filter-group">
+				<span class="filter-group__label" aria-hidden="true">Cargo</span>
+				<div class="chip-group" role="group" aria-label="Cargo del personal">
+					@for (chip of cargoChips(); track chip.key) {
+						<button
+							type="button"
+							class="chip chip--sub"
+							[class.chip--active]="chip.active"
+							[attr.aria-pressed]="chip.active"
+							(click)="cargoChange.emit(chip.key === '' ? null : chip.key)"
+						>
+							{{ chip.label }}
+							@if (chip.count !== null) {
+								<span class="chip__count">{{ chip.count }}</span>
+							}
+						</button>
+					}
+				</div>
+			</div>
 		}
+
+		<div class="filter-group">
+			<span class="filter-group__label" aria-hidden="true">Estado</span>
+		<div class="chip-group" role="group" aria-label="Estado de la cuenta">
+			@for (chip of estadoChips(); track chip.key) {
+				<button
+					type="button"
+					class="chip chip--sub"
+					[class.chip--active]="chip.active"
+					[attr.aria-pressed]="chip.active"
+					data-info-anchor="admin-users-estado-filter"
+					(click)="onEstadoClick(chip.key)"
+				>
+					{{ chip.label }}
+					@if (chip.count !== null) {
+						<span class="chip__count">{{ chip.count }}</span>
+					}
+				</button>
+			}
+		</div>
+		</div>
+
 		@if (showContactFilter()) {
 			<button
 				type="button"
@@ -78,39 +124,6 @@
 			>
 				<i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
 				Sin correo de apoderado
-			</button>
-		}
-	</div>
-
-	<div class="selects">
-		@if (showSalonFilter()) {
-			<edu-select
-				[options]="salonOptions()"
-				[optionLabel]="'label'"
-				[optionValue]="'value'"
-				[ngModel]="filterSalonId()"
-				(ngModelChange)="salonChange.emit($event)"
-				placeholder="Salón"
-				[pt]="{ root: { 'aria-label': 'Filtrar por salón' } }"
-				appendTo="body"
-				data-info-anchor="admin-users-salon-filter"
-			/>
-		}
-		<edu-select
-			[options]="sortOptions"
-			[optionLabel]="'label'"
-			[optionValue]="'value'"
-			[ngModel]="sortKey()"
-			(ngModelChange)="sortChange.emit($event)"
-			placeholder="Orden"
-			[pt]="{ root: { 'aria-label': 'Ordenar personas' } }"
-			appendTo="body"
-			data-info-anchor="tabla-orden-columna"
-		/>
-		@if (hasActiveFilters()) {
-			<button type="button" class="clear" data-info-anchor="admin-users-clear-filters-btn" (click)="clearFilters.emit()">
-				<i class="pi pi-filter-slash" aria-hidden="true"></i>
-				Limpiar
 			</button>
 		}
 	</div>
