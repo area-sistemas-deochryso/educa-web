@@ -14,6 +14,7 @@ const ROL_MODIFIER: Record<string, string> = {
 	Profesor: 'profesor',
 	Estudiante: 'estudiante',
 	'Asistente Administrativo': 'asistente',
+	Administración: 'asistente',
 };
 
 const MOTIVOS: readonly { value: FaqMotivo; label: string }[] = [

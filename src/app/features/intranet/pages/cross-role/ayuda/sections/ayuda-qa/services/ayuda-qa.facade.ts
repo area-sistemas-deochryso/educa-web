@@ -3,7 +3,6 @@ import { DestroyRef, Injectable, inject, signal, computed } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, of } from 'rxjs';
 
-import { AuthService } from '@core/services';
 import { logger } from '@core/helpers';
 
 import {
@@ -63,7 +62,6 @@ export class AyudaQaFacade {
 	// #region Dependencies
 	private readonly faqService = inject(FaqService);
 	private readonly destroyRef = inject(DestroyRef);
-	private readonly authService = inject(AuthService);
 	// #endregion
 
 	// #region State
@@ -92,17 +90,6 @@ export class AyudaQaFacade {
 			total: this._faqs().find((f) => f.id === faqId)?.wizard?.pasos.length ?? 0,
 		}),
 	);
-
-	readonly rolUsuario = computed(() => this.authService.currentUser?.rol);
-
-	readonly categoriasPermitidas = computed(() => {
-		const rol = this.rolUsuario();
-		switch (rol) {
-			case 'Estudiante': return ['Estudiante', 'Común'];
-			case 'Profesor': return ['Profesor', 'Común'];
-			default: return ['Asistente Administrativo', 'Común'];
-		}
-	});
 
 	private readonly filter = computed<FaqFilter>(() => ({
 		term: this._searchTerm().trim().toLowerCase(),
@@ -143,12 +130,11 @@ export class AyudaQaFacade {
 	readonly hasActiveFilters = computed(() => this.isFiltering() || this._modoVista() !== 'todas');
 
 	/**
-	 * «Más consultadas»: las primeras del rol según el orden del servidor. Si ese orden no llegó
-	 * (falló o aún carga), se usan las primeras del rol en el orden de siempre.
+	 * «Más consultadas»: las primeras según el orden del servidor, entre las que la persona puede ver por sus
+	 * permisos. Si ese orden no llegó (falló o aún carga), se usan las primeras en el orden de siempre.
 	 */
 	readonly populares = computed(() => {
-		const permitidas = this.categoriasPermitidas();
-		const visibles = this._faqs().filter((f) => permitidas.includes(f.categoria ?? 'Común'));
+		const visibles = this._faqs();
 		const ids = this._consultadasIds();
 		if (!ids) return visibles.slice(0, POPULARES_MAX);
 
@@ -393,9 +379,7 @@ export class AyudaQaFacade {
 	private matches(faq: FaqDto, filter: FaqFilter): boolean {
 		if (filter.categoria && faq.categoria !== filter.categoria) return false;
 		if (filter.term && !this.matchesTerm(faq, filter.term)) return false;
-		if (filter.modo === 'para-ti' && !this.categoriasPermitidas().includes(faq.categoria ?? 'Común')) {
-			return false;
-		}
+		if (filter.modo === 'para-ti' && !faq.capabilityCode) return false;
 		return true;
 	}
 

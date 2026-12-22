@@ -6,7 +6,6 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { environment } from '@config/environment';
-import { AuthService } from '@core/services';
 import { FaqDto, FaqProgresoDto } from '@features/intranet/pages/cross-role/ayuda/models/faq.models';
 import { AyudaQaFacade } from './ayuda-qa.facade';
 // #endregion
@@ -18,12 +17,20 @@ const FAQ_API = `${environment.apiUrl}/api/faq`;
 class FacadeHostComponent {}
 
 const FAQS: FaqDto[] = [
-	{ id: 1, pregunta: '¿Cómo cambio mi contraseña?', respuesta: 'Ve a tu perfil.', categoria: 'Común', wizard: null },
+	{
+		id: 1,
+		pregunta: '¿Cómo cambio mi contraseña?',
+		respuesta: 'Ve a tu perfil.',
+		categoria: 'Común',
+		capabilityCode: 'PERFIL_PAGE_VIEW',
+		wizard: null,
+	},
 	{
 		id: 2,
 		pregunta: '¿Cómo registro asistencia?',
 		respuesta: 'Ve a Asistencias.',
 		categoria: 'Profesor',
+		capabilityCode: 'ASISTENCIA_PROFESOR_PAGE_VIEW',
 		wizard: { titulo: 'Registrar asistencia', pasos: [{ orden: 1, texto: 'Paso 1', imagenUrl: null }] },
 	},
 	{ id: 3, pregunta: '¿Cómo veo mis notas?', respuesta: 'Ve a Notas y cambia el período.', categoria: 'Estudiante', wizard: null },
@@ -39,7 +46,6 @@ describe('AyudaQaFacade', () => {
 				AyudaQaFacade,
 				provideHttpClient(),
 				provideHttpClientTesting(),
-				{ provide: AuthService, useValue: { currentUser: { rol: 'Profesor' } } },
 			],
 		});
 
@@ -130,7 +136,7 @@ describe('AyudaQaFacade', () => {
 		});
 	});
 
-	it('«Para ti» solo deja la categoría del rol y «Común»', () => {
+	it('«Para ti» solo deja las guías ligadas a un permiso de la persona (las generales quedan en «Todas»)', () => {
 		load();
 
 		facade.setModoVista('para-ti');
@@ -207,10 +213,10 @@ describe('AyudaQaFacade', () => {
 		expect(facade.todasCount()).toBe(facade.faqs().length);
 	});
 
-	it('«más consultadas» usa las primeras preguntas del rol', () => {
+	it('«más consultadas» usa las primeras preguntas que la persona puede ver', () => {
 		load();
 
-		expect(facade.populares().map((f) => f.id)).toEqual([1, 2]);
+		expect(facade.populares().map((f) => f.id)).toEqual([1, 2, 3]);
 	});
 
 	it('seleccionar una pregunta oculta por los filtros los limpia para que se vea en la lista', () => {
@@ -281,14 +287,14 @@ describe('AyudaQaFacade', () => {
 		load();
 		consultasReq().flush([FAQS[1], FAQS[0], FAQS[2]]);
 
-		expect(facade.populares().map((f) => f.id)).toEqual([2, 1]);
+		expect(facade.populares().map((f) => f.id)).toEqual([2, 1, 3]);
 	});
 
-	it('populares usa las primeras del rol si falla el orden del servidor', () => {
+	it('populares usa las primeras en el orden de siempre si falla el orden del servidor', () => {
 		load();
 		consultasReq().flush('fail', { status: 500, statusText: 'Server Error' });
 
-		expect(facade.populares().map((f) => f.id)).toEqual([1, 2]);
+		expect(facade.populares().map((f) => f.id)).toEqual([1, 2, 3]);
 	});
 
 	it('pinta el voto guardado en el servidor al volver a la pregunta', () => {
