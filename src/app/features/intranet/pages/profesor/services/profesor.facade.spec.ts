@@ -279,7 +279,7 @@ describe('ProfesorFacade', () => {
 			facade.saveNotaSalon(5, 200, 17);
 			facade.saveNotaSalon(5, 201, 12);
 
-			const ids = wal.execute.mock.calls.map((c: [{ resourceId: unknown }]) => c[0].resourceId);
+			const ids = wal.execute.mock.calls.map((c) => (c[0] as { resourceId?: unknown }).resourceId);
 			expect(ids).toEqual(['5:200', '5:201']);
 		});
 
