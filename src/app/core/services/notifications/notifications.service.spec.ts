@@ -161,6 +161,23 @@ describe('NotificationsService', () => {
 			expect(storageMock.setLastNotificationCheck).toHaveBeenCalled();
 		});
 
+		it('drops actionUrl values that are not internal paths', () => {
+			apiMock.getActivas.mockReturnValue(
+				of([
+					activa({ id: 1, actionUrl: 'javascript:alert(1)' }),
+					activa({ id: 2, actionUrl: 'https://evil.example' }),
+					activa({ id: 3, actionUrl: '/intranet/pagos' }),
+				]),
+			);
+
+			service.checkNotifications();
+
+			const byId = Object.fromEntries(service.activeNotifications().map((n) => [n.id, n.actionUrl]));
+			expect(byId['api-1']).toBeUndefined();
+			expect(byId['api-2']).toBeUndefined();
+			expect(byId['api-3']).toBe('/intranet/pagos');
+		});
+
 		it('falls back to empty when the API fails (no throw, null priority)', () => {
 			apiMock.getActivas.mockReturnValue(throwError(() => new Error('down')));
 

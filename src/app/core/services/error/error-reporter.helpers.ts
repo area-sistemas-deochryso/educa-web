@@ -94,12 +94,31 @@ export function getBreadcrumbKey(status: number): string {
 /** Query params que se stripean completamente (cache-busting, tokens) */
 const STRIP_PARAMS = new Set(['access_token', 'token', '_', 't', 'timestamp', 'cachebust', 'nocache']);
 
-/** Keys de payload que se enmascaran */
-const SENSITIVE_KEYS = new Set([
-	'password', 'contrasena', 'contraseña', 'token', 'secret',
-	'accesstoken', 'access_token', 'refreshtoken', 'refresh_token',
-	'authorization', 'cookie',
-]);
+/**
+ * Fragmentos que marcan una key como sensible. Se compara por patron (includes) y no por igualdad exacta
+ * para cubrir variantes como `contrasenaActual`, `nuevaContrasena`, `newPassword`, `claveNueva`, `x-api-token`.
+ */
+const SENSITIVE_KEY_FRAGMENTS = [
+	'password', 'passwd', 'pwd', 'contrasena', 'clave',
+	'secret', 'token', 'authorization', 'cookie',
+];
+const SENSITIVE_RAW_PATTERN = new RegExp(
+	`([\\w.-]*(?:${SENSITIVE_KEY_FRAGMENTS.join('|')})[\\w.-]*["']?\\s*[=:]\\s*["']?)[^&\\s"',;}]+`,
+	'gi',
+);
+
+/** True si el nombre de campo parece contener una credencial (ignora mayusculas y la enie/acentos). */
+export function isSensitiveKey(key: string): boolean {
+	const normalized = key.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/n\u0303/g, 'n');
+	return SENSITIVE_KEY_FRAGMENTS.some((fragment) => normalized.includes(fragment));
+}
+
+/** Enmascara `clave=valor`, `"clave":"valor"` y `Bearer xxx` dentro de un texto que no se pudo parsear como JSON. */
+function maskRawText(raw: string): string {
+	return raw
+		.replace(SENSITIVE_RAW_PATTERN, '$1***')
+		.replace(/Bearer\s+[\w.~+/-]+=*/gi, 'Bearer ***');
+}
 const DNI_KEYS = new Set(['dni', 'usuariodni']);
 
 export function sanitizeUrl(url: string, isBrowser: boolean): string {
@@ -111,7 +130,7 @@ export function sanitizeUrl(url: string, isBrowser: boolean): string {
 		const sanitizedParams = new URLSearchParams();
 		for (const [key, value] of parsed.searchParams) {
 			if (STRIP_PARAMS.has(key.toLowerCase())) continue;
-			if (SENSITIVE_KEYS.has(key.toLowerCase())) {
+			if (isSensitiveKey(key)) {
 				sanitizedParams.set(key, '***');
 			} else if (DNI_KEYS.has(key.toLowerCase())) {
 				sanitizedParams.set(key, value.length >= 4 ? `***${value.slice(-4)}` : '***');
@@ -144,7 +163,8 @@ export function sanitizePayload(body: unknown, maxLength = 4000): string | null 
 		const result = JSON.stringify(sanitized);
 		return result.length <= maxLength ? result : result.substring(0, maxLength - 12) + '...[truncado]';
 	} catch {
-		const raw = String(body);
+		// Cuerpo no JSON (form-urlencoded, texto, objeto no serializable): nunca se envia crudo, se enmascara.
+		const raw = maskRawText(String(body));
 		return raw.length <= maxLength ? raw : raw.substring(0, maxLength - 12) + '...[truncado]';
 	}
 }
@@ -157,7 +177,7 @@ function sanitizeObject(obj: unknown): unknown {
 	const result: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
 		const lower = key.toLowerCase();
-		if (SENSITIVE_KEYS.has(lower)) {
+		if (isSensitiveKey(lower)) {
 			result[key] = '***';
 		} else if (DNI_KEYS.has(lower) && typeof value === 'string') {
 			result[key] = value.length >= 4 ? `***${value.slice(-4)}` : '***';

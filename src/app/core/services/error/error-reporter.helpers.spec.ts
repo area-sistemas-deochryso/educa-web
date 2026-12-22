@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { conformPayload } from './error-reporter.helpers';
+import { conformPayload, sanitizePayload, sanitizeUrl } from './error-reporter.helpers';
 import { ERROR_REPORT_LIMITS, type ErrorReportPayload } from './error-reporter.models';
 
 function payload(over: Partial<ErrorReportPayload> = {}): ErrorReportPayload {
@@ -62,5 +62,36 @@ describe('conformPayload', () => {
 	it('deja intacto un payload que ya cumple', () => {
 		const ok = payload({ mensaje: 'HTTP 500: /api/x', stackTrace: 'at foo' });
 		expect(conformPayload(ok)).toEqual(ok);
+	});
+});
+
+describe('sanitizePayload', () => {
+	it('enmascara los campos de cambio de contrasena (CambiarContrasenaRequest)', () => {
+		const result = sanitizePayload({ contrasenaActual: 'Vieja123', nuevaContrasena: 'Nueva456', nombre: 'Ana' });
+		expect(result).not.toContain('Vieja123');
+		expect(result).not.toContain('Nueva456');
+		expect(JSON.parse(result as string)).toEqual({ contrasenaActual: '***', nuevaContrasena: '***', nombre: 'Ana' });
+	});
+
+	it('enmascara variantes anidadas y con acento', () => {
+		const result = sanitizePayload({ data: [{ newPassword: 'a', 'Contraseña2': 'b', claveNueva: 'c', apiToken: 'd' }] });
+		expect(result).not.toMatch(/"[abcd]"/);
+	});
+
+	it('no devuelve crudo un cuerpo no JSON: enmascara key=valor', () => {
+		const result = sanitizePayload('usuario=ana&password=Secreta1&nuevaContrasena=Otra2');
+		expect(result).not.toContain('Secreta1');
+		expect(result).not.toContain('Otra2');
+		expect(result).toContain('usuario=ana');
+	});
+
+	it('enmascara Bearer tokens en texto libre', () => {
+		expect(sanitizePayload('fallo con Bearer abc.def.ghi en header')).not.toContain('abc.def.ghi');
+	});
+});
+
+describe('sanitizeUrl', () => {
+	it('enmascara query params sensibles por patron', () => {
+		expect(sanitizeUrl('/api/x?nuevaContrasena=zzz&page=2', true)).not.toContain('zzz');
 	});
 });

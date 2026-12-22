@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { logger } from '@core/helpers';
+import { escapeCsvCell, logger } from '@core/helpers';
 
 // #region Types
 export interface ExcelColumnDef {
@@ -200,10 +200,7 @@ export class ExcelService {
 	}
 
 	private escapeCsvField(value: string, separator: string): string {
-		if (value.includes(separator) || value.includes('"') || value.includes('\n')) {
-			return `"${value.replace(/"/g, '""')}"`;
-		}
-		return value;
+		return escapeCsvCell(value, { separator });
 	}
 
 	// #endregion

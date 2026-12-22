@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, effect } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { toSafeUrl } from '@core/helpers';
 import { EduButton, EduDialog } from '@edu-ui';
 import { FileViewerService } from './file-viewer.service';
 
@@ -23,10 +24,11 @@ export class FileViewerComponent {
 	protected readonly visible = computed(() => this.file() !== null);
 	protected readonly imageFailed = signal(false);
 
-	// El servicio ya validó que es http(s); por eso es seguro marcarla como recurso confiable.
+	// FileViewerService.open() solo guarda URLs http(s)/internas; se revalida aquí antes de marcarla como confiable.
 	protected readonly frameUrl = computed<SafeResourceUrl | null>(() => {
 		const current = this.file();
-		return current?.kind === 'pdf' ? this.sanitizer.bypassSecurityTrustResourceUrl(current.url) : null;
+		const safeUrl = current?.kind === 'pdf' ? toSafeUrl(current.url) : null;
+		return safeUrl ? this.sanitizer.bypassSecurityTrustResourceUrl(safeUrl) : null;
 	});
 
 	constructor() {

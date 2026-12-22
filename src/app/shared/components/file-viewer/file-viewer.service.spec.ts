@@ -44,7 +44,7 @@ describe('FileViewerService', () => {
 		service.open({ name, url: `https://blob/${name}`, mimeType });
 
 		expect(service.current()).toBeNull();
-		expect(openSpy).toHaveBeenCalledWith(`https://blob/${name}`, '_blank');
+		expect(openSpy).toHaveBeenCalledWith(`https://blob/${name}`, '_blank', 'noopener,noreferrer');
 	});
 
 	it('en Capacitor un PDF cae a pestaña nueva', () => {
@@ -61,6 +61,14 @@ describe('FileViewerService', () => {
 
 		expect(service.current()).toBeNull();
 		expect(openSpy).toHaveBeenCalledOnce();
+	});
+
+	it('open() no fija el visor con una URL javascript: ni data:', () => {
+		service.open({ name: 'x.pdf', url: 'javascript:alert(1)', mimeType: 'application/pdf' });
+		service.open({ name: 'y.png', url: 'data:text/html,x', mimeType: 'image/png' });
+
+		expect(service.current()).toBeNull();
+		expect(openSpy).not.toHaveBeenCalled();
 	});
 
 	it('openExternally rechaza esquemas que no son http(s)', () => {

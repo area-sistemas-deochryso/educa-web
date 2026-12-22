@@ -1,8 +1,9 @@
+/* eslint-disable max-lines -- Razón: facade CRUD de notificaciones ya al límite (~296 líneas efectivas); la validación de actionUrl del paquete F2 la empuja a 307. Partirlo es un refactor aparte. */
 import { Injectable, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 
-import { logger, withRetry, getEstadoToggleDeltas, getEstadoRollbackDeltas, resolveErrorMessage, createLoader, facadeErrorHandler } from '@core/helpers';
+import { isInternalPath, logger, withRetry, getEstadoToggleDeltas, getEstadoRollbackDeltas, resolveErrorMessage, createLoader, facadeErrorHandler } from '@core/helpers';
 import { ErrorHandlerService, SwService, WalFacadeHelper, WalCrossTabRefetchService } from '@core/services';
 import { environment } from '@config/environment';
 import {
@@ -69,6 +70,7 @@ export class NotificacionesAdminFacade {
 
 	create(): void {
 		const formData = this.store.formData();
+		if (!this.isActionUrlValid(formData.actionUrl)) return;
 		const payload = this.buildCreatePayload(formData);
 		const estadoNuevo = formData.estado;
 
@@ -103,6 +105,7 @@ export class NotificacionesAdminFacade {
 		if (!selected) return;
 
 		const formData = this.store.formData();
+		if (!this.isActionUrlValid(formData.actionUrl)) return;
 		const payload: ActualizarNotificacionRequest = {
 			...this.buildCreatePayload(formData),
 			rowVersion: selected.rowVersion,
@@ -320,6 +323,14 @@ export class NotificacionesAdminFacade {
 					logger.error('Error al refrescar lista:', err);
 				},
 			});
+	}
+
+	/** El enlace se navega con Router en el panel del usuario: solo se admiten rutas internas (`/intranet/...`). */
+	private isActionUrlValid(actionUrl: string | null | undefined): boolean {
+		const value = actionUrl?.trim();
+		if (!value || isInternalPath(value)) return true;
+		this.errorHandler.showError(UI_SUMMARIES.error, 'El enlace debe ser una ruta interna que empiece con "/" (por ejemplo /intranet/pagos).');
+		return false;
 	}
 
 	private buildCreatePayload(formData: NotificacionFormData): CrearNotificacionRequest {

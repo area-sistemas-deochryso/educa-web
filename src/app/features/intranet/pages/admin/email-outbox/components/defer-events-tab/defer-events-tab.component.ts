@@ -1,3 +1,4 @@
+import { escapeCsvCell } from '@core/helpers';
 import {
 	ChangeDetectionStrategy,
 	Component,
@@ -265,7 +266,7 @@ export class DeferEventsTabComponent implements OnInit {
 					e.emailOutboxId ?? '',
 					e.correlationId ?? '',
 				]
-					.map((v) => `"${String(v).replace(/"/g, '""')}"`)
+					.map((v) => escapeCsvCell(v, { alwaysQuote: true }))
 					.join(','),
 			),
 		];

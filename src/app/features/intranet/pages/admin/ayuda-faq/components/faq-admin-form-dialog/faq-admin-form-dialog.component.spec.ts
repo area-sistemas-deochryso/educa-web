@@ -196,6 +196,17 @@ describe('FaqAdminFormDialogComponent', () => {
 			]);
 		});
 
+		it('descarta imagenUrl con esquema no http(s) y conserva las https', () => {
+			openWith([
+				{ orden: 1, texto: 'A' },
+				{ orden: 2, texto: 'B' },
+			]);
+			component.updatePasoImagen(0, 'javascript:alert(1)');
+			component.updatePasoImagen(1, 'https://educa.com.pe/img.png');
+
+			expect(save().request.wizard?.pasos.map((p) => p.imagenUrl)).toEqual([null, 'https://educa.com.pe/img.png']);
+		});
+
 		it('un título vacío o solo espacios se envía como null, no como cadena vacía', () => {
 			openWith([
 				{ orden: 1, titulo: 'Algo', texto: 'A' },

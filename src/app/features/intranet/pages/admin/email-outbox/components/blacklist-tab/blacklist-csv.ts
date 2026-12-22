@@ -1,3 +1,4 @@
+import { escapeCsvCell } from '@core/helpers';
 import { EmailBlacklistEntry } from '@data/models';
 
 /** Contenido CSV de las entradas visibles en la página. */
@@ -17,7 +18,7 @@ export function buildBlacklistCsv(items: EmailBlacklistEntry[]): string {
 				e.fechaUltimoFallo ?? '',
 				e.fechaReg,
 				e.usuarioReg]
-				.map((v) => `"${String(v).replace(/"/g, '""')}"`)
+				.map((v) => escapeCsvCell(v, { alwaysQuote: true }))
 				.join(','),
 		)];
 	return rows.join('\n');

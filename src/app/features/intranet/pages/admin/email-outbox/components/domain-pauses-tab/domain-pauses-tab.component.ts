@@ -1,3 +1,4 @@
+import { escapeCsvCell } from '@core/helpers';
 import {
 	ChangeDetectionStrategy,
 	Component,
@@ -266,7 +267,7 @@ export class DomainPausesTabComponent implements OnInit {
 					e.fechaReg,
 					e.usuarioReg,
 				]
-					.map((v) => `"${String(v).replace(/"/g, '""')}"`)
+					.map((v) => escapeCsvCell(v, { alwaysQuote: true }))
 					.join(','),
 			),
 		];

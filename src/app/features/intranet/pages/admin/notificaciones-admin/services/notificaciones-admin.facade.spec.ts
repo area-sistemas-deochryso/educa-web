@@ -168,6 +168,14 @@ describe('NotificacionesAdminFacade', () => {
 			expect(store.estadisticas()?.activas).toBe(2);
 		});
 
+		it('should reject a non-internal actionUrl without calling the WAL', () => {
+			store.setFormData({ ...store.formData(), actionUrl: 'javascript:alert(1)' });
+			facade.create();
+
+			expect(wal.execute).not.toHaveBeenCalled();
+			expect(errorHandler.showError).toHaveBeenCalled();
+		});
+
 		it('should increment inactivas for inactive notification', () => {
 			store.setFormData({ ...store.formData(), estado: false });
 			facade.create();

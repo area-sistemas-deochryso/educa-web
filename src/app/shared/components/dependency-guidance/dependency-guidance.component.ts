@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { LowerCasePipe } from '@angular/common';
+import { safeWindowOpen } from '@core/helpers';
 import { EduButton, EduMessage } from '@edu-ui';
 
 export interface DependencyCheck {
@@ -27,6 +28,6 @@ export class DependencyGuidanceComponent {
 	readonly isBannerMode = computed(() => this.missingChecks().length >= 2);
 
 	openInNewTab(url: string): void {
-		window.open(url, '_blank');
+		safeWindowOpen(url);
 	}
 }

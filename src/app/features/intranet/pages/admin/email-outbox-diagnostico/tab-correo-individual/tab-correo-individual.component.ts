@@ -14,6 +14,7 @@ import { CorreoResumenComponent } from './components/correo-resumen/correo-resum
 import { EmailDiagnosticoHistoriaItem, PersonaConCorreoDto } from './models/correo-individual.models';
 import { CorreoIndividualFacade, CorreoIndividualService } from './services';
 import { buildCorreoConclusion } from './utils/correo-conclusion';
+import { sanitizeEmailPreviewHtml } from './utils/email-preview-html';
 
 @Component({
 	selector: 'app-tab-correo-individual',
@@ -120,7 +121,7 @@ export class TabCorreoIndividualComponent {
 		this.drawerLoadingHtml.set(true);
 		try {
 			const res = await firstValueFrom(this.api.obtenerCuerpoHtml(id));
-			this.drawerHtml.set(res.html);
+			this.drawerHtml.set(sanitizeEmailPreviewHtml(res.html));
 		} catch {
 			this.drawerHtml.set('<p style="color:var(--red-600)">No se pudo cargar el contenido.</p>');
 		} finally {

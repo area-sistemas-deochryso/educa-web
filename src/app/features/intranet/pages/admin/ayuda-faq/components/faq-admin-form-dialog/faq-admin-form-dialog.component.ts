@@ -2,6 +2,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { toSafeUrl } from '@core/helpers';
 import { CapabilityCatalogItem } from '@core/services/permissions';
 
 import {
@@ -176,6 +177,8 @@ export class FaqAdminFormDialogComponent {
 			...p,
 			orden: i + 1,
 			titulo: p.titulo?.trim() || null,
+			// Solo http(s) o ruta interna; cualquier otro esquema (javascript:, data:) se descarta antes de enviar.
+			imagenUrl: toSafeUrl(p.imagenUrl),
 		}));
 	}
 

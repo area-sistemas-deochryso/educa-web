@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { CapacitorService } from '@core/services';
-import { InlineViewKind, logger, resolveInlineViewKind } from '@core/helpers';
+import { InlineViewKind, logger, resolveInlineViewKind, safeWindowOpen, toSafeUrl } from '@core/helpers';
 
 // #region Tipos
 export interface FileViewerFile {
@@ -39,6 +39,12 @@ export class FileViewerService {
 	readonly current = this._current.asReadonly();
 
 	open(file: FileViewerFile): void {
+		const safeUrl = toSafeUrl(file.url);
+		if (!safeUrl) {
+			logger.warn('FileViewer: URL no http(s), no se abre', file.url);
+			return;
+		}
+		file = { ...file, url: safeUrl };
 		const kind = resolveInlineViewKind({ mimeType: file.mimeType, fileName: file.name });
 		if (kind && this.canEmbed()) {
 			this._current.set({ ...file, kind });
@@ -57,11 +63,9 @@ export class FileViewerService {
 
 	/** Única salida a pestaña nueva; rechaza esquemas que no sean http(s). */
 	openExternally(url: string): void {
-		if (!this.isHttpUrl(url)) {
+		if (!safeWindowOpen(url)) {
 			logger.warn('FileViewer: URL no http(s), no se abre', url);
-			return;
 		}
-		window.open(url, '_blank');
 	}
 
 	/** Visor solo donde el embebido funciona: web de escritorio. En nativo y móvil el PDF en `<iframe>` no pagina bien. */
@@ -70,12 +74,4 @@ export class FileViewerService {
 		return !window.matchMedia?.(MOBILE_QUERY).matches;
 	}
 
-	private isHttpUrl(url: string): boolean {
-		try {
-			const { protocol } = new URL(url, window.location.href);
-			return protocol === 'https:' || protocol === 'http:';
-		} catch {
-			return false;
-		}
-	}
 }

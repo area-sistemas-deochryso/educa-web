@@ -94,7 +94,7 @@ export function pushCredentialsAndSetup(
 	lines.push('const USERS = [');
 	for (const cred of credentials) {
 		lines.push(
-			`  { dni: '${cred.usuario}', password: '${cred.password}', rol: '${cred.rol}' },`,
+			`  { dni: ${JSON.stringify(cred.usuario)}, password: ${JSON.stringify(cred.password)}, rol: ${JSON.stringify(cred.rol)} },`,
 		);
 	}
 	lines.push('];');
@@ -205,7 +205,7 @@ export function pushEndpointCalls(
 	}
 
 	for (const [role, eps] of roleGroups) {
-		lines.push(`${indent}if (user.rol === '${role}') {`);
+		lines.push(`${indent}if (user.rol === ${JSON.stringify(role)}) {`);
 		for (const { ep } of eps) {
 			varCounter++;
 			pushSingleEndpointCall(lines, ep, `res${varCounter}`, config, `${indent}  `);

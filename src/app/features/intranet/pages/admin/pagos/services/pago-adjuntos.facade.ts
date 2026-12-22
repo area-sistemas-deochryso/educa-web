@@ -15,6 +15,7 @@ const TIPOS_PERMITIDOS = ['application/pdf', 'image/jpeg', 'image/png'];
 const EXTENSIONES_PERMITIDAS = /\.(pdf|jpe?g|png)$/i;
 /** Cuánto vive la URL temporal del archivo abierto en otra pestaña. */
 const VIDA_URL_MS = 60_000;
+const TIPOS_VISIBLES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 
 const TEXTO_SIN_CONEXION = 'Sin conexión: el voucher se adjunta cuando vuelva el internet. El pago ya registrado no se afecta.';
 // #endregion
@@ -129,10 +130,17 @@ export class PagoAdjuntosFacade {
 	 */
 	ver(adjunto: PagoAdjunto): void {
 		const ventana = typeof window !== 'undefined' ? window.open('', '_blank') : null;
+		// Una ventana about:blank conserva window.opener hacia la intranet; se corta antes de navegar al blob.
+		// (No se usa 'noopener' en la feature string porque entonces window.open devuelve null.)
+		if (ventana) ventana.opener = null;
 		this.traer(
 			adjunto,
 			({ blob, fileName }) => {
-				if (!ventana) return downloadBlob(blob, fileName);
+				// Solo se abre en pestaña lo que es PDF/imagen; cualquier otro tipo (html, svg) se descarga.
+				if (!ventana || !TIPOS_VISIBLES.has(blob.type)) {
+					ventana?.close();
+					return downloadBlob(blob, fileName);
+				}
 				const url = window.URL.createObjectURL(blob);
 				ventana.location.href = url;
 				setTimeout(() => window.URL.revokeObjectURL(url), VIDA_URL_MS);

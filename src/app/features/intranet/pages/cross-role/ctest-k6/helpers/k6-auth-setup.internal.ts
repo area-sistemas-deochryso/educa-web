@@ -46,7 +46,7 @@ export function pushRoleArraysAndRanges(lines: string[], roleDistribution: K6Rol
 	lines.push('// Pool de credenciales por rol');
 	for (const dist of roleDistribution) {
 		const varName = roleToVarName(dist.rol);
-		lines.push(`const ${varName} = USERS.filter(u => u.rol === '${dist.rol}');`);
+		lines.push(`const ${varName} = USERS.filter(u => u.rol === ${JSON.stringify(dist.rol)});`);
 	}
 	lines.push('');
 	lines.push('// Rangos de VU por rol (exec.vu.idInTest es 1-based en k6)');
@@ -55,7 +55,7 @@ export function pushRoleArraysAndRanges(lines: string[], roleDistribution: K6Rol
 	for (const dist of roleDistribution) {
 		cumulative += dist.vus;
 		const varName = roleToVarName(dist.rol);
-		lines.push(`  { maxVU: ${cumulative}, creds: ${varName}, rol: '${dist.rol}' },`);
+		lines.push(`  { maxVU: ${cumulative}, creds: ${varName}, rol: ${JSON.stringify(dist.rol)} },`);
 	}
 	lines.push('];');
 	lines.push('');

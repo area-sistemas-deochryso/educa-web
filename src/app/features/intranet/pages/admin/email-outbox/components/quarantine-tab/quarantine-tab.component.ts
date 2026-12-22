@@ -1,3 +1,4 @@
+import { escapeCsvCell } from '@core/helpers';
 import {
 	ChangeDetectionStrategy,
 	Component,
@@ -253,7 +254,7 @@ export class QuarantineTabComponent implements OnInit {
 					(e.observacion ?? '').replace(/[\r\n]/g, ' '),
 					e.fechaReg,
 					e.usuarioReg]
-					.map((v) => `"${String(v).replace(/"/g, '""')}"`)
+					.map((v) => escapeCsvCell(v, { alwaysQuote: true }))
 					.join(','),
 			)];
 		const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });

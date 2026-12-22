@@ -15,7 +15,7 @@ import {
 	NotificationType,
 	NotificationPriority,
 } from './notifications.config';
-import { Duration } from '@core/helpers';
+import { Duration, toSafeInternalPath } from '@core/helpers';
 import { StorageService } from '@core/services/storage';
 import { TimerManager } from '@core/services/destroy';
 import { SmartNotificationService } from './smart-notification.service';
@@ -154,7 +154,8 @@ export class NotificationsService implements OnDestroy {
 			icon: n.icono,
 			priority: (n.prioridad as NotificationPriority) || 'low',
 			shouldShow: () => true,
-			actionUrl: n.actionUrl ?? undefined,
+			// El enlace lo navega Router.navigateByUrl: solo rutas internas; cualquier otro esquema/origen se descarta.
+			actionUrl: toSafeInternalPath(n.actionUrl) ?? undefined,
 			actionText: n.actionText ?? undefined,
 			dismissible: n.dismissible,
 		};

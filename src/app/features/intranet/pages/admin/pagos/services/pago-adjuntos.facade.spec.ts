@@ -185,6 +185,33 @@ describe('PagoAdjuntosFacade', () => {
 		expect(facade.adjuntos().map((a) => a.id)).toEqual([9]);
 	});
 
+	describe('ver', () => {
+		function ventanaFalsa() {
+			return { opener: {} as unknown, location: { href: '' }, close: vi.fn() };
+		}
+
+		it('corta el opener y navega al blob cuando es un PDF', () => {
+			const ventana = ventanaFalsa();
+			vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+			vi.spyOn(window.URL, 'createObjectURL').mockReturnValue('blob:x');
+			api.descargar.mockReturnValue(of({ blob: new Blob(['x'], { type: 'application/pdf' }), fileName: 'v.pdf' }));
+			facade.ver(adjunto(1));
+			expect(ventana.opener).toBeNull();
+			expect(ventana.location.href).toBe('blob:x');
+			expect(downloadBlob).not.toHaveBeenCalled();
+		});
+
+		it('descarga en vez de abrir un blob con tipo activo (html/svg)', () => {
+			const ventana = ventanaFalsa();
+			vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+			api.descargar.mockReturnValue(of({ blob: new Blob(['<script>'], { type: 'text/html' }), fileName: 'v.html' }));
+			facade.ver(adjunto(1));
+			expect(ventana.location.href).toBe('');
+			expect(ventana.close).toHaveBeenCalled();
+			expect(downloadBlob).toHaveBeenCalled();
+		});
+	});
+
 	describe('mensajeAdjuntoError', () => {
 		it('mapea status sin errorCode y nunca expone texto del servidor', () => {
 			expect(mensajeAdjuntoError({ status: 0 }, 'x')).toContain('No hay conexión');
