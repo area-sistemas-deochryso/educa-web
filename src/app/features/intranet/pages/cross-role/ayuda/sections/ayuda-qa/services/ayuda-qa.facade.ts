@@ -147,7 +147,8 @@ export class AyudaQaFacade {
 	 * (falló o aún carga), se usan las primeras del rol en el orden de siempre.
 	 */
 	readonly populares = computed(() => {
-		const visibles = this._faqs().filter((f) => this.isForMe(f));
+		const permitidas = this.categoriasPermitidas();
+		const visibles = this._faqs().filter((f) => permitidas.includes(f.categoria ?? 'Común'));
 		const ids = this._consultadasIds();
 		if (!ids) return visibles.slice(0, POPULARES_MAX);
 
@@ -392,16 +393,10 @@ export class AyudaQaFacade {
 	private matches(faq: FaqDto, filter: FaqFilter): boolean {
 		if (filter.categoria && faq.categoria !== filter.categoria) return false;
 		if (filter.term && !this.matchesTerm(faq, filter.term)) return false;
-		if (filter.modo === 'para-ti' && !this.isForMe(faq)) return false;
+		if (filter.modo === 'para-ti' && !this.categoriasPermitidas().includes(faq.categoria ?? 'Común')) {
+			return false;
+		}
 		return true;
-	}
-
-	/**
-	 * «Para ti»: la pregunta exige un permiso de la persona (el servidor ya filtró por permisos) o es
-	 * genérica y de la categoría de su rol. Así dos personas del mismo rol con permisos distintos ven guías distintas.
-	 */
-	private isForMe(faq: FaqDto): boolean {
-		return !!faq.capabilityCode || this.categoriasPermitidas().includes(faq.categoria ?? 'Común');
 	}
 
 	private matchesTerm(faq: FaqDto, term: string): boolean {

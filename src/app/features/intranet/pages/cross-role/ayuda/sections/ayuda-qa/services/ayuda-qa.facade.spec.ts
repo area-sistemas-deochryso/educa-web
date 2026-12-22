@@ -138,23 +138,6 @@ describe('AyudaQaFacade', () => {
 		expect(facade.faqs().map((f) => f.id)).toEqual([1, 2]);
 	});
 
-	it('«Para ti» incluye una pregunta que exige un permiso de la persona aunque sea de otra categoría', () => {
-		const porPermiso: FaqDto = {
-			id: 9,
-			pregunta: '¿Cómo registro un pago?',
-			respuesta: 'Ve a Pagos.',
-			categoria: 'Asistente Administrativo',
-			capabilityCode: 'PAGOS_API_MANAGE',
-			wizard: null,
-		};
-		load([...FAQS, porPermiso]);
-
-		facade.setModoVista('para-ti');
-
-		expect(facade.faqs().map((f) => f.id)).toEqual([1, 2, 9]);
-		expect(facade.populares().map((f) => f.id)).toContain(9);
-	});
-
 	it('los conteos de «Para ti» y «Todas» coinciden con lo que muestra la lista en cada modo', () => {
 		load();
 

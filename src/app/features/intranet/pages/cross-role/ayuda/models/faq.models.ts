@@ -21,11 +21,6 @@ export interface FaqDto {
 	categoria: string | null;
 	/** Palabras clave separadas por `, ` (ya normalizadas por el servidor); `null` si no tiene. */
 	palabrasClave?: string | null;
-	/**
-	 * Permiso que exige la pregunta; `null` = genérica. El servidor solo envía las que la persona puede ver,
-	 * así que una con código ya es «para ti» sea cual sea su categoría.
-	 */
-	capabilityCode?: string | null;
 	/** null cuando la FAQ no tiene wizard asociado (o el wizard está deshabilitado en el BE). */
 	wizard: FaqWizardDto | null;
 }
