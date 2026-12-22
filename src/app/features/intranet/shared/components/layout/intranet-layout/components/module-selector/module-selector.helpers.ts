@@ -112,6 +112,17 @@ export function buildAllResults(modulos: ModuloMenu[]): SearchResult[] {
 	}
 	return results;
 }
+
+/** Solo los hubs (y hojas sueltas) del menú: lo que muestra el mega menú. La búsqueda usa `buildAllResults`. */
+export function buildHubResults(modulos: ModuloMenu[]): SearchResult[] {
+	const results: SearchResult[] = [];
+	for (const modulo of modulos) {
+		for (const item of modulo.items) {
+			if (item.route) results.push(toResult(item, modulo, '', undefined));
+		}
+	}
+	return results;
+}
 // #endregion
 
 // #region Build — mega menu tree

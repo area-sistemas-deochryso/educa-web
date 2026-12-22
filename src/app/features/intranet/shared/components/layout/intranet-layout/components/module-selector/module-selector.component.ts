@@ -19,7 +19,7 @@ import { filter, map, startWith } from 'rxjs/operators';
 import { ModuloMenu } from '../../intranet-menu.config';
 import { ModuloId } from '@shared/constants';
 import { QuickAccessLayoutService } from '@intranet-shared/services';
-import { buildAllResults, buildMegaColumns, scoreResult, SearchResult, TreeGroup } from './module-selector.helpers';
+import { buildAllResults, buildHubResults, buildMegaColumns, scoreResult, SearchResult, TreeGroup } from './module-selector.helpers';
 import { EduTooltip } from '@edu-ui';
 
 export type { SearchResult, TreeGroup, TreeSection, TreeSubsection } from './module-selector.helpers';
@@ -130,7 +130,7 @@ export class ModuleSelectorComponent {
 	readonly isSearching = computed(() => this.searchTerm().trim().length > 0);
 
 	/** Mega menu columns: todos los módulos, incluyendo 'inicio' (que tiene la página /intranet). */
-	readonly megaColumns = computed((): TreeGroup[] => buildMegaColumns(this.allResults(), this.modulos()));
+	readonly megaColumns = computed((): TreeGroup[] => buildMegaColumns(buildHubResults(this.modulos()), this.modulos()));
 	// #endregion
 
 	// #region Click outside

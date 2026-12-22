@@ -40,6 +40,8 @@ export interface ModuloMenu {
 	label: string;
 	icon: string;
 	items: NavMenuItem[];
+	/** Árbol completo para la búsqueda; `items` trae solo los hubs. */
+	searchItems?: NavMenuItem[];
 }
 
 interface MobileSearchResult {
@@ -102,7 +104,12 @@ export class MobileMenuComponent {
 	// #endregion
 
 	// #region Computed
-	private readonly allResults = computed((): MobileSearchResult[] => {
+	private readonly allResults = computed((): MobileSearchResult[] => this.collectResults(true));
+
+	/** Solo hubs: lo que muestra el árbol del menú. */
+	private readonly hubResults = computed((): MobileSearchResult[] => this.collectResults(false));
+
+	private collectResults(full: boolean): MobileSearchResult[] {
 		const results: MobileSearchResult[] = [];
 
 		const collect = (item: NavMenuItem, modulo: ModuloMenu, groupLabel: string): void => {
@@ -115,13 +122,13 @@ export class MobileMenuComponent {
 		};
 
 		for (const modulo of this.modulos()) {
-			for (const item of modulo.items) {
+			for (const item of full ? (modulo.searchItems ?? modulo.items) : modulo.items) {
 				collect(item, modulo, '');
 			}
 		}
 
 		return results;
-	});
+	}
 
 	readonly filteredResults = computed((): MobileSearchResult[] => {
 		const term = this.searchTerm().toLowerCase().trim();
@@ -138,7 +145,7 @@ export class MobileMenuComponent {
 	});
 
 	readonly treeGroups = computed((): MobileTreeGroup[] => {
-		const all = this.allResults();
+		const all = this.hubResults();
 		const moduloMap = new Map<ModuloId, { id: ModuloId; label: string; icon: string; sections: Map<string, MobileSearchResult[]> }>();
 
 		for (const r of all) {
