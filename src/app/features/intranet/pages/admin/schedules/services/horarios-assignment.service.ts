@@ -233,7 +233,8 @@ export class SchedulesAssignmentService {
     usuarioMod: string,
     callbacks: { refreshHorarios: () => void; loadDetalle: (id: number) => void },
   ): void {
-    const endpoint = `${this.apiUrl}/${horarioId}/desasignar-profesor`;
+    // The server reads usuarioMod from the query string; the WAL replays the endpoint as-is.
+    const endpoint = `${this.apiUrl}/${horarioId}/desasignar-profesor?usuarioMod=${encodeURIComponent(usuarioMod)}`;
 
     this.wal.execute({
       operation: 'CUSTOM',
@@ -241,7 +242,7 @@ export class SchedulesAssignmentService {
       resourceId: horarioId,
       endpoint,
       method: 'PUT',
-      payload: { horarioId, usuarioMod },
+      payload: {},
       http$: () => this.api.desasignarProfesor(horarioId, usuarioMod),
       onCommit: () => {
         this.store.setLoading(false);

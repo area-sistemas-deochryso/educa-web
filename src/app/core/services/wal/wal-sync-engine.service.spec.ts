@@ -16,6 +16,7 @@ import { WalCoalescer } from './wal-coalescer.service';
 import { WalSyncRecovery } from './wal-sync-recovery.service';
 import { WalReconciler } from './wal-reconciler.service';
 import { WalCircuitBreaker } from './wal-circuit-breaker.service';
+import { WalIdentityService } from './wal-identity.service';
 import { SwService } from '@core/services/sw';
 import { WalEntry, WalProcessResult, WAL_DEFAULTS } from './models';
 
@@ -58,6 +59,7 @@ interface EngineMocks {
 		getEntry: ReturnType<typeof vi.fn>;
 		getRetryableEntries: ReturnType<typeof vi.fn>;
 		recoverInFlight: ReturnType<typeof vi.fn>;
+		discardEntry: ReturnType<typeof vi.fn>;
 	};
 	leader: {
 		start: ReturnType<typeof vi.fn>;
@@ -91,6 +93,8 @@ interface SetupOptions {
 	pendingQueue?: WalEntry[][];
 	migrationEntries?: WalEntry[];
 	recoveryRun?: ReturnType<typeof vi.fn>;
+	/** Current-session owner; entries with a different `ownerKey` are foreign. `undefined` = legacy-compatible stub. */
+	currentOwner?: string | null;
 }
 
 function setupEngine(opts: SetupOptions = {}): {
@@ -116,6 +120,7 @@ function setupEngine(opts: SetupOptions = {}): {
 			getEntry: vi.fn().mockResolvedValue(undefined),
 			getRetryableEntries,
 			recoverInFlight: vi.fn().mockResolvedValue(0),
+			discardEntry: vi.fn().mockResolvedValue(undefined),
 		},
 		leader: {
 			start: vi.fn(),
@@ -174,6 +179,16 @@ function setupEngine(opts: SetupOptions = {}): {
 			{ provide: WalReconciler, useValue: mocks.reconciler },
 			{ provide: WalCircuitBreaker, useValue: mocks.breaker },
 			{ provide: SwService, useValue: mocks.sw },
+			{
+				provide: WalIdentityService,
+				useValue: {
+					classify: (e: WalEntry) => {
+						if (!e.ownerKey || opts.currentOwner === undefined) return 'own';
+						if (opts.currentOwner === null) return 'unowned-session';
+						return e.ownerKey === opts.currentOwner ? 'own' : 'foreign';
+					},
+				},
+			},
 		],
 	});
 
@@ -397,6 +412,43 @@ describe('WalSyncEngine', () => {
 	// #endregion
 
 	// #region processAllPending — guards & drain
+
+	describe('processAllPending — session identity (audit 145)', () => {
+		it('discards entries queued by another user and never sends them', async () => {
+			const foreign = makeEntry({ id: 'a-entry', ownerKey: 'Profesor:1' });
+			const own = makeEntry({ id: 'b-entry', ownerKey: 'Profesor:2' });
+			const { engine, mocks } = setupEngine({
+				online: false,
+				currentOwner: 'Profesor:2',
+				pendingQueue: [[foreign, own], []],
+			});
+			await flushAsync();
+			sendSpy.mockResolvedValue({});
+			Object.defineProperty(mocks.sw, 'isOnline', { value: true, configurable: true });
+
+			await engine.processAllPending();
+
+			expect(mocks.wal.discardEntry).toHaveBeenCalledWith('a-entry');
+			expect(mocks.wal.markInFlight).toHaveBeenCalledTimes(1);
+			expect(mocks.wal.markInFlight).toHaveBeenCalledWith('b-entry');
+		});
+
+		it('keeps but does not send owned entries while nobody is logged in', async () => {
+			const owned = makeEntry({ id: 'owned', ownerKey: 'Profesor:1' });
+			const { engine, mocks } = setupEngine({
+				online: false,
+				currentOwner: null,
+				pendingQueue: [[owned], []],
+			});
+			await flushAsync();
+			Object.defineProperty(mocks.sw, 'isOnline', { value: true, configurable: true });
+
+			await engine.processAllPending();
+
+			expect(mocks.wal.discardEntry).not.toHaveBeenCalled();
+			expect(mocks.wal.markInFlight).not.toHaveBeenCalled();
+		});
+	});
 
 	describe('processAllPending', () => {
 		it('does nothing when not the leader', async () => {

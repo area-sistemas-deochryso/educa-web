@@ -155,7 +155,9 @@ export class ProfesorFacade {
 		this.wal.execute({
 			operation: nota === null ? 'DELETE' : 'UPDATE',
 			resourceType: 'calificacionSalon',
-			resourceId: calificacionId,
+			// One key per student: the coalescer keeps only the last UPDATE per key, and each
+			// payload carries a single student's grade, so a shared key would drop grades.
+			resourceId: `${calificacionId}:${estudianteId}`,
 			endpoint: nota === null
 				? `${this.calificacionUrl}/${calificacionId}/estudiante/${estudianteId}`
 				: `${this.calificacionUrl}/${calificacionId}/calificar`,

@@ -267,12 +267,20 @@ describe('ProfesorFacade', () => {
 				expect.objectContaining({
 					operation: 'UPDATE',
 					resourceType: 'calificacionSalon',
-					resourceId: 5,
+					resourceId: '5:200',
 					method: 'POST',
 					payload: { notas: [{ estudianteId: 200, nota: 17, observacion: null }] },
 				}),
 			);
 			expect(store.getNotaEstudiante(200, 5)).toBe(17);
+		});
+
+		it('should use a distinct resourceId per student so the WAL never merges their grades', () => {
+			facade.saveNotaSalon(5, 200, 17);
+			facade.saveNotaSalon(5, 201, 12);
+
+			const ids = wal.execute.mock.calls.map((c: [{ resourceId: unknown }]) => c[0].resourceId);
+			expect(ids).toEqual(['5:200', '5:201']);
 		});
 
 		it('should call WAL execute with DELETE when nota is null', () => {
@@ -282,7 +290,7 @@ describe('ProfesorFacade', () => {
 				expect.objectContaining({
 					operation: 'DELETE',
 					resourceType: 'calificacionSalon',
-					resourceId: 5,
+					resourceId: '5:200',
 					method: 'DELETE',
 					payload: null,
 				}),

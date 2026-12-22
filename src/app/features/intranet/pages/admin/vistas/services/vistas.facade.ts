@@ -88,9 +88,17 @@ export class VistasFacade extends BaseCrudFacade<CapabilityCatalogItem, Capabili
 			const cap = this.store.selectedItem();
 			if (!cap) return;
 			const payload = { nombre: formData.nombre, modulo: formData.modulo, descripcion: formData.descripcion, ruta };
-			this.walUpdate(cap.id, payload, { ...formData, ruta: ruta ?? '' },
+			// The server only exposes PATCH for this endpoint; the WAL replays the stored method.
+			this.crudOps.walUpdate(cap.id, payload, { ...formData, ruta: ruta ?? '' },
 				() => this.api.updateCapability(cap.id, payload),
-				`catalog/${cap.id}`,
+				{
+					method: 'PATCH',
+					endpointSuffix: `catalog/${cap.id}`,
+					callbacks: {
+						onCommit: () => this.silentRefreshAfterCrud(),
+						errorLabel: this.getUpdateErrorLabel(),
+					},
+				},
 			);
 		} else {
 			const payload = { codigo: formData.codigo, nombre: formData.nombre, modulo: formData.modulo, descripcion: formData.descripcion, ruta };

@@ -154,6 +154,16 @@ describe('VistasFacade', () => {
 				}),
 			);
 		});
+
+		it('should queue the capability edit as PATCH because the server has no PUT route', () => {
+			facade.openEditDialog(mockItems[0]);
+
+			facade.saveCapability();
+
+			const config = wal.execute.mock.calls[0][0] as { method: string; endpoint: string };
+			expect(config.method).toBe('PATCH');
+			expect(config.endpoint).toMatch(new RegExp(`/catalog/${mockItems[0].id}$`));
+		});
 	});
 	// #endregion
 

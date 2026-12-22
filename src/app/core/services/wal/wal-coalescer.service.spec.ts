@@ -133,4 +133,35 @@ describe('WalCoalescer', () => {
 		expect(result).toHaveLength(2);
 		expect(discardEntrySpy).not.toHaveBeenCalled();
 	});
+
+	it('does not merge UPDATEs of the same resource that use different methods', async () => {
+		const put = makeEntry({ id: 'put', resourceId: 7, timestamp: 100, method: 'PUT', payload: { a: 1 } });
+		const patch = makeEntry({ id: 'patch', resourceId: 7, timestamp: 200, method: 'PATCH', payload: { b: 2 } });
+
+		const result = await coalescer.coalesce([put, patch]);
+
+		expect(result).toHaveLength(2);
+		expect(discardEntrySpy).not.toHaveBeenCalled();
+	});
+
+	it('does not merge UPDATEs of the same resource that target different endpoints', async () => {
+		const edit = makeEntry({ id: 'edit', resourceId: 7, timestamp: 100, endpoint: '/api/x/7/actualizar' });
+		const publish = makeEntry({ id: 'pub', resourceId: 7, timestamp: 200, endpoint: '/api/x/7/publicar' });
+
+		const result = await coalescer.coalesce([edit, publish]);
+
+		expect(result).toHaveLength(2);
+		expect(discardEntrySpy).not.toHaveBeenCalled();
+	});
+
+	it('keeps the grades of different students (distinct resourceId, same endpoint)', async () => {
+		const endpoint = '/api/Calificacion/5/calificar';
+		const ana = makeEntry({ id: 'ana', resourceId: '5:200', timestamp: 100, method: 'POST', endpoint, payload: { notas: [{ estudianteId: 200, nota: 17 }] } });
+		const beto = makeEntry({ id: 'beto', resourceId: '5:201', timestamp: 200, method: 'POST', endpoint, payload: { notas: [{ estudianteId: 201, nota: 12 }] } });
+
+		const result = await coalescer.coalesce([ana, beto]);
+
+		expect(result.map((e) => e.id)).toEqual(['ana', 'beto']);
+		expect(discardEntrySpy).not.toHaveBeenCalled();
+	});
 });

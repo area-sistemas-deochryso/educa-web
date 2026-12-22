@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { WalService, WalStorageFullError } from './wal.service';
 import { WalDbService } from './wal-db.service';
 import { WalStatusStore } from './wal-status.store';
+import { WalIdentityService } from './wal-identity.service';
 import { SessionCorrelationService } from '@core/services/trace';
 import { WalEntry, WAL_DEFAULTS, CURRENT_WAL_SCHEMA_VERSION } from './models';
 
@@ -61,12 +62,19 @@ describe('WalService', () => {
 	let service: WalService;
 	let db: ReturnType<typeof createDbMock>;
 	let statusStore: WalStatusStore;
+	let currentOwner: string | null;
 
 	beforeEach(() => {
 		db = createDbMock();
+		currentOwner = 'Profesor:2';
 
 		TestBed.configureTestingModule({
-			providers: [WalService, WalStatusStore, { provide: WalDbService, useValue: db }],
+			providers: [
+				WalService,
+				WalStatusStore,
+				{ provide: WalDbService, useValue: db },
+				{ provide: WalIdentityService, useValue: { currentOwner: () => currentOwner } },
+			],
 		});
 
 		service = TestBed.inject(WalService);
@@ -125,6 +133,24 @@ describe('WalService', () => {
 
 			expect(entry.correlationId).toBe(TestBed.inject(SessionCorrelationService).id);
 			expect((db.put.mock.calls[0][0] as WalEntry).correlationId).toBe(entry.correlationId);
+		});
+
+		it('stamps the entry with the identity of the session that queued it (audit 145)', async () => {
+			const entry = await service.append({
+				operation: 'UPDATE', resourceType: 'usuarios', endpoint: '/api/x/1', method: 'PUT', payload: {},
+			});
+
+			expect(entry.ownerKey).toBe('Profesor:2');
+			expect((db.put.mock.calls[0][0] as WalEntry).ownerKey).toBe('Profesor:2');
+		});
+
+		it('leaves ownerKey unset when nobody is logged in', async () => {
+			currentOwner = null;
+			const entry = await service.append({
+				operation: 'UPDATE', resourceType: 'usuarios', endpoint: '/api/x/1', method: 'PUT', payload: {},
+			});
+
+			expect(entry.ownerKey).toBeUndefined();
 		});
 
 		it('sets PENDING status, retries=0, and current schema version', async () => {

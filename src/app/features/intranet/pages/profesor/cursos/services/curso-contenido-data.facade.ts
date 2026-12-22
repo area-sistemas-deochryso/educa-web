@@ -50,11 +50,11 @@ export class CursoContenidoDataFacade {
 		// Cubrir todas las mutaciones del subsistema curso-contenido (data + crud hermano).
 		const refetch = () => this.refreshContenido();
 		for (const resourceType of [
-			'CursoContenido',
-			'CursoContenidoSemana',
-			'CursoContenidoTarea',
-			'CursoContenidoArchivo',
-			'TareaArchivo',
+			'cursoContenido',
+			'cursoContenidoSemana',
+			'cursoContenidoTarea',
+			'cursoContenidoArchivo',
+			'tareaArchivo',
 		]) {
 			this.crossTabRefetch.subscribe({
 				resourceType,

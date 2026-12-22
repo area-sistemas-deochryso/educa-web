@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Razón: orquestador único del flush WAL (retries, backoff, conflictos); partirlo rompería la cohesión del ciclo de sync */
 import { Injectable, inject, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
@@ -20,6 +21,7 @@ import { WalLeaderService } from './wal-leader.service';
 import { WalMetricsService } from './wal-metrics.service';
 import { WalCacheInvalidator } from './wal-cache-invalidator.service';
 import { WalCoalescer } from './wal-coalescer.service';
+import { WalIdentityService } from './wal-identity.service';
 import { WalSyncRecovery } from './wal-sync-recovery.service';
 import { WalReconciler } from './wal-reconciler.service';
 import { WalCircuitBreaker } from './wal-circuit-breaker.service';
@@ -46,6 +48,7 @@ export class WalSyncEngine {
 	private walMetrics = inject(WalMetricsService);
 	private cacheInvalidator = inject(WalCacheInvalidator);
 	private coalescer = inject(WalCoalescer);
+	private identity = inject(WalIdentityService);
 	private recovery = inject(WalSyncRecovery);
 	private reconciler = inject(WalReconciler);
 	private circuitBreaker = inject(WalCircuitBreaker);
@@ -218,7 +221,7 @@ export class WalSyncEngine {
 
 		this._isProcessing = true;
 		try {
-			let entries = await this.wal.getRetryableEntries();
+			let entries = await this.sendableEntries(await this.wal.getRetryableEntries());
 
 			while (entries.length > 0 && this.sw.isOnline) {
 				// Coalesce duplicate UPDATEs to the same resource before processing
@@ -237,7 +240,7 @@ export class WalSyncEngine {
 				}
 
 				// Drain: pick up new entries added while we were processing
-				entries = await this.wal.getRetryableEntries();
+				entries = await this.sendableEntries(await this.wal.getRetryableEntries());
 			}
 		} finally {
 			this._isProcessing = false;
@@ -257,7 +260,7 @@ export class WalSyncEngine {
 			// Safety net: if we're not processing, any IN_FLIGHT entries are stale
 			await this.wal.recoverInFlight();
 
-			const entries = await this.wal.getRetryableEntries();
+			const entries = await this.sendableEntries(await this.wal.getRetryableEntries());
 			if (entries.length === 0) return;
 
 			logger.log(`[WAL-Sync] Processing ${entries.length} retryable entries`);
@@ -269,6 +272,26 @@ export class WalSyncEngine {
 		} finally {
 			this._isProcessing = false;
 		}
+	}
+
+	/**
+	 * Keep only the entries the current session may send. Entries queued by another
+	 * user are discarded (their payloads must not be replayed with this session's cookie);
+	 * entries queued while nobody is logged in are kept but not sent.
+	 */
+	private async sendableEntries(entries: WalEntry[]): Promise<WalEntry[]> {
+		const sendable: WalEntry[] = [];
+		for (const entry of entries) {
+			const verdict = this.identity.classify(entry);
+			if (verdict === 'own') {
+				sendable.push(entry);
+			} else if (verdict === 'foreign') {
+				logger.warn(`[WAL-Sync] Discarding entry ${entry.id} queued by another user`);
+				await this.wal.discardEntry(entry.id);
+				this.callbacks.delete(entry.id);
+			}
+		}
+		return sendable;
 	}
 
 	/**

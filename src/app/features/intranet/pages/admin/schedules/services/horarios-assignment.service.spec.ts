@@ -4,7 +4,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 
 import { SchedulesAssignmentService } from './horarios-assignment.service';
 import { SchedulesStore } from './horarios.store';
@@ -410,8 +410,18 @@ describe('SchedulesAssignmentService', () => {
 			expect(config.resourceType).toBe('horarios');
 			expect(config.resourceId).toBe(10);
 			expect(config.method).toBe('PUT');
-			expect(config.payload).toEqual({ horarioId: 10, usuarioMod: 'admin' });
 			expect(api.desasignarProfesor).toHaveBeenCalledWith(10, 'admin');
+		});
+
+		it('should carry usuarioMod in the query of the replayed endpoint (server reads it from the query)', () => {
+			service.desasignarProfesor(10, 'admin user', {
+				refreshHorarios: vi.fn(),
+				loadDetalle: vi.fn(),
+			});
+
+			const config = wal.last();
+			expect(config.endpoint).toMatch(/\/10\/desasignar-profesor\?usuarioMod=admin%20user$/);
+			expect(config.payload).not.toHaveProperty('usuarioMod');
 		});
 
 		it('should clear detalle profesor and incrementar estadística on optimistic apply', () => {

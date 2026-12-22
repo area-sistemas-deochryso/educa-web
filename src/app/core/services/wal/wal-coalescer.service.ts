@@ -7,7 +7,7 @@ import { WalEntry } from './models';
 
 /**
  * Merges duplicate PENDING UPDATE entries targeting the same resource.
- * Only the latest UPDATE per (resourceType + resourceId) is kept;
+ * Only the latest UPDATE per (resourceType + resourceId + method + endpoint) is kept;
  * older entries are deleted from IndexedDB.
  *
  * CREATE, DELETE, TOGGLE, and CUSTOM operations are never coalesced.
@@ -36,7 +36,9 @@ export class WalCoalescer {
 
 		for (const entry of entries) {
 			if (entry.operation === 'UPDATE' && entry.resourceId != null) {
-				const key = `${entry.resourceType}:${entry.resourceId}`;
+				// Method and endpoint are part of the key: two UPDATEs only collapse when
+				// they replay the same request against the same resource.
+				const key = `${entry.resourceType}:${entry.resourceId}:${entry.method}:${entry.endpoint}`;
 				const group = updatesByKey.get(key);
 				if (group) {
 					group.push(entry);

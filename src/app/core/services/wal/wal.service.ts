@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { logger } from '@core/helpers';
 import { SessionCorrelationService } from '@core/services/trace';
 import { WalDbService } from './wal-db.service';
+import { WalIdentityService } from './wal-identity.service';
 import { WalStatusStore } from './wal-status.store';
 import {
 	WalEntry,
@@ -36,6 +37,7 @@ export class WalService {
 	private db = inject(WalDbService);
 	private statusStore = inject(WalStatusStore);
 	private sessionCorrelation = inject(SessionCorrelationService);
+	private identity = inject(WalIdentityService);
 
 	// #region Append
 
@@ -53,7 +55,7 @@ export class WalService {
 	 * @throws {Error} When the WAL is in `'frozen'` mode.
 	 */
 	async append(
-		config: Omit<WalEntry, 'id' | 'timestamp' | 'status' | 'retries' | 'maxRetries' | 'schemaVersion' | 'correlationId'> & {
+		config: Omit<WalEntry, 'id' | 'timestamp' | 'status' | 'retries' | 'maxRetries' | 'schemaVersion' | 'correlationId' | 'ownerKey'> & {
 			maxRetries?: number;
 			consistencyLevel?: WalConsistencyLevel;
 		},
@@ -71,6 +73,7 @@ export class WalService {
 			maxRetries: config.maxRetries ?? WAL_DEFAULTS.MAX_RETRIES,
 			schemaVersion: CURRENT_WAL_SCHEMA_VERSION,
 			correlationId: this.sessionCorrelation.id,
+			ownerKey: this.identity.currentOwner() ?? undefined,
 			consistencyLevel: config.consistencyLevel ?? 'optimistic',
 			endpoint: config.endpoint,
 		};

@@ -64,6 +64,11 @@ export interface WalEntry {
 	 * siendo válidas, por eso no sube `CURRENT_WAL_SCHEMA_VERSION` ni `DB_VERSION`.
 	 */
 	correlationId?: string;
+	/**
+	 * Identity (`rol:entityId`) of the session that queued the entry. Optional: entries
+	 * from before this field existed stay valid and are treated as the current user's.
+	 */
+	ownerKey?: string;
 }
 // #endregion
 
