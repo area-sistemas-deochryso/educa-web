@@ -5,6 +5,7 @@ import { ModuloId, MODULO_IDS } from '@shared/constants';
 
 import { isMonitoreoItemReachable, type MenuRouteAccess } from './intranet-menu-access';
 import type { MenuItemDef } from './intranet-menu.config';
+import { compareByOrder } from './intranet-menu-order';
 // #endregion
 
 // #region Slug y ruta del hub genérico
@@ -112,7 +113,7 @@ export function buildSectionHub(
 	const inGroup = allItems.filter(
 		(i) => i.modulo === moduloId && i.group && slugifyGroupLabel(i.group.label) === slug,
 	);
-	const visible = filterMenuItems(inGroup, ctx);
+	const visible = filterMenuItems(inGroup, ctx).sort(compareByOrder);
 	const group = visible[0]?.group;
 	if (!group) return null;
 

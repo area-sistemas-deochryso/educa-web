@@ -1,8 +1,10 @@
 // #region Imports
 import type { NavMenuItem } from '@intranet-shared/components/layout/intranet-layout/components';
+import type { UserRole } from '@core/services/auth';
 import type { ModuloId } from '@shared/constants';
 import type { MenuItemDef } from './intranet-menu.config';
 import { resolveGroupHubRoute } from './intranet-menu-hubs';
+import { compareByOrder, compareGroupLabels } from './intranet-menu-order';
 // #endregion
 
 // #region Árbol del menú (hojas, grupos y hubs)
@@ -28,49 +30,53 @@ function toLeaf(item: MenuItemDef, badgesByRoute?: Record<string, number>): NavM
  * Arma los hijos de un grupo, anidando tantos niveles como indique `subgroup` (una cadena de
  * `{label, icon}` por item — `depth` recorre esa cadena). Items sin más niveles a ese `depth`
  * quedan como hoja; los que comparten el label del nivel actual se agrupan en un submenú y
- * siguen recursando para el próximo nivel.
+ * siguen recursando para el próximo nivel. Orden: por `order` del item (sin `order`, el de
+ * declaración); cada submenú ocupa la posición de su primer item.
  */
 function groupChildren(
 	groupedItems: MenuItemDef[],
 	depth = 0,
 	badgesByRoute?: Record<string, number>,
 ): NavMenuItem[] {
-	const flat: MenuItemDef[] = [];
+	const children: NavMenuItem[] = [];
 	const subgroups = new Map<string, { icon: string; items: MenuItemDef[] }>();
+	const placeholders = new Map<string, NavMenuItem>();
 
-	for (const item of groupedItems) {
+	for (const item of [...groupedItems].sort(compareByOrder)) {
 		const level = item.subgroup?.[depth];
-		if (level) {
-			const existing = subgroups.get(level.label);
-			if (existing) {
-				existing.items.push(item);
-			} else {
-				subgroups.set(level.label, { icon: level.icon, items: [item] });
-			}
-		} else {
-			flat.push(item);
+		if (!level) {
+			children.push(toLeaf(item, badgesByRoute));
+			continue;
 		}
+		const existing = subgroups.get(level.label);
+		if (existing) {
+			existing.items.push(item);
+			continue;
+		}
+		subgroups.set(level.label, { icon: level.icon, items: [item] });
+		const node: NavMenuItem = { label: level.label, icon: level.icon, children: [] };
+		placeholders.set(level.label, node);
+		children.push(node);
 	}
 
-	const children: NavMenuItem[] = flat.map((item) => toLeaf(item, badgesByRoute));
-	for (const [label, { icon, items: subItems }] of subgroups) {
-		children.push({ label, icon, children: groupChildren(subItems, depth + 1, badgesByRoute) });
+	for (const [label, { items: subItems }] of subgroups) {
+		const node = placeholders.get(label);
+		if (node) node.children = groupChildren(subItems, depth + 1, badgesByRoute);
 	}
-
-	return children.sort((a, b) => a.label.localeCompare(b.label, 'es'));
+	return children;
 }
 
 /**
  * Agrupa items por `group.label` en NavMenuItem con children. Items sin group quedan flat.
- * El orden final es alfabético, salvo para el módulo `'inicio'`: ahí se preserva el orden
- * de declaración de `MENU_ITEMS` (Inicio, Ayuda) — brief 485, "Ayuda" debe salir justo
- * después de "Inicio" en el module-selector (Ctrl+K) y el acordeón mobile, no antes por
- * orden alfabético.
+ * El orden final de primer nivel sale de `intranet-menu-order.ts` (uso diario primero, técnico al
+ * final; por rol). `'inicio'` preserva el orden de declaración de `MENU_ITEMS` (Inicio, Ayuda) —
+ * brief 485, "Ayuda" debe salir justo después de "Inicio".
  */
 export function groupItems(
 	items: MenuItemDef[],
 	moduloId?: ModuloId,
 	badgesByRoute?: Record<string, number>,
+	rol?: UserRole,
 ): NavMenuItem[] {
 	const result: NavMenuItem[] = [];
 	const groups = new Map<string, { icon: string; items: MenuItemDef[] }>();
@@ -96,8 +102,8 @@ export function groupItems(
 		});
 	}
 
-	if (moduloId === 'inicio') return result;
-	return result.sort((a, b) => a.label.localeCompare(b.label, 'es'));
+	const compare = compareGroupLabels(moduloId, rol);
+	return result.sort((a, b) => compare(a.label, b.label));
 }
 
 /**
@@ -109,6 +115,7 @@ export function hubItems(
 	items: MenuItemDef[],
 	moduloId: ModuloId,
 	badgesByRoute?: Record<string, number>,
+	rol?: UserRole,
 ): NavMenuItem[] {
 	const result: NavMenuItem[] = [];
 	const groups = new Map<string, { icon: string; items: MenuItemDef[] }>();
@@ -133,7 +140,7 @@ export function hubItems(
 		});
 	}
 
-	if (moduloId === 'inicio') return result;
-	return result.sort((a, b) => a.label.localeCompare(b.label, 'es'));
+	const compare = compareGroupLabels(moduloId, rol);
+	return result.sort((a, b) => compare(a.label, b.label));
 }
 // #endregion
