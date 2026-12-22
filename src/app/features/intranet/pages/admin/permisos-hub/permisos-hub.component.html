@@ -1,6 +1,8 @@
 <app-page-container heading="Permisos">
 	<app-hub-siblings-nav [moduloId]="'administrador'" [activeSlug]="'permisos'" />
 
+	<app-hub-hero [theme]="theme" [title]="theme.title" [subtitle]="theme.tagline" [primaryAction]="primaryAction()" />
+
 	<app-permisos-nav>
 		<button
 			type="button"

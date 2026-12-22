@@ -2,23 +2,46 @@
 	@if (hub(); as h) {
 		<app-hub-siblings-nav [moduloId]="h.moduloId" [activeSlug]="h.slug" />
 
-		<app-conclusion-block
-			[roomy]="true"
-			[tone]="conclusion().tone"
+		<app-hub-hero
+			[theme]="theme()"
+			[title]="heroTitle()"
+			[subtitle]="theme().tagline"
 			[eyebrow]="conclusion().eyebrow"
-			[conclusion]="conclusion().conclusion"
-			[explanation]="conclusion().explanation"
+			[meta]="heroMeta()"
+			[primaryAction]="primaryAction()"
 		/>
 
-		@for (section of h.sections; track section.label ?? '_direct') {
-			<section class="page-card hub-section" [attr.aria-label]="section.label ?? h.groupLabel">
+		@if (widget(); as widgetType) {
+			<ng-container *ngComponentOutlet="widgetType" />
+		}
+
+		@if (frequency().occasional.length > 0) {
+			<h2 class="freq-title">Cada día</h2>
+		}
+		@for (section of frequency().daily; track section.label ?? '_direct') {
+			<ng-container *ngTemplateOutlet="sectionTpl; context: { $implicit: section, occasional: false, groupLabel: h.groupLabel }" />
+		}
+
+		@if (frequency().occasional.length > 0) {
+			<h2 class="freq-title freq-title--occasional">Ocasional / preparación</h2>
+			@for (section of frequency().occasional; track section.label ?? '_direct') {
+				<ng-container *ngTemplateOutlet="sectionTpl; context: { $implicit: section, occasional: true, groupLabel: h.groupLabel }" />
+			}
+		}
+
+		<ng-template #sectionTpl let-section let-occasional="occasional" let-groupLabel="groupLabel">
+			<section
+				class="page-card hub-section"
+				[class.hub-section--occasional]="occasional"
+				[attr.aria-label]="section.label ?? groupLabel"
+			>
 				@if (section.label; as sectionLabel) {
-					<h2 class="hub-section__title">
+					<h3 class="hub-section__title">
 						@if (section.icon) {
 							<i [class]="section.icon" aria-hidden="true"></i>
 						}
 						{{ sectionLabel }}
-					</h2>
+					</h3>
 				}
 				<ul class="cards">
 					@for (item of section.items; track item.route + item.label) {
@@ -42,7 +65,7 @@
 					}
 				</ul>
 			</section>
-		}
+		</ng-template>
 	} @else {
 		<div class="page-card no-access">
 			<i class="pi pi-lock" aria-hidden="true"></i>

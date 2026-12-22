@@ -2,6 +2,8 @@
 	@if (domains().length > 0) {
 		<app-hub-siblings-nav [moduloId]="'administrador'" [activeSlug]="'monitoreo'" />
 
+		<app-hub-hero [theme]="theme" [title]="theme.title" [subtitle]="theme.tagline" [primaryAction]="primaryAction()" />
+
 		<!-- #region Selector de área -->
 		<app-monitoreo-nav>
 			<div class="refresh">

@@ -28,6 +28,7 @@ describe('HomeComponent (Intranet)', () => {
 		isProfesor: WritableSignal<boolean>;
 		isEstudiante: WritableSignal<boolean>;
 		isAdministrativo: Signal<boolean>;
+		rol: Signal<{ nombre: string } | undefined>;
 	};
 
 	beforeEach(async () => {
@@ -61,6 +62,17 @@ describe('HomeComponent (Intranet)', () => {
 			isCoordinadorAcademico,
 			isProfesor: signal(false),
 			isEstudiante: signal(false),
+			rol: computed(() =>
+				isDirector()
+					? { nombre: 'Director' }
+					: isAsistenteAdministrativo()
+						? { nombre: 'Asistente Administrativo' }
+						: isPromotor()
+							? { nombre: 'Promotor' }
+							: isCoordinadorAcademico()
+								? { nombre: 'Coordinador Académico' }
+								: undefined,
+			),
 			isAdministrativo: computed(
 				() =>
 					isDirector() ||
@@ -139,8 +151,8 @@ describe('HomeComponent (Intranet)', () => {
 		expect(component.resolvedSlots()).toEqual([]);
 	});
 
-	describe('showAttendanceWidget gate', () => {
-		// Los 4 roles administrativos comparten el mismo summary widget.
+	describe('showAdminHome gate', () => {
+		// Los roles administrativos usan el inicio por prioridades (admin-home).
 		const adminRoles = [
 			{ label: 'Director', flag: 'isDirector' as const },
 			{ label: 'Promotor', flag: 'isPromotor' as const },
@@ -148,17 +160,17 @@ describe('HomeComponent (Intranet)', () => {
 			{ label: 'Asistente Administrativo', flag: 'isAsistenteAdministrativo' as const },
 		];
 
-		it.each(adminRoles)('should show attendance widget for $label', async ({ flag }) => {
+		it.each(adminRoles)('should show the admin home for $label', async ({ flag }) => {
 			userProfileMock[flag].set(true);
 			fixture = TestBed.createComponent(HomeComponent);
 			component = fixture.componentInstance;
 			await fixture.whenStable();
 
-			expect(component.showAttendanceWidget()).toBe(true);
+			expect(component.showAdminHome()).toBe(true);
 		});
 
-		it('should NOT show attendance widget for Estudiante / Apoderado / Profesor (all flags false)', () => {
-			expect(component.showAttendanceWidget()).toBe(false);
+		it('should NOT show the admin home for Estudiante / Apoderado / Profesor (all flags false)', () => {
+			expect(component.showAdminHome()).toBe(false);
 		});
 	});
 

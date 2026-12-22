@@ -95,3 +95,32 @@ a:focus-visible {
 		color: var(--text-color-secondary);
 	}
 }
+
+.freq-title {
+	margin: 4px 0 -4px;
+	font-size: 1.0625rem;
+	font-weight: 700;
+	color: var(--eduui-brand-ink);
+}
+
+.freq-title--occasional {
+	margin-top: 12px;
+	font-size: 0.9375rem;
+	color: var(--text-color-secondary);
+}
+
+/* Ocasional / preparación: más discreto por fondo y color de ícono, sin `opacity` (bajaba el texto secundario de 4,5:1). */
+.hub-section--occasional {
+	.card {
+		background: var(--surface-50);
+
+		&:hover,
+		&:focus-visible {
+			background: var(--surface-100);
+		}
+	}
+
+	.card__icon {
+		color: var(--text-color-secondary);
+	}
+}

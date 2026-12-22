@@ -1,0 +1,30 @@
+<!-- #region Header -->
+<header class="inicio-header">
+	<p class="inicio-fecha">{{ hoy | date: "EEEE d 'de' MMMM" }}</p>
+	<h1>{{ title() }}</h1>
+	@if (resumen()) {
+		<p class="inicio-resumen">{{ resumen() }}</p>
+	}
+</header>
+<!-- #endregion -->
+
+<!-- #region Bloques -->
+@if (blocks().length > 0) {
+	<div class="bloques">
+		@for (block of blocks(); track block.key) {
+			<section class="bloque" [class.bloque--primario]="block.primary" [attr.aria-labelledby]="'bloque-' + block.key">
+				<header class="bloque__header">
+					<h2 class="bloque__titulo" [id]="'bloque-' + block.key">
+						<i [class]="block.icon" aria-hidden="true"></i>
+						{{ block.title }}
+					</h2>
+					<a class="bloque__link" [routerLink]="block.hubRoute">Ver todo <i class="pi pi-arrow-right" aria-hidden="true"></i></a>
+				</header>
+				@if (widgetOf(block.key); as widget) {
+					<ng-container *ngComponentOutlet="widget" />
+				}
+			</section>
+		}
+	</div>
+}
+<!-- #endregion -->

@@ -1,0 +1,107 @@
+// #region Layout (sin max-width ni padding horizontal propio: lo da el contenedor del inicio)
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding: 0;
+	margin-bottom: 1.5rem;
+}
+
+.bloques {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+	align-items: start;
+}
+
+.bloque--primario {
+	grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+	.bloques {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (max-width: 600px) {
+	:host {
+		padding: 0 0.75rem;
+	}
+}
+// #endregion
+
+// #region Saludo
+.inicio-header h1 {
+	margin: 0;
+	font-size: 2.25rem;
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+	font-weight: 700;
+	color: var(--eduui-brand-ink);
+}
+
+.inicio-fecha {
+	margin: 0 0 0.375rem;
+	font-size: 0.875rem;
+	font-weight: 500;
+	color: var(--text-color-secondary);
+
+	&::first-letter {
+		text-transform: uppercase;
+	}
+}
+
+.inicio-resumen {
+	margin: 0.5rem 0 0;
+	font-size: 1rem;
+	color: var(--text-color-secondary);
+}
+// #endregion
+
+// #region Bloque
+.bloque {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-width: 0;
+	padding: 1.25rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 20px;
+	background: var(--surface-card);
+}
+
+.bloque__header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.bloque__titulo {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	margin: 0;
+	font-size: 1.0625rem;
+	font-weight: 700;
+	color: var(--eduui-brand-ink);
+}
+
+// 44 px touch target; brand text color (light and dark variants) keeps AA contrast.
+.bloque__link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	min-height: 44px;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--eduui-brand-primary-soft-fg);
+	text-decoration: none;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}
+// #endregion

@@ -1,0 +1,48 @@
+@if (enabled) {
+	<section class="ahw" aria-label="Resumen de asistencia de hoy" [attr.aria-busy]="loading()">
+		<header class="ahw__head">
+			<h2 class="ahw__title">Hoy en asistencia</h2>
+			<button type="button" class="ahw__refresh" [disabled]="loading()" (click)="load()" aria-label="Actualizar resumen">
+				<i class="pi pi-refresh" [class.pi-spin]="loading()" aria-hidden="true"></i>
+			</button>
+		</header>
+
+		@if (loading()) {
+			<div class="ahw__kpis">
+				@for (n of skeletonCount; track n) {
+					<app-skeleton-loader variant="card" height="92px" />
+				}
+			</div>
+			<app-skeleton-loader variant="card" height="72px" />
+		} @else if (kpis().length > 0) {
+			<ul class="ahw__kpis">
+				@for (kpi of kpis(); track kpi.id) {
+					<li class="kpi" [class]="'kpi kpi--' + kpi.tone">
+						<span class="kpi__title">{{ kpi.title }}</span>
+						<span class="kpi__value">{{ kpi.value }}</span>
+						<span class="kpi__sub">{{ kpi.subtitle }}</span>
+					</li>
+				}
+			</ul>
+
+			<div class="ahw__attention">
+				<h3 class="ahw__subtitle">Requiere atención</h3>
+				@if (attention().length > 0) {
+					<ul class="ahw__rows">
+						@for (row of attention(); track row.id) {
+							<li>
+								<a class="row" [routerLink]="row.route">
+									<i [class]="row.icon" aria-hidden="true"></i>
+									<span class="row__text">{{ row.text }}</span>
+									<i class="pi pi-chevron-right row__go" aria-hidden="true"></i>
+								</a>
+							</li>
+						}
+					</ul>
+				} @else {
+					<p class="ahw__ok"><i class="pi pi-check-circle" aria-hidden="true"></i> Todo en orden</p>
+				}
+			</div>
+		}
+	</section>
+}

@@ -1,0 +1,46 @@
+@if (allowed && (loading() || hasData())) {
+	<section class="monitoreo-widget" aria-label="Resumen de monitoreo">
+		@if (loading()) {
+			<div class="monitoreo-widget__kpis">
+				@for (i of [1, 2, 3]; track i) {
+					<edu-skeleton height="5.5rem" />
+				}
+			</div>
+			<edu-skeleton height="3rem" />
+		} @else {
+			@if (kpis().length) {
+				<div class="monitoreo-widget__kpis">
+					@for (kpi of kpis(); track kpi.id) {
+						<article class="monitoreo-widget__kpi monitoreo-widget__kpi--{{ kpi.tone }}">
+							<span class="monitoreo-widget__kpi-title">{{ kpi.titulo }}</span>
+							<strong class="monitoreo-widget__kpi-value">{{ kpi.valor }}</strong>
+							<span class="monitoreo-widget__kpi-sub">{{ kpi.subtitulo }}</span>
+						</article>
+					}
+				</div>
+			}
+			<div class="monitoreo-widget__attention">
+				<div class="monitoreo-widget__attention-head">
+					<h3>Requiere atención</h3>
+					<button type="button" class="monitoreo-widget__refresh" (click)="load()" aria-label="Actualizar resumen">
+						<i class="pi pi-refresh" aria-hidden="true"></i>
+					</button>
+				</div>
+				@if (atencion().length) {
+					<ul>
+						@for (fila of atencion(); track fila.id) {
+							<li>
+								<a [routerLink]="fila.ruta">
+									<span>{{ fila.texto }}</span>
+									<i class="pi pi-chevron-right" aria-hidden="true"></i>
+								</a>
+							</li>
+						}
+					</ul>
+				} @else {
+					<p class="monitoreo-widget__ok"><i class="pi pi-check-circle" aria-hidden="true"></i> Todo en orden</p>
+				}
+			</div>
+		}
+	</section>
+}
