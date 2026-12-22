@@ -58,6 +58,17 @@ export class AyudaFaqAdminComponent implements OnInit {
 	}
 	// #endregion
 
+	// #region Capturas
+	/** Carga masiva: conserva los nombres de archivo (las guías ya apuntan a ellos). */
+	onCapturasSeleccionadas(event: Event): void {
+		const input = event.target as HTMLInputElement;
+		const archivos = Array.from(input.files ?? []);
+		input.value = '';
+		if (archivos.length === 0) return;
+		this.facade.subirImagenes(archivos, false, () => {});
+	}
+	// #endregion
+
 	// #region Dialog
 	onOpenCreate(): void {
 		this.selectedFaq.set(null);

@@ -1,35 +1,31 @@
 // #region Imports
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, from, of, switchMap } from 'rxjs';
 
 import { UserPermissionsService } from '@core/services/permissions';
-import { MENU_ITEMS } from '@intranet-shared/config/intranet-menu.config';
-import {
-	filterMenuItems,
-	resolveGroupHubRoute,
-	slugifyGroupLabel,
-} from '@intranet-shared/config/intranet-menu-hubs';
-import { ConclusionBlockComponent, PageContainerComponent } from '@shared/components';
+import { PageContainerComponent } from '@shared/components';
 
-import { asModuloId, injectEffectiveRol, resolveSectionHub } from './section-hub.access';
+import { HubHeroComponent } from './hub-hero/hub-hero.component';
+import { splitHubByFrequency } from './hub-frequency';
+import { HubSiblingsNavComponent } from './hub-siblings-nav.component';
+import { DEFAULT_HUB_THEME, hubThemeKey, resolveHubPrimaryAction, resolveHubTheme } from './hub-themes';
+import { HUB_WIDGETS } from './hub-widgets.registry';
+import { injectEffectiveRol, resolveSectionHub } from './section-hub.access';
 import { buildHubConclusion } from './section-hub.summary';
 // #endregion
 
-interface SiblingPill {
-	label: string;
-	route: string;
-	active: boolean;
-}
-
 /**
  * Hub genérico de una sección del menú (`/intranet/hub/:modulo/:grupo`). Dirigido por datos desde
- * `MENU_ITEMS` (SSOT): no mantiene catálogo propio. Conclusión primero, luego tarjetas por página.
+ * `MENU_ITEMS` (SSOT): no mantiene catálogo propio. Hero con acción principal, widget opcional (lazy)
+ * y tarjetas por página divididas en «Cada día» y «Ocasional / preparación».
  */
 @Component({
 	selector: 'app-section-hub',
 	standalone: true,
-	imports: [RouterLink, ConclusionBlockComponent, PageContainerComponent],
+	imports: [RouterLink, NgComponentOutlet, NgTemplateOutlet, PageContainerComponent, HubSiblingsNavComponent, HubHeroComponent],
 	templateUrl: './section-hub.component.html',
 	styleUrl: './section-hub.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,27 +46,33 @@ export class SectionHubComponent {
 
 	readonly conclusion = computed(() => buildHubConclusion(this.hub()));
 
-	/** Pills hacia los demás hubs del mismo módulo (misma regla de filtrado que el menú). */
-	readonly siblings = computed((): SiblingPill[] => {
-		this.perms.loaded();
-		const current = this.hub();
-		const moduloId = asModuloId(this.params().get('modulo'));
-		if (!current || !moduloId) return [];
-		const visible = filterMenuItems(
-			MENU_ITEMS.filter((i) => i.modulo === moduloId && i.group),
-			{ userCapabilities: this.perms.userCapabilities(), rol: this.rol(), routeAccess: this.perms },
-		);
-		const byGroup = new Map<string, typeof visible>();
-		for (const item of visible) {
-			const label = item.group?.label ?? '';
-			byGroup.set(label, [...(byGroup.get(label) ?? []), item]);
-		}
-		return [...byGroup.entries()]
-			.map(([label, items]) => ({
-				label,
-				route: resolveGroupHubRoute(moduloId, label, items),
-				active: slugifyGroupLabel(label) === current.slug,
-			}))
-			.sort((a, b) => a.label.localeCompare(b.label, 'es'));
+	protected readonly theme = computed(() => {
+		const h = this.hub();
+		return h ? resolveHubTheme(h.moduloId, h.groupLabel) : DEFAULT_HUB_THEME;
 	});
+	protected readonly heroTitle = computed(() =>
+		this.theme() === DEFAULT_HUB_THEME ? (this.hub()?.groupLabel ?? 'Sección') : this.theme().title,
+	);
+	protected readonly primaryAction = computed(() => resolveHubPrimaryAction(this.theme(), this.hub()));
+	protected readonly heroMeta = computed(() => {
+		const c = this.conclusion();
+		return c.explanation ? `${c.conclusion} ${c.explanation}` : c.conclusion;
+	});
+	protected readonly frequency = computed(() => splitHubByFrequency(this.hub()));
+
+	/** Widget lazy del hub (si el registro lo declara); `null` mientras carga, si no hay o si falla la carga. */
+	protected readonly widget = toSignal(
+		toObservable(
+			computed(() => {
+				const h = this.hub();
+				return h ? hubThemeKey(h.moduloId, h.groupLabel) : null;
+			}),
+		).pipe(
+			switchMap((key) => {
+				const loader = key ? HUB_WIDGETS[key] : undefined;
+				return loader ? from(loader()).pipe(catchError(() => of(null))) : of(null);
+			}),
+		),
+		{ initialValue: null },
+	);
 }

@@ -2,12 +2,12 @@
 <div class="login-overlay">
 	<div class="login-modal">
 		<!-- * Branding header -->
-		<app-login-header title="INICIAR SESIÓN" logoSrc="images/logo.png" />
+		<app-login-header title="Ingresa a tu intranet" logoSrc="images/logo.png" />
 
 		<!-- #region Stored Sessions (quick-login) -->
 		@if (storedSessions().length > 0 && !showLoginForm()) {
 			<div class="stored-sessions">
-				<p class="sessions-label">Sesiones guardadas</p>
+				<p class="sessions-label">Continuar como</p>
 
 				<div
 					class="sessions-scroll"
@@ -16,7 +16,14 @@
 					tabindex="0"
 				>
 					@for (session of storedSessions(); track session.sessionId) {
-						<div class="session-card">
+						<div
+							class="session-card"
+							role="button"
+							tabindex="0"
+							[attr.aria-label]="'Continuar como ' + session.nombreCompleto"
+							(click)="!isLoading() && quickLogin(session)"
+							(keydown.enter)="!isLoading() && quickLogin(session)"
+						>
 							<edu-avatar class="session-avatar" [label]="session.nombreCompleto | initials" [rol]="session.rol" shape="circle" variant="brand" size="large" />
 							<span class="session-info">
 								<span class="session-name" [title]="session.nombreCompleto">{{
@@ -33,7 +40,7 @@
 									eduTooltip="Iniciar sesión"
 									eduTooltipPosition="top"
 									[disabled]="isLoading()"
-									(click)="quickLogin(session)"
+									(click)="$event.stopPropagation(); quickLogin(session)"
 									appTrackClick="Login: quick-login sesión guardada"
 								>
 									<i class="pi pi-sign-in"></i>
@@ -77,79 +84,130 @@
 				<!-- ! Error summary -->
 				<app-login-error-message [message]="errorMessage()" [show]="showError()" />
 
-				<!-- * DNI input -->
-				<app-login-input>
-					<i class="pi pi-id-card login-field__icon"></i>
-					<input
-						type="text"
-						eduInputText
-						class="login-field__input"
-						placeholder="DNI"
-						formControlName="dni"
-						autocomplete="username"
-						[attr.disabled]="isDisabled ? '' : null"
-						[appDigitsOnlyInput]="8"
-						[attr.aria-invalid]="loginForm.controls.dni.invalid && loginForm.controls.dni.touched"
-					/>
-				</app-login-input>
-				<app-form-error [control]="loginForm.controls.dni" />
+				@if (step() === 'role') {
+					<!-- * Paso 1: elegir rol -->
+					<div class="step step-role">
+						<span class="step-title" id="login-rol-label">Ingresar como</span>
+						<div class="role-group" role="radiogroup" aria-labelledby="login-rol-label">
+							<div class="role-grid role-grid-primary">
+								@for (r of primaryRoles; track r.value) {
+									<button
+										type="button"
+										class="role-card"
+										role="radio"
+										[class.on]="selectedRole === r.value"
+										[attr.aria-checked]="selectedRole === r.value"
+										[disabled]="isDisabled"
+										(click)="selectRole(r.value)"
+									>
+										<i [class]="roleIcons[r.value]" aria-hidden="true"></i>
+										<span>{{ r.label }}</span>
+									</button>
+								}
+							</div>
+							<span class="role-group-label">Personal administrativo</span>
+							<div class="role-grid">
+								@for (r of staffRoles; track r.value) {
+									<button
+										type="button"
+										class="role-card"
+										role="radio"
+										[class.on]="selectedRole === r.value"
+										[attr.aria-checked]="selectedRole === r.value"
+										[disabled]="isDisabled"
+										(click)="selectRole(r.value)"
+									>
+										<i [class]="roleIcons[r.value]" aria-hidden="true"></i>
+										<span>{{ r.label }}</span>
+									</button>
+								}
+							</div>
+						</div>
+						@if (storedSessions().length > 0) {
+							<button type="button" class="back-to-sessions step-back" (click)="backToSessions()">
+								<i class="pi pi-arrow-left"></i>
+								<span>Sesiones guardadas</span>
+							</button>
+						}
+					</div>
+				} @else {
+					<!-- * Paso 2: credenciales -->
+					<div class="step step-credentials">
+						<div class="role-summary">
+							<span class="role-summary-text">
+								<i [class]="roleIcons[selectedRole]" aria-hidden="true"></i>
+								Ingresando como <strong>{{ selectedRole }}</strong>
+							</span>
+							<button type="button" class="change-role" (click)="changeRole()">
+								<i class="pi pi-arrow-left"></i>
+								<span>Cambiar rol</span>
+							</button>
+						</div>
 
-				<!-- * Password input with toggle -->
-				<app-login-input>
-					<i
-						class="pi password-toggle login-field__icon"
-						[class.pi-lock]="!showPassword()"
-						[class.pi-lock-open]="showPassword()"
-						(click)="togglePasswordVisibility()"
-						eduTooltip="Mostrar contraseña"
-						eduTooltipPosition="top"
-					></i>
-					<input
-						[type]="showPassword() ? 'text' : 'password'"
-						eduInputText
-						class="login-field__input"
-						placeholder="Contraseña"
-						formControlName="password"
-						autocomplete="current-password"
-						appUppercaseInput
-						[attr.disabled]="isDisabled ? '' : null"
-					/>
-				</app-login-input>
-				<app-form-error [control]="loginForm.controls.password" />
+					<!-- * DNI input -->
+					<label class="login-label" for="login-dni">DNI</label>
+					<app-login-input>
+						<i class="pi pi-id-card login-field__icon"></i>
+						<input
+							id="login-dni"
+							type="text"
+							inputmode="numeric"
+							eduInputText
+							class="login-field__input"
+							placeholder="8 dígitos"
+							formControlName="dni"
+							autocomplete="username"
+							[attr.disabled]="isDisabled ? '' : null"
+							[appDigitsOnlyInput]="8"
+							[attr.aria-invalid]="loginForm.controls.dni.invalid && loginForm.controls.dni.touched"
+						/>
+					</app-login-input>
+					<app-form-error [control]="loginForm.controls.dni" />
 
-				<!-- * Role selector -->
-				<app-login-role-selector>
-					<i class="pi pi-users login-field__icon"></i>
-					<edu-select
-						appendTo="body"
-						[options]="roles"
-						formControlName="rol"
-						optionLabel="label"
-						optionValue="value"
-						placeholder="Seleccione rol"
-						[disabled]="isDisabled"
-						[tabindex]="0"
-						class="w-full"
-						scrollHeight="360px"
-					/>
-				</app-login-role-selector>
-
-				<!-- * Options row: back to sessions (left) + remember me (right) -->
-				<app-login-options>
-					@if (storedSessions().length > 0) {
-						<button type="button" class="back-to-sessions" (click)="backToSessions()">
-							<i class="pi pi-arrow-left"></i>
-							<span>Sesiones guardadas</span>
+					<!-- * Password input with toggle -->
+					<label class="login-label" for="login-password">Contraseña</label>
+					<app-login-input>
+						<i class="pi pi-lock login-field__icon"></i>
+						<input
+							id="login-password"
+							[type]="showPassword() ? 'text' : 'password'"
+							eduInputText
+							class="login-field__input"
+							placeholder="Tu contraseña"
+							formControlName="password"
+							autocomplete="current-password"
+							appUppercaseInput
+							[attr.disabled]="isDisabled ? '' : null"
+						/>
+						<button
+							type="button"
+							class="password-toggle-btn"
+							[attr.aria-pressed]="showPassword()"
+							(click)="togglePasswordVisibility()"
+						>
+							{{ showPassword() ? 'Ocultar' : 'Mostrar' }}
 						</button>
-					}
-					<label class="remember-toggle">
-						<span>Recordar sesión</span>
-						<edu-toggle formControlName="rememberMe" />
-					</label>
-				</app-login-options>
+					</app-login-input>
+					<app-form-error [control]="loginForm.controls.password" />
 
-				<!-- * Submit -->
-				<app-login-button [isLoading]="isLoading()" [disabled]="isDisabled" />
+					<!-- * Options row: back to sessions (left) + remember me (right) -->
+					<app-login-options>
+						@if (storedSessions().length > 0) {
+							<button type="button" class="back-to-sessions" (click)="backToSessions()">
+								<i class="pi pi-arrow-left"></i>
+								<span>Sesiones guardadas</span>
+							</button>
+						}
+						<label class="remember-toggle">
+							<span>Recordar sesión</span>
+							<edu-toggle formControlName="rememberMe" />
+						</label>
+					</app-login-options>
+
+					<!-- * Submit -->
+					<app-login-button [isLoading]="isLoading()" [disabled]="isDisabled" />
+					</div>
+				}
 			</form>
 		}
 		<!-- #endregion -->

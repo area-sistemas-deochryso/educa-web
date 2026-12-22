@@ -3,7 +3,6 @@ import { DestroyRef, Injectable, inject, signal, computed } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, of } from 'rxjs';
 
-import { AuthService } from '@core/services';
 import { logger } from '@core/helpers';
 
 import {
@@ -20,8 +19,6 @@ import { GuideProgressSync } from './guide-progress-sync';
 import { FaqService } from '@features/intranet/pages/cross-role/ayuda/services/faq.service';
 // #endregion
 
-export type ModoVista = 'para-ti' | 'todas';
-
 export interface CategoriaChip {
 	/** `null` = chip «Todas». */
 	value: string | null;
@@ -31,7 +28,6 @@ export interface CategoriaChip {
 interface FaqFilter {
 	term: string;
 	categoria: string | null;
-	modo: ModoVista;
 }
 
 const POPULARES_MAX = 3;
@@ -54,7 +50,7 @@ export interface RetomarItem {
  * para que el filtro/búsqueda se reinicie cada vez que se entra a la sección.
  *
  * Una sola carga de `GET /api/faq` (el BE ya filtra por capability): búsqueda,
- * categoría y modo «Para ti / Todas» se aplican aquí con un único criterio
+ * y categoría se aplican aquí con un único criterio
  * (`matches`), así los conteos de la cabecera coinciden con lo que se ve en la lista.
  * La búsqueda es del FE: coincide si todas las palabras aparecen en pregunta, respuesta, palabras clave o pasos.
  */
@@ -63,14 +59,12 @@ export class AyudaQaFacade {
 	// #region Dependencies
 	private readonly faqService = inject(FaqService);
 	private readonly destroyRef = inject(DestroyRef);
-	private readonly authService = inject(AuthService);
 	// #endregion
 
 	// #region State
 	private readonly _faqs = signal<FaqDto[]>([]);
 	private readonly _categoria = signal<string | null>(null);
 	private readonly _searchTerm = signal('');
-	private readonly _modoVista = signal<ModoVista>('todas');
 	private readonly _selectedId = signal<number | null>(null);
 	private readonly _loading = signal(false);
 	private readonly _error = signal(false);
@@ -93,21 +87,9 @@ export class AyudaQaFacade {
 		}),
 	);
 
-	readonly rolUsuario = computed(() => this.authService.currentUser?.rol);
-
-	readonly categoriasPermitidas = computed(() => {
-		const rol = this.rolUsuario();
-		switch (rol) {
-			case 'Estudiante': return ['Estudiante', 'Común'];
-			case 'Profesor': return ['Profesor', 'Común'];
-			default: return ['Asistente Administrativo', 'Común'];
-		}
-	});
-
 	private readonly filter = computed<FaqFilter>(() => ({
 		term: this._searchTerm().trim().toLowerCase(),
 		categoria: this._categoria(),
-		modo: this._modoVista(),
 	}));
 
 	/** Lista visible: aplica búsqueda, categoría y modo. */
@@ -116,11 +98,7 @@ export class AyudaQaFacade {
 		return this._faqs().filter((f) => this.matches(f, filter));
 	});
 
-	/** Conteo de cada modo con el mismo criterio de la lista (misma búsqueda y categoría). */
-	readonly paraTiCount = computed(() => this.countWith({ modo: 'para-ti' }));
-	readonly todasCount = computed(() => this.countWith({ modo: 'todas' }));
-
-	/** Chips de categoría: «Todas» + cada categoría con resultados en el modo y la búsqueda actuales. */
+	/** Chips de categoría: «Todas» + cada categoría con resultados en la búsqueda actual. */
 	readonly categoriaChips = computed<CategoriaChip[]>(() => {
 		const activa = this._categoria();
 		const categorias = Array.from(
@@ -139,16 +117,15 @@ export class AyudaQaFacade {
 		() => this._searchTerm().trim() !== '' || this._categoria() !== null,
 	);
 
-	/** Hay algo distinto del estado inicial: búsqueda, categoría o modo «Para ti». */
-	readonly hasActiveFilters = computed(() => this.isFiltering() || this._modoVista() !== 'todas');
+	/** Hay algo distinto del estado inicial: búsqueda o categoría. */
+	readonly hasActiveFilters = computed(() => this.isFiltering());
 
 	/**
-	 * «Más consultadas»: las primeras del rol según el orden del servidor. Si ese orden no llegó
-	 * (falló o aún carga), se usan las primeras del rol en el orden de siempre.
+	 * «Más consultadas»: las primeras según el orden del servidor, entre las que la persona puede ver por sus
+	 * permisos. Si ese orden no llegó (falló o aún carga), se usan las primeras en el orden de siempre.
 	 */
 	readonly populares = computed(() => {
-		const permitidas = this.categoriasPermitidas();
-		const visibles = this._faqs().filter((f) => permitidas.includes(f.categoria ?? 'Común'));
+		const visibles = this._faqs();
 		const ids = this._consultadasIds();
 		if (!ids) return visibles.slice(0, POPULARES_MAX);
 
@@ -212,7 +189,6 @@ export class AyudaQaFacade {
 	readonly progressReady = this._progressReady.asReadonly();
 	readonly categoria = this._categoria.asReadonly();
 	readonly searchTerm = this._searchTerm.asReadonly();
-	readonly modoVista = this._modoVista.asReadonly();
 	readonly selectedId = this._selectedId.asReadonly();
 	readonly loading = this._loading.asReadonly();
 	readonly error = this._error.asReadonly();
@@ -252,10 +228,6 @@ export class AyudaQaFacade {
 		this._categoria.set(categoria);
 	}
 
-	setModoVista(modo: ModoVista): void {
-		this._modoVista.set(modo);
-	}
-
 	setSearchTerm(term: string): void {
 		this._searchTerm.set(term);
 	}
@@ -263,7 +235,6 @@ export class AyudaQaFacade {
 	clearFilters(): void {
 		this._searchTerm.set('');
 		this._categoria.set(null);
-		this._modoVista.set('todas');
 	}
 
 	/** Selecciona una pregunta (o `null` para volver a la lista). Si los filtros la ocultan, los limpia. */
@@ -393,9 +364,6 @@ export class AyudaQaFacade {
 	private matches(faq: FaqDto, filter: FaqFilter): boolean {
 		if (filter.categoria && faq.categoria !== filter.categoria) return false;
 		if (filter.term && !this.matchesTerm(faq, filter.term)) return false;
-		if (filter.modo === 'para-ti' && !this.categoriasPermitidas().includes(faq.categoria ?? 'Común')) {
-			return false;
-		}
 		return true;
 	}
 

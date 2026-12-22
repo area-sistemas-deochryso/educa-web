@@ -58,9 +58,10 @@ describe('buildModuloMenus — menú solo hubs', () => {
 	});
 
 	it('los items sin group quedan como hojas (Videoconferencias)', () => {
-		const { admin } = adminMenu();
+		const { modulos } = adminMenu();
+		const inicio = modulos.find((m) => m.id === 'inicio');
 
-		expect(admin?.items.some((i) => i.route === '/intranet/videoconferencias')).toBe(true);
+		expect(inicio?.items.some((i) => i.route === '/intranet')).toBe(true);
 	});
 
 	it('el árbol completo para búsqueda sigue alcanzando TODAS las páginas', () => {

@@ -20,6 +20,11 @@ export class JustificacionAsistenciaBandejaApiService {
 		return this.http.get<SolicitudJustificacionAsistenciaDto[]>(`${this.baseUrl}/bandeja`);
 	}
 
+	/** Solo el conteo de pendientes (COUNT en SQL): para widgets que no necesitan la lista. */
+	getResumen(): Observable<{ pendientes: number }> {
+		return this.http.get<{ pendientes: number }>(`${this.baseUrl}/bandeja/resumen`);
+	}
+
 	aprobar(id: number): Observable<SolicitudJustificacionAsistenciaDto> {
 		return this.http.post<SolicitudJustificacionAsistenciaDto>(`${this.baseUrl}/${id}/aprobar`, {});
 	}

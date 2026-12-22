@@ -1,0 +1,77 @@
+<button
+	type="button"
+	class="trigger"
+	[class.trigger--active]="value() !== null"
+	aria-haspopup="dialog"
+	aria-label="Filtrar por salón"
+	(click)="pop.toggle($event)"
+>
+	<i class="pi pi-building" aria-hidden="true"></i>
+	<span class="trigger__label">{{ label() }}</span>
+	<i class="pi pi-chevron-down trigger__caret" aria-hidden="true"></i>
+</button>
+
+<edu-popover #pop appendTo="body">
+	<ng-template>
+		<div class="picker" role="dialog" aria-label="Elegir salón">
+			<button type="button" class="all" [class.all--on]="value() === null" (click)="pick(null, pop)">
+				<i class="pi pi-th-large" aria-hidden="true"></i>
+				Todos los salones
+				<span class="count">{{ total() }}</span>
+			</button>
+
+			@if (multiYear()) {
+				<div class="sedes" role="group" aria-label="Año">
+					<span class="label">Año</span>
+					@for (anio of years(); track anio) {
+						<button type="button" class="chip" [class.chip--on]="year() === anio" (click)="setYear(anio)">{{ anio }}</button>
+					}
+				</div>
+			}
+
+			@if (multiSede()) {
+				<div class="sedes" role="group" aria-label="Sede">
+					<span class="label">Sede</span>
+					<button type="button" class="chip" [class.chip--on]="sedeFilter() === null" (click)="sedeFilter.set(null)">Todas</button>
+					@for (sede of sedes(); track sede.sedeId) {
+						<button type="button" class="chip" [class.chip--on]="sedeFilter() === sede.sedeId" (click)="sedeFilter.set(sede.sedeId)">
+							{{ sede.sede }}
+						</button>
+					}
+				</div>
+			}
+
+			<div class="tree">
+				@for (sede of tree(); track sede.sedeId) {
+					<section class="sede">
+						@if (multiSede() && sedeFilter() === null) {
+							<h4 class="sede__title"><i class="pi pi-map-marker" aria-hidden="true"></i>{{ sede.sede }}</h4>
+						}
+						@for (grade of sede.grades; track grade.gradoId) {
+							<div class="grade">
+								<span class="grade__name">{{ grade.grado }}</span>
+								<div class="grade__sections" role="group" [attr.aria-label]="grade.grado">
+									@for (sec of grade.sections; track sec.salonId) {
+										<button
+											type="button"
+											class="sec"
+											[class.sec--on]="value() === sec.salonId"
+											[attr.aria-pressed]="value() === sec.salonId"
+											[title]="sec.estudiantes + ' estudiantes'"
+											(click)="pick(sec.salonId, pop)"
+										>
+											{{ sec.seccion }}
+											<span class="sec__n">{{ sec.estudiantes }}</span>
+										</button>
+									}
+								</div>
+							</div>
+						}
+					</section>
+				} @empty {
+					<p class="empty">No hay salones para este período.</p>
+				}
+			</div>
+		</div>
+	</ng-template>
+</edu-popover>

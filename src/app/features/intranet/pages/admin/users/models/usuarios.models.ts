@@ -6,7 +6,15 @@ export const ROLE_TAB_CONFIG = [
 	{ key: null as RoleTab, label: 'Todos', icon: 'pi pi-users' },
 	{ key: 'estudiantes' as RoleTab, label: 'Estudiantes', icon: 'pi pi-book' },
 	{ key: 'profesores' as RoleTab, label: 'Profesores', icon: 'pi pi-graduation-cap' },
-	{ key: 'admin' as RoleTab, label: 'Personal Admin', icon: 'pi pi-shield' },
+	{ key: 'admin' as RoleTab, label: 'Personal', icon: 'pi pi-shield' },
+] as const;
+
+/** Cargos del personal: el filtro del servidor es de un solo rol, así que «Personal» los pide uno por uno. */
+export const PERSONAL_ROLES = [
+	{ rol: 'Director', label: 'Director', statKey: 'totalDirectores' },
+	{ rol: 'Asistente Administrativo', label: 'Asistente administrativo', statKey: 'totalAsistentesAdministrativos' },
+	{ rol: 'Promotor', label: 'Promotor', statKey: 'totalPromotores' },
+	{ rol: 'Coordinador Académico', label: 'Coordinador académico', statKey: 'totalCoordinadoresAcademicos' },
 ] as const;
 // #endregion
 

@@ -1,0 +1,67 @@
+@use './chart-base' as base;
+
+@include base.chart-tones;
+@include base.chart-legend;
+
+:host {
+	display: block;
+}
+
+.donut {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem 1.25rem;
+}
+
+.donut__svg {
+	flex: none;
+	width: 9rem;
+	height: 9rem;
+}
+
+.donut__track {
+	stroke: var(--surface-border);
+}
+
+.donut__arc {
+	stroke: var(--tone);
+}
+
+.donut__value {
+	font-size: 8px;
+	font-weight: 700;
+	fill: var(--eduui-brand-ink);
+}
+
+.donut__caption {
+	font-size: 3.4px;
+	fill: var(--text-color-secondary);
+}
+
+.donut__percent {
+	min-width: 2.75rem;
+	text-align: right;
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-color-secondary);
+}
+
+.legend {
+	flex: 1;
+	min-width: 10rem;
+}
+
+@keyframes donut-in {
+	from {
+		opacity: 0;
+		transform: rotate(-30deg);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.animate {
+		transform-origin: 22px 22px;
+		animation: donut-in 0.6s ease-out both;
+	}
+}

@@ -6,7 +6,6 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { environment } from '@config/environment';
-import { AuthService } from '@core/services';
 import { FaqDto, FaqProgresoDto } from '@features/intranet/pages/cross-role/ayuda/models/faq.models';
 import { AyudaQaFacade } from './ayuda-qa.facade';
 // #endregion
@@ -18,7 +17,13 @@ const FAQ_API = `${environment.apiUrl}/api/faq`;
 class FacadeHostComponent {}
 
 const FAQS: FaqDto[] = [
-	{ id: 1, pregunta: '¿Cómo cambio mi contraseña?', respuesta: 'Ve a tu perfil.', categoria: 'Común', wizard: null },
+	{
+		id: 1,
+		pregunta: '¿Cómo cambio mi contraseña?',
+		respuesta: 'Ve a tu perfil.',
+		categoria: 'Común',
+		wizard: null,
+	},
 	{
 		id: 2,
 		pregunta: '¿Cómo registro asistencia?',
@@ -39,7 +44,6 @@ describe('AyudaQaFacade', () => {
 				AyudaQaFacade,
 				provideHttpClient(),
 				provideHttpClientTesting(),
-				{ provide: AuthService, useValue: { currentUser: { rol: 'Profesor' } } },
 			],
 		});
 
@@ -122,54 +126,22 @@ describe('AyudaQaFacade', () => {
 			expect(ids()).toEqual([1]);
 		});
 
-		it('una palabra inexistente deja la lista vacía y los conteos en cero', () => {
+		it('una palabra inexistente deja la lista vacía', () => {
 			load([...FAQS, LOGIN]);
 			facade.setSearchTerm('zzz');
 			expect(ids()).toEqual([]);
-			expect([facade.paraTiCount(), facade.todasCount()]).toEqual([0, 0]);
 		});
 	});
 
-	it('«Para ti» solo deja la categoría del rol y «Común»', () => {
+	it('los chips de categoría cuentan con la búsqueda actual', () => {
 		load();
-
-		facade.setModoVista('para-ti');
-
-		expect(facade.faqs().map((f) => f.id)).toEqual([1, 2]);
-	});
-
-	it('los conteos de «Para ti» y «Todas» coinciden con lo que muestra la lista en cada modo', () => {
-		load();
-
-		facade.setSearchTerm('cómo');
-		const paraTi = facade.paraTiCount();
-		const todas = facade.todasCount();
-
-		facade.setModoVista('para-ti');
-		expect(facade.faqs()).toHaveLength(paraTi);
-		facade.setModoVista('todas');
-		expect(facade.faqs()).toHaveLength(todas);
-		expect([paraTi, todas]).toEqual([2, 3]);
-	});
-
-	it('los conteos respetan la categoría y la búsqueda activas', () => {
-		load();
-
-		facade.setCategoria('Estudiante');
-
-		expect(facade.todasCount()).toBe(1);
-		expect(facade.paraTiCount()).toBe(0);
-	});
-
-	it('los chips de categoría cuentan con el modo y la búsqueda actuales', () => {
-		load();
-		facade.setModoVista('para-ti');
 
 		const chips = facade.categoriaChips();
 
 		expect(chips).toEqual([
-			{ value: null, count: 2 },
+			{ value: null, count: 3 },
 			{ value: 'Común', count: 1 },
+			{ value: 'Estudiante', count: 1 },
 			{ value: 'Profesor', count: 1 },
 		]);
 	});
@@ -189,40 +161,36 @@ describe('AyudaQaFacade', () => {
 		expect(facade.isFiltering()).toBe(false);
 	});
 
-	it('clearFilters devuelve búsqueda, categoría y modo al estado inicial; hasActiveFilters lo refleja', () => {
+	it('clearFilters devuelve búsqueda y categoría al estado inicial; hasActiveFilters lo refleja', () => {
 		load();
 		expect(facade.hasActiveFilters()).toBe(false);
 
-		facade.setModoVista('para-ti');
+		facade.setSearchTerm('notas');
 		expect(facade.hasActiveFilters()).toBe(true);
 
-		facade.setSearchTerm('notas');
 		facade.setCategoria('Profesor');
 		facade.clearFilters();
 
 		expect(facade.hasActiveFilters()).toBe(false);
 		expect(facade.searchTerm()).toBe('');
 		expect(facade.categoria()).toBeNull();
-		expect(facade.modoVista()).toBe('todas');
-		expect(facade.todasCount()).toBe(facade.faqs().length);
+		expect(facade.faqs()).toHaveLength(3);
 	});
 
-	it('«más consultadas» usa las primeras preguntas del rol', () => {
+	it('«más consultadas» usa las primeras preguntas que la persona puede ver', () => {
 		load();
 
-		expect(facade.populares().map((f) => f.id)).toEqual([1, 2]);
+		expect(facade.populares().map((f) => f.id)).toEqual([1, 2, 3]);
 	});
 
 	it('seleccionar una pregunta oculta por los filtros los limpia para que se vea en la lista', () => {
 		load();
-		facade.setSearchTerm('notas');
-		facade.setModoVista('para-ti');
+		facade.setSearchTerm('asistencia');
 
 		facade.select(3);
 
 		expect(facade.selectedFaq()?.id).toBe(3);
 		expect(facade.searchTerm()).toBe('');
-		expect(facade.modoVista()).toBe('todas');
 		expect(facade.faqs().some((f) => f.id === 3)).toBe(true);
 	});
 
@@ -281,14 +249,14 @@ describe('AyudaQaFacade', () => {
 		load();
 		consultasReq().flush([FAQS[1], FAQS[0], FAQS[2]]);
 
-		expect(facade.populares().map((f) => f.id)).toEqual([2, 1]);
+		expect(facade.populares().map((f) => f.id)).toEqual([2, 1, 3]);
 	});
 
-	it('populares usa las primeras del rol si falla el orden del servidor', () => {
+	it('populares usa las primeras en el orden de siempre si falla el orden del servidor', () => {
 		load();
 		consultasReq().flush('fail', { status: 500, statusText: 'Server Error' });
 
-		expect(facade.populares().map((f) => f.id)).toEqual([1, 2]);
+		expect(facade.populares().map((f) => f.id)).toEqual([1, 2, 3]);
 	});
 
 	it('pinta el voto guardado en el servidor al volver a la pregunta', () => {

@@ -1,0 +1,107 @@
+@if (allowed && (loading() || hasData())) {
+	<section class="permisos-widget" aria-label="Resumen de permisos">
+		@if (loading()) {
+			<div class="permisos-widget__kpis">
+				@for (i of [1, 2, 3]; track i) {
+					<edu-skeleton height="5.5rem" />
+				}
+			</div>
+			<edu-skeleton height="3rem" />
+		} @else {
+			<div class="permisos-widget__top">
+				@if (kpis().length) {
+					<div class="permisos-widget__kpis">
+						@for (kpi of kpis(); track kpi.id) {
+							<article class="permisos-widget__kpi permisos-widget__kpi--{{ kpi.tone }}">
+								<span class="permisos-widget__kpi-title">{{ kpi.titulo }}</span>
+								<strong class="permisos-widget__kpi-value">{{ kpi.valor }}</strong>
+								<span class="permisos-widget__kpi-sub">{{ kpi.subtitulo }}</span>
+							</article>
+						}
+					</div>
+				}
+				@if (charts()?.donut; as donut) {
+					<figure class="permisos-widget__card">
+						<figcaption>Roles con capabilities</figcaption>
+						<app-chart-donut [segments]="donut" [centerValue]="'' + charts()!.donutTotal" centerLabel="roles" ariaTitle="Roles con y sin capabilities" />
+					</figure>
+				}
+			</div>
+			@if (charts(); as c) {
+				@if (c.heatmap || c.progress) {
+					<div class="permisos-widget__visuals">
+						@if (c.heatmap; as hm) {
+							<figure class="permisos-widget__card">
+								<figcaption>Acceso por rol y módulo</figcaption>
+								<table class="heatmap" [attr.aria-label]="hm.ariaLabel">
+									<thead>
+										<tr>
+											<th scope="col"><span class="sr-only">Rol</span></th>
+											@for (m of hm.modulos; track m) {
+												<th scope="col" class="heatmap__mod" [title]="m"><span>{{ m }}</span></th>
+											}
+										</tr>
+									</thead>
+									<tbody>
+										@for (r of hm.rows; track r.rolNombre) {
+											<tr>
+												<th scope="row" class="heatmap__rol" [title]="r.rolNombre">{{ r.rolNombre }}</th>
+												@for (cell of r.cells; track $index) {
+													<td class="heatmap__cell heatmap__cell--{{ cell.state }}" [title]="cell.label">
+														<span aria-hidden="true">{{ heatmapSymbol[cell.state] }}</span>
+														<span class="sr-only">{{ cell.label }}</span>
+													</td>
+												}
+											</tr>
+										}
+									</tbody>
+								</table>
+								<p class="heatmap__legend">
+									<span><b aria-hidden="true">●</b> Completo</span>
+									<span><b aria-hidden="true">◐</b> Parcial</span>
+									<span><b aria-hidden="true">○</b> Sin acceso</span>
+								</p>
+								@if (hm.hiddenRoles || hm.hiddenModulos) {
+									<p class="heatmap__more">
+										Se muestran {{ hm.rows.length }} roles y {{ hm.modulos.length }} módulos.
+										<a routerLink="/intranet/admin/permisos/roles">Ver la matriz completa</a>
+									</p>
+								}
+							</figure>
+						}
+						@if (c.progress; as pr) {
+							<figure class="permisos-widget__card">
+								<app-block-illustration kind="permisos" class="permisos-widget__art" />
+								<figcaption>Documentación del catálogo</figcaption>
+								<app-chart-progress [value]="pr.value" [goal]="pr.goal" label="Capabilities con descripción" />
+								<p class="permisos-widget__hint">Una descripción clara ayuda a decidir qué acceso dar a cada rol.</p>
+							</figure>
+						}
+					</div>
+				}
+			}
+			<div class="permisos-widget__attention">
+				<div class="permisos-widget__attention-head">
+					<h3>Requiere atención</h3>
+					<button type="button" class="permisos-widget__refresh" (click)="load(true)" aria-label="Actualizar resumen">
+						<i class="pi pi-refresh" aria-hidden="true"></i>
+					</button>
+				</div>
+				@if (atencion().length) {
+					<ul>
+						@for (fila of atencion(); track fila.id) {
+							<li>
+								<a [routerLink]="fila.ruta">
+									<span>{{ fila.texto }}</span>
+									<i class="pi pi-chevron-right" aria-hidden="true"></i>
+								</a>
+							</li>
+						}
+					</ul>
+				} @else {
+					<p class="permisos-widget__ok"><i class="pi pi-check-circle" aria-hidden="true"></i> Todo en orden</p>
+				}
+			</div>
+		}
+	</section>
+}

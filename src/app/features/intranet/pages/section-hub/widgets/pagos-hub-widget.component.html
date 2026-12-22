@@ -1,0 +1,64 @@
+@if (allowed && (loading() || hasData())) {
+	<section class="pagos-widget" aria-label="Resumen de pagos">
+		@if (loading()) {
+			<div class="pagos-widget__kpis">
+				@for (i of [1, 2, 3]; track i) {
+					<edu-skeleton height="5.5rem" />
+				}
+			</div>
+			<edu-skeleton height="3rem" />
+		} @else {
+			@if (kpis().length) {
+				<div class="pagos-widget__overview">
+					<div class="pagos-widget__kpis">
+						@for (kpi of kpis(); track kpi.id) {
+							<article class="pagos-widget__kpi pagos-widget__kpi--{{ kpi.tone }}">
+								<span class="pagos-widget__kpi-title">{{ kpi.titulo }}</span>
+								<strong class="pagos-widget__kpi-value">{{ kpi.valor }}</strong>
+								<span class="pagos-widget__kpi-sub">{{ kpi.subtitulo }}</span>
+							</article>
+						}
+					</div>
+					@if (situacion().length || aging().length) {
+						<div class="pagos-widget__charts">
+							@if (situacion().length) {
+								<div class="pagos-widget__chart">
+									<h3>Alumnos por situación</h3>
+									<app-chart-stacked-bar [segments]="situacion()" ariaTitle="Alumnos por situación de pago" />
+								</div>
+							}
+							@if (aging().length) {
+								<div class="pagos-widget__chart">
+									<h3>Antigüedad de la deuda</h3>
+									<app-chart-bars [items]="aging()" orientation="vertical" ariaTitle="Alumnos con deuda por antigüedad" />
+								</div>
+							}
+						</div>
+					}
+				</div>
+			}
+			<div class="pagos-widget__attention">
+				<div class="pagos-widget__attention-head">
+					<h3>Requiere atención</h3>
+					<button type="button" class="pagos-widget__refresh" (click)="load(true)" aria-label="Actualizar resumen">
+						<i class="pi pi-refresh" aria-hidden="true"></i>
+					</button>
+				</div>
+				@if (atencion().length) {
+					<ul>
+						@for (fila of atencion(); track fila.id) {
+							<li>
+								<a [routerLink]="fila.ruta">
+									<span>{{ fila.texto }}</span>
+									<i class="pi pi-chevron-right" aria-hidden="true"></i>
+								</a>
+							</li>
+						}
+					</ul>
+				} @else {
+					<p class="pagos-widget__ok"><i class="pi pi-check-circle" aria-hidden="true"></i> Todo en orden</p>
+				}
+			</div>
+		}
+	</section>
+}

@@ -145,6 +145,29 @@
 								(ngModelChange)="updatePasoImagen($index, $event)"
 								data-info-anchor="admin-faq-form-paso-imagen-input"
 							/>
+							<div class="wizard-step-image">
+								<input
+									type="file"
+									accept="image/jpeg,image/png,image/webp"
+									hidden
+									#archivoPaso
+									(change)="onImagenPasoSeleccionada($index, $event)"
+								/>
+								<edu-button
+									type="button"
+									label="Subir imagen"
+									icon="pi pi-upload"
+									severity="secondary"
+									size="small"
+									[loading]="subiendoPaso() === $index"
+									(click)="archivoPaso.click()"
+									[pt]="{ root: { 'aria-label': 'Subir imagen del paso ' + ($index + 1) } }"
+									data-info-anchor="admin-faq-form-paso-imagen-subir-btn"
+								/>
+								@if (paso.imagenUrl) {
+									<img class="wizard-step-image__preview" [src]="paso.imagenUrl" [alt]="'Imagen del paso ' + ($index + 1)" />
+								}
+							</div>
 						</div>
 						<div class="wizard-step-actions">
 							<edu-button

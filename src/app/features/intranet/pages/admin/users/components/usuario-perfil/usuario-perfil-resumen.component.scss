@@ -1,0 +1,146 @@
+:host {
+	display: block;
+	min-width: 0;
+}
+
+.resumen {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.resumen__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 12px;
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	min-width: 0;
+	padding: 14px;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 12px;
+	background: var(--surface-card);
+}
+
+.card__title {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin: 0;
+	font-size: 0.875rem;
+	font-weight: 700;
+	color: var(--eduui-brand-ink);
+}
+
+.card__title i {
+	color: var(--eduui-brand-primary-text);
+}
+
+.card__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.card__empty {
+	margin: 0;
+	font-size: 0.8125rem;
+	color: var(--text-color-secondary);
+}
+
+.figures {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+	gap: 10px;
+	margin: 0;
+}
+
+.figures dt {
+	font-size: 0.75rem;
+	color: var(--text-color-secondary);
+}
+
+.figures dd {
+	margin: 2px 0 0;
+	font-size: 1.0625rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-color);
+}
+
+.facts {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+}
+
+.facts dt {
+	font-size: 0.75rem;
+	color: var(--text-color-secondary);
+}
+
+.facts dd {
+	margin: 2px 0 0;
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+	color: var(--text-color);
+}
+
+.links {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 8px;
+}
+
+.link {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 44px;
+	padding: 10px 12px;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 10px;
+	background: var(--surface-card);
+	text-decoration: none;
+	color: var(--text-color);
+}
+
+.link:hover {
+	border-color: var(--eduui-brand-primary-text);
+}
+
+.link:focus-visible {
+	outline: 2px solid var(--eduui-brand-primary-text);
+	outline-offset: 2px;
+}
+
+.link > i:first-child {
+	color: var(--eduui-brand-primary-text);
+}
+
+.link__text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.link__label {
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.link__desc {
+	font-size: 0.75rem;
+	color: var(--text-color-secondary);
+}
+
+.link__go {
+	font-size: 0.75rem;
+	color: var(--text-color-secondary);
+}

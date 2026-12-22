@@ -1,0 +1,61 @@
+@if (allowed && (loading() || hasData())) {
+	<section class="personas-widget" aria-label="Resumen de personas">
+		@if (loading()) {
+			<div class="personas-widget__kpis">
+				@for (i of [1, 2, 3]; track i) {
+					<edu-skeleton height="5.5rem" />
+				}
+			</div>
+			<edu-skeleton height="3rem" />
+		} @else {
+			<div class="personas-widget__top">
+				@if (kpis().length) {
+					<div class="personas-widget__kpis">
+						@for (kpi of kpis(); track kpi.id) {
+							<article class="personas-widget__kpi personas-widget__kpi--{{ kpi.tone }}">
+								<span class="personas-widget__kpi-title">{{ kpi.titulo }}</span>
+								<strong class="personas-widget__kpi-value">{{ kpi.valor }}</strong>
+								<span class="personas-widget__kpi-sub">{{ kpi.subtitulo }}</span>
+							</article>
+						}
+					</div>
+				}
+				@if (charts()?.donut; as donut) {
+					<figure class="personas-widget__card">
+						<app-block-illustration kind="personas" class="personas-widget__art" />
+						<figcaption>Personas por rol</figcaption>
+						<app-chart-donut [segments]="donut" [centerValue]="'' + charts()!.donutTotal" centerLabel="personas" ariaTitle="Personas por rol" />
+					</figure>
+				}
+			</div>
+			@if (charts()?.calidad; as calidad) {
+				<figure class="personas-widget__card">
+					<figcaption>Calidad de datos</figcaption>
+					<app-chart-bars [items]="calidad" orientation="horizontal" ariaTitle="Casos de calidad de datos" />
+				</figure>
+			}
+			<div class="personas-widget__attention">
+				<div class="personas-widget__attention-head">
+					<h3>Requiere atención</h3>
+					<button type="button" class="personas-widget__refresh" (click)="load(true)" aria-label="Actualizar resumen">
+						<i class="pi pi-refresh" aria-hidden="true"></i>
+					</button>
+				</div>
+				@if (atencion().length) {
+					<ul>
+						@for (fila of atencion(); track fila.id) {
+							<li>
+								<a [routerLink]="fila.ruta" [queryParams]="fila.queryParams">
+									<span>{{ fila.texto }}</span>
+									<i class="pi pi-chevron-right" aria-hidden="true"></i>
+								</a>
+							</li>
+						}
+					</ul>
+				} @else {
+					<p class="personas-widget__ok"><i class="pi pi-check-circle" aria-hidden="true"></i> Todo en orden</p>
+				}
+			</div>
+		}
+	</section>
+}

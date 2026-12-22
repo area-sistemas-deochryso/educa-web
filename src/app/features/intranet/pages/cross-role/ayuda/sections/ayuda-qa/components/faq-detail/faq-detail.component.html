@@ -22,6 +22,12 @@
 		}
 	}
 
+	@if (faq().wizard?.pasos?.length) {
+		<div class="faq-detail__download">
+			<app-faq-documento-button [faqId]="faq().id" label="Descargar esta guía en Word" />
+		</div>
+	}
+
 	<div class="faq-detail__feedback" role="group" aria-label="¿Te sirvió esta respuesta?">
 		<span class="faq-detail__feedback-label">¿Te sirvió esta respuesta?</span>
 		<edu-button

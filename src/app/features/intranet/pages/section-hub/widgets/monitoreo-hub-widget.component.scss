@@ -1,0 +1,170 @@
+:host {
+	display: block;
+}
+
+.monitoreo-widget {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+
+	&__top {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+		align-items: start;
+
+		@media (min-width: 64rem) {
+			&:has(.monitoreo-widget__charts) {
+				grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+			}
+		}
+	}
+
+	&__summary {
+		min-width: 0;
+	}
+
+	&__charts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: 0.75rem;
+		min-width: 0;
+	}
+
+	&__chart {
+		min-width: 0;
+		padding: 0.85rem 1rem;
+		border: 1px solid var(--surface-border);
+		border-radius: 0.75rem;
+		background: var(--surface-card);
+
+		h3 {
+			margin: 0 0 0.5rem;
+			font-size: 0.9rem;
+			color: var(--text-color-secondary);
+
+			span {
+				font-weight: 400;
+			}
+		}
+	}
+
+	&__kpis {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+		gap: 0.75rem;
+	}
+
+	&__kpi {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		padding: 0.85rem 1rem;
+		border: 1px solid var(--surface-border);
+		border-radius: 0.75rem;
+		background: var(--surface-card);
+
+		&-title,
+		&-sub {
+			font-size: 0.8rem;
+			color: var(--text-color-secondary);
+		}
+
+		&-value {
+			font-size: 1.75rem;
+			line-height: 1.2;
+			color: var(--eduui-brand-ink);
+		}
+
+		&--danger {
+			background: var(--eduui-status-danger-bg);
+			border-color: var(--eduui-status-danger-border);
+
+			.monitoreo-widget__kpi-value {
+				color: var(--eduui-status-danger-fg);
+			}
+		}
+
+		&--warn {
+			background: var(--eduui-status-warn-bg);
+			border-color: var(--eduui-status-warn-border);
+
+			.monitoreo-widget__kpi-value {
+				color: var(--eduui-status-warn-fg);
+			}
+		}
+
+		&--success {
+			background: var(--eduui-status-success-bg);
+			border-color: var(--eduui-status-success-border);
+
+			.monitoreo-widget__kpi-value {
+				color: var(--eduui-status-success-fg);
+			}
+		}
+	}
+
+	&__attention {
+		border: 1px solid var(--surface-border);
+		border-radius: 0.75rem;
+		background: var(--surface-card);
+		padding: 0.5rem 0.5rem 0.25rem;
+
+		ul {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+		}
+
+		a {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 0.75rem;
+			padding: 0.65rem 0.75rem;
+			border-radius: 0.5rem;
+			color: var(--eduui-brand-ink);
+			text-decoration: none;
+
+			&:hover {
+				background: var(--surface-100);
+			}
+
+			&:focus-visible {
+				outline: 2px solid var(--eduui-brand-primary-text);
+			}
+		}
+	}
+
+	&__attention-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0.25rem 0.75rem;
+
+		h3 {
+			margin: 0;
+			font-size: 0.9rem;
+			color: var(--text-color-secondary);
+		}
+	}
+
+	&__refresh {
+		border: 0;
+		background: transparent;
+		color: var(--text-color-secondary);
+		cursor: pointer;
+		padding: 0.25rem 0.4rem;
+		border-radius: 0.4rem;
+
+		&:hover {
+			background: var(--surface-100);
+		}
+	}
+
+	&__ok {
+		margin: 0;
+		padding: 0.65rem 0.75rem;
+		color: var(--eduui-status-success-fg);
+	}
+}

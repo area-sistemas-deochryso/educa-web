@@ -1,8 +1,8 @@
 <!-- #region Template -->
-<div class="usuarios-container">
-	<!-- * Header with search + contextual "Nuevo" + overflow menu -->
+<div class="directory">
+	<!-- * Header: título con conteos, Nueva persona y menú de acciones (⋮: importar, exportar, validar, refrescar) -->
 	<app-users-header
-		[activeTab]="vm().activeTab"
+		[subtitle]="subtitle()"
 		[showMigration]="canMigrarContrasenas() && !migracionCompletada()"
 		[migrationLoading]="migracionLoading()"
 		[migrationSpotlight]="migrationPhase() === 'spotlight'"
@@ -29,75 +29,55 @@
 		</div>
 	}
 
-	<!-- * Compact stat bar with clickable role badges -->
-	@if (!vm().statsReady) {
-		<app-users-stats-skeleton />
-	} @else if (vm().hasEstadisticas) {
-		<app-users-stats
-			[estadisticas]="vm().estadisticas!"
-			[activeTab]="vm().activeTab"
-			(tabChange)="onTabChange($event)"
-		/>
-	}
-
-	<!-- * Filters: search + estado + salón (visible when relevant) -->
+	<!-- * Paso 1: filtros (chips con conteo) y tabla de personas a ancho completo -->
 	<app-users-filters
+		[estadisticas]="vm().estadisticas"
+		[activeTab]="vm().activeTab"
+		[filterRol]="vm().filterRol"
 		[searchTerm]="vm().searchTerm"
 		[filterEstado]="vm().filterEstado"
 		[filterSalonId]="vm().filterSalonId"
 		[filterSinCorreoApoderado]="vm().filterSinCorreoApoderado"
 		[salones]="vm().salonesFilter"
-		[options]="filterOptions"
-		[activeTab]="vm().activeTab"
+		[sortKey]="sortKey()"
+		(tabChange)="onTabChange($event)"
+		(cargoChange)="onCargoChange($event)"
 		(searchChange)="onSearchChange($event)"
-		(filterEstadoChange)="onFilterEstadoChange($event)"
-		(filterSalonIdChange)="onFilterSalonIdChange($event)"
-		(filterSinCorreoApoderadoChange)="onFilterSinCorreoApoderadoChange($event)"
+		(estadoChange)="onFilterEstadoChange($event)"
+		(salonChange)="onFilterSalonIdChange($event)"
+		(sinCorreoApoderadoChange)="onFilterSinCorreoApoderadoChange($event)"
+		(sortChange)="onSortChange($event)"
 		(clearFilters)="onClearFilters()"
 	/>
 
-	<!-- * Table with row expansion -->
-	@if (!vm().tableReady) {
-		<app-users-table-skeleton />
-	} @else if (vm().error) {
+	@if (vm().error) {
 		<app-error-state [message]="vm().error!" (retry)="dataFacade.loadData()" />
 	} @else {
-		<app-users-table
+		<app-users-list
 			[usuarios]="vm().usuarios"
 			[loading]="vm().loading"
+			[skeleton]="!vm().tableReady"
 			[totalRecords]="vm().totalRecords"
 			[rows]="vm().pageSize"
 			[first]="(vm().page - 1) * vm().pageSize"
-			[activeTab]="vm().activeTab"
-			[sortField]="vm().sortField"
-			[sortOrder]="vm().sortOrder"
+			[selectedKey]="selectedKey()"
 			[pendingSaveKeys]="vm().pendingSaveKeys"
-			(view)="onViewUsuario($event)"
-			(edit)="onEditUsuario($event)"
-			(toggleEstado)="onToggleEstado($event)"
-			(lazyLoad)="onLazyLoad($event)"
-			(copyDni)="onCopyDni($event)"
+			(selectUsuario)="onSelectUsuario($event)"
+			(pageChange)="onPageChange($event)"
 		/>
 	}
 </div>
 
-<!-- * Read-only detail drawer (B5 "ver" action) -->
-<app-user-detail-drawer
-	[visible]="vm().detailDrawerVisible"
-	[usuario]="vm().selectedUsuario"
-	(visibleChange)="onCloseDetailDrawer()"
-	(closeDrawer)="onCloseDetailDrawer()"
-	(edit)="onEditFromDetailDrawer()"
-/>
-
-<!-- * Create/Edit form dialog -->
-<app-user-form-dialog
-	[visible]="vm().dialogVisible"
+<!-- * Paso 2: la persona elegida (o el alta) se ve y se edita en este modal. Siempre en el DOM. -->
+<app-usuario-modal
+	[visible]="modalOpen()"
+	[usuario]="vm().isEditing ? vm().selectedUsuario : null"
 	[isEditing]="vm().isEditing"
 	[formData]="formData()"
 	[errors]="formErrors()"
 	[isFormValid]="vm().isFormValid"
-	[loading]="vm().loading"
+	[dirty]="vm().isDirty"
+	[saving]="modalSaving()"
 	[salones]="vm().salones"
 	[sedes]="vm().sedes"
 	[profesorCursos]="vm().profesorCursos"
@@ -105,13 +85,15 @@
 	[profesorCursosLoading]="vm().profesorCursosLoading"
 	[matriculaOferta]="matriculaOferta()"
 	[ofreceMatricula]="puedeOfrecerMatricula()"
-	(ofertaTerminada)="onOfertaTerminada()"
-	(visibleChange)="onDialogVisibleChange($event)"
+	[formKey]="formKey()"
 	(fieldChange)="onFormFieldChange($event)"
 	(save)="onSaveUsuario()"
-	(cancelDialog)="onCancelDialog()"
+	(discard)="onDiscard()"
+	(closeModal)="onCloseModal()"
+	(toggleEstado)="onToggleSelectedEstado()"
 	(asignarCursos)="onAsignarCursos($event)"
 	(desasignarCurso)="onDesasignarCurso($event)"
+	(ofertaTerminada)="onOfertaTerminada()"
 />
 
 <!-- * Confirmation dialog host -->

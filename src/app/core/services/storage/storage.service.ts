@@ -431,6 +431,16 @@ export class StorageService {
 	}
 	// #endregion
 
+	// #region LOGIN LAST ROLE
+	getLoginLastRole(): string | null {
+		return this.preferences.getLoginLastRole();
+	}
+
+	setLoginLastRole(role: string): void {
+		this.preferences.setLoginLastRole(role);
+	}
+	// #endregion
+
 	// #region CORRELATION HUB VIEW MODE (Plan 41 F1)
 	getCorrelationViewMode(): CorrelationViewMode {
 		return this.preferences.getCorrelationViewMode();

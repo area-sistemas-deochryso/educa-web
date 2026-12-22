@@ -2,6 +2,7 @@
 // #region Imports
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { UsuarioBusqueda } from '@core/services';
@@ -199,6 +200,34 @@ describe('PermissionsUsersComponent unsaved changes', () => {
 			const dirty = new Event('beforeunload', { cancelable: true });
 			window.dispatchEvent(dirty);
 			expect(dirty.defaultPrevented).toBe(true);
+		});
+	});
+	describe('?usuario= deep link', () => {
+		function createWithQuery(query: Record<string, string>): PermissionsUsersComponent {
+			TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } });
+			const component = create();
+			component.ngOnInit();
+			return component;
+		}
+
+		it('selects the person and their role once the catalog brings the roles', () => {
+			vm.set(buildVm({ selectedUsuario: null, selectedRolId: null }));
+			createWithQuery({ usuario: '7', dni: '123', nombre: 'ANA', rol: 'Profesor' });
+
+			expect(facade.selectUsuario).not.toHaveBeenCalled();
+			vm.set(buildVm({ selectedUsuario: null, selectedRolId: null, roles: [{ label: 'Profesor', value: 5 }] }));
+			TestBed.tick();
+
+			expect(facade.selectUsuario).toHaveBeenCalledWith({ id: 7, nombreCompleto: 'ANA', rol: 'Profesor', dni: '123' });
+			expect(facade.setSelectedRolId).toHaveBeenCalledWith(5);
+		});
+
+		it('ignores an invalid id', () => {
+			vm.set(buildVm({ roles: [{ label: 'Profesor', value: 5 }] }));
+			createWithQuery({ usuario: 'abc' });
+			TestBed.tick();
+
+			expect(facade.selectUsuario).not.toHaveBeenCalled();
 		});
 	});
 });

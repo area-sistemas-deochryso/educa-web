@@ -1,13 +1,44 @@
 <edu-toast />
 
 <header class="ticket-intro">
-	<h3 class="ticket-intro__title">¿Algo no funciona? Cuéntanos qué pasó</h3>
-	<p class="ticket-intro__text">
-		El equipo de soporte revisará tu solicitud. Antes de enviarla, mira si las
-		<a routerLink="../qa" class="ticket-intro__link">preguntas frecuentes</a> ya lo resuelven.
-	</p>
+	<div class="ticket-intro__copy">
+		<h3 class="ticket-intro__title">{{ vista() === 'nuevo' ? '¿Algo no funciona? Cuéntanos qué pasó' : 'Tus solicitudes de soporte' }}</h3>
+		<p class="ticket-intro__text">
+			@if (vista() === 'nuevo') {
+				El equipo de soporte revisará tu solicitud. Antes de enviarla, mira si las
+				<a routerLink="../qa" class="ticket-intro__link">preguntas frecuentes</a> ya lo resuelven.
+			} @else {
+				Revisa en qué estado va cada ticket que enviaste. Si es algo nuevo, genera uno.
+			}
+		</p>
+	</div>
+
+	<div class="ticket-switch" role="group" aria-label="Qué quieres hacer">
+		<button
+			type="button"
+			class="ticket-switch__btn"
+			[class.ticket-switch__btn--active]="vista() === 'lista'"
+			[attr.aria-pressed]="vista() === 'lista'"
+			(click)="irALista()"
+		>
+			<i class="pi pi-list" aria-hidden="true"></i> Mis tickets
+			@if (abiertos() > 0) {
+				<span class="ticket-switch__badge" [attr.aria-label]="abiertos() + ' sin resolver'">{{ abiertos() }}</span>
+			}
+		</button>
+		<button
+			type="button"
+			class="ticket-switch__btn"
+			[class.ticket-switch__btn--active]="vista() === 'nuevo'"
+			[attr.aria-pressed]="vista() === 'nuevo'"
+			(click)="irANuevo()"
+		>
+			<i class="pi pi-plus" aria-hidden="true"></i> Generar ticket
+		</button>
+	</div>
 </header>
 
+@if (vista() === 'nuevo') {
 <div class="ticket-layout">
 	<!-- #region Formulario de creación -->
 	<section class="ticket-form">
@@ -68,6 +99,7 @@
 				[loading]="submitting()"
 				(click)="onSubmit()"
 			/>
+			<edu-button label="Cancelar" severity="secondary" [outlined]="true" [disabled]="submitting()" (click)="irALista()" />
 			@if (!canSubmit() && !submitting()) {
 				<p class="ticket-form__why">
 					{{ tipoId() === null ? 'Elige un tipo de problema' : 'Escribe al menos ' + descripcionMin + ' caracteres en la descripción' }}
@@ -105,6 +137,7 @@
 	<!-- #endregion -->
 </div>
 
+} @else {
 <!-- #region Historial -->
 <section class="ticket-history">
 	<div class="ticket-history__head">
@@ -112,6 +145,7 @@
 		@if (!loading() && !error() && tickets().length > 0) {
 			<span class="ticket-history__count">{{ tickets().length }}</span>
 		}
+		<edu-button class="ticket-history__new" label="Generar ticket" icon="pi pi-plus" (click)="irANuevo()" />
 	</div>
 
 	@if (loading()) {
@@ -128,6 +162,7 @@
 			<i class="pi pi-ticket ticket-history__empty-icon" aria-hidden="true"></i>
 			<p class="ticket-history__empty-title">Todavía no generaste ningún ticket.</p>
 			<p class="ticket-history__empty-text">Cuando envíes uno, podrás seguir aquí su estado.</p>
+			<edu-button class="ticket-history__empty-cta" label="Generar mi primer ticket" icon="pi pi-plus" (click)="irANuevo()" />
 		</div>
 	} @else if (isMobile()) {
 		<app-mobile-card-list [items]="tickets()" [pageSize]="5">
@@ -164,3 +199,4 @@
 	}
 </section>
 <!-- #endregion -->
+}

@@ -6,6 +6,9 @@ import { environment } from '@config/environment';
 import { UserPermissionsService } from '@core/services';
 import { ConclusionBlockComponent, PageContainerComponent, ToneChipComponent } from '@shared/components';
 
+import { HubHeroComponent } from '../../section-hub/hub-hero/hub-hero.component';
+import { HubSiblingsNavComponent } from '../../section-hub/hub-siblings-nav.component';
+import { type HubPrimaryAction, resolveHubTheme } from '../../section-hub/hub-themes';
 import { EmailMonitoreoFacade } from '../email-outbox-dashboard-dia/services';
 import { EmailDeferFailBannerComponent } from '../email-outbox-shared';
 import { DomainId } from './models/monitoreo-hub-badges.models';
@@ -33,6 +36,8 @@ interface HubDomain {
 		PageContainerComponent,
 		ToneChipComponent,
 		MonitoreoNavComponent,
+		HubSiblingsNavComponent,
+		HubHeroComponent,
 	],
 	templateUrl: './monitoreo-hub.component.html',
 	styleUrl: './monitoreo-hub.component.scss',
@@ -47,6 +52,7 @@ export class MonitoreoHubComponent {
 	// #endregion
 
 	readonly badgesLoading = this.badgesFacade.loading;
+	protected readonly theme = resolveHubTheme('administrador', 'Monitoreo');
 
 	// #region Refresh timestamp
 	private readonly _now = signal(Date.now());
@@ -69,6 +75,15 @@ export class MonitoreoHubComponent {
 	}
 
 	// #region Derivados
+	/** Acción principal del hero: Errores si el usuario puede abrirlo; si no, la Bandeja de correos. */
+	readonly primaryAction = computed<HubPrimaryAction | null>(() => {
+		const tiles = this.domains().flatMap((d) => d.tiles);
+		const tile =
+			tiles.find((t) => t.route === this.theme.primaryRoute) ??
+			tiles.find((t) => t.route === '/intranet/admin/monitoreo/correos/bandeja');
+		return tile ? { label: tile.label, route: tile.route } : null;
+	});
+
 	/** Solo las páginas que este usuario puede abrir. */
 	readonly domains = computed<HubDomain[]>(() => {
 		this.userPermisos.loaded();

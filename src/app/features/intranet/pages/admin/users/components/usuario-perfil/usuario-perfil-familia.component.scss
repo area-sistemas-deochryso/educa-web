@@ -1,0 +1,94 @@
+:host {
+	display: block;
+	min-width: 0;
+}
+
+.familia {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 14px;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 12px;
+	background: var(--surface-card);
+}
+
+.familia__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.familia__title {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin: 0;
+	font-size: 0.875rem;
+	font-weight: 700;
+	color: var(--eduui-brand-ink);
+}
+
+.familia__title i {
+	color: var(--eduui-brand-primary-text);
+}
+
+.facts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 12px;
+	margin: 0;
+}
+
+.facts dt {
+	font-size: 0.75rem;
+	color: var(--text-color-secondary);
+}
+
+.facts dd {
+	margin: 2px 0 0;
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+	color: var(--text-color);
+}
+
+.contact {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 44px;
+	color: var(--eduui-brand-primary-text);
+	text-decoration: underline;
+}
+
+.contact:focus-visible {
+	outline: 2px solid var(--eduui-brand-primary-text);
+	outline-offset: 2px;
+}
+
+.familia__form {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 12px;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.field label {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: var(--text-color);
+}
+
+.familia__hint {
+	grid-column: 1 / -1;
+	margin: 0;
+	font-size: 0.75rem;
+	color: var(--text-color-secondary);
+}

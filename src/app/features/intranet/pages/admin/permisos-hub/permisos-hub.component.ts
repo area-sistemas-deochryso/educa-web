@@ -9,6 +9,9 @@ import { PermissionsService } from '@core/services';
 import { UserPermissionsService } from '@core/services/permissions';
 import { ConclusionBlockComponent, PageContainerComponent } from '@shared/components';
 
+import { HubHeroComponent } from '../../section-hub/hub-hero/hub-hero.component';
+import { HubSiblingsNavComponent } from '../../section-hub/hub-siblings-nav.component';
+import { type HubPrimaryAction, resolveHubTheme } from '../../section-hub/hub-themes';
 import { PERMISOS_SECTIONS, type PermisosSection } from './permisos.catalog';
 import { PermisosNavComponent } from './permisos-nav.component';
 import { buildConclusion, buildStats, type PermisosStats } from './permisos-hub.summary';
@@ -19,7 +22,7 @@ import { buildPermisosMatrix, type PermisosMatrix } from './permisos-matrix';
 @Component({
 	selector: 'app-permisos-hub',
 	standalone: true,
-	imports: [NgTemplateOutlet, RouterLink, PageContainerComponent, ConclusionBlockComponent, PermisosNavComponent],
+	imports: [NgTemplateOutlet, RouterLink, PageContainerComponent, ConclusionBlockComponent, PermisosNavComponent, HubSiblingsNavComponent, HubHeroComponent],
 	templateUrl: './permisos-hub.component.html',
 	styleUrl: './permisos-hub.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +41,8 @@ export class PermisosHubComponent {
 	// #endregion
 
 	// #region Derivados
+	protected readonly theme = resolveHubTheme('administrador', 'Permisos');
+
 	readonly conclusion = computed(() => buildConclusion(this.stats(), this.loading()));
 
 	/** Solo las secciones que este usuario puede abrir (mismo criterio que la nav). */
@@ -46,6 +51,12 @@ export class PermisosHubComponent {
 		return PERMISOS_SECTIONS.filter(
 			(s) => this.userPermisos.hasCapability(s.capability) && this.userPermisos.tienePermiso(s.permissionPath),
 		);
+	});
+
+	/** Acción principal del hero: «Por Rol», solo si el usuario puede abrir Roles. */
+	readonly primaryAction = computed<HubPrimaryAction | null>(() => {
+		const roles = this.links().find((s) => s.id === 'roles');
+		return roles ? { label: 'Por Rol', route: '/intranet/admin/permisos/roles' } : null;
 	});
 
 	/** Las celdas de la matriz solo enlazan si el usuario puede abrir Roles. */

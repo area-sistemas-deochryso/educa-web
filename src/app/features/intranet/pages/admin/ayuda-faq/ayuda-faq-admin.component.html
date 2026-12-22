@@ -24,6 +24,26 @@
 			data-info-anchor="admin-faq-refrescar-btn"
 		/>
 
+		<input
+			type="file"
+			accept="image/jpeg,image/png,image/webp"
+			multiple
+			hidden
+			#capturas
+			(change)="onCapturasSeleccionadas($event)"
+		/>
+		<edu-button
+			label="Subir capturas"
+			icon="pi pi-images"
+			size="small"
+			severity="secondary"
+			[loading]="facade.subiendoImagen()"
+			eduTooltip="Sube varias capturas a la vez conservando sus nombres (reemplaza si ya existen)"
+			(click)="capturas.click()"
+			[pt]="{ root: { 'aria-label': 'Subir capturas para las guías' } }"
+			data-info-anchor="admin-faq-subir-capturas-btn"
+		/>
+
 		<edu-button
 			label="Nueva FAQ"
 			icon="pi pi-plus"

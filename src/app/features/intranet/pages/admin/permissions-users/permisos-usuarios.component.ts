@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 
 import { ConclusionBlockComponent, PageContainerComponent, type ConclusionTone } from '@shared/components';
 import type { HasPendingChanges } from '@core/guards';
@@ -51,6 +52,7 @@ interface RowState {
 export class PermissionsUsersComponent implements OnInit, HasPendingChanges {
 	private facade = inject(PermissionsUsersDataFacade);
 	private unsavedPrompt = inject(UnsavedChangesPromptService);
+	private readonly route = inject(ActivatedRoute, { optional: true });
 	readonly vm = this.facade.vm;
 	private scopesFacade = inject(CapabilityScopesFacade);
 	readonly scopes = this.scopesFacade.scopes;
@@ -83,9 +85,34 @@ export class PermissionsUsersComponent implements OnInit, HasPendingChanges {
 		return { tone: 'neutral', eyebrow, text: `${grants + denies} ${grants + denies === 1 ? 'excepción' : 'excepciones'} sobre su rol`, detail: `${parts.join(' · ')}. Efectivas: ${effective} capabilities.` };
 	});
 
+	/** Persona pedida por `?usuario=` (enlace desde el directorio); se aplica cuando el catálogo ya trae los roles. */
+	private pendingDeepLink: UsuarioBusqueda | null = null;
+
+	constructor() {
+		effect(() => {
+			const { roles } = this.vm();
+			if (!this.pendingDeepLink || roles.length === 0) return;
+			const usuario = this.pendingDeepLink;
+			this.pendingDeepLink = null;
+			this.facade.selectUsuario(usuario);
+			const rol = roles.find((r) => r.label.toLowerCase() === usuario.rol.toLowerCase());
+			if (rol) this.facade.setSelectedRolId(rol.value);
+		});
+	}
+
 	ngOnInit(): void {
+		this.pendingDeepLink = this.readUsuarioQueryParam();
 		this.facade.loadCatalogAndMatrix();
 		this.scopesFacade.load();
+	}
+
+	/** `?usuario=<id>` con `dni`, `nombre` y `rol` opcionales (los pone el enlace del directorio). */
+	private readUsuarioQueryParam(): UsuarioBusqueda | null {
+		const params = this.route?.snapshot.queryParamMap;
+		const id = Number(params?.get('usuario'));
+		if (!params || !Number.isInteger(id) || id <= 0) return null;
+		const dni = params.get('dni') ?? undefined;
+		return { id, nombreCompleto: params.get('nombre') ?? dni ?? `Usuario ${id}`, rol: params.get('rol') ?? '', dni };
 	}
 
 	refresh(): void {

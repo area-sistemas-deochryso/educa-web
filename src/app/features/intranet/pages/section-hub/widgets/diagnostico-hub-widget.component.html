@@ -1,0 +1,87 @@
+@if (allowed && (loading() || hasData())) {
+	<section class="pagos-widget" aria-label="Resumen de diagnóstico">
+		@if (loading()) {
+			<div class="pagos-widget__kpis">
+				@for (i of [1, 2, 3]; track i) {
+					<edu-skeleton height="5.5rem" />
+				}
+			</div>
+			<edu-skeleton height="3rem" />
+		} @else {
+			<div class="diag-layout" [class.diag-layout--solo]="!hasCharts()">
+				@if (kpis().length) {
+					<div class="diag-layout__kpis">
+						@for (kpi of kpis(); track kpi.id) {
+							<article class="pagos-widget__kpi pagos-widget__kpi--{{ kpi.tone }}">
+								<span class="pagos-widget__kpi-title">{{ kpi.titulo }}</span>
+								<strong class="pagos-widget__kpi-value">{{ kpi.valor }}</strong>
+								<span class="pagos-widget__kpi-sub">{{ kpi.subtitulo }}</span>
+							</article>
+						}
+					</div>
+				}
+				@if (hasCharts()) {
+					<div class="diag-charts">
+						<div class="diag-charts__art" aria-hidden="true">
+							<app-block-illustration kind="diagnostico" />
+						</div>
+						@if (threadGauge(); as g) {
+							<div class="diag-charts__item">
+								<app-chart-gauge
+									[value]="g.value"
+									[label]="g.label"
+									[max]="g.max"
+									[unit]="g.unit"
+									[thresholds]="g.thresholds"
+									direction="lower-better"
+								/>
+								<span class="diag-charts__detail">{{ g.detail }}</span>
+							</div>
+						}
+						@if (latGauge(); as g) {
+							<div class="diag-charts__item">
+								<app-chart-gauge
+									[value]="g.value"
+									[label]="g.label"
+									[max]="g.max"
+									[unit]="g.unit"
+									[thresholds]="g.thresholds"
+									direction="lower-better"
+								/>
+								<span class="diag-charts__detail">{{ g.detail }}</span>
+							</div>
+						}
+						@if (queryBars().length) {
+							<div class="diag-charts__queries">
+								<h3 class="diag-charts__title">Consultas lentas · CPU promedio (ms)</h3>
+								<app-chart-bars [items]="queryBars()" ariaTitle="Consultas más lentas por CPU promedio (ms)" />
+							</div>
+						}
+					</div>
+				}
+			</div>
+			<div class="pagos-widget__attention">
+				<div class="pagos-widget__attention-head">
+					<h3>Requiere atención</h3>
+					<button type="button" class="pagos-widget__refresh" (click)="load(true)" aria-label="Actualizar resumen">
+						<i class="pi pi-refresh" aria-hidden="true"></i>
+					</button>
+				</div>
+				@if (atencion().length) {
+					<ul>
+						@for (fila of atencion(); track fila.id) {
+							<li>
+								<a [routerLink]="fila.ruta">
+									<span>{{ fila.texto }}</span>
+									<i class="pi pi-chevron-right" aria-hidden="true"></i>
+								</a>
+							</li>
+						}
+					</ul>
+				} @else {
+					<p class="pagos-widget__ok"><i class="pi pi-check-circle" aria-hidden="true"></i> Todo en orden</p>
+				}
+			</div>
+		}
+	</section>
+}

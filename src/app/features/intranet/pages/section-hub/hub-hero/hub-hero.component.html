@@ -1,0 +1,28 @@
+<header class="hero" [style]="accentVars()">
+	<div class="hero__text">
+		@if (eyebrow(); as e) {
+			<span class="hero__eyebrow">{{ e }}</span>
+		}
+		<h2 class="hero__title">{{ title() }}</h2>
+		@if (subtitle(); as s) {
+			<p class="hero__subtitle">{{ s }}</p>
+		}
+		@if (meta(); as m) {
+			<p class="hero__meta">{{ m }}</p>
+		}
+		@if (primaryAction(); as action) {
+			<a
+				class="hero__cta"
+				[routerLink]="action.route"
+				[queryParams]="action.queryParams"
+				data-info-anchor="section-hub-primary-action"
+			>
+				{{ action.label }}
+				<i class="pi pi-arrow-right" aria-hidden="true"></i>
+			</a>
+		}
+	</div>
+	<div class="hero__art">
+		<app-hub-illustration [kind]="theme().illustration" />
+	</div>
+</header>

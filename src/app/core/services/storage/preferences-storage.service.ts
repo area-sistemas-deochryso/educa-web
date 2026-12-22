@@ -53,6 +53,9 @@ const PREFERENCES_KEYS = {
 	// Plan 41 F1 — correlation hub view mode (timeline vs section)
 	CORRELATION_VIEW_MODE: 'educa_pref_correlation_view_mode',
 
+	// Login — último rol usado (se salta el paso de elegir rol)
+	LOGIN_LAST_ROLE: 'educa_pref_login_last_role',
+
 	// Plan 41 Chat 11 — correlation hub auto-refresh opt-in
 	CORRELATION_AUTO_REFRESH: 'educa_pref_correlation_auto_refresh',
 
@@ -669,6 +672,17 @@ export class PreferencesStorageService {
 
 	setCorrelationViewMode(mode: CorrelationViewMode): void {
 		this.setItem(PREFERENCES_KEYS.CORRELATION_VIEW_MODE, mode);
+	}
+
+	// #endregion
+	// #region LOGIN LAST ROLE
+
+	getLoginLastRole(): string | null {
+		return this.getItem(PREFERENCES_KEYS.LOGIN_LAST_ROLE);
+	}
+
+	setLoginLastRole(role: string): void {
+		this.setItem(PREFERENCES_KEYS.LOGIN_LAST_ROLE, role);
 	}
 
 	// #endregion

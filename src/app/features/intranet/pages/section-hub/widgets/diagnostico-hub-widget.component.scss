@@ -1,0 +1,74 @@
+// Layout de gráficos del widget de Diagnóstico (se suma a los estilos de tarjetas compartidos con Pagos).
+.diag-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.75rem;
+
+	&__kpis {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+		gap: 0.75rem;
+		align-content: start;
+	}
+}
+
+@media (min-width: 992px) {
+	.diag-layout:not(.diag-layout--solo) {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		align-items: start;
+
+		.diag-layout__kpis {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+}
+
+.diag-charts {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+	gap: 0.75rem 1rem;
+	padding: 0.85rem 1rem;
+	border: 1px solid var(--surface-border);
+	border-radius: 0.75rem;
+	background: var(--surface-card);
+
+	&__art {
+		position: absolute;
+		top: 0.5rem;
+		right: 0.5rem;
+		width: 2.5rem;
+		height: 2.5rem;
+		padding: 0.4rem;
+		border-radius: 12px;
+		background: var(--eduui-brand-primary-soft-bg);
+		color: var(--eduui-brand-primary-soft-fg);
+		pointer-events: none;
+	}
+
+	&__item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.15rem;
+		min-width: 0;
+	}
+
+	&__detail {
+		font-size: 0.8rem;
+		color: var(--text-color-secondary);
+		text-align: center;
+	}
+
+	&__queries {
+		grid-column: 1 / -1;
+		min-width: 0;
+	}
+
+	&__title {
+		margin: 0 0 0.5rem;
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--text-color-secondary);
+	}
+}

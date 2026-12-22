@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Razón: store del Directorio de personas: el panel de detalle (selección, borrador, validaciones y viewmodel) vive en un solo store por diseño, igual que permisos-roles; partirlo obliga a duplicar el viewmodel entre dos clases. */
 import { Injectable, computed, inject, signal } from '@angular/core';
 
 import { SalonListDto } from '@features/intranet/pages/admin/schedules/models/salon.interface';
@@ -17,6 +18,7 @@ import {
 } from '../models';
 import { PendingSaveRegistry } from './usuarios-pending-saves';
 import { applyFormPolicies } from '../helpers/usuario-form-policies.utils';
+import { isUsuarioFormDirty } from '../helpers/usuario-dirty.utils';
 import {
 	isUsuarioFormValid,
 	validateCorreo,
@@ -27,6 +29,9 @@ import {
 } from '../helpers/usuario-validation.utils';
 
 type UsuarioFormData = Partial<CrearUsuarioRequest & ActualizarUsuarioRequest>;
+
+/** Debe coincidir con `USUARIOS_SORT['nombre-asc']` (selector de orden de la página). */
+const DEFAULT_SORT = { field: 'nombreCompleto', order: 'asc' } as const;
 
 const DEFAULT_FORM_DATA: UsuarioFormData = {
 	dni: '',
@@ -66,19 +71,21 @@ export class UsersStore extends BaseCrudStore<UsuarioLista, UsuarioFormData, Usu
 	private readonly _statsReady = signal(false);
 	private readonly _tableReady = signal(false);
 
-	private readonly _detailDrawerVisible = signal(false);
 	private readonly _importDialogVisible = signal(false);
 	private readonly _importLoading = signal(false);
 	private readonly _importResult = signal<ImportarEstudiantesResponse | null>(null);
 
 	private readonly _selectedUsuario = signal<UsuarioDetalle | null>(null);
+	/** Foto del formulario al abrir o guardar: contra ella se mide si hay cambios sin guardar. */
+	private readonly _baseline = signal<UsuarioFormData>({ ...DEFAULT_FORM_DATA });
 	private readonly _filterRol = signal<string | null>(null);
 	private readonly _filterSalonId = signal<number | null>(null);
 	private readonly _filterSinCorreoApoderado = signal(false);
 	private readonly _refreshCounter = signal(0);
 	private readonly _activeTab = signal<RoleTab>(null);
-	private readonly _sortField = signal<string | null>(null);
-	private readonly _sortOrder = signal<'asc' | 'desc' | null>(null);
+	// * Orden inicial = el valor por defecto del selector de orden («Nombre A–Z»): la tabla carga ya ordenada.
+	private readonly _sortField = signal<string | null>(DEFAULT_SORT.field);
+	private readonly _sortOrder = signal<'asc' | 'desc' | null>(DEFAULT_SORT.order);
 
 	// ProfesorCurso — cursos asignados al profesor en edición
 	private readonly _profesorCursos = signal<ProfesorCursoListaDto[]>([]);
@@ -96,7 +103,6 @@ export class UsersStore extends BaseCrudStore<UsuarioLista, UsuarioFormData, Usu
 	readonly showSkeletons = this._showSkeletons.asReadonly();
 	readonly statsReady = this._statsReady.asReadonly();
 	readonly tableReady = this._tableReady.asReadonly();
-	readonly detailDrawerVisible = this._detailDrawerVisible.asReadonly();
 	readonly importDialogVisible = this._importDialogVisible.asReadonly();
 	readonly importLoading = this._importLoading.asReadonly();
 	readonly importResult = this._importResult.asReadonly();
@@ -128,6 +134,11 @@ export class UsersStore extends BaseCrudStore<UsuarioLista, UsuarioFormData, Usu
 
 	readonly isEstudiante = computed(() => this.formData().rol === 'Estudiante');
 	readonly isProfesor = computed(() => this.formData().rol === 'Profesor');
+
+	/** `true` si el formulario del panel difiere de lo cargado o guardado (hay algo que perder al salir). */
+	readonly isDirty = computed(() =>
+		this.dialogVisible() && isUsuarioFormDirty(this._baseline(), this.formData(), this.isEditing()),
+	);
 
 	readonly isFormValid = computed(() =>
 		isUsuarioFormValid(this.formData(), this.isEditing(), {
@@ -161,7 +172,6 @@ export class UsersStore extends BaseCrudStore<UsuarioLista, UsuarioFormData, Usu
 		statsReady: this._statsReady(),
 		tableReady: this._tableReady(),
 		dialogVisible: this.dialogVisible(),
-		detailDrawerVisible: this._detailDrawerVisible(),
 		confirmDialogVisible: this.confirmDialogVisible(),
 		importDialogVisible: this._importDialogVisible(),
 		importLoading: this._importLoading(),
@@ -179,6 +189,7 @@ export class UsersStore extends BaseCrudStore<UsuarioLista, UsuarioFormData, Usu
 		isEditing: this.isEditing(),
 		selectedUsuario: this._selectedUsuario(),
 		isFormValid: this.isFormValid(),
+		isDirty: this.isDirty(),
 		isEstudiante: this.isEstudiante(),
 		isProfesor: this.isProfesor(),
 		profesorCursos: this._profesorCursos(),
@@ -313,7 +324,7 @@ export class UsersStore extends BaseCrudStore<UsuarioLista, UsuarioFormData, Usu
 	}
 	// #endregion
 
-	// #region Comandos — Dialogs feature-specific
+	// #region Comandos — Panel de detalle (dialogVisible = hay una persona o un alta abierta en el panel)
 	openNewDialog(defaults?: Partial<UsuarioFormData>): void {
 		this._selectedUsuario.set(null);
 		this.resetFormData();
@@ -323,6 +334,7 @@ export class UsersStore extends BaseCrudStore<UsuarioLista, UsuarioFormData, Usu
 		this.clearProfesorCursos();
 		this.setIsEditing(false);
 		this.openDialog();
+		this._baseline.set(this.formData());
 	}
 
 	openEditDialog(usuario: UsuarioDetalle): void {
@@ -348,15 +360,46 @@ export class UsersStore extends BaseCrudStore<UsuarioLista, UsuarioFormData, Usu
 		});
 		this.setIsEditing(true);
 		this.openDialog();
+		this._baseline.set(this.formData());
 	}
 
-	openDetailDrawer(usuario: UsuarioDetalle): void {
-		this._selectedUsuario.set(usuario);
-		this._detailDrawerVisible.set(true);
+	/** Cierra el panel: sin persona seleccionada ni borrador. */
+	override closeDialog(): void {
+		super.closeDialog();
+		this._selectedUsuario.set(null);
+		this._baseline.set({ ...DEFAULT_FORM_DATA });
 	}
 
-	closeDetailDrawer(): void {
-		this._detailDrawerVisible.set(false);
+	readonly baseline = this._baseline.asReadonly();
+
+	restoreBaseline(baseline: UsuarioFormData): void {
+		this._baseline.set(baseline);
+	}
+
+	/** Tras guardar: el panel sigue abierto y lo que hay en el formulario pasa a ser lo vigente. */
+	markSaved(): void {
+		this._baseline.set(this.formData());
+	}
+
+	/** El estado cambia por una acción aparte (activar/desactivar): se refleja en la ficha sin tocar lo demás. */
+	syncEstado(estado: boolean): void {
+		const current = this._selectedUsuario();
+		if (!current) return;
+		this._selectedUsuario.set({ ...current, estado });
+		this.setFormData({ ...this.formData(), estado });
+		this._baseline.update((b) => ({ ...b, estado }));
+	}
+
+	/**
+	 * Relee el detalle de la persona abierta (nuevo `rowVersion` tras guardar o cambiar de estado).
+	 * No toca lo que el usuario escribe, salvo el estado, que cambia por fuera del formulario.
+	 */
+	refreshSelectedDetalle(detalle: UsuarioDetalle): void {
+		const current = this._selectedUsuario();
+		if (!current || current.id !== detalle.id || current.rol !== detalle.rol) return;
+		this._selectedUsuario.set(detalle);
+		this.setFormData({ ...this.formData(), estado: detalle.estado });
+		this._baseline.update((b) => ({ ...b, estado: detalle.estado }));
 	}
 
 	openConfirmDialogVisible(): void {

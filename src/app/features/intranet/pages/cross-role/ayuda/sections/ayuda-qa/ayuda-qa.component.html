@@ -4,16 +4,12 @@
 		<app-faq-header
 			[compact]="headerCompact()"
 			[searchTerm]="searchTerm()"
-			[modoVista]="modoVista()"
 			[categoria]="categoria()"
 			[chips]="chips()"
-			[paraTiCount]="paraTiCount()"
-			[todasCount]="todasCount()"
 			[resultCount]="faqs().length"
 			[populares]="populares()"
 			[hasFilters]="hasActiveFilters()"
 			(searchChange)="onSearchChange($event)"
-			(modoChange)="onModoVistaChange($event)"
 			(categoriaChange)="onCategoriaChange($event)"
 			(faqSelected)="onFaqSelected($event)"
 			(ticketRequested)="onTicketRequested()"
@@ -27,15 +23,11 @@
 		<div class="qa__stickybar-inner">
 			<app-faq-sticky-bar
 				[searchTerm]="searchTerm()"
-				[modoVista]="modoVista()"
 				[categoria]="categoria()"
 				[chips]="chips()"
-				[paraTiCount]="paraTiCount()"
-				[todasCount]="todasCount()"
 				[hasFilters]="hasActiveFilters()"
 				(filtersCleared)="onClearFilters()"
 				(searchChange)="onSearchChange($event)"
-				(modoChange)="onModoVistaChange($event)"
 				(categoriaChange)="onCategoriaChange($event)"
 			/>
 		</div>
@@ -60,7 +52,7 @@
 			</h3>
 			<ul class="qa-empty__tips">
 				<li>Revisa la ortografía o prueba con otra palabra o un sinónimo.</li>
-				<li>Cambia a «Todas» o quita la categoría para ampliar la búsqueda.</li>
+				<li>Quita la categoría para ampliar la búsqueda.</li>
 			</ul>
 			<div class="qa-empty__actions">
 				<edu-button

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Razón: facade del Directorio: altas, edición con releer rowVersion, activar/desactivar e importación comparten helpers privados de confirmación y duplicados; separarlos duplicaría esos helpers. */
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -145,7 +146,9 @@ export class UsersCrudFacade {
 			method: 'PATCH',
 			payload: { estado: nuevoEstado },
 			http$: () => this.usuariosService.cambiarEstado(rol, id, nuevoEstado),
-			onCommit: () => {},
+			onCommit: () => {
+				void this.reloadSelectedDetalle(rol, id);
+			},
 			onError: (err) => {
 				logger.error('Error al cambiar estado:', err);
 				this.errorHandler.showError(
@@ -269,6 +272,7 @@ export class UsersCrudFacade {
 
 		// Snapshot para rollback
 		const previousData = buildListaFieldsFromDetalle(selectedUsuario);
+		const previousBaseline = this.store.baseline();
 
 		this.wal.execute({
 			operation: 'UPDATE',
@@ -281,6 +285,7 @@ export class UsersCrudFacade {
 			// WAL: onCommit no debe disparar refetch — el cambio visible ya ocurrió en apply.
 			onCommit: () => {
 				this.store.pendingSaves.clear(rol, id);
+				void this.reloadSelectedDetalle(rol, id);
 			},
 			onError: (err) => {
 				// El motor del WAL siempre llama rollback + onError en error, 409 y reintentos agotados.
@@ -299,7 +304,7 @@ export class UsersCrudFacade {
 				}
 				logger.error('Error:', err);
 				this.errorHandler.showError(UI_SUMMARIES.error, resolveUpdateErrorMessage(err));
-				void this.refetchRowFromServer(rol, id);
+				void this.refetchRowFromServer(rol, id, err instanceof HttpErrorResponse && err.status === 409);
 			},
 			optimistic: {
 				apply: () => {
@@ -319,13 +324,33 @@ export class UsersCrudFacade {
 						telefonoApoderado: data.telefonoApoderado || undefined,
 						correoApoderado: data.correoApoderado || undefined,
 					});
-					this.store.closeDialog();
+					// El modal sigue abierto en la misma persona: lo escrito pasa a ser lo vigente.
+					this.store.markSaved();
 				},
 				rollback: () => {
+					// Lo escrito vuelve a contar como sin guardar: el usuario puede reintentar.
+					this.store.restoreBaseline(previousBaseline);
 					this.store.updateItem(id, previousData);
 				},
 			},
 		});
+	}
+
+	/**
+	 * El servidor cambia el `rowVersion` en cada escritura: con el panel abierto en esa persona hay que releerlo,
+	 * o el próximo «Guardar» saldría con la versión vieja y terminaría en 409.
+	 * Si la relectura falla se cierra el panel: la siguiente apertura vuelve a leer desde el servidor.
+	 */
+	private async reloadSelectedDetalle(rol: string, id: number): Promise<void> {
+		const selected = this.store.selectedUsuario();
+		if (!selected || selected.id !== id || selected.rol !== rol) return;
+		try {
+			const detalle = await firstValueFrom(this.usuariosService.obtenerUsuario(rol, id));
+			if (detalle) this.store.refreshSelectedDetalle(detalle);
+		} catch (err) {
+			logger.warn('No se pudo releer la persona tras guardar; se cierra el panel', err);
+			this.store.closeDialog();
+		}
 	}
 
 	/**
@@ -334,11 +359,18 @@ export class UsersCrudFacade {
 	 * cache del SW antes de llamar a onError, así que el GET no sale del cache.
 	 * Si la relectura falla, se refresca la lista completa: la fila nunca queda en estado optimista.
 	 */
-	private async refetchRowFromServer(rol: string, id: number): Promise<void> {
+	private async refetchRowFromServer(rol: string, id: number, conflict: boolean): Promise<void> {
 		try {
 			const detalle = await firstValueFrom(this.usuariosService.obtenerUsuario(rol, id));
 			if (!detalle) throw new Error('Respuesta vacía al releer el usuario');
 			this.store.updateItem(id, buildListaFieldsFromDetalle(detalle));
+			const selected = this.store.selectedUsuario();
+			if (conflict && selected?.id === id && selected.rol === rol) {
+				// Otro usuario cambió la ficha antes: el panel muestra lo vigente en el servidor, no lo escrito.
+				this.store.openEditDialog(detalle);
+			} else {
+				this.store.refreshSelectedDetalle(detalle);
+			}
 		} catch (err) {
 			logger.warn('No se pudo releer la fila tras el rechazo; se refresca la lista', err);
 			this.store.triggerRefresh();

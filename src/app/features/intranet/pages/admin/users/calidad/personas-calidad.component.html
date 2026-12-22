@@ -1,0 +1,78 @@
+<section class="calidad" aria-labelledby="calidad-title">
+	<header class="calidad__header">
+		<div>
+			<h1 id="calidad-title" class="calidad__title">Calidad de datos</h1>
+			<p class="calidad__subtitle">Detecta datos incompletos o inválidos de las personas y corrígelos desde su ficha en el Directorio.</p>
+		</div>
+		<div class="calidad__actions">
+			<button type="button" class="calidad__btn" (click)="facade.load()" [disabled]="facade.loading()">
+				<i class="pi pi-refresh" aria-hidden="true"></i> Actualizar
+			</button>
+			<a class="calidad__btn" [routerLink]="directorioRoute"><i class="pi pi-users" aria-hidden="true"></i> Ir al Directorio</a>
+		</div>
+	</header>
+
+	@if (facade.loading() && !cards().length) {
+		<div class="calidad__cards">
+			@for (i of [1, 2, 3, 4, 5]; track i) {
+				<edu-skeleton height="6rem" />
+			}
+		</div>
+		<edu-skeleton height="12rem" />
+	} @else if (facade.failed()) {
+		<p class="calidad__empty" role="alert">
+			<i class="pi pi-exclamation-triangle" aria-hidden="true"></i> No se pudo cargar la calidad de datos. Intenta actualizar.
+		</p>
+	} @else {
+		@if (facade.partial()) {
+			<p class="calidad__note" role="status">
+				<i class="pi pi-info-circle" aria-hidden="true"></i> Una de las fuentes no respondió: se muestran solo las tarjetas con datos disponibles.
+			</p>
+		}
+
+		<div class="calidad__cards" role="group" aria-label="Filtrar por tipo de problema">
+			@for (card of cards(); track card.key) {
+				<button
+					type="button"
+					class="calidad__card calidad__card--{{ card.tone }}"
+					[class.calidad__card--active]="selected()?.key === card.key"
+					[attr.aria-pressed]="selected()?.key === card.key"
+					(click)="select(card.key)"
+				>
+					<span class="calidad__card-top">
+						<i [class]="card.icon" aria-hidden="true"></i>
+						<strong class="calidad__card-count">{{ card.casos?.length ?? 0 }}</strong>
+					</span>
+					<span class="calidad__card-title">{{ card.titulo }}</span>
+					<span class="calidad__card-desc">{{ card.descripcion }}</span>
+				</button>
+			}
+		</div>
+
+		@if (selected(); as sel) {
+			<section class="calidad__list" [attr.aria-label]="'Casos: ' + sel.titulo">
+				<h2 class="calidad__list-title">{{ sel.titulo }} ({{ sel.casos?.length ?? 0 }})</h2>
+				@if (shownCasos().length) {
+					<ul>
+						@for (caso of shownCasos(); track caso.id) {
+							<li class="calidad__row">
+								<span class="calidad__row-main">
+									<strong>{{ caso.nombre }}</strong>
+									<span class="calidad__row-meta">{{ caso.rol }} · {{ caso.detalle }}</span>
+								</span>
+								<a class="calidad__fix" [routerLink]="directorioRoute" [queryParams]="caso.queryParams" [attr.aria-label]="'Corregir a ' + caso.nombre">
+									Corregir <i class="pi pi-arrow-right" aria-hidden="true"></i>
+								</a>
+							</li>
+						}
+					</ul>
+					@if (hiddenCount() > 0) {
+						<button type="button" class="calidad__btn calidad__more" (click)="showMore()">Mostrar más ({{ hiddenCount() }} restantes)</button>
+					}
+				} @else {
+					<p class="calidad__ok"><i class="pi pi-check-circle" aria-hidden="true"></i> Sin casos en esta categoría.</p>
+				}
+			</section>
+		}
+	}
+</section>
