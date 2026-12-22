@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Razón: el flujo de quick-login con contraseña de Administrador (diálogo + manejo de ACCOUNT_LOCKED/INVALID_CREDENTIALS) vive en el mismo componente que la sesión rápida; partirlo excede el alcance del paquete F6. */
 import { AppValidators, LoginFormGroup } from '@intranet-shared/validators';
 import {
 	AuthService,
@@ -8,7 +9,7 @@ import {
 } from '@core/services';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
 	LoginButtonComponent,
 	LoginErrorMessageComponent,
@@ -84,6 +85,11 @@ export class LoginIntranetComponent implements OnInit {
 	// * Stored sessions for quick-login (server-side, no passwords exposed).
 	storedSessions = signal<StoredSession[]>([]);
 
+	/** Tarjeta de Administrador a la espera de contraseña (null = sin diálogo). */
+	pendingAdminSession = signal<StoredSession | null>(null);
+	/** Contraseña solo en memoria del control; se limpia al enviar o cancelar. Nunca se persiste ni se registra. */
+	switchPassword = new FormControl('', { nonNullable: true, validators: [Validators.required] });
+
 	roles: RolOption[] = [
 		{ label: 'Estudiante', value: 'Estudiante' },
 		{ label: 'Profesor', value: 'Profesor' },
@@ -134,14 +140,46 @@ export class LoginIntranetComponent implements OnInit {
 	 * On error: removes the dead session from UI and reloads from server.
 	 */
 	quickLogin(session: StoredSession): void {
+		// * Solo Administrador exige contraseña; el resto entra con un clic.
+		if (session.rol === 'Administrador') {
+			this.switchPassword.reset('');
+			this.errorMessage.set('');
+			this.showError.set(false);
+			this.pendingAdminSession.set(session);
+			return;
+		}
+		this.performSwitch(session);
+	}
+
+	submitAdminPassword(): void {
+		const session = this.pendingAdminSession();
+		if (!session || this.isLoading()) return;
+		if (this.switchPassword.invalid) {
+			this.switchPassword.markAsTouched();
+			return;
+		}
+		const password = this.switchPassword.value;
+		this.performSwitch(session, password);
+	}
+
+	cancelAdminPassword(): void {
+		this.switchPassword.reset('');
+		this.pendingAdminSession.set(null);
+		this.showError.set(false);
+		this.errorMessage.set('');
+	}
+
+	private performSwitch(session: StoredSession, password?: string): void {
 		this.isLoading.set(true);
 		this.showError.set(false);
 
 		this.authService
-			.switchSession(session.sessionId)
+			.switchSession(session.sessionId, password)
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
 				next: () => {
+					this.switchPassword.reset('');
+					this.pendingAdminSession.set(null);
 					this.swService.clearCache();
 					this.userPermissionsService.clear();
 					window.location.href = '/intranet';
@@ -154,6 +192,32 @@ export class LoginIntranetComponent implements OnInit {
 	}
 
 	private handleQuickLoginError(err: HttpErrorResponse, session: StoredSession): void {
+		const errorCode = err.error?.errorCode;
+
+		// * Errores de credencial/bloqueo: la tarjeta sigue vigente, no se elimina.
+		if (err.status === 429 && errorCode === 'ACCOUNT_LOCKED') {
+			const retryAfter = Number(err.headers?.get('Retry-After'));
+			const seconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 15 * 60;
+			this.switchPassword.reset('');
+			this.errorMessage.set(UI_AUTH_MESSAGES.accountLocked(Math.max(1, Math.ceil(seconds / 60))));
+			this.showError.set(true);
+			return;
+		}
+		if (err.status === 401 && errorCode === 'SWITCH_PASSWORD_REQUIRED') {
+			this.switchPassword.reset('');
+			this.pendingAdminSession.set(session);
+			this.errorMessage.set(UI_AUTH_MESSAGES.switchPasswordRequired);
+			this.showError.set(true);
+			return;
+		}
+		if (err.status === 401 && errorCode === 'INVALID_CREDENTIALS') {
+			this.switchPassword.reset('');
+			this.errorMessage.set(UI_AUTH_MESSAGES.switchInvalidPassword);
+			this.showError.set(true);
+			return;
+		}
+
+		this.cancelAdminPassword();
 		// Remove the dead session from UI immediately to prevent retry loop
 		this.storedSessions.update((sessions) =>
 			sessions.filter((s) => s.sessionId !== session.sessionId),

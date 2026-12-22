@@ -3,7 +3,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { EMPTY, of } from 'rxjs';
+import { EMPTY, of, throwError } from 'rxjs';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 
 import { LoginIntranetComponent } from './login-intranet.component';
 import { AuthService, SwService, UserPermissionsService } from '@core/services';
@@ -243,6 +244,80 @@ describe('LoginIntranetComponent', () => {
 			newComponent.ngOnInit();
 
 			expect(routerMock.navigate).toHaveBeenCalledWith(['/intranet']);
+		});
+	});
+	// #endregion
+
+	// #region Switcher quick-login
+	describe('quickLogin', () => {
+		const admin = { sessionId: 's-admin', rol: 'Administrador', nombreCompleto: 'Admin' } as never;
+		const prof = { sessionId: 's-prof', rol: 'Profesor', nombreCompleto: 'Prof' } as never;
+
+		beforeEach(() => {
+			authServiceMock.switchSession = vi.fn().mockReturnValue(EMPTY);
+			authServiceMock.removeSession = vi.fn();
+			component.storedSessions.set([admin, prof]);
+		});
+
+		it('non-admin card switches with one click and no password', () => {
+			component.quickLogin(prof);
+			expect(authServiceMock.switchSession).toHaveBeenCalledWith('s-prof', undefined);
+			expect(component.pendingAdminSession()).toBeNull();
+		});
+
+		it('admin card asks for a password instead of switching', () => {
+			component.quickLogin(admin);
+			expect(authServiceMock.switchSession).not.toHaveBeenCalled();
+			expect(component.pendingAdminSession()).toBe(admin);
+		});
+
+		it('submits the password for admin and clears it afterwards on success', () => {
+			authServiceMock.switchSession = vi.fn().mockReturnValue(of({}));
+			component.quickLogin(admin);
+			component.switchPassword.setValue('secret');
+			// Avoid real navigation: only the call contract matters here.
+			try { component.submitAdminPassword(); } catch { /* jsdom navigation */ }
+			expect(authServiceMock.switchSession).toHaveBeenCalledWith('s-admin', 'secret');
+			expect(component.switchPassword.value).toBe('');
+		});
+
+		it('INVALID_CREDENTIALS keeps the card and shows a message', () => {
+			authServiceMock.switchSession = vi.fn().mockReturnValue(
+				throwError(() => new HttpErrorResponse({ status: 401, error: { errorCode: 'INVALID_CREDENTIALS' } })),
+			);
+			component.quickLogin(admin);
+			component.switchPassword.setValue('bad');
+			component.submitAdminPassword();
+			expect(component.storedSessions().length).toBe(2);
+			expect(component.showError()).toBe(true);
+			expect(component.pendingAdminSession()).toBe(admin);
+			expect(component.switchPassword.value).toBe('');
+		});
+
+		it('ACCOUNT_LOCKED shows minutes from Retry-After and keeps the card', () => {
+			authServiceMock.switchSession = vi.fn().mockReturnValue(
+				throwError(
+					() =>
+						new HttpErrorResponse({
+							status: 429,
+							error: { errorCode: 'ACCOUNT_LOCKED' },
+							headers: new HttpHeaders({ 'Retry-After': '900' }),
+						}),
+				),
+			);
+			component.quickLogin(admin);
+			component.switchPassword.setValue('bad');
+			component.submitAdminPassword();
+			expect(component.errorMessage()).toContain('15 minutos');
+			expect(component.storedSessions().length).toBe(2);
+		});
+
+		it('cancel clears the prompt and password', () => {
+			component.quickLogin(admin);
+			component.switchPassword.setValue('x');
+			component.cancelAdminPassword();
+			expect(component.pendingAdminSession()).toBeNull();
+			expect(component.switchPassword.value).toBe('');
 		});
 	});
 	// #endregion

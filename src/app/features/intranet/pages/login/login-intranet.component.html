@@ -54,6 +54,35 @@
 					}
 				</div>
 
+				@if (pendingAdminSession(); as pending) {
+					<form
+						class="admin-password-prompt"
+						(submit)="$event.preventDefault(); submitAdminPassword()"
+						autocomplete="off"
+					>
+						<p class="sessions-label">Contraseña de {{ pending.nombreCompleto }}</p>
+						<input
+							type="password"
+							eduInputText
+							name="switch-password"
+							class="login-field__input"
+							placeholder="Contraseña"
+							autocomplete="new-password"
+							appUppercaseInput
+							[formControl]="switchPassword"
+							[attr.disabled]="isLoading() ? '' : null"
+						/>
+						<div class="admin-password-actions">
+							<button type="button" class="back-to-sessions" (click)="cancelAdminPassword()">
+								Cancelar
+							</button>
+							<button type="submit" class="use-other-account" [disabled]="isLoading()">
+								Entrar
+							</button>
+						</div>
+					</form>
+				}
+
 				<button type="button" class="use-other-account" (click)="showForm()">
 					<i class="pi pi-user-plus"></i>
 					<span>Usar otra cuenta</span>

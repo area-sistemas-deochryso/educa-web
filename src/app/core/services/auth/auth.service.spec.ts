@@ -372,6 +372,14 @@ describe('AuthService', () => {
 			expect(authStore.isAuthenticated()).toBe(false);
 		});
 
+		it('forwards the password to the API when switching', () => {
+			apiMock.switchSession = vi.fn().mockReturnValue(of(mockSession));
+
+			service.switchSession('sess-1', 'pw').subscribe();
+
+			expect(apiMock.switchSession).toHaveBeenCalledWith('sess-1', 'pw');
+		});
+
 		it('should delegate removeSession to API', () => {
 			apiMock.deleteSession = vi.fn().mockReturnValue(of(undefined));
 

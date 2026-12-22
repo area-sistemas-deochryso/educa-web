@@ -162,6 +162,8 @@ export const UI_AUTH_MESSAGES = {
 	loginError: 'Error al iniciar sesión',
 	accountLocked: (minutes: number) =>
 		`Demasiados intentos fallidos. Intenta de nuevo en ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}.`,
+	switchPasswordRequired: 'Ingresa la contraseña para entrar con esta cuenta de Administrador.',
+	switchInvalidPassword: 'Contraseña incorrecta. Inténtalo de nuevo.',
 } as const;
 
 export const UI_LOGIN_MESSAGES = {

@@ -114,10 +114,11 @@ export class AuthApiService {
 	 * The server sets the new auth cookie.
 	 * Silent: errors are handled locally by quickLogin(), not by the global interceptor.
 	 */
-	switchSession(sessionId: string): Observable<StoredSession> {
+	switchSession(sessionId: string, password?: string): Observable<StoredSession> {
+		// ! La contraseña solo viaja en el cuerpo (nunca en URL ni logs); solo se pide para Administrador.
 		return this.http.post<StoredSession>(
 			`${this.apiUrl}/switch-session/${sessionId}`,
-			{},
+			password ? { password } : {},
 			{ headers: this.silentHeaders },
 		);
 	}

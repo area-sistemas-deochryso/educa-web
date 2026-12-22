@@ -262,8 +262,8 @@ export class AuthService {
 	 * Switch to a different stored session.
 	 * The server sets the new auth cookie.
 	 */
-	switchSession(sessionId: string): Observable<StoredSession> {
-		return this.api.switchSession(sessionId).pipe(
+	switchSession(sessionId: string, password?: string): Observable<StoredSession> {
+		return this.api.switchSession(sessionId, password).pipe(
 			tap((session) => {
 				const user: AuthUser = {
 					rol: session.rol as UserRole,
