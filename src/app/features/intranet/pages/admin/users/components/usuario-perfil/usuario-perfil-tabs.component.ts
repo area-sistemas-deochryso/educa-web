@@ -18,7 +18,7 @@ const TAB_DEFS: readonly PerfilTabDef[] = [
 
 /**
  * Perfil 360 de una persona: pestañas progresivas con un slot de contenido por pestaña.
- * - Alta (sin `usuario`): solo «Datos» (no hay nada que resumir todavía).
+ * - Alta (sin `usuario`): solo «Datos» (no hay nada que resumir todavía); con rol Estudiante, «Datos» y «Familia».
  * - Estudiante: Resumen, Datos y Familia. Otros roles: Resumen y Datos.
  *
  * Los slots son atributos del contenido proyectado: `tab-resumen`, `tab-datos`, `tab-familia`.
@@ -112,11 +112,16 @@ const TAB_DEFS: readonly PerfilTabDef[] = [
 export class UsuarioPerfilTabsComponent {
 	/** Persona abierta; `null` en un alta. */
 	readonly usuario = input<UsuarioDetalle | null>(null);
+	/** Rol elegido en un alta: con «Estudiante» aparece también «Familia» (apoderado). */
+	readonly altaRol = input<string | null>(null);
 	readonly activeTab = model<UsuarioPerfilTab>('datos');
 
 	readonly tabs = computed<readonly PerfilTabDef[]>(() => {
 		const usuario = this.usuario();
-		if (!usuario) return TAB_DEFS.filter((t) => t.key === 'datos');
+		if (!usuario) {
+			const conFamilia = this.altaRol() === 'Estudiante';
+			return TAB_DEFS.filter((t) => t.key === 'datos' || (conFamilia && t.key === 'familia'));
+		}
 		return TAB_DEFS.filter((t) => t.key !== 'familia' || usuario.rol === 'Estudiante');
 	});
 

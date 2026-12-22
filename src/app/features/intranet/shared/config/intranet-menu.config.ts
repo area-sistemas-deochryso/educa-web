@@ -60,6 +60,8 @@ export interface MenuItemDef {
 	order?: number;
 	preview?: PreviewLayout;
 	description?: string;
+	/** Nombres alternativos que también encuentran la página en la búsqueda (Ctrl+K), p. ej. el nombre anterior. */
+	aliases?: string[];
 	/**
 	 * Restringe este ítem a roles específicos, aunque la capability sea más amplia.
 	 * Necesario para duplicados de módulos por rol (brief 444): dos MenuItemDef pueden
@@ -163,7 +165,7 @@ export const MENU_ITEMS: MenuItemDef[] = [
 	{ route: '/intranet/admin/pagos/consistencia', label: 'Consistencia', icon: 'pi pi-exclamation-triangle', capability: 'PAGOS_API_MANAGE', modulo: 'administrador', frequency: 'occasional', order: 7, soloParaRol: ADMIN_ROLES, group: { label: 'Pagos', icon: 'pi pi-wallet' }, subgroup: [{ label: 'Configuración', icon: 'pi pi-cog' }], preview: 'admin-table', description: 'Matriculados sin cargos y cargos de alumnos no matriculados' },
 	{ route: '/intranet/admin/pagos/configurar-anio', label: 'Configurar año', icon: 'pi pi-cog', capability: 'PAGOS_API_MANAGE', modulo: 'administrador', frequency: 'occasional', order: 8, soloParaRol: ADMIN_ROLES, group: { label: 'Pagos', icon: 'pi pi-wallet' }, subgroup: [{ label: 'Configuración', icon: 'pi pi-cog' }], preview: 'admin-table', description: 'Parámetros, montos y cronograma del año, y la generación de sus cargos' },
 	{ route: '/intranet/admin/pagos/importar', label: 'Importar', icon: 'pi pi-upload', capability: 'PAGOS_API_MANAGE', modulo: 'administrador', frequency: 'occasional', order: 9, soloParaRol: ADMIN_ROLES, group: { label: 'Pagos', icon: 'pi pi-wallet' }, subgroup: [{ label: 'Configuración', icon: 'pi pi-cog' }], preview: 'admin-table', description: 'Saldos, pagos anteriores y descuentos desde la plantilla de Excel' },
-	{ route: '/intranet/admin/usuarios', label: 'Directorio', icon: 'pi pi-address-book', capability: 'USUARIOS_API_MANAGE', modulo: 'administrador', order: 1, soloParaRol: ADMIN_ROLES, exact: true, group: { label: 'Personas', icon: 'pi pi-users' }, preview: 'admin-table', description: 'Estudiantes, profesores y personal: altas, datos y credenciales' },
+	{ route: '/intranet/admin/usuarios', label: 'Directorio', icon: 'pi pi-address-book', capability: 'USUARIOS_API_MANAGE', modulo: 'administrador', order: 1, soloParaRol: ADMIN_ROLES, exact: true, group: { label: 'Personas', icon: 'pi pi-users' }, preview: 'admin-table', description: 'Usuarios del sistema: estudiantes, profesores y personal; altas, datos y credenciales', aliases: ['Usuarios', 'Cuentas', 'Alumnos', 'Docentes', 'Personal'] },
 	{ route: '/intranet/admin/usuarios/calidad', label: 'Calidad de datos', icon: 'pi pi-verified', capability: 'USUARIOS_API_MANAGE', modulo: 'administrador', order: 2, soloParaRol: ADMIN_ROLES, group: { label: 'Personas', icon: 'pi pi-users' }, preview: 'admin-table', description: 'Correos inválidos, estudiantes sin salón o sin apoderado y altas del mes' },
 	{ route: '/intranet/admin/permisos', label: 'Resumen', icon: 'pi pi-th-large', capability: 'PERMISOS_ROL_API_MANAGE', modulo: 'administrador', order: 1, soloParaRol: ADMIN_ROLES, exact: true, group: { label: 'Permisos', icon: 'pi pi-lock' }, preview: 'hub-tiles', description: 'Resumen de permisos: roles, catálogo y usuarios' },
 	{ route: '/intranet/admin/permisos/roles', label: 'Por Rol', icon: 'pi pi-id-card', capability: 'PERMISOS_ROL_API_MANAGE', modulo: 'administrador', order: 2, soloParaRol: ADMIN_ROLES, group: { label: 'Permisos', icon: 'pi pi-lock' }, preview: 'admin-table', description: 'Gestionar permisos por rol' },

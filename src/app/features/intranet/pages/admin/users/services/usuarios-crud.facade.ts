@@ -324,7 +324,7 @@ export class UsersCrudFacade {
 						telefonoApoderado: data.telefonoApoderado || undefined,
 						correoApoderado: data.correoApoderado || undefined,
 					});
-					// El panel sigue abierto en la misma persona: lo escrito pasa a ser lo vigente.
+					// El modal sigue abierto en la misma persona: lo escrito pasa a ser lo vigente.
 					this.store.markSaved();
 				},
 				rollback: () => {

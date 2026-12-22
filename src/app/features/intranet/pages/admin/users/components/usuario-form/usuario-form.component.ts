@@ -46,7 +46,7 @@ export interface FormValidationErrors {
 }
 
 /**
- * Formulario de una persona (alta o edición) que vive dentro del panel de detalle del directorio.
+ * Formulario de una persona (alta o edición) que vive dentro del modal de detalle del directorio.
  * Presentacional: no guarda ni cierra nada, solo emite los cambios de campo.
  */
 @Component({

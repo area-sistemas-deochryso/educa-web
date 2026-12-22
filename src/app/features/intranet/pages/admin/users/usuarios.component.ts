@@ -21,7 +21,7 @@ import {
 	type UsuariosSortKey,
 } from './components/usuarios-filters/usuarios-filters.component';
 import { UsersListComponent } from './components/usuarios-list/usuarios-list.component';
-import { UsuarioPanelComponent } from './components/usuario-panel/usuario-panel.component';
+import { UsuarioModalComponent } from './components/usuario-modal/usuario-modal.component';
 import { FormValidationErrors, UsuarioFormData } from './components/usuario-form/usuario-form.component';
 import { UsersImportDialogComponent } from './components/usuarios-import-dialog/usuarios-import-dialog.component';
 import {
@@ -55,13 +55,13 @@ const USUARIOS_MIGRAR_CONTRASENAS_MANAGE = 'USUARIOS_MIGRAR_CONTRASENAS_MANAGE';
 // #endregion
 // #region Implementation
 /**
- * Directorio de personas: lista con filtros a la izquierda y panel de detalle a la derecha (en móvil,
- * la lista o el detalle a pantalla completa). Se ve y se edita en el panel, sin cajón ni diálogo.
+ * Directorio de personas en dos pasos: 1) filtros y tabla a ancho completo; 2) el detalle de la persona
+ * elegida (o el alta) se ve y se edita en un modal. Abrir o cerrar el modal no recarga la lista.
  */
 @Component({
 	selector: 'app-users',
 	standalone: true,
-	imports: [EduConfirmDialog, UsersHeaderComponent, UsersFiltersComponent, UsersListComponent, UsuarioPanelComponent, UsersImportDialogComponent, UsersValidationDialogComponent, ErrorStateComponent],
+	imports: [EduConfirmDialog, UsersHeaderComponent, UsersFiltersComponent, UsersListComponent, UsuarioModalComponent, UsersImportDialogComponent, UsersValidationDialogComponent, ErrorStateComponent],
 	providers: [EduConfirmationService, UnsavedChangesPromptService],
 	templateUrl: './usuarios.component.html',
 	styleUrl: './usuarios.component.scss',
@@ -122,11 +122,11 @@ export class UsersComponent implements HasPendingChanges {
 		telefonoApoderadoError: this.vm().telefonoApoderadoError,
 	}));
 
-	/** Resumen bajo el título: cuántas personas hay y cuántas están activas. */
+	/** Resumen bajo el título: qué reúne el directorio y cuántas personas hay. */
 	readonly subtitle = computed(() => {
 		const stats = this.vm().estadisticas;
-		if (!stats) return 'Estudiantes, profesores y personal';
-		return `${stats.totalUsuarios} personas · ${stats.usuariosActivos} activas · ${stats.usuariosInactivos} inactivas`;
+		const base = 'Usuarios del sistema: estudiantes, profesores y personal';
+		return stats ? `${base} · ${stats.totalUsuarios} personas` : base;
 	});
 
 	readonly sortKey = computed<UsuariosSortKey>(() => {
@@ -137,17 +137,17 @@ export class UsersComponent implements HasPendingChanges {
 		return match ?? 'nombre-asc';
 	});
 
-	/** Hay una persona o un alta abierta en el panel. */
-	readonly panelOpen = computed(() => this.vm().dialogVisible);
+	/** Hay una persona o un alta abierta en el modal. */
+	readonly modalOpen = computed(() => this.vm().dialogVisible);
 
-	/** Persona abierta en el panel (`rol:id`), para resaltar su fila. */
+	/** Persona abierta en el modal (`rol:id`), para resaltar su fila. */
 	readonly selectedKey = computed(() => {
 		const { dialogVisible, isEditing, selectedUsuario } = this.vm();
 		return dialogVisible && isEditing && selectedUsuario ? buildUsuarioKey(selectedUsuario.rol, selectedUsuario.id) : null;
 	});
 
 	/** Guardado en vuelo de la persona abierta (o alta esperando al servidor): bloquea el formulario. */
-	readonly panelSaving = computed(() => {
+	readonly modalSaving = computed(() => {
 		const { isEditing, selectedUsuario, pendingSaveKeys, loading } = this.vm();
 		if (isEditing && selectedUsuario) return pendingSaveKeys.has(buildUsuarioKey(selectedUsuario.rol, selectedUsuario.id));
 		return loading;
@@ -201,7 +201,7 @@ export class UsersComponent implements HasPendingChanges {
 		const who = isEditing && selectedUsuario ? ` de ${selectedUsuario.nombreCompleto}` : ' de la nueva persona';
 		return this.unsavedPrompt.confirmProceed({
 			message: `Tienes cambios sin guardar${who}. Se pierden si sigues sin guardar.`,
-			// Guardar desde fuera del panel se saltaría las validaciones y avisos del formulario.
+			// Guardar desde fuera del modal se saltaría las validaciones y avisos del formulario.
 			canSave: false,
 			save: () => Promise.resolve(false),
 		});
@@ -243,7 +243,7 @@ export class UsersComponent implements HasPendingChanges {
 	}
 	// #endregion
 
-	// #region Panel handlers
+	// #region Modal handlers
 	async onNewUsuario(): Promise<void> {
 		if (!(await this.confirmLeave())) return;
 		this.newEpoch.update((n) => n + 1);
@@ -262,8 +262,8 @@ export class UsersComponent implements HasPendingChanges {
 		this.uiFacade.editUsuario(usuario);
 	}
 
-	async onClosePanel(): Promise<void> {
-		if (!(await this.confirmLeave())) return;
+	/** El modal ya preguntó por los cambios sin guardar antes de cerrarse (`dirty` del diálogo). */
+	onCloseModal(): void {
 		this.uiFacade.hideDialog();
 	}
 

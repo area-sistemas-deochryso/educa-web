@@ -1,5 +1,5 @@
 <!-- #region Template -->
-<div class="directory" [class.directory--detail]="panelOpen()">
+<div class="directory">
 	<!-- * Header: título con conteos, Importar, Nueva persona y menú de acciones -->
 	<app-users-header
 		[subtitle]="subtitle()"
@@ -29,85 +29,72 @@
 		</div>
 	}
 
-	<div class="directory__split">
-		<!-- * Lista: filtros (chips con conteo) y personas -->
-		<div class="directory__list">
-			<app-users-filters
-				[estadisticas]="vm().estadisticas"
-				[activeTab]="vm().activeTab"
-				[filterRol]="vm().filterRol"
-				[searchTerm]="vm().searchTerm"
-				[filterEstado]="vm().filterEstado"
-				[filterSalonId]="vm().filterSalonId"
-				[filterSinCorreoApoderado]="vm().filterSinCorreoApoderado"
-				[salones]="vm().salonesFilter"
-				[sortKey]="sortKey()"
-				(tabChange)="onTabChange($event)"
-				(cargoChange)="onCargoChange($event)"
-				(searchChange)="onSearchChange($event)"
-				(estadoChange)="onFilterEstadoChange($event)"
-				(salonChange)="onFilterSalonIdChange($event)"
-				(sinCorreoApoderadoChange)="onFilterSinCorreoApoderadoChange($event)"
-				(sortChange)="onSortChange($event)"
-				(clearFilters)="onClearFilters()"
-			/>
+	<!-- * Paso 1: filtros (chips con conteo) y tabla de personas a ancho completo -->
+	<app-users-filters
+		[estadisticas]="vm().estadisticas"
+		[activeTab]="vm().activeTab"
+		[filterRol]="vm().filterRol"
+		[searchTerm]="vm().searchTerm"
+		[filterEstado]="vm().filterEstado"
+		[filterSalonId]="vm().filterSalonId"
+		[filterSinCorreoApoderado]="vm().filterSinCorreoApoderado"
+		[salones]="vm().salonesFilter"
+		[sortKey]="sortKey()"
+		(tabChange)="onTabChange($event)"
+		(cargoChange)="onCargoChange($event)"
+		(searchChange)="onSearchChange($event)"
+		(estadoChange)="onFilterEstadoChange($event)"
+		(salonChange)="onFilterSalonIdChange($event)"
+		(sinCorreoApoderadoChange)="onFilterSinCorreoApoderadoChange($event)"
+		(sortChange)="onSortChange($event)"
+		(clearFilters)="onClearFilters()"
+	/>
 
-			@if (vm().error) {
-				<app-error-state [message]="vm().error!" (retry)="dataFacade.loadData()" />
-			} @else {
-				<app-users-list
-					[usuarios]="vm().usuarios"
-					[loading]="vm().loading"
-					[skeleton]="!vm().tableReady"
-					[totalRecords]="vm().totalRecords"
-					[rows]="vm().pageSize"
-					[first]="(vm().page - 1) * vm().pageSize"
-					[selectedKey]="selectedKey()"
-					[pendingSaveKeys]="vm().pendingSaveKeys"
-					(selectUsuario)="onSelectUsuario($event)"
-					(pageChange)="onPageChange($event)"
-				/>
-			}
-		</div>
-
-		<!-- * Detalle: la persona elegida (o el alta) se ve y se edita aquí -->
-		<div class="directory__detail">
-			@if (panelOpen()) {
-				<app-usuario-panel
-					[usuario]="vm().isEditing ? vm().selectedUsuario : null"
-					[isEditing]="vm().isEditing"
-					[formData]="formData()"
-					[errors]="formErrors()"
-					[isFormValid]="vm().isFormValid"
-					[dirty]="vm().isDirty"
-					[saving]="panelSaving()"
-					[salones]="vm().salones"
-					[sedes]="vm().sedes"
-					[profesorCursos]="vm().profesorCursos"
-					[cursosDisponibles]="vm().cursosDisponibles"
-					[profesorCursosLoading]="vm().profesorCursosLoading"
-					[matriculaOferta]="matriculaOferta()"
-					[ofreceMatricula]="puedeOfrecerMatricula()"
-					[formKey]="formKey()"
-					(fieldChange)="onFormFieldChange($event)"
-					(save)="onSaveUsuario()"
-					(discard)="onDiscard()"
-					(closePanel)="onClosePanel()"
-					(toggleEstado)="onToggleSelectedEstado()"
-					(asignarCursos)="onAsignarCursos($event)"
-					(desasignarCurso)="onDesasignarCurso($event)"
-					(ofertaTerminada)="onOfertaTerminada()"
-				/>
-			} @else {
-				<div class="detail-empty page-card" role="note">
-					<i class="pi pi-address-book" aria-hidden="true"></i>
-					<p>Elige una persona de la lista</p>
-					<span>Aquí verás y editarás sus datos. También puedes crear una con «Nueva persona».</span>
-				</div>
-			}
-		</div>
-	</div>
+	@if (vm().error) {
+		<app-error-state [message]="vm().error!" (retry)="dataFacade.loadData()" />
+	} @else {
+		<app-users-list
+			[usuarios]="vm().usuarios"
+			[loading]="vm().loading"
+			[skeleton]="!vm().tableReady"
+			[totalRecords]="vm().totalRecords"
+			[rows]="vm().pageSize"
+			[first]="(vm().page - 1) * vm().pageSize"
+			[selectedKey]="selectedKey()"
+			[pendingSaveKeys]="vm().pendingSaveKeys"
+			(selectUsuario)="onSelectUsuario($event)"
+			(pageChange)="onPageChange($event)"
+		/>
+	}
 </div>
+
+<!-- * Paso 2: la persona elegida (o el alta) se ve y se edita en este modal. Siempre en el DOM. -->
+<app-usuario-modal
+	[visible]="modalOpen()"
+	[usuario]="vm().isEditing ? vm().selectedUsuario : null"
+	[isEditing]="vm().isEditing"
+	[formData]="formData()"
+	[errors]="formErrors()"
+	[isFormValid]="vm().isFormValid"
+	[dirty]="vm().isDirty"
+	[saving]="modalSaving()"
+	[salones]="vm().salones"
+	[sedes]="vm().sedes"
+	[profesorCursos]="vm().profesorCursos"
+	[cursosDisponibles]="vm().cursosDisponibles"
+	[profesorCursosLoading]="vm().profesorCursosLoading"
+	[matriculaOferta]="matriculaOferta()"
+	[ofreceMatricula]="puedeOfrecerMatricula()"
+	[formKey]="formKey()"
+	(fieldChange)="onFormFieldChange($event)"
+	(save)="onSaveUsuario()"
+	(discard)="onDiscard()"
+	(closeModal)="onCloseModal()"
+	(toggleEstado)="onToggleSelectedEstado()"
+	(asignarCursos)="onAsignarCursos($event)"
+	(desasignarCurso)="onDesasignarCurso($event)"
+	(ofertaTerminada)="onOfertaTerminada()"
+/>
 
 <!-- * Confirmation dialog host -->
 <edu-confirm-dialog (onHide)="onConfirmDialogHide()" />

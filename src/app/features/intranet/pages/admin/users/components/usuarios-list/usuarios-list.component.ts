@@ -12,7 +12,8 @@ import { hasMissingGuardianEmail, MISSING_GUARDIAN_EMAIL_LABEL } from '../../hel
 const SKELETON_ROWS = Array.from({ length: 8 }, (_, i) => i);
 
 /**
- * Lista de personas del directorio: una fila por persona (avatar, nombre, rol, salón y estado) y paginador.
+ * Tabla de personas del directorio a ancho completo: persona, DNI, rol, salón, correo y estado, con paginador.
+ * Cada fila abre el detalle (clic o Enter); en móvil las filas se apilan como tarjetas.
  * La página la sirve el servidor: aquí solo se pinta y se avisa qué fila se eligió o qué página se pidió.
  */
 @Component({
@@ -31,7 +32,7 @@ export class UsersListComponent {
 	readonly totalRecords = input.required<number>();
 	readonly rows = input(10);
 	readonly first = input(0);
-	/** Clave `rol:id` de la persona abierta en el panel. */
+	/** Clave `rol:id` de la persona abierta en el modal. */
 	readonly selectedKey = input<string | null>(null);
 	/** Claves `rol:id` con un guardado en vuelo. */
 	readonly pendingSaveKeys = input<ReadonlySet<string>>(new Set());
@@ -65,6 +66,23 @@ export class UsersListComponent {
 		const nombres = usuario.salonesNombres;
 		if (nombres && nombres.length > 1) return `${nombres[0]} +${nombres.length - 1}`;
 		return usuario.salonNombre ?? nombres?.[0] ?? null;
+	}
+
+	/** Estudiante: correo del apoderado (el que recibe los avisos). Otros roles: su correo. */
+	emailLabel(usuario: UsuarioLista): string {
+		const email = usuario.rol === 'Estudiante' ? usuario.correoApoderado : usuario.correo;
+		return email?.trim() || '—';
+	}
+
+	onOpen(usuario: UsuarioLista): void {
+		if (!this.isSavePending(usuario)) this.selectUsuario.emit(usuario);
+	}
+
+	/** Enter abre la fila; si el foco está en un control interno, ese control manda. */
+	onRowEnter(event: Event, usuario: UsuarioLista): void {
+		if (event.target !== event.currentTarget) return;
+		event.preventDefault();
+		this.onOpen(usuario);
 	}
 
 	onPage(event: EduPaginatorPageEvent): void {

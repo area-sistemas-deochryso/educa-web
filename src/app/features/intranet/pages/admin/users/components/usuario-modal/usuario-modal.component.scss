@@ -1,0 +1,63 @@
+:host {
+	display: contents;
+}
+
+// Los estilos del contenido proyectado viven en el árbol de este componente; el panel del diálogo
+// se pinta en un overlay, por eso la cabecera y el pie se estilan aquí (ámbito del template que los declara).
+.modal__head {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: 16px;
+	min-width: 0;
+}
+
+.modal__id {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.modal__name {
+	margin: 0;
+	font-size: 1.25rem;
+	font-weight: 700;
+	overflow-wrap: anywhere;
+	color: var(--eduui-brand-ink);
+}
+
+.modal__pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.modal__foot {
+	display: flex;
+	flex: 1 1 auto;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	min-width: 0;
+}
+
+.modal__account,
+.modal__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.modal__actions {
+	margin-left: auto;
+}
+
+.modal__status {
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--eduui-brand-ink);
+}

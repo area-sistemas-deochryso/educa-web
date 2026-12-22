@@ -12,7 +12,7 @@ import {
 	type MatriculaOfertaContexto,
 	type MatriculaOfertaResultado,
 } from '@features/intranet/pages/admin/pagos/matricula-oferta';
-import { EduAvatar, EduButton } from '@edu-ui';
+import { EduAvatar, EduButton, EduDialog } from '@edu-ui';
 import type { SedeSimpleDto, UsuarioDetalle } from '../../models';
 import { FormValidationErrors, UserFormComponent, UsuarioFormData } from '../usuario-form/usuario-form.component';
 import {
@@ -22,16 +22,18 @@ import {
 } from '../usuario-perfil';
 
 /**
- * Panel de detalle del directorio: cabecera de la persona, perfil por pestañas y barra de guardado.
- * Reemplaza al cajón y al diálogo: se ve y se edita en el mismo lugar. Sin `usuario` es un alta.
+ * Detalle de una persona del directorio en un modal: cabecera (avatar, nombre y pills), perfil por pestañas
+ * (Resumen / Datos / Familia) y pie con Guardar / Descartar / Cerrar. Sin `usuario` es un alta.
  * Presentacional: guarda, descarta y cierra la página; aquí solo se pinta y se avisa.
+ * Cerrar con cambios (X, Esc, clic fuera o «Cerrar») pregunta dentro del propio diálogo (`dirty`).
  */
 @Component({
-	selector: 'app-usuario-panel',
+	selector: 'app-usuario-modal',
 	standalone: true,
 	imports: [
 		EduAvatar,
 		EduButton,
+		EduDialog,
 		ToneChipComponent,
 		MatriculaOfertaComponent,
 		UserFormComponent,
@@ -39,13 +41,15 @@ import {
 		UsuarioPerfilResumenComponent,
 		UsuarioPerfilFamiliaComponent,
 	],
-	templateUrl: './usuario-panel.component.html',
-	styleUrl: './usuario-panel.component.scss',
+	templateUrl: './usuario-modal.component.html',
+	styleUrl: './usuario-modal.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class UsuarioPanelComponent {
+export class UsuarioModalComponent {
 	private readonly userProfile = inject(UserProfileService);
 
+	/** El modal está abierto (hay una persona o un alta en edición). */
+	readonly visible = input(false);
 	/** Persona abierta; `null` en un alta. */
 	readonly usuario = input<UsuarioDetalle | null>(null);
 	readonly isEditing = input.required<boolean>();
@@ -71,12 +75,18 @@ export class UsuarioPanelComponent {
 	readonly fieldChange = output<{ field: string; value: unknown }>();
 	readonly save = output<void>();
 	readonly discard = output<void>();
-	/** Cerrar el panel (en móvil, volver a la lista). */
-	readonly closePanel = output<void>();
+	/** El modal se cerró (ya confirmado si había cambios). */
+	readonly closeModal = output<void>();
 	readonly toggleEstado = output<void>();
 	readonly asignarCursos = output<number[]>();
 	readonly desasignarCurso = output<number>();
 	readonly ofertaTerminada = output<MatriculaOfertaResultado>();
+
+	/** Estilo del panel: ancho cómodo para el formulario; en móvil el diálogo ya sube como hoja a todo el ancho. */
+	protected readonly dialogStyle = { width: '920px', maxWidth: '95vw' };
+
+	/** Con cambios sin guardar el diálogo pregunta antes de cerrar (la oferta de matrícula ya no los tiene). */
+	readonly confirmClose = computed(() => this.dirty() && !this.matriculaOferta());
 
 	readonly canResetPassword = computed(() => this.isEditing() && canEditPassword(this.userProfile.userRole()));
 
@@ -106,6 +116,10 @@ export class UsuarioPanelComponent {
 
 	/** En un alta la barra siempre está (crear o cancelar); al editar, solo con cambios o guardando. */
 	readonly showSaveBar = computed(() => !this.isEditing() || this.dirty() || this.saving());
+
+	onVisibleChange(visible: boolean): void {
+		if (!visible) this.closeModal.emit();
+	}
 
 	onResetPassword(): void {
 		const d = this.formData();

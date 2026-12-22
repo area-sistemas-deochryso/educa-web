@@ -1,0 +1,164 @@
+<!-- #region Template -->
+<edu-dialog
+	#dlg
+	[visible]="visible()"
+	(visibleChange)="onVisibleChange($event)"
+	[header]="title()"
+	[modal]="true"
+	[draggable]="false"
+	[resizable]="false"
+	[dismissableMask]="true"
+	[dirty]="confirmClose()"
+	dirtyMessage="Tienes cambios sin guardar. Si cierras ahora, se pierden."
+	[style]="dialogStyle"
+	styleClass="usuario-modal"
+>
+	<ng-template #header>
+		<div class="modal__head">
+			<edu-avatar [label]="initials()" [rol]="usuario()?.rol ?? formData().rol" size="xlarge" shape="circle" variant="brand" />
+			<div class="modal__id">
+				<h2 class="modal__name">{{ title() }}</h2>
+				<div class="modal__pills">
+					@if (usuario(); as u) {
+						<app-tone-chip [label]="u.rol" tone="info" />
+						@if (salonLabel(); as salon) {
+							<app-tone-chip [label]="salon" tone="neutral" />
+						}
+						<app-tone-chip [label]="u.estado ? 'Activo' : 'Inactivo'" [tone]="u.estado ? 'ok' : 'neutral'" />
+					} @else {
+						<app-tone-chip label="Alta" tone="info" />
+						@if (formData().rol; as rol) {
+							<app-tone-chip [label]="rol" tone="neutral" />
+						}
+					}
+				</div>
+			</div>
+		</div>
+	</ng-template>
+
+	@if (visible()) {
+		@if (matriculaOferta(); as oferta) {
+			<!-- Paso 2 del alta de un estudiante (P123 F8): el alumno ya existe; se ofrece generar su matrícula e inscripción. -->
+			<app-matricula-oferta
+				[estudianteId]="oferta.estudianteId"
+				[anio]="oferta.anio"
+				[nombre]="oferta.nombre"
+				confirmacion="Estudiante creado"
+				(terminado)="ofertaTerminada.emit($event)"
+			/>
+		} @else {
+			@for (key of [formKey()]; track key) {
+				<app-usuario-perfil-tabs #perfil [usuario]="usuario()" [altaRol]="formData().rol ?? null">
+					<app-usuario-perfil-resumen tab-resumen [usuario]="usuario()" [active]="perfil.current() === 'resumen'" />
+					<app-user-form
+						tab-datos
+						[isEditing]="isEditing()"
+						[formData]="formData()"
+						[errors]="errors()"
+						[locked]="saving()"
+						[salones]="salones()"
+						[sedes]="sedes()"
+						[profesorCursos]="profesorCursos()"
+						[cursosDisponibles]="cursosDisponibles()"
+						[profesorCursosLoading]="profesorCursosLoading()"
+						[ofreceMatricula]="ofreceMatricula()"
+						(fieldChange)="fieldChange.emit($event)"
+						(asignarCursos)="asignarCursos.emit($event)"
+						(desasignarCurso)="desasignarCurso.emit($event)"
+					/>
+					<app-usuario-perfil-familia
+						tab-familia
+						[usuario]="usuario()"
+						[formData]="formData()"
+						[errors]="errors()"
+						[locked]="saving()"
+						(fieldChange)="fieldChange.emit($event)"
+					/>
+				</app-usuario-perfil-tabs>
+			}
+		}
+	}
+
+	<ng-template #footer>
+		<div class="modal__foot">
+			<div class="modal__account" aria-label="Acciones de la cuenta">
+				@if (usuario(); as u) {
+					@if (canResetPassword()) {
+						<edu-button
+							icon="pi pi-key"
+							label="Restablecer contraseña"
+							size="small"
+							severity="secondary"
+							[outlined]="true"
+							[disabled]="saving()"
+							(click)="onResetPassword()"
+							data-info-anchor="admin-users-reset-password-btn"
+							[pt]="{ root: { 'aria-label': 'Restablecer contraseña a la generada por defecto' } }"
+						/>
+					}
+					<edu-button
+						[icon]="u.estado ? 'pi pi-ban' : 'pi pi-check'"
+						[label]="u.estado ? 'Desactivar' : 'Activar'"
+						size="small"
+						[severity]="u.estado ? 'warn' : 'success'"
+						[outlined]="true"
+						[disabled]="saving()"
+						(click)="toggleEstado.emit()"
+						data-info-anchor="admin-users-toggle-estado-btn"
+						[pt]="{ root: { 'aria-label': u.estado ? 'Desactivar usuario' : 'Activar usuario' } }"
+					/>
+				}
+			</div>
+
+			<div class="modal__actions">
+				@if (showSaveBar() && !matriculaOferta()) {
+					<span class="modal__status" role="status">
+						@if (saving()) {
+							Guardando…
+						} @else if (isEditing()) {
+							Cambios sin guardar
+						} @else {
+							Completa los datos para crear la persona
+						}
+					</span>
+				}
+				@if (showSaveBar() && !matriculaOferta()) {
+					@if (isEditing()) {
+						<edu-button
+							label="Descartar"
+							icon="pi pi-undo"
+							[text]="true"
+							size="small"
+							[disabled]="saving()"
+							(click)="discard.emit()"
+							data-info-anchor="admin-users-form-cancelar-btn"
+							[pt]="{ root: { 'aria-label': 'Descartar cambios' } }"
+						/>
+					}
+					<edu-button
+						[label]="isEditing() ? 'Guardar' : 'Crear persona'"
+						icon="pi pi-check"
+						severity="success"
+						size="small"
+						[disabled]="!isFormValid() || saving()"
+						[loading]="saving()"
+						(click)="save.emit()"
+						data-info-anchor="admin-users-form-guardar-btn"
+						[pt]="{ root: { 'aria-label': isEditing() ? 'Guardar cambios' : 'Crear persona' } }"
+					/>
+				}
+				<edu-button
+					[label]="isEditing() || matriculaOferta() ? 'Cerrar' : 'Cancelar'"
+					icon="pi pi-times"
+					[text]="true"
+					size="small"
+					[disabled]="saving()"
+					(click)="dlg.requestClose()"
+					data-info-anchor="admin-users-modal-close-btn"
+					[pt]="{ root: { 'aria-label': isEditing() ? 'Cerrar el detalle' : 'Cancelar el alta' } }"
+				/>
+			</div>
+		</div>
+	</ng-template>
+</edu-dialog>
+<!-- #endregion -->

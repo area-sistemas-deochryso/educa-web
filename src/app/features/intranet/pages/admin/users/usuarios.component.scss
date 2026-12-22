@@ -8,59 +8,6 @@
 	padding: 24px 0;
 }
 
-// #region Lista + detalle
-.directory__split {
-	display: grid;
-	grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
-	gap: 16px;
-	align-items: start;
-}
-
-.directory__list {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	min-width: 0;
-}
-
-// El panel acompaña al desplazamiento; si es más alto que la pantalla, se desplaza por dentro
-// (así la barra de guardado queda siempre a la vista).
-.directory__detail {
-	position: sticky;
-	top: 16px;
-	max-height: calc(100dvh - 32px);
-	overflow-y: auto;
-	min-width: 0;
-	border-radius: 12px;
-}
-
-.detail-empty {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 8px;
-	padding: 64px 24px;
-	text-align: center;
-	color: var(--text-color-secondary);
-
-	i {
-		font-size: 2rem;
-	}
-
-	p {
-		margin: 0;
-		font-size: 1.0625rem;
-		font-weight: 600;
-		color: var(--eduui-brand-ink);
-	}
-
-	span {
-		max-width: 28rem;
-		font-size: 0.8125rem;
-	}
-}
-// #endregion
-
 // #region Migration float
 .migration-toast {
 	position: fixed;
@@ -140,25 +87,9 @@
 // #endregion
 
 // #region RESPONSIVE
-// Móvil: o la lista o el detalle, a pantalla completa (el detalle trae su botón «Volver a la lista»).
 @media (max-width: 900px) {
 	.directory {
 		padding: 16px 0;
-	}
-
-	.directory__split {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.directory__detail {
-		position: static;
-		max-height: none;
-		overflow: visible;
-	}
-
-	.directory--detail .directory__list,
-	.directory:not(.directory--detail) .directory__detail {
-		display: none;
 	}
 }
 // #endregion

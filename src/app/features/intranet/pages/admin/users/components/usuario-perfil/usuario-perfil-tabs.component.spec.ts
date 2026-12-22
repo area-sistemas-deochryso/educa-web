@@ -29,6 +29,16 @@ describe('UsuarioPerfilTabsComponent', () => {
 		expect(fixture.nativeElement.querySelector('[role="tablist"]')).toBeNull();
 	});
 
+	it('adds «Familia» to a new person only when the chosen role is Estudiante', () => {
+		fixture.componentRef.setInput('altaRol', 'Estudiante');
+		fixture.detectChanges();
+		expect(labels()).toEqual(['Datos', 'Familia']);
+
+		fixture.componentRef.setInput('altaRol', 'Profesor');
+		fixture.detectChanges();
+		expect(labels()).toEqual(['Datos']);
+	});
+
 	it('shows Resumen, Datos and Familia for a student', () => {
 		fixture.componentRef.setInput('usuario', base);
 		fixture.detectChanges();

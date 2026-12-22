@@ -1,4 +1,4 @@
-// * Behavior tests for UsersListComponent — filas, selección y salón mostrado.
+// * Behavior tests for UsersListComponent — tabla, apertura por clic/teclado, selección y salón mostrado.
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -26,7 +26,7 @@ describe('UsersListComponent', () => {
 		fixture.componentRef.setInput('totalRecords', 2);
 	});
 
-	const rows = () => Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button.user-row'));
+	const rows = () => Array.from<HTMLTableRowElement>(fixture.nativeElement.querySelectorAll('tbody tr.user-row:not(.user-row--skeleton)'));
 
 	it('renders one row per person', () => {
 		fixture.detectChanges();
@@ -51,12 +51,39 @@ describe('UsersListComponent', () => {
 		expect(rows()[1].getAttribute('aria-current')).toBeNull();
 	});
 
-	it('disables the row of a person with a save in flight', () => {
+	it('opens a person with Enter on the focused row, but not from an inner control', () => {
+		fixture.detectChanges();
+		const emitted: UsuarioLista[] = [];
+		component.selectUsuario.subscribe((u) => emitted.push(u));
+
+		rows()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+		rows()[0].querySelector('td')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+		expect(emitted).toEqual([estudiante]);
+		expect(rows()[0].getAttribute('tabindex')).toBe('0');
+	});
+
+	it('locks the row of a person with a save in flight', () => {
 		fixture.componentRef.setInput('pendingSaveKeys', new Set(['Profesor:2']));
 		fixture.detectChanges();
+		let emitted = false;
+		component.selectUsuario.subscribe(() => (emitted = true));
 
-		expect(rows()[0].disabled).toBe(false);
-		expect(rows()[1].disabled).toBe(true);
+		rows()[1].click();
+
+		expect(rows()[0].getAttribute('aria-disabled')).toBeNull();
+		expect(rows()[1].getAttribute('aria-disabled')).toBe('true');
+		expect(rows()[1].getAttribute('tabindex')).toBeNull();
+		expect(emitted).toBe(false);
+	});
+
+	it('shows the guardian email for a student, a warning when it is missing, and the own email for the rest', () => {
+		const sinCorreo = { ...estudiante, id: 3, correoApoderado: undefined };
+		fixture.componentRef.setInput('usuarios', [estudiante, sinCorreo, { ...profesor, correo: 'luis@test.com' }]);
+		fixture.detectChanges();
+
+		const emails = rows().map((r) => (r.querySelector('.cell-email')?.textContent ?? '').trim());
+		expect(emails).toEqual(['p@test.com', 'Sin correo', 'luis@test.com']);
 	});
 
 	it('shows skeleton rows instead of people on the first load', () => {

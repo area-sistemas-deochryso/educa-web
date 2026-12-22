@@ -22,6 +22,7 @@ function toLeaf(item: MenuItemDef, badgesByRoute?: Record<string, number>): NavM
 		icon: item.icon,
 		exact: item.exact,
 		queryParams: item.queryParams,
+		...(item.aliases ? { aliases: item.aliases } : {}),
 		...(badge ? { badge } : {}),
 	};
 }
