@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, forkJoin, of } from 'rxjs';
 
 import { UserPermissionsService } from '@core/services/permissions';
 import type { HorarioResponseDto, SalonAdminListDto } from '@data/models';
@@ -88,26 +88,24 @@ export class AcademicoHubWidgetComponent implements OnInit {
 		if (this.allowed) this.load();
 	}
 
-	protected load(): void {
+	/** `force` (botón refrescar) salta la caché de los hubs. */
+	protected load(force = false): void {
 		const periodo = periodoActual();
 		this.loading.set(true);
-		let pending = 0;
-		const track = <T>(source: Observable<T>, store: (value: T | null) => void): void => {
-			pending += 1;
-			source
-				.pipe(
-					catchError(() => of(null)),
-					takeUntilDestroyed(this.destroyRef),
-				)
-				.subscribe((value) => {
-					store(value);
-					pending -= 1;
-					if (pending === 0) this.loading.set(false);
-				});
-		};
-		if (this.canCursos) track(this.hubData.getCursosStats(), (s) => this.cursos.set(s ? s.cursosActivos : null));
-		if (this.canSalones) track(this.hubData.getSalonesAdmin(periodo.anio, esVerano(periodo)), (s) => this.salones.set(s));
-		if (this.canHorarios) track(this.hubData.getHorarios(), (h) => this.horarios.set(h));
-		if (this.canRendimiento) track(this.hubData.getInstitutionalPerformance(), (r) => this.rendimiento.set(r));
+		const safe = <T>(source$: Observable<T>): Observable<T | null> => source$.pipe(catchError(() => of(null)));
+		forkJoin({
+			cursos: this.canCursos ? safe(this.hubData.getCursosStats({ force })) : of(null),
+			salones: this.canSalones ? safe(this.hubData.getSalonesAdmin(periodo.anio, esVerano(periodo), undefined, { force })) : of(null),
+			horarios: this.canHorarios ? safe(this.hubData.getHorarios({ force })) : of(null),
+			rendimiento: this.canRendimiento ? safe(this.hubData.getInstitutionalPerformance({ force })) : of(null),
+		})
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe((result) => {
+				this.cursos.set(result.cursos ? result.cursos.cursosActivos : null);
+				this.salones.set(result.salones);
+				this.horarios.set(result.horarios);
+				this.rendimiento.set(result.rendimiento);
+				this.loading.set(false);
+			});
 	}
 }

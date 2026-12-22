@@ -5,7 +5,7 @@
 				<app-block-illustration class="ahw__art" kind="asistencia" />
 				<h2 class="ahw__title">Hoy en asistencia</h2>
 			</div>
-			<button type="button" class="ahw__refresh" [disabled]="loading()" (click)="load()" aria-label="Actualizar resumen">
+			<button type="button" class="ahw__refresh" [disabled]="loading()" (click)="load(true)" aria-label="Actualizar resumen">
 				<i class="pi pi-refresh" [class.pi-spin]="loading()" aria-hidden="true"></i>
 			</button>
 		</header>

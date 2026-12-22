@@ -29,7 +29,16 @@
 			<section class="bloque" [class.bloque--primario]="block.primary" [attr.aria-labelledby]="'bloque-' + block.key">
 				<app-block-header [kind]="block.key" [title]="block.title" [route]="block.hubRoute" [headingId]="'bloque-' + block.key" />
 				@if (widgetOf(block.key); as widget) {
-					<ng-container *ngComponentOutlet="widget" />
+					@if (block.primary) {
+						<ng-container *ngComponentOutlet="widget" />
+					} @else {
+						<!-- * Los bloques fuera de pantalla no consultan hasta que se acercan al viewport. -->
+						@defer (on viewport; prefetch on idle) {
+							<ng-container *ngComponentOutlet="widget" />
+						} @placeholder {
+							<div class="bloque__pendiente" aria-hidden="true"></div>
+						}
+					}
 				}
 			</section>
 		}

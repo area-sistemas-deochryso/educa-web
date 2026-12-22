@@ -6,7 +6,6 @@ import { catchError, forkJoin, of } from 'rxjs';
 import { formatDateLocalIso } from '@core/helpers';
 import { UserPermissionsService } from '@core/services/permissions';
 import type { AsistenciaAdminEstadisticas } from '@data/models';
-import { AttendancesAdminService } from '@features/intranet/pages/admin/attendances/services';
 import { HubWidgetsFacade } from './hub-widgets.facade';
 import { SkeletonLoaderComponent } from '@shared/components';
 
@@ -17,7 +16,6 @@ import {
 	buildAsistenciaDonut,
 	buildAsistenciaPending,
 	buildAsistenciaKpis,
-	countPendingJustifications,
 } from './asistencia-hub-widget.logic';
 
 const CAPABILITY_STATS = 'ASISTENCIA_ADMIN_PAGE_VIEW';
@@ -37,7 +35,6 @@ const CAPABILITY_JUSTIFICATIONS = 'JUSTIFICACION_ASISTENCIA_API_APPROVE';
 })
 export class AsistenciaHubWidgetComponent implements OnInit {
 	private readonly permissions = inject(UserPermissionsService);
-	private readonly attendanceApi = inject(AttendancesAdminService);
 	private readonly hubData = inject(HubWidgetsFacade);
 	private readonly destroyRef = inject(DestroyRef);
 
@@ -62,22 +59,23 @@ export class AsistenciaHubWidgetComponent implements OnInit {
 		this.load();
 	}
 
-	protected load(): void {
+	/** El botón refrescar pasa `force`; la carga inicial reutiliza la caché del hub. */
+	protected load(force = false): void {
 		if (!this.enabled) return;
 		this.loading.set(true);
 
 		forkJoin({
 			stats: this.canSeeStats
-				? this.attendanceApi.obtenerEstadisticas(formatDateLocalIso(new Date())).pipe(catchError(() => of(null)))
+				? this.hubData.getCachedAttendanceStats(formatDateLocalIso(new Date()), force).pipe(catchError(() => of(null)))
 				: of(null),
 			pending: this.canSeeJustifications
-				? this.hubData.getPendingJustifications().pipe(catchError(() => of(null)))
+				? this.hubData.getCachedPendingJustificationsCount(force).pipe(catchError(() => of(null)))
 				: of(null),
 		})
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe(({ stats, pending }) => {
 				this.stats.set(stats);
-				this.pending.set(pending === null ? null : countPendingJustifications(pending));
+				this.pending.set(pending);
 				this.loading.set(false);
 			});
 	}

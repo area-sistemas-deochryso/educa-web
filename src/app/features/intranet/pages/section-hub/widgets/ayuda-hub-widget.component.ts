@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { UserPermissionsService } from '@core/services';
 import { SkeletonLoaderComponent } from '@shared/components';
 
-import { TicketAdminService } from '../../admin/ayuda-tickets/services/ticket-admin.service';
+import { HubWidgetsFacade } from './hub-widgets.facade';
 import { ChartBarsComponent, ChartDonutComponent } from './charts';
 import { AYUDA_BANDEJA_ROUTE, AyudaHubSummary, buildAyudaSummary } from './ayuda-hub-widget.logic';
 
@@ -25,7 +25,7 @@ const AYUDA_TICKET_API_MANAGE = 'AYUDA_TICKET_API_MANAGE';
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AyudaHubWidgetComponent implements OnInit {
-	private readonly service = inject(TicketAdminService);
+	private readonly hubData = inject(HubWidgetsFacade);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly permissions = inject(UserPermissionsService);
 
@@ -37,12 +37,17 @@ export class AyudaHubWidgetComponent implements OnInit {
 	protected readonly visible = computed(() => this.canAccess && (this.loading() || this.summary() !== null));
 
 	ngOnInit(): void {
+		this.load();
+	}
+
+	/** El botón refrescar pasa `force`; la carga inicial reutiliza la caché del hub. */
+	protected load(force = false): void {
 		if (!this.canAccess) {
 			this.loading.set(false);
 			return;
 		}
-		this.service
-			.getBandeja()
+		this.hubData
+			.getCachedTicketsBandeja(force)
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
 				next: (tickets) => {

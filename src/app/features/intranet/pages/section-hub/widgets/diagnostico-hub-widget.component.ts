@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, forkJoin, of } from 'rxjs';
 
 import { environment } from '@config/environment';
 import { UserPermissionsService } from '@core/services/permissions';
@@ -59,28 +59,21 @@ export class DiagnosticoHubWidgetComponent implements OnInit {
 		if (this.allowed) this.load();
 	}
 
-	protected load(): void {
+	/** `force` (botón refrescar) salta la caché de los hubs. */
+	protected load(force = false): void {
 		this.loading.set(true);
-		let pending = (this.canRuntime ? 1 : 0) + (this.canDb ? 2 : 0);
-		const done = () => {
-			pending -= 1;
-			if (pending === 0) this.loading.set(false);
-		};
-		const fetch = <T>(source$: Observable<T>, target: (v: T | null) => void): void => {
-			source$
-				.pipe(
-					catchError(() => of(null)),
-					takeUntilDestroyed(this.destroyRef),
-				)
-				.subscribe((v) => {
-					target(v);
-					done();
-				});
-		};
-		if (this.canRuntime) fetch(this.hubData.getRuntimeHealthSnapshot(), (v) => this.runtime.set(v));
-		if (this.canDb) {
-			fetch(this.hubData.getActiveDbBlocking(), (v) => this.blocking.set(v));
-			fetch(this.hubData.getTopDbQueries(), (v) => this.queries.set(v));
-		}
+		const safe = <T>(source$: Observable<T>): Observable<T | null> => source$.pipe(catchError(() => of(null)));
+		forkJoin({
+			runtime: this.canRuntime ? safe(this.hubData.getRuntimeHealthSnapshot({ force })) : of(null),
+			blocking: this.canDb ? safe(this.hubData.getActiveDbBlocking({ force })) : of(null),
+			queries: this.canDb ? safe(this.hubData.getTopDbQueries(10, { force })) : of(null),
+		})
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe((result) => {
+				this.runtime.set(result.runtime);
+				this.blocking.set(result.blocking);
+				this.queries.set(result.queries);
+				this.loading.set(false);
+			});
 	}
 }

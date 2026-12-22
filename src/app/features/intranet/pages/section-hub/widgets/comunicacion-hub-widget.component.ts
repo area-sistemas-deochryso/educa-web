@@ -73,16 +73,16 @@ export class ComunicacionHubWidgetComponent implements OnInit {
 		if (this.allowed) this.load();
 	}
 
-	protected load(): void {
+	protected load(force = false): void {
 		this.loading.set(true);
 		const today = dateToYmd(new Date());
 		this.today.set(today);
 
 		const events$ = this.canEvents
-			? forkJoin(windowYears(today).map((year) => this.hubData.getActiveEvents(year).pipe(catchError(() => of(null)))))
+			? forkJoin(windowYears(today).map((year) => this.hubData.getActiveEvents(year, { force }).pipe(catchError(() => of(null)))))
 			: of([]);
 		const notifications$ = this.canNotifications
-			? this.hubData.listNotifications(Number(today.slice(0, 4)), 1, NOTIFICATIONS_PAGE_SIZE).pipe(catchError(() => of(null)))
+			? this.hubData.listNotifications([Number(today.slice(0, 4)), 1, NOTIFICATIONS_PAGE_SIZE], { force }).pipe(catchError(() => of(null)))
 			: of(null);
 
 		forkJoin({ events: events$, notifications: notifications$ })

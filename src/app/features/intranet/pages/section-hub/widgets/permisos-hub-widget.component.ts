@@ -40,10 +40,10 @@ export class PermisosHubWidgetComponent implements OnInit {
 		if (this.allowed) this.load();
 	}
 
-	protected load(): void {
+	protected load(force = false): void {
 		this.loading.set(true);
 		this.hubData
-			.getCapabilityOverview()
+			.getCapabilityOverview({ force })
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
 				next: ({ catalog, matrix }) => {

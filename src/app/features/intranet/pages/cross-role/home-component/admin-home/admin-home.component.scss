@@ -124,3 +124,9 @@
 	background: var(--surface-card);
 }
 // #endregion
+
+.bloque__pendiente {
+	min-height: 12rem;
+	border-radius: 0.75rem;
+	background: var(--surface-ground);
+}
