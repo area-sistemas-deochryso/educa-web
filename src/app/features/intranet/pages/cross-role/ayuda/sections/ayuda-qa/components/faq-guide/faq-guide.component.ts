@@ -212,7 +212,7 @@ export class FaqGuideComponent {
 		if (steps.length === 0) return;
 
 		const progress = root.querySelector<HTMLElement>('.faq-guide__progress');
-		const line = (progress?.getBoundingClientRect().bottom ?? 0) + 16;
+		const line = (progress?.getBoundingClientRect().bottom ?? 0) + 40;
 		const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
 
 		let active = 0;
