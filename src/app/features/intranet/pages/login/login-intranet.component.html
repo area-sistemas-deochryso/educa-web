@@ -116,7 +116,7 @@
 						placeholder="DNI"
 						formControlName="dni"
 						autocomplete="username"
-						[attr.disabled]="isDisabled ? '' : null"
+						[attr.disabled]="areFieldsDisabled ? '' : null"
 						[appDigitsOnlyInput]="8"
 						[attr.aria-invalid]="loginForm.controls.dni.invalid && loginForm.controls.dni.touched"
 					/>
@@ -141,7 +141,7 @@
 						formControlName="password"
 						autocomplete="current-password"
 						appUppercaseInput
-						[attr.disabled]="isDisabled ? '' : null"
+						[attr.disabled]="areFieldsDisabled ? '' : null"
 					/>
 				</app-login-input>
 				<app-form-error [control]="loginForm.controls.password" />
@@ -156,7 +156,7 @@
 						optionLabel="label"
 						optionValue="value"
 						placeholder="Seleccione rol"
-						[disabled]="isDisabled"
+						[disabled]="areFieldsDisabled"
 						[tabindex]="0"
 						class="w-full"
 						scrollHeight="360px"

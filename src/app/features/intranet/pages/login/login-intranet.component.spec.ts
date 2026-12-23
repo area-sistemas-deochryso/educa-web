@@ -28,6 +28,7 @@ describe('LoginIntranetComponent', () => {
 			isBlocked: false,
 			remainingAttempts: 3,
 			loginAttempts: 0,
+			accountLockRemainingSeconds: vi.fn().mockReturnValue(0),
 			resetAttempts: vi.fn(),
 			login: vi.fn().mockReturnValue(
 				of({
@@ -186,19 +187,40 @@ describe('LoginIntranetComponent', () => {
 		});
 
 		it('should disable submit and show minutes when the account is locked by the server', () => {
-			authServiceMock.accountLockRemainingSeconds = 600;
-			authServiceMock.login = vi.fn().mockReturnValue(
-				of({ success: false, token: '', rol: 'Estudiante', nombreCompleto: '', entityId: 0, sedeId: 0, mensaje: 'Demasiados intentos fallidos. Intenta de nuevo en 10 minutos.' }),
-			);
+			let locked = false;
+			authServiceMock.accountLockRemainingSeconds = vi.fn().mockImplementation(() => (locked ? 600 : 0));
+			authServiceMock.login = vi.fn().mockImplementation(() => {
+				locked = true;
+				return of({ success: false, token: '', rol: 'Estudiante', nombreCompleto: '', entityId: 0, sedeId: 0, mensaje: 'Demasiados intentos fallidos. Intenta de nuevo en 10 minutos.' });
+			});
 			component.loginForm.patchValue({ dni: '12345678', password: 'secret', rol: 'Estudiante' });
 
 			component.onLogin();
 
 			expect(component.errorMessage()).toContain('10 minutos');
 			expect(component.isDisabled).toBe(true);
+			// El bloqueo es de la cuenta: el envío se deshabilita, pero los campos siguen editables para cambiar de DNI.
+			expect(component.areFieldsDisabled).toBe(false);
 
 			component.onLogin();
 			expect(authServiceMock.login).toHaveBeenCalledTimes(1);
+		});
+
+		it('should not keep the lock of another account when the form changes to an unlocked one', () => {
+			authServiceMock.accountLockRemainingSeconds = vi
+				.fn()
+				.mockImplementation((dni: string) => (dni === '12345678' ? 600 : 0));
+			authServiceMock.login = vi.fn().mockReturnValue(
+				of({ success: false, token: '', rol: 'Estudiante', nombreCompleto: '', entityId: 0, sedeId: 0, mensaje: 'Demasiados intentos fallidos. Intenta de nuevo en 10 minutos.' }),
+			);
+			component.loginForm.patchValue({ dni: '12345678', password: 'secret', rol: 'Estudiante' });
+			component.onLogin();
+			expect(component.isDisabled).toBe(true);
+
+			component.loginForm.patchValue({ dni: '87654321' });
+
+			expect(component.isDisabled).toBe(false);
+			expect(component.errorMessage()).toBe('');
 		});
 	});
 	// #endregion

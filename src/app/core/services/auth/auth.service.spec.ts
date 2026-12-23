@@ -139,10 +139,28 @@ describe('AuthService', () => {
 			service.login('12345678', 'wrong', 'Estudiante').subscribe((r) => (message = r.mensaje));
 
 			expect(message).toContain('15 minutos');
-			expect(service.accountLockRemainingSeconds).toBeGreaterThan(0);
+			expect(service.accountLockRemainingSeconds('12345678', 'Estudiante')).toBeGreaterThan(0);
 			expect(service.loginAttempts).toBe(0);
 
 			service.login('12345678', 'wrong', 'Estudiante').subscribe();
+			expect(apiMock.login).toHaveBeenCalledTimes(1);
+		});
+
+		it('should lock per account: another DNI or role still reaches the API', () => {
+			const lockedError = new HttpErrorResponse({
+				status: 429,
+				error: { success: false, errorCode: 'ACCOUNT_LOCKED' },
+				headers: new HttpHeaders({ 'Retry-After': '900' }),
+			});
+			apiMock.login = vi.fn().mockReturnValue(throwError(() => lockedError));
+			service.login('12345678', 'wrong', 'Estudiante').subscribe();
+
+			expect(service.accountLockRemainingSeconds('12345678', 'Estudiante')).toBeGreaterThan(0);
+			expect(service.accountLockRemainingSeconds('87654321', 'Estudiante')).toBe(0);
+			expect(service.accountLockRemainingSeconds('12345678', 'Profesor')).toBe(0);
+
+			apiMock.login = vi.fn().mockReturnValue(of(mockLoginFailure));
+			service.login('87654321', 'wrong', 'Estudiante').subscribe();
 			expect(apiMock.login).toHaveBeenCalledTimes(1);
 		});
 

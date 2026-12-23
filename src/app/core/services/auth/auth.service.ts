@@ -45,8 +45,12 @@ export class AuthService {
 	 * (`[EnableRateLimiting("login")]` en `AuthController`, 60 intentos/min por IP).
 	 */
 	private readonly _loginAttempts = signal(0);
-	/** Epoch ms hasta el cual el BE bloqueó el login (429 ACCOUNT_LOCKED); 0 = sin bloqueo. */
-	private readonly _accountLockedUntil = signal(0);
+	/**
+	 * Epoch ms hasta el cual el BE bloqueó el login de cada cuenta (429 ACCOUNT_LOCKED), por `rol:dni`.
+	 * El BE bloquea por cuenta, así que el cliente también: el bloqueo de un DNI no debe impedir ni
+	 * mostrarse en el login de otro.
+	 */
+	private readonly _accountLocks = signal<Readonly<Record<string, number>>>({});
 	/**
 	 * Dimensiones de salud de sede en estado Crítico para la sede del usuario
 	 * actual (solo poblado por el BE para roles del tier Administrativo — ver
@@ -62,11 +66,14 @@ export class AuthService {
 	get remainingAttempts(): number { return this.MAX_LOGIN_ATTEMPTS - this._loginAttempts(); }
 	get isBlocked(): boolean { return this._loginAttempts() >= this.MAX_LOGIN_ATTEMPTS; }
 
-	/** Epoch ms del fin del bloqueo por cuenta impuesto por el BE (0 si no hay). */
-	get accountLockedUntil(): number { return this._accountLockedUntil(); }
-	/** Segundos restantes del bloqueo por cuenta (0 si no hay). */
-	get accountLockRemainingSeconds(): number {
-		return Math.max(0, Math.ceil((this._accountLockedUntil() - Date.now()) / 1000));
+	/** Segundos restantes del bloqueo de esa cuenta (rol + DNI) impuesto por el BE; 0 si no está bloqueada. */
+	accountLockRemainingSeconds(dni: string, rol: UserRole): number {
+		const until = this._accountLocks()[this.accountLockKey(dni, rol)] ?? 0;
+		return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+	}
+
+	private accountLockKey(dni: string, rol: UserRole): string {
+		return `${rol}:${(dni ?? '').trim()}`;
 	}
 
 	readonly dimensionesSaludCritica = this._dimensionesSaludCritica.asReadonly();
@@ -100,9 +107,10 @@ export class AuthService {
 			});
 		}
 
-		// ! 429 ACCOUNT_LOCKED no se reintenta: mientras dure el bloqueo no se llama al BE.
-		if (this.accountLockRemainingSeconds > 0) {
-			return of(this.lockedResponse(rol, this.accountLockRemainingSeconds));
+		// ! 429 ACCOUNT_LOCKED no se reintenta: mientras dure el bloqueo de ESA cuenta no se llama al BE.
+		const lockedFor = this.accountLockRemainingSeconds(dni, rol);
+		if (lockedFor > 0) {
+			return of(this.lockedResponse(rol, lockedFor));
 		}
 
 		return this.api.login({ dni, contraseña: password, rol, rememberMe }).pipe(
@@ -116,7 +124,10 @@ export class AuthService {
 			catchError((error) => {
 				const lockSeconds = this.extractAccountLockSeconds(error);
 				if (lockSeconds !== null) {
-					this._accountLockedUntil.set(Date.now() + lockSeconds * 1000);
+					this._accountLocks.update((locks) => ({
+						...locks,
+						[this.accountLockKey(dni, rol)]: Date.now() + lockSeconds * 1000,
+					}));
 					return of(this.lockedResponse(rol, lockSeconds));
 				}
 				this.incrementAttempts();

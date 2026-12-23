@@ -121,6 +121,9 @@ export class LoginIntranetComponent implements OnInit {
 		this.destroyRef.onDestroy(() => this.accountLock.stop());
 		this.authService.resetAttempts();
 		this.syncAccountLock();
+		this.loginForm.valueChanges
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe(() => this.reconcileAccountLock());
 		this.loadStoredSessions();
 	}
 
@@ -196,15 +199,46 @@ export class LoginIntranetComponent implements OnInit {
 	/** Segundos restantes del bloqueo (0 = sin bloqueo). */
 	accountLockSeconds = this.accountLock.seconds;
 
+	/** Envío: también se deshabilita mientras la cuenta escrita está bloqueada. */
 	get isDisabled(): boolean {
 		return this.isBlocked || this.isLoading() || this.accountLockSeconds() > 0;
+	}
+
+	/** Campos: el bloqueo es de una cuenta, así que no impide cambiar de DNI, de contraseña ni de rol. */
+	get areFieldsDisabled(): boolean {
+		return this.isBlocked || this.isLoading();
+	}
+
+	/** Segundos de bloqueo de la cuenta que hay escrita en el formulario (rol + DNI); 0 si no está bloqueada. */
+	private currentAccountLockSeconds(): number {
+		const { dni, rol } = this.loginForm.getRawValue();
+		return this.authService.accountLockRemainingSeconds(dni, rol);
+	}
+
+	/** Al cambiar de cuenta en el formulario, el bloqueo de otra cuenta deja de mostrarse y de impedir el envío. */
+	private reconcileAccountLock(): void {
+		const left = this.currentAccountLockSeconds();
+		if (left > 0) {
+			this.errorMessage.set(UI_AUTH_MESSAGES.accountLocked(lockMinutes(left)));
+			this.showError.set(true);
+			this.syncAccountLock();
+			return;
+		}
+		if (this.accountLockSeconds() > 0) {
+			this.accountLock.stop();
+			this.accountLock.seconds.set(0);
+			this.showError.set(false);
+			this.errorMessage.set('');
+		}
 	}
 
 	/** Refresca el mensaje cuando cambian los minutos; al llegar a cero rehabilita el envío. */
 	private syncAccountLock(): void {
 		this.accountLock.start(
-			() => this.authService.accountLockRemainingSeconds ?? 0,
+			() => this.currentAccountLockSeconds(),
 			(left) => {
+				// El mensaje de bloqueo es del formulario: no se escribe sobre la vista de sesiones guardadas.
+				if (!this.showLoginForm()) return;
 				if (left <= 0) {
 					this.showError.set(false);
 					this.errorMessage.set('');
@@ -255,7 +289,7 @@ export class LoginIntranetComponent implements OnInit {
 						this.userPermissionsService.clear();
 						this.router.navigate(['/intranet']);
 					} else {
-						if ((this.authService.accountLockRemainingSeconds ?? 0) > 0) {
+						if (this.currentAccountLockSeconds() > 0) {
 							// * Bloqueo por cuenta (BE): mostrar mensaje con minutos y deshabilitar el envío.
 							this.errorMessage.set(response.mensaje);
 							this.showError.set(true);
