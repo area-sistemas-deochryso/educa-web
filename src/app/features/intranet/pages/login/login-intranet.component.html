@@ -54,34 +54,61 @@
 					}
 				</div>
 
-				@if (pendingAdminSession(); as pending) {
+				<edu-dialog
+					header="Confirma tu contraseña"
+					[modal]="true"
+					[visible]="!!pendingAdminSession()"
+					(visibleChange)="!$event && cancelAdminPassword()"
+					[style]="{ width: '24rem', maxWidth: '92vw' }"
+					[closable]="!isLoading()"
+					[draggable]="false"
+					appendTo="body"
+				>
 					<form
 						class="admin-password-prompt"
 						(submit)="$event.preventDefault(); submitAdminPassword()"
 						autocomplete="off"
 					>
-						<p class="sessions-label">Contraseña de {{ pending.nombreCompleto }}</p>
+						<p class="admin-password-prompt__text">
+							Esta cuenta de Administrador requiere contraseña para entrar:
+							<strong>{{ pendingAdminSession()?.nombreCompleto }}</strong>
+						</p>
 						<input
 							type="password"
 							eduInputText
 							name="switch-password"
-							class="login-field__input"
+							class="admin-password-prompt__input"
 							placeholder="Contraseña"
 							autocomplete="new-password"
 							appUppercaseInput
 							[formControl]="switchPassword"
 							[attr.disabled]="isLoading() ? '' : null"
 						/>
-						<div class="admin-password-actions">
-							<button type="button" class="back-to-sessions" (click)="cancelAdminPassword()">
-								Cancelar
-							</button>
-							<button type="submit" class="use-other-account" [disabled]="isLoading() || switchLockSeconds() > 0">
-								Entrar
-							</button>
-						</div>
+						@if (showError() && errorMessage()) {
+							<p class="admin-password-prompt__error" role="alert">{{ errorMessage() }}</p>
+						}
 					</form>
-				}
+
+					<ng-template #footer>
+						<div class="admin-password-actions">
+							<edu-button
+								type="button"
+								label="Cancelar"
+								[text]="true"
+								[disabled]="isLoading()"
+								(click)="cancelAdminPassword()"
+							/>
+							<edu-button
+								type="button"
+								label="Entrar"
+								icon="pi pi-sign-in"
+								[loading]="isLoading()"
+								[disabled]="isLoading() || switchLockSeconds() > 0"
+								(click)="submitAdminPassword()"
+							/>
+						</div>
+					</ng-template>
+				</edu-dialog>
 
 				<button type="button" class="use-other-account" (click)="showForm()">
 					<i class="pi pi-user-plus"></i>
@@ -90,7 +117,7 @@
 			</div>
 
 			<!-- ! Error from quickLogin -->
-			<app-login-error-message [message]="errorMessage()" [show]="showError()" />
+			<app-login-error-message [message]="errorMessage()" [show]="showError() && !pendingAdminSession()" />
 		}
 		<!-- #endregion -->
 

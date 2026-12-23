@@ -28,7 +28,7 @@ import { AdminSwitchService } from './admin-switch.service';
 import { LockCountdown, lockMinutes } from './lock-countdown';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UI_AUTH_MESSAGES, UI_LOGIN_MESSAGES } from '@app/shared/constants';
-import { EduAvatar, EduInputText, EduSelect, EduToggle, EduTooltip } from '@edu-ui';
+import { EduAvatar, EduButton, EduDialog, EduInputText, EduSelect, EduToggle, EduTooltip } from '@edu-ui';
 
 @Component({
 	selector: 'app-login-intranet',
@@ -36,8 +36,7 @@ import { EduAvatar, EduInputText, EduSelect, EduToggle, EduTooltip } from '@edu-
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	imports: [
 		ReactiveFormsModule,
-		EduAvatar,
-		EduInputText,
+		EduAvatar, EduButton, EduDialog, EduInputText,
 		EduToggle,
 		EduTooltip,
 		EduSelect,
