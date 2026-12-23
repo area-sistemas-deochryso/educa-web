@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FaqAdminDto } from '../../models/faq-admin.models';
+import { FaqAdminFacade } from '../../services/faq-admin.facade';
 import { FaqAdminFormDialogComponent } from './faq-admin-form-dialog.component';
 
 const FAQ_WITH_WIZARD: FaqAdminDto = {
@@ -27,7 +28,10 @@ describe('FaqAdminFormDialogComponent', () => {
 	let component: FaqAdminFormDialogComponent;
 
 	beforeEach(() => {
-		TestBed.configureTestingModule({ imports: [FaqAdminFormDialogComponent] });
+		TestBed.configureTestingModule({
+			imports: [FaqAdminFormDialogComponent],
+			providers: [{ provide: FaqAdminFacade, useValue: { subirImagenes: vi.fn() } }],
+		});
 		fixture = TestBed.createComponent(FaqAdminFormDialogComponent);
 		component = fixture.componentInstance;
 		fixture.componentRef.setInput('visible', true);
@@ -281,6 +285,42 @@ describe('FaqAdminFormDialogComponent', () => {
 				),
 			).toBeNull();
 			expect(save().request.wizard).toBeNull();
+		});
+	});
+	describe('imagen por paso', () => {
+		const eventoConArchivo = (archivo: File | null): Event => {
+			const input = document.createElement('input');
+			Object.defineProperty(input, 'files', { value: archivo ? [archivo] : [] });
+			return { target: input } as unknown as Event;
+		};
+
+		beforeEach(() => {
+			fixture.componentRef.setInput('faq', FAQ_WITH_WIZARD);
+			fixture.detectChanges();
+		});
+
+		it('sube la imagen elegida con nombre único y deja su URL en el paso', () => {
+			const facade = TestBed.inject(FaqAdminFacade) as unknown as { subirImagenes: ReturnType<typeof vi.fn> };
+			facade.subirImagenes.mockImplementation((_a: File[], _u: boolean, ok: (s: { fileName: string; url: string }[]) => void) =>
+				ok([{ fileName: 'captura_2026.png', url: 'https://almacen.test/ayuda-faq/captura_2026.png' }]),
+			);
+			const archivo = new File(['x'], 'captura.png', { type: 'image/png' });
+
+			component.onImagenPasoSeleccionada(1, eventoConArchivo(archivo));
+
+			expect(facade.subirImagenes).toHaveBeenCalledWith([archivo], true, expect.any(Function));
+			expect(component.pasos()[1].imagenUrl).toBe('https://almacen.test/ayuda-faq/captura_2026.png');
+			expect(component.pasos()[0].imagenUrl).toBeNull();
+			expect(component.subiendoPaso()).toBeNull();
+		});
+
+		it('si no se eligió archivo no sube nada', () => {
+			const facade = TestBed.inject(FaqAdminFacade) as unknown as { subirImagenes: ReturnType<typeof vi.fn> };
+			facade.subirImagenes.mockClear();
+
+			component.onImagenPasoSeleccionada(0, eventoConArchivo(null));
+
+			expect(facade.subirImagenes).not.toHaveBeenCalled();
 		});
 	});
 });

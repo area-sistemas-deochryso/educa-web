@@ -1,0 +1,130 @@
+@use './chart-base' as base;
+
+@include base.chart-tones;
+
+:host {
+	display: block;
+}
+
+.bar__label {
+	font-size: 0.8125rem;
+	color: var(--text-color-secondary);
+}
+
+.bar__value {
+	font-size: 0.875rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-color);
+}
+
+.bar__track {
+	position: relative;
+	display: block;
+	border-radius: 999px;
+	background: var(--surface-border);
+	overflow: hidden;
+}
+
+.bar__fill {
+	display: block;
+	border-radius: 999px;
+	background: var(--tone);
+}
+
+// Horizontal: etiqueta | pista | valor.
+.bars--horizontal {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+
+	.bar {
+		display: grid;
+		grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr) 3rem;
+		align-items: center;
+		gap: 0.625rem;
+	}
+
+	.bar__label {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.bar__value {
+		text-align: right;
+	}
+
+	.bar__track {
+		height: 0.75rem;
+	}
+
+	.bar__fill {
+		width: var(--size);
+		height: 100%;
+		min-width: 4px;
+		transform-origin: left center;
+	}
+}
+
+// Vertical: valor arriba, columna, etiqueta abajo.
+.bars--vertical {
+	display: flex;
+	align-items: flex-end;
+	gap: 0.75rem;
+	min-height: 9rem;
+
+	.bar {
+		display: flex;
+		flex: 1;
+		flex-direction: column-reverse;
+		align-items: center;
+		gap: 0.25rem;
+		min-width: 0;
+		height: 9rem;
+	}
+
+	.bar__label {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.75rem;
+	}
+
+	.bar__track {
+		display: flex;
+		flex: 1;
+		align-items: flex-end;
+		width: 1.5rem;
+	}
+
+	.bar__fill {
+		width: 100%;
+		height: var(--size);
+		min-height: 4px;
+		transform-origin: center bottom;
+	}
+}
+
+@keyframes bar-h-in {
+	from {
+		transform: scaleX(0);
+	}
+}
+
+@keyframes bar-v-in {
+	from {
+		transform: scaleY(0);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.bars--horizontal .animate {
+		animation: bar-h-in 0.5s ease-out both;
+	}
+
+	.bars--vertical .animate {
+		animation: bar-v-in 0.5s ease-out both;
+	}
+}

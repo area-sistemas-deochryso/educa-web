@@ -4,12 +4,10 @@
 		<app-estudiante-home [title]="welcomeTitle()" [showPagos]="showPagosWidget()" />
 	} @else if (showProfesorWidget()) {
 		<app-profesor-home [title]="profesorTitle()" [accesosVacios]="profesorAccesosVacios()" />
+	} @else if (showAdminHome()) {
+		<app-admin-home [title]="saludoTitle()" />
 	} @else {
 		<app-welcome-section [title]="welcomeTitle()" />
-	}
-
-	@if (showAttendanceWidget()) {
-		<app-attendance-summary-widget />
 	}
 
 	@if (showQuickAccess() && !profesorAccesosVacios()) {

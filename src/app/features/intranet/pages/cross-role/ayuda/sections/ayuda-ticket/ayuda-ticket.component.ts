@@ -33,8 +33,9 @@ const ESTADO_SEVERITY: Record<TicketEstado, 'warn' | 'info' | 'success'> = {
 // #endregion
 
 /**
- * Sección Ticket: formulario de creación (tipo de problema + descripción +
- * propuesta opcional) e historial/estado de los tickets propios del usuario.
+ * Sección Ticket, en dos vistas: «Mis tickets» (historial y estado de los tickets propios, la que se abre
+ * por defecto) y «Generar ticket» (tipo de problema + descripción + propuesta opcional, con vista previa).
+ * Al enviar un ticket se vuelve a la lista para ver el nuevo registro.
  * Entidad independiente del sistema de "Reportar" existente — no reusa sus
  * componentes/formularios (`api-catalog.md` § Ayuda > Ticket).
  */
@@ -66,6 +67,12 @@ export class AyudaTicketComponent implements OnInit {
 	readonly tipoOptions = computed<TipoOption[]>(() =>
 		this.facade.tipos().map((t) => ({ label: t.nombre, value: t.id })),
 	);
+	// #endregion
+
+	// #region Vista: seguir tickets (lista) o generar uno (nuevo)
+	readonly vista = signal<'lista' | 'nuevo'>('lista');
+	/** Tickets que soporte todavía no resolvió: el número que se ve junto a «Mis tickets». */
+	readonly abiertos = computed(() => this.tickets().filter((t) => t.estado !== 'RESUELTO').length);
 	// #endregion
 
 	// #region Form state
@@ -105,7 +112,17 @@ export class AyudaTicketComponent implements OnInit {
 	/** Preguntas frecuentes puede llegar con la búsqueda sin respuesta (`?descripcion=`). */
 	private prefillDescripcion(): void {
 		const prefill = this.route?.snapshot.queryParamMap.get('descripcion')?.trim();
-		if (prefill) this.descripcion.set(prefill.slice(0, TICKET_DESCRIPCION_MAX));
+		if (!prefill) return;
+		this.descripcion.set(prefill.slice(0, TICKET_DESCRIPCION_MAX));
+		this.vista.set('nuevo');
+	}
+
+	irANuevo(): void {
+		this.vista.set('nuevo');
+	}
+
+	irALista(): void {
+		this.vista.set('lista');
 	}
 
 	onRetryTickets(): void {
@@ -143,6 +160,7 @@ export class AyudaTicketComponent implements OnInit {
 				life: 3000,
 			});
 			this.resetForm();
+			this.vista.set('lista');
 		} else {
 			this.messageService.add({
 				severity: 'danger',

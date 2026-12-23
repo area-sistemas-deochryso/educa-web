@@ -10,10 +10,10 @@ import {
 	viewChild,
 } from '@angular/core';
 
-import { CategoriaChip, ModoVista } from '../../services/ayuda-qa.facade';
+import { CategoriaChip } from '../../services/ayuda-qa.facade';
 
 /**
- * Barra compacta de una línea (buscador + «Para ti / Todas» + menú «Categorías») que reemplaza a la
+ * Barra compacta de una línea (buscador + menú «Categorías») que reemplaza a la
  * cabecera cuando esta sale de la pantalla al hacer scroll. Es presentacional: no tiene estado de
  * filtros propio, lo recibe y lo emite igual que `FaqHeaderComponent`.
  */
@@ -27,15 +27,11 @@ import { CategoriaChip, ModoVista } from '../../services/ayuda-qa.facade';
 export class FaqStickyBarComponent {
 	// #region Inputs / Outputs
 	readonly searchTerm = input.required<string>();
-	readonly modoVista = input.required<ModoVista>();
 	readonly categoria = input<string | null>(null);
 	readonly chips = input.required<CategoriaChip[]>();
-	readonly paraTiCount = input.required<number>();
-	readonly todasCount = input.required<number>();
 	readonly hasFilters = input(false);
 
 	readonly searchChange = output<string>();
-	readonly modoChange = output<ModoVista>();
 	readonly categoriaChange = output<string | null>();
 	readonly filtersCleared = output<void>();
 	// #endregion

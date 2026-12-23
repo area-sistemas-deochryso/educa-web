@@ -11,6 +11,12 @@ export interface WizardPasoInput {
 	imagenUrl: string | null;
 }
 
+/** Captura subida desde la intranet: nombre final y URL pública para el paso de una guía. */
+export interface FaqImagenSubida {
+	fileName: string;
+	url: string;
+}
+
 /** Wizard completo tal como lo envía el admin al crear/editar — se reemplaza en bloque. */
 export interface WizardInput {
 	titulo: string | null;

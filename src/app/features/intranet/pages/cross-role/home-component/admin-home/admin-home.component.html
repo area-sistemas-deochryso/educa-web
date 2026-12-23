@@ -1,0 +1,47 @@
+<!-- #region Header -->
+<header class="inicio-header">
+	<svg class="inicio-deco" viewBox="0 0 220 120" fill="none" aria-hidden="true" focusable="false">
+		<circle cx="170" cy="30" r="64" fill="currentColor" fill-opacity="0.1" />
+		<circle cx="205" cy="96" r="34" fill="currentColor" fill-opacity="0.12" />
+		<path d="M110 96c20-30 40-30 60-10s30 10 50-14" stroke="currentColor" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round" />
+		<circle cx="120" cy="30" r="5" fill="currentColor" fill-opacity="0.3" />
+	</svg>
+	<div class="inicio-header__texto">
+		<p class="inicio-fecha">{{ hoy | date: "EEEE d 'de' MMMM" }}</p>
+		<h1>{{ title() }}</h1>
+		@if (resumen()) {
+			<p class="inicio-resumen">{{ resumen() }}</p>
+		}
+	</div>
+	@if (blocks().length > 0) {
+		<p class="inicio-conteo">
+			<strong>{{ blocks().length }}</strong>
+			{{ blocks().length === 1 ? 'área a tu cargo' : 'áreas a tu cargo' }}
+		</p>
+	}
+</header>
+<!-- #endregion -->
+
+<!-- #region Bloques -->
+@if (blocks().length > 0) {
+	<div class="bloques">
+		@for (block of blocks(); track block.key) {
+			<section class="bloque" [class.bloque--primario]="block.primary" [attr.aria-labelledby]="'bloque-' + block.key">
+				<app-block-header [kind]="block.key" [title]="block.title" [route]="block.hubRoute" [headingId]="'bloque-' + block.key" />
+				@if (widgetOf(block.key); as widget) {
+					@if (block.primary) {
+						<ng-container *ngComponentOutlet="widget" />
+					} @else {
+						<!-- * Los bloques fuera de pantalla no consultan hasta que se acercan al viewport. -->
+						@defer (on viewport; prefetch on idle) {
+							<ng-container *ngComponentOutlet="widget" />
+						} @placeholder {
+							<div class="bloque__pendiente" aria-hidden="true"></div>
+						}
+					}
+				}
+			</section>
+		}
+	</div>
+}
+<!-- #endregion -->

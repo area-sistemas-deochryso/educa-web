@@ -227,12 +227,14 @@ describe('UsersCrudFacade', () => {
 			facade.saveUsuario();
 		});
 
-		it('optimistic apply mutates item and closes dialog', () => {
+		it('optimistic apply mutates item and keeps the panel open on the same person', () => {
 			const user = store.items().find((u) => u.id === mockDetalle.id);
 			expect(user?.nombres).toBe('María Luisa');
 			expect(user?.apellidos).toBe('Nuevo');
 			expect(user?.correo).toBe('new@test.com');
-			expect(store.dialogVisible()).toBe(false);
+			expect(store.dialogVisible()).toBe(true);
+			expect(store.selectedUsuario()?.id).toBe(mockDetalle.id);
+			expect(store.isDirty()).toBe(false);
 			expect(dataFacade.markCrudMutation).toHaveBeenCalled();
 		});
 
@@ -254,11 +256,22 @@ describe('UsersCrudFacade', () => {
 			expect(store.loading()).toBe(true);
 		});
 
-		it('onCommit is a no-op (no refetch for updates)', () => {
+		it('onCommit does not refetch the list but re-reads the open person (new rowVersion)', async () => {
 			const before = store.refreshCounter();
+			api.obtenerUsuario.mockReturnValue(of({ ...mockDetalle, rowVersion: 'v2' }));
+
 			wal.commit();
+			await vi.waitFor(() => expect(store.selectedUsuario()?.rowVersion).toBe('v2'));
+
 			expect(store.refreshCounter()).toBe(before);
-			expect(api.obtenerUsuario).not.toHaveBeenCalled();
+			expect(api.obtenerUsuario).toHaveBeenCalledWith(mockDetalle.rol, mockDetalle.id);
+		});
+
+		it('rollback marks what the user typed as unsaved again so they can retry', () => {
+			wal.fail(new Error('boom'));
+
+			expect(store.isDirty()).toBe(true);
+			expect(store.dialogVisible()).toBe(true);
 		});
 
 		// #region Pending save lock (brief 835, B)

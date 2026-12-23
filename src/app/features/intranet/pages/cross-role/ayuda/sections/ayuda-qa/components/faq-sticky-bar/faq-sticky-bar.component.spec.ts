@@ -13,14 +13,11 @@ describe('FaqStickyBarComponent', () => {
 		fixture = TestBed.createComponent(FaqStickyBarComponent);
 		component = fixture.componentInstance;
 		fixture.componentRef.setInput('searchTerm', '');
-		fixture.componentRef.setInput('modoVista', 'todas');
 		fixture.componentRef.setInput('categoria', null);
 		fixture.componentRef.setInput('chips', [
 			{ value: null, count: 47 },
 			{ value: 'Profesor', count: 12 },
 		]);
-		fixture.componentRef.setInput('paraTiCount', 25);
-		fixture.componentRef.setInput('todasCount', 47);
 		fixture.detectChanges();
 	});
 
@@ -31,13 +28,6 @@ describe('FaqStickyBarComponent', () => {
 		expect(btn).toBeTruthy();
 		return btn as HTMLButtonElement;
 	};
-
-	it('muestra los conteos de «Para ti» y «Todas»', () => {
-		const text = root().textContent ?? '';
-		expect(text).toContain('Para ti');
-		expect(text).toContain('25');
-		expect(text).toContain('47');
-	});
 
 	it('el menú de categorías está cerrado hasta que se pulsa el botón', () => {
 		expect(root().querySelector('.sbar__menu')).toBeNull();

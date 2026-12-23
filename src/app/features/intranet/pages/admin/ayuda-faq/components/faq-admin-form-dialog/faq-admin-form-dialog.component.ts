@@ -1,5 +1,5 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { toSafeUrl } from '@core/helpers';
@@ -11,6 +11,7 @@ import {
 	FaqAdminDto,
 	WizardPasoInput,
 } from '../../models/faq-admin.models';
+import { FaqAdminFacade } from '../../services/faq-admin.facade';
 import { EduButton, EduDialog, EduInputText, EduSelect, EduTextarea, EduTooltip } from '@edu-ui';
 import { deriveStepTitle } from '@features/intranet/pages/cross-role/ayuda/sections/ayuda-qa/helpers/faq-guide';
 // #endregion
@@ -41,6 +42,8 @@ interface CapabilityOption {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FaqAdminFormDialogComponent {
+	private readonly facade = inject(FaqAdminFacade);
+
 	// #region Inputs / Outputs
 	readonly visible = input.required<boolean>();
 	readonly faq = input<FaqAdminDto | null>(null);
@@ -53,6 +56,8 @@ export class FaqAdminFormDialogComponent {
 	// #endregion
 
 	// #region State
+	/** Posición del paso cuya imagen se está subiendo, o `null`. */
+	readonly subiendoPaso = signal<number | null>(null);
 	readonly pregunta = signal('');
 	readonly respuesta = signal('');
 	readonly categoria = signal('');
@@ -128,6 +133,20 @@ export class FaqAdminFormDialogComponent {
 		this.pasos.update((list) =>
 			list.map((p, i) => (i === index ? { ...p, imagenUrl: imagenUrl || null } : p)),
 		);
+	}
+
+	/** Sube la imagen elegida y la deja como URL del paso; el nombre lleva fecha y hora para no pisar otras capturas. */
+	onImagenPasoSeleccionada(index: number, event: Event): void {
+		const input = event.target as HTMLInputElement;
+		const archivo = input.files?.[0];
+		input.value = '';
+		if (!archivo) return;
+
+		this.subiendoPaso.set(index);
+		this.facade.subirImagenes([archivo], true, ([subida]) => {
+			this.subiendoPaso.set(null);
+			this.updatePasoImagen(index, subida.url);
+		});
 	}
 	// #endregion
 

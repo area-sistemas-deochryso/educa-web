@@ -41,7 +41,7 @@ export interface TreeGroup {
 
 // #region Build — flat index
 function toResult(
-	item: { route?: string; label: string; icon: string; queryParams?: Record<string, string> },
+	item: { route?: string; label: string; icon: string; queryParams?: Record<string, string>; aliases?: string[] },
 	modulo: ModuloMenu,
 	groupLabel: string,
 	subgroupLabel: string | undefined,
@@ -52,7 +52,7 @@ function toResult(
 	}
 	// Include route as-is (for "intranet/admin") AND with separators as spaces (for "admin horarios").
 	const routeExpanded = route.replace(/\//g, ' ').replace(/-/g, ' ');
-	const keywords = [item.label, modulo.label, groupLabel, subgroupLabel ?? '', route, routeExpanded]
+	const keywords = [item.label, ...(item.aliases ?? []), modulo.label, groupLabel, subgroupLabel ?? '', route, routeExpanded]
 		.join(' ')
 		.toLowerCase();
 

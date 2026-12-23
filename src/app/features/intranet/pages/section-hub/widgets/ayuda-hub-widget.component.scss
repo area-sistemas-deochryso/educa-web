@@ -1,0 +1,195 @@
+:host {
+	display: block;
+}
+
+.ayuda-widget {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 0;
+}
+
+.overview {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+
+	@media (min-width: 992px) {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+		align-items: start;
+	}
+}
+
+.charts {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+
+	@media (min-width: 640px) and (max-width: 991px) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.chart-card {
+	min-width: 0;
+	padding: 12px 14px;
+	border: 1px solid var(--surface-border);
+	border-radius: 10px;
+	background: var(--surface-card);
+	color: var(--eduui-brand-ink);
+}
+
+.chart-card__title {
+	margin: 0 0 8px;
+	font-size: 0.8125rem;
+	font-weight: 700;
+}
+
+.kpis {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.kpi {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 12px 14px;
+	border: 1px solid var(--surface-border);
+	border-radius: 10px;
+	background: var(--surface-card);
+	color: var(--eduui-brand-ink);
+
+	&--success {
+		border-color: var(--eduui-status-success-border, var(--surface-border));
+		background: var(--eduui-status-success-bg);
+
+		.kpi__value {
+			color: var(--eduui-status-success-fg);
+		}
+	}
+
+	&--warn {
+		border-color: var(--eduui-status-warn-border, var(--surface-border));
+		background: var(--eduui-status-warn-bg);
+
+		.kpi__value {
+			color: var(--eduui-status-warn-fg);
+		}
+	}
+
+	&--danger {
+		border-color: var(--eduui-status-danger-border, var(--surface-border));
+		background: var(--eduui-status-danger-bg);
+
+		.kpi__value {
+			color: var(--eduui-status-danger-fg);
+		}
+	}
+}
+
+.kpi__title {
+	font-size: 0.8125rem;
+	font-weight: 600;
+}
+
+.kpi__value {
+	font-size: 1.75rem;
+	font-weight: 800;
+	line-height: 1.1;
+}
+
+.kpi__subtitle {
+	font-size: 0.75rem;
+	color: var(--text-color-secondary);
+}
+
+.attention {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.attention__title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	font-size: 0.9375rem;
+	font-weight: 700;
+	color: var(--eduui-brand-ink);
+}
+
+.attention__ok {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	font-size: 0.875rem;
+	color: var(--eduui-status-success-fg);
+}
+
+.attention__list {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 14px;
+	border: 1px solid var(--surface-border);
+	border-radius: 10px;
+	text-decoration: none;
+	color: var(--eduui-brand-ink);
+
+	&:hover {
+		background: var(--surface-100);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--eduui-brand-primary-text);
+		outline-offset: 2px;
+	}
+}
+
+.row__body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.row__title {
+	overflow: hidden;
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.row__detail {
+	font-size: 0.75rem;
+	color: var(--text-color-secondary);
+}
+
+.row__age {
+	font-size: 0.75rem;
+	font-weight: 600;
+	white-space: nowrap;
+	color: var(--eduui-status-danger-fg);
+}
+
+.row__go {
+	color: var(--text-color-secondary);
+}

@@ -31,6 +31,8 @@ export interface NavMenuItem {
 	exact?: boolean;
 	queryParams?: Record<string, string>;
 	children?: NavMenuItem[];
+	/** Nombres alternativos que también encuentran esta página en la búsqueda (ej. «Usuarios» para el Directorio). */
+	aliases?: string[];
 	/** Conteo de actividad no vista (ej. mensajes de Foro no leídos). 0/undefined = sin badge. */
 	badge?: number;
 }
@@ -260,6 +262,7 @@ export class MobileMenuComponent {
 			icon: string;
 			queryParams?: Record<string, string>;
 			badge?: number;
+			aliases?: string[];
 		},
 		modulo: ModuloMenu,
 		groupLabel: string,
@@ -269,7 +272,7 @@ export class MobileMenuComponent {
 			throw new Error('toResult called with an item missing route');
 		}
 		const routeExpanded = route.replace(/\//g, ' ').replace(/-/g, ' ');
-		const keywords = [item.label, modulo.label, groupLabel, route, routeExpanded].join(' ').toLowerCase();
+		const keywords = [item.label, ...(item.aliases ?? []), modulo.label, groupLabel, route, routeExpanded].join(' ').toLowerCase();
 
 		return {
 			label: item.label,

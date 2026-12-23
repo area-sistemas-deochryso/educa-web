@@ -1,0 +1,97 @@
+<!-- #region Template -->
+<section class="user-list-card page-card" aria-label="Personas del directorio" [attr.aria-busy]="loading()">
+	<table class="user-table" [class.user-table--loading]="loading()">
+		<thead>
+			<tr>
+				<th scope="col">Persona</th>
+				<th scope="col">DNI</th>
+				<th scope="col">Rol</th>
+				<th scope="col">Salón</th>
+				<th scope="col">Correo</th>
+				<th scope="col">Estado</th>
+				<th scope="col" class="col-action"><span class="sr-only">Abrir</span></th>
+			</tr>
+		</thead>
+		<tbody>
+			@if (skeleton()) {
+				@for (n of skeletonRows; track n) {
+					<tr class="user-row user-row--skeleton" aria-hidden="true">
+						<td class="cell-person">
+							<span class="sk sk--avatar"></span>
+							<span class="sk-lines"><span class="sk sk--line"></span><span class="sk sk--line sk--short"></span></span>
+						</td>
+						<td class="cell-dni"><span class="sk sk--line"></span></td>
+						<td class="cell-rol"><span class="sk sk--line"></span></td>
+						<td class="cell-salon"><span class="sk sk--line"></span></td>
+						<td class="cell-email"><span class="sk sk--line"></span></td>
+						<td class="cell-estado"><span class="sk sk--line"></span></td>
+						<td class="col-action"></td>
+					</tr>
+				}
+			} @else {
+				@for (usuario of usuarios(); track keyOf(usuario)) {
+					<tr
+						class="user-row"
+						[class.user-row--selected]="isSelected(usuario)"
+						[class.user-row--inactive]="!usuario.estado"
+						[class.user-row--pending]="isSavePending(usuario)"
+						[attr.tabindex]="isSavePending(usuario) ? null : 0"
+						[attr.aria-current]="isSelected(usuario) ? 'true' : null"
+						[attr.aria-disabled]="isSavePending(usuario) ? 'true' : null"
+						data-info-anchor="admin-users-row"
+						(click)="onOpen(usuario)"
+						(keydown.enter)="onRowEnter($event, usuario)"
+					>
+						<td class="cell-person">
+							<edu-avatar [label]="initials(usuario)" [rol]="usuario.rol" shape="circle" variant="brand" />
+							<span class="user-row__name">{{ usuario.apellidos | fullName: usuario.nombres }}</span>
+						</td>
+						<td class="cell-dni" data-label="DNI">{{ usuario.dni }}</td>
+						<td class="cell-rol" data-label="Rol"><app-tone-chip [label]="usuario.rol" tone="info" /></td>
+						<td class="cell-salon" data-label="Salón">{{ salonLabel(usuario) ?? '—' }}</td>
+						<td class="cell-email" data-label="Correo">
+							@if (hasMissingGuardianEmail(usuario)) {
+								<span class="user-row__warn" role="img" [attr.aria-label]="missingGuardianEmailLabel">
+									<i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+									Sin correo
+								</span>
+							} @else {
+								<span class="user-row__email">{{ emailLabel(usuario) }}</span>
+							}
+						</td>
+						<td class="cell-estado" data-label="Estado">
+							@if (isSavePending(usuario)) {
+								<app-tone-chip label="Guardando…" tone="warn" />
+							} @else {
+								<app-tone-chip [label]="usuario.estado ? 'Activo' : 'Inactivo'" [tone]="usuario.estado ? 'ok' : 'neutral'" />
+							}
+						</td>
+						<td class="col-action"><i class="pi pi-chevron-right" aria-hidden="true"></i></td>
+					</tr>
+				}
+			}
+		</tbody>
+	</table>
+
+	@if (!skeleton() && usuarios().length === 0) {
+		<div class="user-list__empty" role="status">
+			<i class="pi pi-users" aria-hidden="true"></i>
+			<p>{{ loading() ? 'Buscando personas…' : 'No se encontraron personas' }}</p>
+			@if (!loading()) {
+				<span>Ajusta los filtros o la búsqueda.</span>
+			}
+		</div>
+	}
+
+	<edu-paginator
+		class="user-list__paginator"
+		[rows]="rows()"
+		[first]="first()"
+		[totalRecords]="totalRecords()"
+		[rowsPerPageOptions]="rowsPerPageOptions"
+		[showCurrentPageReport]="true"
+		currentPageReportTemplate="{first}–{last} de {totalRecords}"
+		(onPageChange)="onPage($event)"
+	/>
+</section>
+<!-- #endregion -->

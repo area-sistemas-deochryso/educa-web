@@ -34,6 +34,7 @@ export class FaqListComponent {
 		Profesor: 'pi pi-book',
 		Estudiante: 'pi pi-graduation-cap',
 		'Asistente Administrativo': 'pi pi-briefcase',
+		Administración: 'pi pi-briefcase',
 	};
 
 	readonly faqsPorCategoria = computed<CategoriaGrupo[]>(() => {

@@ -1,86 +1,253 @@
-// #region Styles
-.filters-bar {
+:host {
+	display: block;
+	min-width: 0;
+}
+
+// Dos filas: arriba buscar + ordenar/filtrar por salón; abajo los grupos de chips con su etiqueta.
+.filters {
 	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.filters__top {
+	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.75rem;
-	margin-bottom: 1rem;
-	padding: 0.75rem 1rem;
-	background: transparent;
-	border-radius: 10px;
-	border: 1px solid var(--surface-300);
+	gap: 12px 16px;
+}
+
+.filters__chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 28px;
+	padding-top: 14px;
+	border-top: 1px solid var(--surface-border);
+}
+
+.filter-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 10px;
+}
+
+.filter-group__label {
+	font-size: 0.6875rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--text-color-secondary);
 }
 
 .search-box {
 	position: relative;
-	flex: 1;
-	min-width: 180px;
-	max-width: 360px;
+	flex: 1 1 22rem;
+	min-width: 16rem;
 
 	i {
 		position: absolute;
-		left: 0.75rem;
 		top: 50%;
+		left: 12px;
 		transform: translateY(-50%);
 		color: var(--text-color-secondary);
-		font-size: 0.85rem;
+		pointer-events: none;
 	}
 
 	input {
 		width: 100%;
-		padding-left: 2.25rem;
-		font-size: 0.875rem;
+		min-height: 44px;
+		padding-left: 36px;
 	}
 }
 
-.filter-dropdowns {
+.chip-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+	padding: 0 12px;
+	border: 1px solid var(--surface-card-border);
+	border-radius: 99px;
+	background: var(--surface-card);
+	font: inherit;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: var(--eduui-brand-ink);
+	cursor: pointer;
+
+	&:hover {
+		border-color: var(--eduui-brand-primary-soft-border);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--eduui-brand-primary-text);
+		outline-offset: 2px;
+	}
+
+	&--sub {
+		min-height: 32px;
+		font-weight: 500;
+	}
+
+	&--active,
+	&--active:hover {
+		border-color: var(--eduui-brand-primary-soft-border);
+		background: var(--eduui-brand-primary-soft-bg);
+		color: var(--eduui-brand-primary-soft-fg);
+	}
+}
+
+.chip__count {
+	min-width: 1.5em;
+	padding: 1px 6px;
+	border-radius: 99px;
+	background: var(--surface-100);
+	font-size: 0.75rem;
+	font-weight: 700;
+	text-align: center;
+	color: var(--eduui-brand-ink);
+}
+
+.chip--active .chip__count {
+	background: var(--surface-card);
+}
+
+.selects {
+	display: flex;
+	flex: 0 0 auto;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.chip i {
+	font-size: 0.8125rem;
+	color: var(--text-color-secondary);
+}
+
+.chip--active i {
+	color: inherit;
+}
+
+.sort-trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	min-width: 11rem;
+	padding: 0 12px;
+	border: 1px solid var(--surface-border);
+	border-radius: 8px;
+	background: var(--surface-card);
+	color: var(--text-color);
+	font: inherit;
+	cursor: pointer;
+
+	&:hover {
+		border-color: var(--eduui-brand-primary-soft-border);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--eduui-brand-primary-text);
+		outline-offset: 2px;
+	}
+
+	span {
+		flex: 1;
+		text-align: left;
+	}
+}
+
+.sort-trigger__caret {
+	font-size: 0.75rem;
+	color: var(--text-color-secondary);
+}
+
+.sort-list {
+	display: flex;
+	flex-direction: column;
+	min-width: 12rem;
+	padding: 6px;
+	border: 1px solid var(--surface-border);
+	border-radius: 10px;
+	background: var(--surface-card);
+	box-shadow: var(--shadow-3);
+}
+
+.sort-list__item {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: 10px;
+	min-height: 40px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--text-color);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
 
-	// El panel mide lo mismo que su input: el input debe caber sus opciones ("Inactivos", "INICIAL 3 AÑOS A")
-	edu-select {
-		min-width: 10rem;
+	&:hover {
+		background: var(--surface-100);
+	}
 
-		&[data-info-anchor='admin-users-salon-filter'] {
-			min-width: 13rem;
+	&:focus-visible {
+		outline: 2px solid var(--eduui-brand-primary-text);
+		outline-offset: -2px;
+	}
+
+	&--on {
+		background: var(--eduui-brand-primary-soft-bg);
+		color: var(--eduui-brand-primary-soft-fg);
+		font-weight: 600;
+	}
+}
+
+.clear {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+	padding: 0 8px;
+	border: 0;
+	background: transparent;
+	font: inherit;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: var(--eduui-brand-primary-text);
+	cursor: pointer;
+
+	&:hover {
+		text-decoration: underline;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--eduui-brand-primary-text);
+		outline-offset: 2px;
+	}
+}
+
+@media (max-width: 900px) {
+	.search-box {
+		flex-basis: 100%;
+	}
+
+	.selects {
+		flex: 1 1 100%;
+
+		app-salon-picker,
+		.sort-trigger {
+			flex: 1 1 0;
 		}
 	}
 }
-
-.contact-filter {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.4rem;
-	font-size: 0.875rem;
-	color: var(--text-color);
-	cursor: pointer;
-	white-space: nowrap;
-}
-
-.btn-clear {
-	margin-left: auto;
-	opacity: 0.5;
-
-	&:hover {
-		opacity: 1;
-	}
-}
-// #endregion
-
-// #region Responsive
-@media (max-width: 768px) {
-	.filters-bar {
-		flex-wrap: wrap;
-	}
-
-	.search-box {
-		flex: 1 1 100%;
-		max-width: none;
-	}
-
-	.filter-dropdowns {
-		flex-wrap: wrap;
-		flex: 1;
-	}
-}
-// #endregion

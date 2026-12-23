@@ -11,7 +11,8 @@ import { UserProfileService } from '@core/services/user';
 import { QuickAccessLayoutService, ResolvedQuickAccessSlot } from '@intranet-shared/services';
 import { QuickAccessSize } from '@data/models';
 import { WelcomeSectionComponent } from '@features/intranet/components/welcome-section/welcome-section';
-import { AttendanceSummaryWidgetComponent } from './components/attendance-summary-widget/attendance-summary-widget.component';
+import { AdminHomeComponent } from './admin-home/admin-home.component';
+import { ADMIN_HOME_PRIORITIES } from './admin-home/admin-home.priorities';
 import { EstudianteHomeComponent } from './estudiante-home/estudiante-home.component';
 import { ProfesorHomeComponent } from './profesor-home/profesor-home.component';
 import { nombreDePila } from './profesor-home/profesor-inicio.logic';
@@ -25,7 +26,7 @@ import { nombreDePila } from './profesor-home/profesor-inicio.logic';
 		QuickAccessCardComponent,
 		QuickAccessGroupCardComponent,
 		WelcomeSectionComponent,
-		AttendanceSummaryWidgetComponent,
+		AdminHomeComponent,
 		EstudianteHomeComponent,
 		ProfesorHomeComponent,
 		CdkDropList,
@@ -46,8 +47,8 @@ export class HomeComponent {
 	// #endregion
 
 	// #region Estado
-	// Los 4 roles administrativos comparten el mismo summary agregado del colegio.
-	readonly showAttendanceWidget = computed(() => this.userProfile.isAdministrativo());
+	/** Los 5 roles administrativos (incluido Administrador) tienen su propio inicio por prioridades. */
+	readonly showAdminHome = computed(() => Object.hasOwn(ADMIN_HOME_PRIORITIES, this.userProfile.rol()?.nombre ?? ''));
 	readonly showProfesorWidget = computed(() => this.userProfile.isProfesor());
 	readonly showEstudianteWidgets = computed(() => this.userProfile.isEstudiante());
 	/** Acceso a «Mis pagos» (E1-P01): solo el estudiante con la capability de la pantalla (la misma que la ruta). */
@@ -71,11 +72,13 @@ export class HomeComponent {
 		return 'Bienvenido a tu Intranet';
 	});
 
-	/** Saludo del profesor: «Hola, {nombre de pila}». */
-	readonly profesorTitle = computed(() => {
+	/** Saludo del profesor y de los roles administrativos: «Hola, {nombre de pila}». */
+	readonly saludoTitle = computed(() => {
 		const nombre = nombreDePila(this.storage.getUser()?.nombreCompleto);
 		return nombre ? `Hola, ${nombre}` : 'Hola';
 	});
+
+	readonly profesorTitle = this.saludoTitle;
 
 	/** El profesor sin favoritos ve la tarjeta vacía dentro de su panel, no el aviso suelto al final. */
 	readonly profesorAccesosVacios = computed(

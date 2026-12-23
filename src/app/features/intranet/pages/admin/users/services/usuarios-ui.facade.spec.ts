@@ -54,25 +54,6 @@ describe('UsersUiFacade — pending save lock', () => {
 		expect(errorHandler.showInfo).toHaveBeenCalledTimes(1);
 	});
 
-	it('does not open the detail drawer for a user with a pending save', () => {
-		store.pendingSaves.mark(usuarioA.rol, usuarioA.id);
-
-		facade.openDetail(usuarioA);
-
-		expect(api.obtenerUsuario).not.toHaveBeenCalled();
-		expect(store.detailDrawerVisible()).toBe(false);
-	});
-
-	it('does not open the edit dialog from the detail drawer for a pending user', () => {
-		store.openDetailDrawer(detalleA);
-		store.pendingSaves.mark(usuarioA.rol, usuarioA.id);
-
-		facade.editFromDetail();
-
-		expect(store.dialogVisible()).toBe(false);
-		expect(errorHandler.showInfo).toHaveBeenCalledTimes(1);
-	});
-
 	it('keeps editing free for a different user', () => {
 		store.pendingSaves.mark(usuarioA.rol, usuarioA.id);
 		api.obtenerUsuario.mockReturnValue(of({ ...detalleA, id: usuarioB.id, dni: usuarioB.dni }));
@@ -91,5 +72,25 @@ describe('UsersUiFacade — pending save lock', () => {
 		facade.editUsuario(usuarioA);
 
 		expect(store.dialogVisible()).toBe(true);
+	});
+
+	it('discardChanges restores the form from the loaded person', () => {
+		store.openEditDialog(detalleA);
+		store.setFormData({ ...store.formData(), correo: 'cambiado@test.com' });
+		expect(store.isDirty()).toBe(true);
+
+		facade.discardChanges();
+
+		expect(store.formData().correo).toBe(detalleA.correo);
+		expect(store.isDirty()).toBe(false);
+		expect(store.dialogVisible()).toBe(true);
+	});
+
+	it('discardChanges closes the panel when it was a new person', () => {
+		store.openNewDialog();
+
+		facade.discardChanges();
+
+		expect(store.dialogVisible()).toBe(false);
 	});
 });

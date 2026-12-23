@@ -5,25 +5,29 @@
 	left: 0;
 	width: 100%;
 	height: 100%;
-	background-color: rgba(0, 0, 0, 0.6);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
+	background: linear-gradient(145deg, #eef1fa 0%, #dde4f5 100%);
 	display: flex;
 	justify-content: center;
-	align-items: center;
+	align-items: safe center;
 	z-index: 1000;
 	font-family: var(--intranet-font-family);
 	overflow: auto;
 	padding: 1rem;
+	padding-top: max(1rem, env(safe-area-inset-top));
+	padding-bottom: max(1rem, env(safe-area-inset-bottom));
+	padding-left: max(1rem, env(safe-area-inset-left));
+	padding-right: max(1rem, env(safe-area-inset-right));
+	-webkit-overflow-scrolling: touch;
 }
 
 .login-modal {
 	position: relative;
-	padding: 2rem 2.5rem 2.5rem;
+	padding: 2rem;
 	width: 100%;
-	max-width: 720px;
-	box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-	background-color: var(--intranet-background-color);
+	max-width: 480px;
+	border-radius: 16px;
+	box-shadow: 0 12px 40px rgba(37, 52, 112, 0.18);
+	background-color: var(--surface-card);
 
 	&::before {
 		content: '';
@@ -32,7 +36,8 @@
 		left: 0;
 		right: 0;
 		bottom: 0;
-		background-color: rgba(37, 52, 112, 0.04);
+		border-radius: inherit;
+		background-color: transparent;
 		pointer-events: none;
 	}
 }
@@ -66,10 +71,145 @@ app-login-role-selector:focus-within .login-field__icon {
 
 .password-toggle {
 	cursor: pointer;
-	transition: color 0.2s ease;
+}
+
+.password-toggle-btn {
+	border: 0;
+	background: none;
+	padding: 0.25rem;
+	color: var(--intranet-accent-color-blue);
+	font-weight: 600;
+	font-size: 0.8rem;
+	cursor: pointer;
+}
+
+.login-label {
+	display: block;
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--text-color);
+	margin: 0.9rem 0 0.35rem;
+}
+
+.step-title {
+	display: block;
+	font-size: 1rem;
+	font-weight: 700;
+	color: var(--text-color);
+	margin: 0 0 0.75rem;
+}
+
+.role-group-label {
+	display: block;
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--text-color-secondary);
+	margin: 1rem 0 0.5rem;
+}
+
+.role-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.6rem;
+}
+
+.role-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	text-align: center;
+	min-height: 76px;
+
+	> i {
+		font-size: 1.35rem;
+		opacity: 0.85;
+	}
+
+	padding: 0.5rem 0.75rem;
+	border: 1.5px solid var(--surface-border);
+	background: var(--surface-card);
+	color: var(--text-color);
+	border-radius: 12px;
+	font-family: inherit;
+	font-size: 0.9rem;
+	font-weight: 600;
+	line-height: 1.2;
+	cursor: pointer;
+	transition:
+		border-color 0.15s,
+		background-color 0.15s,
+		color 0.15s;
+
+	&:hover:not(:disabled) {
+		border-color: var(--intranet-accent-color-blue);
+	}
+
+	&.on {
+		border-color: var(--intranet-accent-color-blue);
+		background: color-mix(in srgb, var(--intranet-accent-color-blue) 10%, transparent);
+		color: var(--intranet-accent-color-blue);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--intranet-accent-color-blue);
+		outline-offset: 2px;
+	}
+
+	&:disabled {
+		opacity: 0.6;
+		cursor: not-allowed;
+	}
+}
+
+.step-back {
+	margin-top: 1rem;
+	min-height: 44px;
+}
+
+.role-summary-text {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+
+	> i {
+		color: var(--intranet-accent-color-blue);
+	}
+}
+
+.role-summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+	padding: 0.6rem 0.85rem;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--intranet-accent-color-blue) 8%, var(--surface-card));
+	color: var(--text-color);
+	font-size: 0.9rem;
+	margin-bottom: 0.25rem;
+}
+
+.change-role {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 44px;
+	padding: 0 0.25rem;
+	border: none;
+	background: transparent;
+	color: var(--intranet-accent-color-blue);
+	font-family: inherit;
+	font-size: 0.85rem;
+	font-weight: 600;
+	cursor: pointer;
 
 	&:hover {
-		color: var(--intranet-accent-color-blue);
+		text-decoration: underline;
 	}
 }
 
@@ -77,13 +217,14 @@ app-login-role-selector:focus-within .login-field__icon {
 	flex: 1;
 	border: none;
 	background: transparent;
-	font-size: 1.1rem;
-	color: var(--intranet-soft-text-color);
+	font-size: 1rem;
+	min-width: 0;
+	color: var(--text-color);
 	outline: none;
 	font-weight: 400;
 
 	&::placeholder {
-		color: var(--intranet-soft-text-color);
+		color: var(--text-color-secondary);
 	}
 
 	&,
@@ -97,7 +238,7 @@ app-login-role-selector:focus-within .login-field__icon {
 		background-color: transparent !important;
 		-webkit-box-shadow: none !important;
 		box-shadow: none !important;
-		-webkit-text-fill-color: var(--intranet-soft-text-color) !important;
+		-webkit-text-fill-color: var(--text-color) !important;
 		transition: background-color 5000s ease-in-out 0s;
 	}
 }
@@ -108,8 +249,8 @@ app-login-role-selector:focus-within .login-field__icon {
 	display: flex;
 	flex-direction: column;
 	gap: 0.75rem;
-	width: calc(100% - 5rem);
-	margin: 0.5rem auto 0;
+	width: 100%;
+	margin: 0;
 }
 
 .sessions-label {
@@ -152,6 +293,7 @@ app-login-role-selector:focus-within .login-field__icon {
 	border-radius: 10px;
 	border: 1px solid var(--surface-border);
 	background: var(--surface-card);
+	cursor: pointer;
 	transition:
 		border-color 0.2s,
 		box-shadow 0.2s;
@@ -289,15 +431,83 @@ app-login-role-selector:focus-within .login-field__icon {
 
 // #region Responsive
 @media screen and (max-width: 576px) {
-	.login-modal {
-		padding: 2rem 1.5rem;
-		margin: 1rem;
+	.login-overlay {
+		padding-left: max(0.75rem, env(safe-area-inset-left));
+		padding-right: max(0.75rem, env(safe-area-inset-right));
+		// Espacio extra abajo: el teclado y las barras del navegador no tapan el botón.
+		padding-bottom: max(2rem, env(safe-area-inset-bottom));
+		align-items: flex-start;
 	}
 
-	// El calc(100% - 5rem) de arriba está pensado para centrar la lista en desktop;
-	// en mobile angosta demasiado el card y causa overflow + solape ícono/texto.
+	.login-modal {
+		padding: 1.25rem 1rem;
+		margin: 0 auto;
+		border-radius: 14px;
+	}
+
 	.stored-sessions {
 		width: 100%;
+	}
+
+	// La tarjeta completa ya inicia sesión: se libera ancho para el nombre.
+	.action-login {
+		display: none;
+	}
+
+	.session-name {
+		overflow-wrap: anywhere;
+		word-break: normal;
+	}
+
+	// 16px mínimo evita el zoom automático de iOS al enfocar.
+	.login-field__input {
+		font-size: 16px;
+	}
+
+	.password-toggle-btn {
+		min-height: 44px;
+		min-width: 44px;
+		font-size: 0.85rem;
+	}
+
+	.role-card {
+		min-height: 48px;
+		font-size: 0.88rem;
+	}
+
+	.back-to-sessions,
+	.use-other-account {
+		min-height: 44px;
+	}
+
+	.action-btn {
+		width: 44px;
+		height: 44px;
+	}
+}
+
+// Alturas bajas (landscape en móvil): compactar y permitir scroll del overlay.
+@media screen and (max-height: 500px) {
+	.login-overlay {
+		align-items: flex-start;
+	}
+
+	.login-modal {
+		padding: 1rem;
+	}
+
+	.login-label {
+		margin-top: 0.6rem;
+	}
+
+	.role-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media screen and (max-width: 340px) {
+	.role-grid {
+		grid-template-columns: minmax(0, 1fr);
 	}
 }
 

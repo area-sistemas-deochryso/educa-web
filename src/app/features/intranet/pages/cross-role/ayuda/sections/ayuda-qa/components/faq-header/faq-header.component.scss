@@ -108,39 +108,6 @@
 	cursor: pointer;
 }
 
-.faq-seg {
-	display: inline-flex;
-	gap: 0.125rem;
-	padding: 0.25rem;
-	background: var(--surface-100);
-	border-radius: 0.75rem;
-
-	&__btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.625rem 1.125rem;
-		border: 0;
-		border-radius: 0.5rem;
-		background: transparent;
-		color: var(--faq-text-muted);
-		font: inherit;
-		font-weight: 600;
-		cursor: pointer;
-
-		&--on {
-			background: var(--faq-accent-strong);
-			color: var(--faq-on-accent, #fff);
-		}
-	}
-
-	&__count {
-		font-style: normal;
-		font-size: 0.75rem;
-		opacity: 1;
-	}
-}
-
 .faq-chips {
 	display: flex;
 	flex-wrap: wrap;
@@ -226,4 +193,8 @@
 	.faq-header__extras {
 		grid-template-columns: 1fr;
 	}
+}
+
+.faq-aside__title--sep {
+	margin-top: 1rem;
 }

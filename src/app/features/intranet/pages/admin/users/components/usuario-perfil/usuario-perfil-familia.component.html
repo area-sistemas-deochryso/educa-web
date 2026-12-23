@@ -1,0 +1,97 @@
+<!-- #region Template -->
+<section class="familia" aria-labelledby="familia-title">
+	<header class="familia__head">
+		<h3 class="familia__title" id="familia-title"><i class="pi pi-heart" aria-hidden="true"></i> Apoderado</h3>
+		@if (canEdit()) {
+			<edu-button
+				[label]="editing() ? 'Listo' : 'Editar'"
+				[icon]="editing() ? 'pi pi-check' : 'pi pi-pencil'"
+				size="small"
+				severity="secondary"
+				[outlined]="true"
+				(click)="toggleEditing()"
+				[pt]="{ root: { 'aria-label': editing() ? 'Terminar de editar el apoderado' : 'Editar los datos del apoderado' } }"
+			/>
+		}
+	</header>
+
+	@if (editing() && canEdit()) {
+		<div class="familia__form">
+			<div class="field">
+				<label for="familia-nombre">Nombre del apoderado</label>
+				<input
+					id="familia-nombre"
+					type="text"
+					eduInputText
+					appUppercaseInput
+					[disabled]="locked()"
+					[ngModel]="formData()?.nombreApoderado"
+					(ngModelChange)="onChange('nombreApoderado', $event)"
+					placeholder="Nombre completo del apoderado"
+				/>
+			</div>
+			<div class="field">
+				<label for="familia-telefono">Teléfono</label>
+				<input
+					id="familia-telefono"
+					type="text"
+					inputmode="tel"
+					eduInputText
+					[disabled]="locked()"
+					[ngModel]="formData()?.telefonoApoderado"
+					(ngModelChange)="onChange('telefonoApoderado', $event)"
+					placeholder="999999999"
+				/>
+			</div>
+			<div class="field">
+				<label for="familia-correo">Correo</label>
+				<input
+					id="familia-correo"
+					type="email"
+					eduInputText
+					[disabled]="locked()"
+					[ngModel]="formData()?.correoApoderado"
+					(ngModelChange)="onChange('correoApoderado', $event)"
+					placeholder="correo@ejemplo.com"
+					[class.ng-invalid]="errors()?.correoApoderadoError"
+					[class.ng-dirty]="formData()?.correoApoderado"
+				/>
+				<app-form-field-error [error]="errors()?.correoApoderadoError ?? null" />
+			</div>
+			<p class="familia__hint">Los cambios se guardan con la barra «Guardar» de abajo.</p>
+		</div>
+	} @else {
+		@if (apoderado(); as a) {
+			<dl class="facts">
+				<div>
+					<dt>Nombre</dt>
+					<dd>{{ a.nombre ?? 'Sin registrar' }}</dd>
+				</div>
+				<div>
+					<dt>Teléfono</dt>
+					<dd>
+						@if (a.telefono && a.telHref) {
+							<a class="contact" [href]="a.telHref"><i class="pi pi-phone" aria-hidden="true"></i> {{ a.telefono }}</a>
+						} @else {
+							Sin registrar
+						}
+					</dd>
+				</div>
+				<div>
+					<dt>Correo</dt>
+					<dd>
+						@if (a.correo && a.mailHref) {
+							<a class="contact" [href]="a.mailHref"><i class="pi pi-envelope" aria-hidden="true"></i> {{ a.correo }}</a>
+						} @else {
+							Sin registrar
+						}
+					</dd>
+				</div>
+			</dl>
+			@if (a.faltantes.length > 0) {
+				<app-tone-chip [label]="'Falta: ' + a.faltantes.join(', ')" tone="warn" />
+			}
+		}
+	}
+</section>
+<!-- #endregion -->

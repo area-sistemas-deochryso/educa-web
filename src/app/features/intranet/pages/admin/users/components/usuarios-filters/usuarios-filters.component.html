@@ -1,110 +1,149 @@
 <!-- #region Template -->
-<div class="filters-bar" #filtersEl>
-	<div class="search-box">
-		<i class="pi pi-search"></i>
-		<input
-			maxlength="200"
-			type="text"
-			eduInputText
-			placeholder="Buscar por nombre, DNI o correo..."
-			[ngModel]="searchTerm()"
-			(ngModelChange)="onSearchChange($event)"
-			data-info-anchor="admin-users-search-input"
-		/>
+<section class="filters page-card" aria-label="Filtros del directorio">
+	<div class="filters__top">
+		<div class="search-box">
+			<i class="pi pi-search" aria-hidden="true"></i>
+			<input
+				maxlength="200"
+				type="text"
+				eduInputText
+				placeholder="Buscar por nombre, DNI o correo…"
+				aria-label="Buscar por nombre, DNI o correo"
+				[ngModel]="searchTerm()"
+				(ngModelChange)="searchChange.emit($event)"
+				data-info-anchor="admin-users-search-input"
+			/>
+		</div>
+		<div class="selects">
+			@if (showSalonFilter()) {
+				<app-salon-picker
+					[salones]="salonesPeriodo()"
+					[value]="filterSalonId()"
+					(valueChange)="salonChange.emit($event)"
+					data-info-anchor="admin-users-salon-filter"
+				/>
+			}
+			<button
+				type="button"
+				class="sort-trigger"
+				aria-haspopup="listbox"
+				aria-label="Ordenar personas"
+				data-info-anchor="tabla-orden-columna"
+				(click)="sortPop.toggle($event)"
+			>
+				<i [class]="sortIcon()" aria-hidden="true"></i>
+				<span>{{ sortLabel() }}</span>
+				<i class="pi pi-chevron-down sort-trigger__caret" aria-hidden="true"></i>
+			</button>
+			<edu-popover #sortPop appendTo="body">
+				<ng-template>
+					<div class="sort-list" role="listbox" aria-label="Ordenar personas">
+						@for (opt of sortOptions; track opt.value) {
+							<button
+								type="button"
+								role="option"
+								class="sort-list__item"
+								[class.sort-list__item--on]="opt.value === sortKey()"
+								[attr.aria-selected]="opt.value === sortKey()"
+								(click)="onSortPick(opt.value, sortPop)"
+							>
+								<i [class]="sortIcons[opt.value]" aria-hidden="true"></i>
+								{{ opt.label }}
+							</button>
+						}
+					</div>
+				</ng-template>
+			</edu-popover>
+			@if (hasActiveFilters()) {
+				<button type="button" class="clear" data-info-anchor="admin-users-clear-filters-btn" (click)="clearFilters.emit()">
+					<i class="pi pi-filter-slash" aria-hidden="true"></i>
+					Limpiar
+				</button>
+			}
+		</div>
 	</div>
 
-	<div class="filter-dropdowns">
-		<edu-select
-			[options]="options().estadoOptions"
-			[optionLabel]="'label'"
-			[optionValue]="'value'"
-			[ngModel]="filterEstado()"
-			(ngModelChange)="onFilterEstadoChange($event)"
-			placeholder="Estado"
-			appendTo="body"
-			data-info-anchor="admin-users-estado-filter"
-		/>
+	<div class="filters__chips">
+		<div class="filter-group">
+			<span class="filter-group__label" aria-hidden="true">Tipo</span>
+		<div class="chip-group" role="group" aria-label="Tipo de persona">
+			@for (chip of tabChips(); track chip.key) {
+				<button
+					type="button"
+					class="chip"
+					[class.chip--active]="chip.active"
+					[attr.aria-pressed]="chip.active"
+					data-info-anchor="tab-switch"
+					(click)="onTabClick(chip.key)"
+				>
+					<i [class]="chip.icon" aria-hidden="true"></i>
+				{{ chip.label }}
+					@if (chip.count !== null) {
+						<span class="chip__count">{{ chip.count }}</span>
+					}
+				</button>
+			}
+		</div>
+		</div>
 
-		@if (showSalonFilter()) {
-			<edu-select
-				[options]="salonOptions()"
-				[optionLabel]="'label'"
-				[optionValue]="'value'"
-				[ngModel]="filterSalonId()"
-				(ngModelChange)="onFilterSalonIdChange($event)"
-				placeholder="Salón"
-				appendTo="body"
-				data-info-anchor="admin-users-salon-filter"
-			/>
+		@if (showCargos()) {
+			<div class="filter-group">
+				<span class="filter-group__label" aria-hidden="true">Cargo</span>
+				<div class="chip-group" role="group" aria-label="Cargo del personal">
+					@for (chip of cargoChips(); track chip.key) {
+						<button
+							type="button"
+							class="chip chip--sub"
+							[class.chip--active]="chip.active"
+							[attr.aria-pressed]="chip.active"
+							(click)="cargoChange.emit(chip.key === '' ? null : chip.key)"
+						>
+							<i [class]="chip.icon" aria-hidden="true"></i>
+				{{ chip.label }}
+							@if (chip.count !== null) {
+								<span class="chip__count">{{ chip.count }}</span>
+							}
+						</button>
+					}
+				</div>
+			</div>
 		}
+
+		<div class="filter-group">
+			<span class="filter-group__label" aria-hidden="true">Estado</span>
+		<div class="chip-group" role="group" aria-label="Estado de la cuenta">
+			@for (chip of estadoChips(); track chip.key) {
+				<button
+					type="button"
+					class="chip chip--sub"
+					[class.chip--active]="chip.active"
+					[attr.aria-pressed]="chip.active"
+					data-info-anchor="admin-users-estado-filter"
+					(click)="onEstadoClick(chip.key)"
+				>
+					<i [class]="chip.icon" aria-hidden="true"></i>
+				{{ chip.label }}
+					@if (chip.count !== null) {
+						<span class="chip__count">{{ chip.count }}</span>
+					}
+				</button>
+			}
+		</div>
+		</div>
 
 		@if (showContactFilter()) {
-			<label class="contact-filter" for="filter-sin-correo-apoderado">
-				<edu-checkbox
-					inputId="filter-sin-correo-apoderado"
-					[binary]="true"
-					[ngModel]="filterSinCorreoApoderado()"
-					(ngModelChange)="onFilterSinCorreoApoderadoChange($event)"
-					data-info-anchor="admin-users-missing-contact-filter"
-				/>
-				<span>Contacto incompleto</span>
-			</label>
+			<button
+				type="button"
+				class="chip chip--sub"
+				[class.chip--active]="filterSinCorreoApoderado()"
+				[attr.aria-pressed]="filterSinCorreoApoderado()"
+				data-info-anchor="admin-users-missing-contact-filter"
+				(click)="sinCorreoApoderadoChange.emit(!filterSinCorreoApoderado())"
+			>
+				<i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+				Sin correo de apoderado
+			</button>
 		}
 	</div>
-
-	@if (hasActiveFilters()) {
-		<edu-button
-			icon="pi pi-filter-slash"
-			[text]="true"
-			size="small"
-			class="btn-clear"
-			eduTooltip="Limpiar filtros"
-			eduTooltipPosition="top"
-			(click)="onClearFilters()"
-			data-info-anchor="admin-users-clear-filters-btn"
-			[pt]="{ root: { 'aria-label': 'Limpiar filtros' } }"
-		/>
-	}
-</div>
-
-<app-sticky-filter-bar
-	[watch]="filtersEl"
-	[searchTerm]="searchTerm()"
-	placeholder="Buscar por nombre, DNI o correo..."
-	[activeFilters]="activeFilterCount()"
-	(searchChange)="onSearchChange($event)"
-	(clearFilters)="onClearFilters()"
->
-	<edu-select
-		[options]="options().estadoOptions"
-		[optionLabel]="'label'"
-		[optionValue]="'value'"
-		[ngModel]="filterEstado()"
-		(ngModelChange)="onFilterEstadoChange($event)"
-		placeholder="Estado"
-		appendTo="body"
-	/>
-	@if (showSalonFilter()) {
-		<edu-select
-			[options]="salonOptions()"
-			[optionLabel]="'label'"
-			[optionValue]="'value'"
-			[ngModel]="filterSalonId()"
-			(ngModelChange)="onFilterSalonIdChange($event)"
-			placeholder="Salón"
-			appendTo="body"
-		/>
-	}
-	@if (showContactFilter()) {
-		<label class="contact-filter" for="sfb-sin-correo-apoderado">
-			<edu-checkbox
-				inputId="sfb-sin-correo-apoderado"
-				[binary]="true"
-				[ngModel]="filterSinCorreoApoderado()"
-				(ngModelChange)="onFilterSinCorreoApoderadoChange($event)"
-			/>
-			<span>Contacto incompleto</span>
-		</label>
-	}
-</app-sticky-filter-bar>
+</section>
 <!-- #endregion -->

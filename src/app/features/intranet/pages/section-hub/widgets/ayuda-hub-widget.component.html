@@ -1,0 +1,62 @@
+@if (visible()) {
+	<section class="ayuda-widget" aria-label="Resumen de tickets de ayuda">
+		@if (loading()) {
+			<div class="kpis">
+				@for (i of [1, 2, 3]; track i) {
+					<app-skeleton-loader variant="card" height="92px" />
+				}
+			</div>
+		} @else if (summary(); as s) {
+			<div class="overview">
+				<ul class="kpis">
+					@for (kpi of s.kpis; track kpi.key) {
+						<li [class]="'kpi kpi--' + kpi.tone">
+							<span class="kpi__title">{{ kpi.title }}</span>
+							<span class="kpi__value">{{ kpi.value }}</span>
+							<span class="kpi__subtitle">{{ kpi.subtitle }}</span>
+						</li>
+					}
+				</ul>
+
+				@if (s.statusChart.length > 0 || s.ageChart.length > 0) {
+					<div class="charts">
+						@if (s.statusChart.length > 0) {
+							<div class="chart-card">
+								<h3 class="chart-card__title">Tickets por estado</h3>
+								<app-chart-donut [segments]="s.statusChart" ariaTitle="Tickets por estado" />
+							</div>
+						}
+						@if (s.ageChart.length > 0) {
+							<div class="chart-card">
+								<h3 class="chart-card__title">Antigüedad de abiertos</h3>
+								<app-chart-bars [items]="s.ageChart" ariaTitle="Tickets abiertos por antigüedad" />
+							</div>
+						}
+					</div>
+				}
+			</div>
+
+			<div class="attention">
+				<h3 class="attention__title"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> Requiere atención</h3>
+				@if (s.attention.length === 0) {
+					<p class="attention__ok"><i class="pi pi-check-circle" aria-hidden="true"></i> Todo en orden</p>
+				} @else {
+					<ul class="attention__list">
+						@for (row of s.attention; track row.id) {
+							<li>
+								<a class="row" [routerLink]="bandejaRoute">
+									<span class="row__body">
+										<span class="row__title">{{ row.title }}</span>
+										<span class="row__detail">{{ row.detail }}</span>
+									</span>
+									<span class="row__age">{{ row.ageLabel }}</span>
+									<i class="pi pi-chevron-right row__go" aria-hidden="true"></i>
+								</a>
+							</li>
+						}
+					</ul>
+				}
+			</div>
+		}
+	</section>
+}

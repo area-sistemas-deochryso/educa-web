@@ -1,12 +1,22 @@
 import { AppValidators, LoginFormGroup } from '@intranet-shared/validators';
 import {
 	AuthService,
+	StorageService,
 	StoredSession,
 	SwService,
 	UserPermissionsService,
 	UserRole,
 } from '@core/services';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	DestroyRef,
+	ElementRef,
+	Injector,
+	OnInit,
+	inject,
+	signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
 	LoginButtonComponent,
@@ -14,7 +24,6 @@ import {
 	LoginHeaderComponent,
 	LoginInputComponent,
 	LoginOptionsComponent,
-	LoginRoleSelectorComponent,
 	RolOption,
 } from '@intranet-shared/components/login';
 import { FormErrorComponent } from '@intranet-shared/components/form-error';
@@ -25,10 +34,12 @@ import { DigitsOnlyInputDirective, UppercaseInputDirective } from '@intranet-sha
 import { InitialsPipe } from '@intranet-shared/pipes';
 import { TrackClickDirective, TrackSubmitDirective } from '@shared/directives';
 import { AdminSwitchService } from './admin-switch.service';
-import { LockCountdown, lockMinutes } from './lock-countdown';
+import { LoginAccountLock } from './login-account-lock';
+import { LoginRoleStep } from './login-role-step';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { UI_AUTH_MESSAGES, UI_LOGIN_MESSAGES } from '@app/shared/constants';
-import { EduAvatar, EduButton, EduDialog, EduInputText, EduSelect, EduToggle, EduTooltip } from '@edu-ui';
+import { UI_LOGIN_MESSAGES } from '@app/shared/constants';
+import { LOGIN_PRIMARY_ROLES, LOGIN_ROLES, LOGIN_ROLE_ICONS } from './login-roles';
+import { EduAvatar, EduButton, EduDialog, EduInputText, EduToggle, EduTooltip } from '@edu-ui';
 
 @Component({
 	selector: 'app-login-intranet',
@@ -39,12 +50,10 @@ import { EduAvatar, EduButton, EduDialog, EduInputText, EduSelect, EduToggle, Ed
 		EduAvatar, EduButton, EduDialog, EduInputText,
 		EduToggle,
 		EduTooltip,
-		EduSelect,
 		FormErrorComponent,
 		LoginHeaderComponent,
 		LoginErrorMessageComponent,
 		LoginInputComponent,
-		LoginRoleSelectorComponent,
 		LoginOptionsComponent,
 		LoginButtonComponent,
 		UppercaseInputDirective,
@@ -65,6 +74,12 @@ export class LoginIntranetComponent implements OnInit {
 	private swService = inject(SwService);
 	private destroyRef = inject(DestroyRef);
 	private adminSwitch = inject(AdminSwitchService);
+	private roleStep = new LoginRoleStep({
+		storage: inject(StorageService),
+		injector: inject(Injector),
+		host: inject<ElementRef<HTMLElement>>(ElementRef),
+		setRole: (role) => this.loginForm.controls.rol.setValue(role),
+	});
 	// #endregion
 
 	// #region Form y estado
@@ -81,6 +96,10 @@ export class LoginIntranetComponent implements OnInit {
 	isLoading = signal(false);
 	showPassword = signal(false);
 	showLoginForm = signal(false);
+	// * Wizard: 1) elegir rol, 2) credenciales.
+	step = this.roleStep.step;
+	// * true cuando el rol vino de la memoria del último login (se muestra 'Cambiar rol').
+	rememberedRole = this.roleStep.remembered;
 
 	// * Stored sessions for quick-login (server-side, no passwords exposed).
 	storedSessions = signal<StoredSession[]>([]);
@@ -90,15 +109,14 @@ export class LoginIntranetComponent implements OnInit {
 	/** Segundos restantes del bloqueo 429 de la sesión rápida (0 = sin bloqueo). */
 	switchLockSeconds = this.adminSwitch.lock.seconds;
 
-	roles: RolOption[] = [
-		{ label: 'Estudiante', value: 'Estudiante' },
-		{ label: 'Profesor', value: 'Profesor' },
-		{ label: 'Asistente Administrativo', value: 'Asistente Administrativo' },
-		{ label: 'Coordinador Académico', value: 'Coordinador Académico' },
-		{ label: 'Promotor', value: 'Promotor' },
-		{ label: 'Director', value: 'Director' },
-		{ label: 'Administrador', value: 'Administrador' },
-	];
+	roles: RolOption[] = LOGIN_ROLES;
+	readonly roleIcons = LOGIN_ROLE_ICONS;
+
+	// * Roles de uso diario primero; el personal administrativo agrupado aparte.
+	readonly primaryRoles = LOGIN_ROLES.slice(0, LOGIN_PRIMARY_ROLES);
+	readonly staffRoles = LOGIN_ROLES.slice(LOGIN_PRIMARY_ROLES);
+
+	get selectedRole(): UserRole { return this.loginForm.controls.rol.value; }
 	// #endregion
 
 	// #region Lifecycle
@@ -119,10 +137,11 @@ export class LoginIntranetComponent implements OnInit {
 		}
 		this.destroyRef.onDestroy(() => this.accountLock.stop());
 		this.authService.resetAttempts();
-		this.syncAccountLock();
+		this.accountLock.sync();
 		this.loginForm.valueChanges
 			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe(() => this.reconcileAccountLock());
+			.subscribe(() => this.accountLock.reconcile());
+		this.roleStep.restore(this.roles);
 		this.loadStoredSessions();
 	}
 
@@ -194,7 +213,13 @@ export class LoginIntranetComponent implements OnInit {
 	}
 
 	/** Bloqueo por cuenta impuesto por el BE (login normal). */
-	private accountLock = new LockCountdown();
+	private accountLock = new LoginAccountLock({
+		remainingSeconds: (dni, rol) => this.authService.accountLockRemainingSeconds(dni, rol),
+		currentAccount: () => this.loginForm.getRawValue(),
+		errorMessage: this.errorMessage,
+		showError: this.showError,
+		showLoginForm: this.showLoginForm,
+	});
 	/** Segundos restantes del bloqueo (0 = sin bloqueo). */
 	accountLockSeconds = this.accountLock.seconds;
 
@@ -206,46 +231,6 @@ export class LoginIntranetComponent implements OnInit {
 	/** Campos: el bloqueo es de una cuenta, así que no impide cambiar de DNI, de contraseña ni de rol. */
 	get areFieldsDisabled(): boolean {
 		return this.isBlocked || this.isLoading();
-	}
-
-	/** Segundos de bloqueo de la cuenta que hay escrita en el formulario (rol + DNI); 0 si no está bloqueada. */
-	private currentAccountLockSeconds(): number {
-		const { dni, rol } = this.loginForm.getRawValue();
-		return this.authService.accountLockRemainingSeconds(dni, rol);
-	}
-
-	/** Al cambiar de cuenta en el formulario, el bloqueo de otra cuenta deja de mostrarse y de impedir el envío. */
-	private reconcileAccountLock(): void {
-		const left = this.currentAccountLockSeconds();
-		if (left > 0) {
-			this.errorMessage.set(UI_AUTH_MESSAGES.accountLocked(lockMinutes(left)));
-			this.showError.set(true);
-			this.syncAccountLock();
-			return;
-		}
-		if (this.accountLockSeconds() > 0) {
-			this.accountLock.stop();
-			this.accountLock.seconds.set(0);
-			this.showError.set(false);
-			this.errorMessage.set('');
-		}
-	}
-
-	/** Refresca el mensaje cuando cambian los minutos; al llegar a cero rehabilita el envío. */
-	private syncAccountLock(): void {
-		this.accountLock.start(
-			() => this.currentAccountLockSeconds(),
-			(left) => {
-				// El mensaje de bloqueo es del formulario: no se escribe sobre la vista de sesiones guardadas.
-				if (!this.showLoginForm()) return;
-				if (left <= 0) {
-					this.showError.set(false);
-					this.errorMessage.set('');
-				} else {
-					this.errorMessage.set(UI_AUTH_MESSAGES.accountLocked(lockMinutes(left)));
-				}
-			},
-		);
 	}
 	// #endregion
 
@@ -288,11 +273,11 @@ export class LoginIntranetComponent implements OnInit {
 						this.userPermissionsService.clear();
 						this.router.navigate(['/intranet']);
 					} else {
-						if (this.currentAccountLockSeconds() > 0) {
+						if (this.accountLock.current() > 0) {
 							// * Bloqueo por cuenta (BE): mostrar mensaje con minutos y deshabilitar el envío.
 							this.errorMessage.set(response.mensaje);
 							this.showError.set(true);
-							this.syncAccountLock();
+							this.accountLock.sync();
 						} else if (this.authService.isBlocked) {
 							// * Soft lock: show message then return to public home.
 							this.errorMessage.set(
@@ -317,16 +302,19 @@ export class LoginIntranetComponent implements OnInit {
 			});
 	}
 
-	onForgotPassword(event: Event): void {
-		event.preventDefault();
-		// TODO: Implementar recuperación de contraseña.
-		// Flujo esperado: el usuario ingresa su DNI → backend envía un enlace/código al correo
-		// registrado → el usuario establece nueva contraseña. Requiere endpoint POST /api/auth/forgot-password
-		// y pantalla de reset. Mientras tanto, el Director puede resetear contraseñas manualmente desde Usuarios admin.
-	}
-
 	showForm(): void {
 		this.showLoginForm.set(true);
+		this.roleStep.focus();
+	}
+
+	selectRole(role: UserRole): void {
+		this.roleStep.select(role);
+	}
+
+	changeRole(): void {
+		this.showError.set(false);
+		this.errorMessage.set('');
+		this.roleStep.goTo('role');
 	}
 
 	backToSessions(): void {

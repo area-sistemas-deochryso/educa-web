@@ -7,7 +7,7 @@ import { EMPTY, of, throwError } from 'rxjs';
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 
 import { LoginIntranetComponent } from './login-intranet.component';
-import { AuthService, SwService, UserPermissionsService } from '@core/services';
+import { AuthService, StorageService, SwService, UserPermissionsService } from '@core/services';
 import { testProviders } from '@test';
 
 // #endregion
@@ -23,6 +23,7 @@ describe('LoginIntranetComponent', () => {
 	let routerMock: Partial<Router>;
 
 	beforeEach(async () => {
+		localStorage.clear();
 		authServiceMock = {
 			isAuthenticated: false,
 			isBlocked: false,
@@ -252,6 +253,53 @@ describe('LoginIntranetComponent', () => {
 			expect(roleValues).toContain('Promotor');
 			expect(roleValues).toContain('Coordinador Académico');
 			expect(roleValues).toContain('Administrador');
+		});
+	});
+	// #endregion
+
+	// #region Wizard de rol (2 pasos)
+	describe('role steps', () => {
+		it('should start on the role step when no role is remembered', () => {
+			expect(component.step()).toBe('role');
+			expect(component.rememberedRole()).toBe(false);
+		});
+
+		it('should advance to credentials and persist the role on selectRole', () => {
+			component.selectRole('Director');
+
+			expect(component.loginForm.controls.rol.value).toBe('Director');
+			expect(component.step()).toBe('credentials');
+			expect(TestBed.inject(StorageService).getLoginLastRole()).toBe('Director');
+		});
+
+		it('should return to the role step on changeRole', () => {
+			component.selectRole('Profesor');
+			component.changeRole();
+
+			expect(component.step()).toBe('role');
+		});
+
+		it('should skip to credentials when a last role is remembered', () => {
+			TestBed.inject(StorageService).setLoginLastRole('Promotor');
+			const newFixture = TestBed.createComponent(LoginIntranetComponent);
+			newFixture.componentInstance.ngOnInit();
+
+			expect(newFixture.componentInstance.step()).toBe('credentials');
+			expect(newFixture.componentInstance.rememberedRole()).toBe(true);
+			expect(newFixture.componentInstance.loginForm.controls.rol.value).toBe('Promotor');
+		});
+
+		it('should ignore an unknown stored role', () => {
+			TestBed.inject(StorageService).setLoginLastRole('Hacker');
+			const newFixture = TestBed.createComponent(LoginIntranetComponent);
+			newFixture.componentInstance.ngOnInit();
+
+			expect(newFixture.componentInstance.step()).toBe('role');
+		});
+
+		it('should group roles into primary and staff', () => {
+			expect(component.primaryRoles.map((r) => r.value)).toEqual(['Estudiante', 'Profesor']);
+			expect(component.staffRoles.length).toBe(5);
 		});
 	});
 	// #endregion

@@ -1,38 +1,33 @@
 // #region Styles
 .login-header {
 	display: flex;
-	justify-content: space-between;
-	align-items: flex-start;
-	margin-bottom: 2.5rem;
-	padding-top: 0.5rem;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 1.5rem;
+	text-align: center;
 
 	h2 {
-		color: var(--intranet-default-text-color);
-		font-size: 1rem;
-		font-weight: 600;
+		color: var(--intranet-soft-text-color);
+		font-size: 0.95rem;
+		font-weight: 500;
 		margin: 0;
-		margin-left: 2.4rem;
-		margin-top: 3rem;
-		letter-spacing: 1px;
 	}
 }
 
 .login-logo {
-	width: 250px;
-	height: 89.06;
+	width: 200px;
+	max-width: 100%;
+	height: auto;
 }
 
-@media screen and (max-width: 576px) {
+@media screen and (max-width: 576px), screen and (max-height: 500px) {
 	.login-header {
-		flex-direction: column-reverse;
-		gap: 1.5rem;
-		text-align: center;
-		align-items: center;
+		margin-bottom: 1rem;
+	}
 
-		h2 {
-			margin-top: 0;
-			margin-left: 0;
-		}
+	.login-logo {
+		width: 130px;
 	}
 }
 // #endregion

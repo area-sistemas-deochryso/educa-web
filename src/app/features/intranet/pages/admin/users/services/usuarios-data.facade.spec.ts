@@ -146,4 +146,44 @@ describe('UsersDataFacade — loading vs saving', () => {
 		});
 	});
 	// #endregion
+
+	// #region Personal (varios cargos)
+	describe('Personal sin cargo elegido', () => {
+		const cargos = ['Director', 'Asistente Administrativo', 'Promotor', 'Coordinador Académico'];
+
+		function respuestaPorCargo(rol: string): Paginado {
+			const i = cargos.indexOf(rol);
+			return {
+				...pagina,
+				data: [{ ...usuario, id: i + 1, rol, nombreCompleto: `Persona ${cargos.length - i}` }],
+				total: 1,
+			};
+		}
+
+		beforeEach(() => {
+			api.listarUsuariosPaginado.mockImplementation(
+				(_page: number, _size: number, rol: string) => of(respuestaPorCargo(rol)),
+			);
+			store.setActiveTab('admin');
+		});
+
+		it('pide cada cargo por separado y une el resultado ordenado por nombre', () => {
+			facade.refreshUsuariosOnly(true);
+
+			expect(api.listarUsuariosPaginado).toHaveBeenCalledTimes(cargos.length);
+			expect(api.listarUsuariosPaginado.mock.calls.map((c) => c[2]).sort()).toEqual([...cargos].sort());
+			expect(store.items().map((u) => u.nombreCompleto)).toEqual(['Persona 1', 'Persona 2', 'Persona 3', 'Persona 4']);
+			expect(store.totalRecords()).toBe(cargos.length);
+		});
+
+		it('con un cargo elegido pide solo ese rol al servidor', () => {
+			store.setFilterRol('Promotor');
+
+			facade.refreshUsuariosOnly(true);
+
+			expect(api.listarUsuariosPaginado).toHaveBeenCalledTimes(1);
+			expect(api.listarUsuariosPaginado.mock.calls[0][2]).toBe('Promotor');
+		});
+	});
+	// #endregion
 });
