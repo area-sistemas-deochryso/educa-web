@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { environment } from '@config/environment';
 
@@ -13,6 +13,7 @@ import {
 	RuntimeHealthStartup,
 	SlowRequestEntry,
 	ThresholdConfig,
+	normalizeSaturationPattern,
 } from '../models/runtime-health.models';
 
 @Injectable({ providedIn: 'root' })
@@ -21,7 +22,9 @@ export class RuntimeHealthService {
 	private readonly endpoint = `${environment.apiUrl}/api/sistema/runtime-health`;
 
 	getSnapshot(): Observable<RuntimeHealthSnapshot> {
-		return this.http.get<RuntimeHealthSnapshot>(this.endpoint);
+		return this.http
+			.get<RuntimeHealthSnapshot>(this.endpoint)
+			.pipe(map((snapshot) => ({ ...snapshot, pattern: normalizeSaturationPattern(snapshot.pattern) })));
 	}
 
 	getHistory(

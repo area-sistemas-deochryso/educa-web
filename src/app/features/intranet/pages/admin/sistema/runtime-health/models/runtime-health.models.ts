@@ -7,6 +7,18 @@ export type SaturationPattern =
 	| 'OVERLOAD'
 	| 'UNKNOWN';
 
+const PATTERN_BY_INDEX: SaturationPattern[] = ['OK', 'STARVATION', 'EXTERNAL_BOTTLENECK', 'OVERLOAD', 'UNKNOWN'];
+
+/**
+ * El BE declara el enum como texto, pero el endpoint de snapshot hoy lo devuelve como índice numérico
+ * (0 = OK). Se acepta cualquiera de las dos formas para no depender de ese detalle del serializador.
+ */
+export function normalizeSaturationPattern(value: unknown): SaturationPattern {
+	if (typeof value === 'number') return PATTERN_BY_INDEX[value] ?? 'UNKNOWN';
+	if (typeof value === 'string' && (PATTERN_BY_INDEX as string[]).includes(value)) return value as SaturationPattern;
+	return 'UNKNOWN';
+}
+
 export interface ThreadPoolSnapshot {
 	workerThreadsBusy: number;
 	workerThreadsMax: number;
@@ -181,9 +193,9 @@ export const METRIC_LABELS: Record<string, string> = {
 };
 
 export const ALERT_RECOMMENDATIONS: Record<string, string> = {
-	'requests.p95': 'Verificar consultas lentas en la tabla de slow requests',
-	'requests.p99': 'Verificar consultas lentas — p99 elevado indica outliers',
-	'threadPool.queueLength': 'Posible starvation — revisar consultas lentas que retienen threads',
+	'requests.p95': 'Revisar la pestaña Endpoints lentos para ver qué rutas concentran la latencia',
+	'requests.p99': 'Revisar Endpoints lentos — un p99 alto indica pocas requests muy lentas (outliers)',
+	'threadPool.queueLength': 'Posible starvation — revisar Endpoints lentos que retienen threads',
 	'gc.heapMb': 'Presión de memoria alta — considerar Force GC',
 };
 

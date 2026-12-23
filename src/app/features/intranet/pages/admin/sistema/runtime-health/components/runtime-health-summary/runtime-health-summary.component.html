@@ -1,0 +1,12 @@
+<section class="kpi-strip" aria-label="Resumen del estado del runtime">
+	@for (kpi of kpis(); track kpi.key) {
+		<article class="kpi" [class]="'kpi kpi--' + kpi.tone" [attr.data-kpi]="kpi.key">
+			<div class="kpi__label">
+				<i [class]="kpi.icon"></i>
+				<span>{{ kpi.label }}</span>
+			</div>
+			<div class="kpi__value">{{ kpi.value }}</div>
+			<div class="kpi__detail" [attr.title]="kpi.detail">{{ kpi.detail }}</div>
+		</article>
+	}
+</section>

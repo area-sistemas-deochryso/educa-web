@@ -2,8 +2,19 @@
 	<header class="section-header">
 		<div class="section-title">
 			<i class="pi pi-stopwatch"></i>
-			<h3>Consultas lentas</h3>
+			<h3>Endpoints lentos</h3>
 		</div>
+	</header>
+
+	<div class="toolbar">
+		<p class="toolbar__note">
+			<i class="pi pi-info-circle"></i>
+			<span>
+				Latencia HTTP por endpoint de los últimos 5 min, medida en memoria del servidor (se reinicia con cada despliegue).
+				Los valores son la <strong>cota superior</strong> del intervalo, no el tiempo exacto. Con menos de
+				{{ minSamples }} requests el percentil es poco fiable.
+			</span>
+		</p>
 		<edu-button
 			icon="pi pi-refresh"
 			[text]="true"
@@ -11,13 +22,14 @@
 			[loading]="loading()"
 			data-info-anchor="admin-runtime-health-slow-refresh-btn"
 			(click)="onRefresh()"
+			[pt]="{ root: { 'aria-label': 'Refrescar endpoints lentos' } }"
 		/>
-	</header>
+	</div>
 
 	@if (slowRequests().length === 0 && !loading()) {
 		<div class="empty-state">
 			<i class="pi pi-check-circle"></i>
-			<span>No hay datos de consultas lentas.</span>
+			<span>Sin tráfico registrado en los últimos 5 minutos.</span>
 		</div>
 	}
 
@@ -32,26 +44,31 @@
 			<ng-template #header>
 				<tr>
 					<th eduSortableColumn="path" data-info-anchor="tabla-orden-columna">Endpoint</th>
-					<th eduSortableColumn="p50" style="width: 6rem" data-info-anchor="tabla-orden-columna">p50</th>
-					<th eduSortableColumn="p95" style="width: 6rem" data-info-anchor="tabla-orden-columna">p95</th>
-					<th eduSortableColumn="p99" style="width: 6rem" data-info-anchor="tabla-orden-columna">p99</th>
-					<th eduSortableColumn="count" style="width: 6rem" data-info-anchor="tabla-orden-columna">Count</th>
+					<th eduSortableColumn="p50" class="num-col" data-info-anchor="tabla-orden-columna">p50</th>
+					<th eduSortableColumn="p95" class="num-col" data-info-anchor="tabla-orden-columna">p95</th>
+					<th eduSortableColumn="p99" class="num-col" data-info-anchor="tabla-orden-columna">p99</th>
+					<th eduSortableColumn="count" class="num-col" data-info-anchor="tabla-orden-columna">Requests</th>
 				</tr>
 			</ng-template>
 			<ng-template #body let-row>
-				<tr>
+				<tr [class.low-sample]="isLowSample(row.count)">
 					<td class="endpoint-cell">
 						<code>{{ row.path }}</code>
 					</td>
-					<td>{{ row.p50 | number: '1.0-0' }} ms</td>
-					<td>
+					<td class="num-col">≤ {{ row.p50 | number: '1.0-0' }} ms</td>
+					<td class="num-col">
 						<edu-tag
-							[value]="(row.p95 | number: '1.0-0') + ' ms'"
+							[value]="'≤ ' + (row.p95 | number: '1.0-0') + ' ms'"
 							[severity]="getLatencySeverity(row.p95)"
 						/>
 					</td>
-					<td>{{ row.p99 | number: '1.0-0' }} ms</td>
-					<td>{{ row.count | number }}</td>
+					<td class="num-col">≤ {{ row.p99 | number: '1.0-0' }} ms</td>
+					<td class="num-col">
+						{{ row.count | number }}
+						@if (isLowSample(row.count)) {
+							<i class="pi pi-exclamation-circle low-sample__icon" eduTooltip="Pocas muestras: el percentil no es representativo"></i>
+						}
+					</td>
 				</tr>
 			</ng-template>
 		</edu-table>

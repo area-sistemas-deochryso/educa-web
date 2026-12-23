@@ -27,6 +27,8 @@
 	</div>
 }
 
+<app-runtime-health-summary [snapshot]="vm().snapshot" [alerts]="alertsVm().alerts" />
+
 <edu-tabs [value]="activeTab()" (valueChange)="onNavigateTab($any($event))">
 	
 		<edu-tab value="alerts" data-info-anchor="tab-switch">
@@ -46,7 +48,7 @@
 		</edu-tab>
 		<edu-tab value="slow" data-info-anchor="tab-switch">
 			<i class="pi pi-stopwatch tab-icon"></i>
-			Consultas lentas
+			Endpoints lentos
 		</edu-tab>
 		<edu-tab value="thresholds" data-info-anchor="tab-switch">
 			<i class="pi pi-sliders-h tab-icon"></i>

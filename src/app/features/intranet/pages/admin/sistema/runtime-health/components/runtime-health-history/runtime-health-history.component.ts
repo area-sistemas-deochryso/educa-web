@@ -31,7 +31,10 @@ import {
 	CHART_COLORS,
 	type CorrelationMetric,
 	buildCorrelationMetrics,
+	buildChartSeries,
 	buildDataset,
+	buildRestartDataset,
+	chronological,
 	computeSummaries,
 	formatAxisTick,
 } from './history-chart.helpers';
@@ -70,11 +73,13 @@ export class RuntimeHealthHistoryComponent implements AfterViewInit, OnDestroy {
 	private initialized = false;
 
 	readonly summaries = computed(() => computeSummaries(this.data()));
+	/** Mismo orden cronológico que usan los gráficos: el índice del clic en un punto apunta aquí. */
+	private readonly chronologicalData = computed(() => chronological(this.data()));
 
 	readonly selectedSnapshot = computed(() => {
 		const idx = this.selectedPointIndex();
 		if (idx === null) return null;
-		return this.data()[idx] ?? null;
+		return this.chronologicalData()[idx] ?? null;
 	});
 
 	readonly correlationMetrics = computed<CorrelationMetric[]>(() => {
@@ -132,13 +137,10 @@ export class RuntimeHealthHistoryComponent implements AfterViewInit, OnDestroy {
 	}
 
 	// #region Chart creation
-	private toPoints(data: RuntimeHealthHistoryDto[], value: (d: RuntimeHealthHistoryDto) => number): { x: number; y: number }[] {
-		return data.map(d => ({ x: new Date(d.timestamp).getTime(), y: value(d) }));
-	}
-
 	private createCharts(data: RuntimeHealthHistoryDto[]): void {
 		this.destroyCharts();
 		const baseOpts = this.baseChartOptions();
+		const series = buildChartSeries(data);
 
 		const tp = this.threadPoolCanvas()?.nativeElement;
 		if (tp) {
@@ -146,8 +148,8 @@ export class RuntimeHealthHistoryComponent implements AfterViewInit, OnDestroy {
 				type: 'line',
 				data: {
 					datasets: [
-						buildDataset('Workers busy', this.toPoints(data, d => d.threadPool.workersBusy), CHART_COLORS.blue),
-						buildDataset('Cola pendiente', this.toPoints(data, d => d.threadPool.queueLength), CHART_COLORS.orange)],
+						buildDataset('Workers busy', series.threadPool[0], CHART_COLORS.blue),
+						buildDataset('Cola pendiente', series.threadPool[1], CHART_COLORS.orange)],
 				},
 				options: baseOpts,
 			}));
@@ -159,15 +161,16 @@ export class RuntimeHealthHistoryComponent implements AfterViewInit, OnDestroy {
 				type: 'line',
 				data: {
 					datasets: [
-						buildDataset('p50', this.toPoints(data, d => d.requests.p50Ms), CHART_COLORS.green),
-						buildDataset('p95', this.toPoints(data, d => d.requests.p95Ms), CHART_COLORS.yellow),
-						buildDataset('p99', this.toPoints(data, d => d.requests.p99Ms), CHART_COLORS.red)],
+						buildDataset('p50', series.requests[0], CHART_COLORS.green),
+						buildDataset('p95', series.requests[1], CHART_COLORS.yellow),
+						buildDataset('p99', series.requests[2], CHART_COLORS.red),
+						buildRestartDataset(series.restartsOnRequests)],
 				},
 				options: {
 					...baseOpts,
 					scales: {
 						...baseOpts.scales,
-						y: { ...(baseOpts.scales?.['y'] ?? {}), title: { display: true, text: 'ms' } },
+						y: { ...(baseOpts.scales?.['y'] ?? {}), beginAtZero: true, title: { display: true, text: 'ms (cota superior del bucket)' } },
 					},
 				},
 			}));
@@ -179,10 +182,11 @@ export class RuntimeHealthHistoryComponent implements AfterViewInit, OnDestroy {
 				type: 'line',
 				data: {
 					datasets: [
-						buildDataset('Heap', this.toPoints(data, d => d.gc.heapMb), CHART_COLORS.blue, 'y'),
-						buildDataset('Gen0', this.toPoints(data, d => d.gc.gen0), CHART_COLORS.green, 'y1'),
-						buildDataset('Gen1', this.toPoints(data, d => d.gc.gen1), CHART_COLORS.yellow, 'y1'),
-						buildDataset('Gen2', this.toPoints(data, d => d.gc.gen2), CHART_COLORS.red, 'y1')],
+						buildDataset('Heap', series.gc[0], CHART_COLORS.blue, 'y'),
+						buildDataset('Gen0', series.gc[1], CHART_COLORS.green, 'y1'),
+						buildDataset('Gen1', series.gc[2], CHART_COLORS.yellow, 'y1'),
+						buildDataset('Gen2', series.gc[3], CHART_COLORS.red, 'y1'),
+						buildRestartDataset(series.restartsOnGc, 'y')],
 				},
 				options: {
 					...baseOpts,
@@ -192,8 +196,9 @@ export class RuntimeHealthHistoryComponent implements AfterViewInit, OnDestroy {
 						y1: {
 							type: 'linear',
 							position: 'right',
+							beginAtZero: true,
 							grid: { drawOnChartArea: false },
-							title: { display: true, text: 'Collections' },
+							title: { display: true, text: 'Colecciones por intervalo' },
 						},
 					},
 				},
@@ -208,10 +213,11 @@ export class RuntimeHealthHistoryComponent implements AfterViewInit, OnDestroy {
 			return;
 		}
 
+		const series = buildChartSeries(data);
 		const dataGroups = [
-			[this.toPoints(data, d => d.threadPool.workersBusy), this.toPoints(data, d => d.threadPool.queueLength)],
-			[this.toPoints(data, d => d.requests.p50Ms), this.toPoints(data, d => d.requests.p95Ms), this.toPoints(data, d => d.requests.p99Ms)],
-			[this.toPoints(data, d => d.gc.heapMb), this.toPoints(data, d => d.gc.gen0), this.toPoints(data, d => d.gc.gen1), this.toPoints(data, d => d.gc.gen2)]];
+			series.threadPool,
+			[...series.requests, series.restartsOnRequests],
+			[...series.gc, series.restartsOnGc]];
 
 		const { from, to } = resolveTimeRange(this.timeRange());
 		const fromMs = from.getTime();
@@ -225,7 +231,7 @@ export class RuntimeHealthHistoryComponent implements AfterViewInit, OnDestroy {
 			}
 			dataGroups[i].forEach((points, j) => {
 				if (chart.data.datasets[j]) {
-					chart.data.datasets[j].data = points;
+					chart.data.datasets[j].data = points as never;
 				}
 			});
 			chart.update('none');

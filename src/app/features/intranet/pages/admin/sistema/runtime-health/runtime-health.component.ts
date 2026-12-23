@@ -5,6 +5,7 @@ import { PageHeaderComponent } from '@intranet-shared/components/page-header';
 
 import { AlertTimelineComponent } from './components/alert-timeline/alert-timeline.component';
 import { RuntimeHealthHistoryComponent } from './components/runtime-health-history/runtime-health-history.component';
+import { RuntimeHealthSummaryComponent } from './components/runtime-health-summary/runtime-health-summary.component';
 import { RuntimeHealthWidgetComponent } from './components/runtime-health-widget/runtime-health-widget.component';
 import { SlowRequestsTableComponent } from './components/slow-requests-table/slow-requests-table.component';
 import { ThresholdConfigComponent } from './components/threshold-config/threshold-config.component';
@@ -15,7 +16,7 @@ import { EduBadge, EduConfirmDialog, EduConfirmationService, EduTab, EduTabPanel
 @Component({
 	selector: 'app-runtime-health-page',
 	standalone: true,
-	imports: [DecimalPipe, EduBadge, EduConfirmDialog, EduTabs, EduTab, EduTabPanel, PageHeaderComponent, RuntimeHealthWidgetComponent, RuntimeHealthHistoryComponent, AlertTimelineComponent, SlowRequestsTableComponent, ThresholdConfigComponent],
+	imports: [DecimalPipe, EduBadge, EduConfirmDialog, EduTabs, EduTab, EduTabPanel, PageHeaderComponent, RuntimeHealthWidgetComponent, RuntimeHealthHistoryComponent, RuntimeHealthSummaryComponent, AlertTimelineComponent, SlowRequestsTableComponent, ThresholdConfigComponent],
 	templateUrl: './runtime-health.component.html',
 	styleUrl: './runtime-health.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,

@@ -79,11 +79,15 @@
 							<div class="summary-row">
 								<span class="summary-label">{{ s.label }}</span>
 								<span class="summary-value">
-									<span class="summary-min" title="Mínimo">{{ s.min }}</span>
-									<span class="summary-sep">/</span>
-									<span class="summary-avg" title="Promedio">{{ s.avg }}</span>
-									<span class="summary-sep">/</span>
-									<span class="summary-max" title="Máximo">{{ s.max }}</span>
+									@if (s.single !== undefined) {
+										<span class="summary-avg">{{ s.single }}</span>
+									} @else {
+										<span class="summary-min" title="Mínimo">{{ s.min }}</span>
+										<span class="summary-sep">/</span>
+										<span class="summary-avg" title="Promedio">{{ s.avg }}</span>
+										<span class="summary-sep">/</span>
+										<span class="summary-max" title="Máximo">{{ s.max }}</span>
+									}
 								</span>
 							</div>
 						}
