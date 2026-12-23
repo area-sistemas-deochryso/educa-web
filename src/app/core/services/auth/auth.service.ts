@@ -28,7 +28,8 @@ import { WalDbService } from '../wal/wal-db.service';
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-	private readonly MAX_LOGIN_ATTEMPTS = 3;
+	/** Igual al bloqueo por cuenta del BE (ILoginLockoutService.MaxFailedAttempts = 5). */
+	private readonly MAX_LOGIN_ATTEMPTS = 5;
 	private api = inject(AuthApiService);
 	private storage = inject(StorageService);
 	private activityTracker = inject(ActivityTrackerService);

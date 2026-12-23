@@ -90,11 +90,11 @@ describe('Login Flow Integration', () => {
 
 		expect(authService.isAuthenticated).toBe(false);
 		expect(authService.loginAttempts).toBe(1);
-		expect(authService.remainingAttempts).toBe(2);
+		expect(authService.remainingAttempts).toBe(4);
 	});
 
-	it('should block login after 3 failed attempts', () => {
-		for (let i = 0; i < 3; i++) {
+	it('should block login after 5 failed attempts', () => {
+		for (let i = 0; i < 5; i++) {
 			authService.login('12345678', 'wrong', 'Profesor').subscribe();
 			const req = httpMock.expectOne((r) => r.url.includes('/api/Auth/login'));
 			req.flush({ ...MOCK_LOGIN_RESPONSE, success: false });

@@ -96,8 +96,8 @@ describe('AuthService', () => {
 			expect(service.currentUser).toBeNull();
 		});
 
-		it('should start with 3 remaining attempts', () => {
-			expect(service.remainingAttempts).toBe(3);
+		it('should start with 5 remaining attempts (same as the BE account lockout)', () => {
+			expect(service.remainingAttempts).toBe(5);
 		});
 
 		it('should not be blocked initially', () => {
@@ -124,7 +124,7 @@ describe('AuthService', () => {
 			service.login('12345678', 'wrong', 'Estudiante').subscribe();
 
 			expect(service.loginAttempts).toBe(1);
-			expect(service.remainingAttempts).toBe(2);
+			expect(service.remainingAttempts).toBe(4);
 		});
 
 		it('should lock login on 429 ACCOUNT_LOCKED, expose minutes and not call the API again', () => {
@@ -202,10 +202,10 @@ describe('AuthService', () => {
 			expect(mensaje).toBe(UI_AUTH_MESSAGES.loginError);
 		});
 
-		it('should block after 3 failed attempts', () => {
+		it('should block after 5 failed attempts', () => {
 			apiMock.login = vi.fn().mockReturnValue(of(mockLoginFailure));
 
-			for (let i = 0; i < 3; i++) {
+			for (let i = 0; i < 5; i++) {
 				service.login('12345678', 'wrong', 'Estudiante').subscribe();
 			}
 
@@ -215,7 +215,7 @@ describe('AuthService', () => {
 		it('should return blocked message without calling API when blocked', () => {
 			apiMock.login = vi.fn().mockReturnValue(of(mockLoginFailure));
 
-			for (let i = 0; i < 3; i++) {
+			for (let i = 0; i < 5; i++) {
 				service.login('12345678', 'wrong', 'Estudiante').subscribe();
 			}
 

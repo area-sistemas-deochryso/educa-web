@@ -26,7 +26,8 @@ export interface AuthState {
 	loginAttempts: number;
 }
 
-const MAX_LOGIN_ATTEMPTS = 3;
+/** Igual al bloqueo por cuenta del BE (ILoginLockoutService.MaxFailedAttempts = 5). */
+const MAX_LOGIN_ATTEMPTS = 5;
 
 /**
  * Estado inicial

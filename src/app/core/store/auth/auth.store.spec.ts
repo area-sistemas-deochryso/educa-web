@@ -58,7 +58,7 @@ describe('AuthStore', () => {
 			});
 
 			it('should have correct derived state', () => {
-				expect(store.remainingAttempts()).toBe(3);
+				expect(store.remainingAttempts()).toBe(5);
 				expect(store.isBlocked()).toBe(false);
 				expect(store.userName()).toBe('');
 				expect(store.userRole()).toBe('');
@@ -131,20 +131,18 @@ describe('AuthStore', () => {
 			it('should increment attempts', () => {
 				store.incrementAttempts();
 				expect(store.loginAttempts()).toBe(1);
-				expect(store.remainingAttempts()).toBe(2);
+				expect(store.remainingAttempts()).toBe(4);
 			});
 
 			it('should increment attempts cumulatively', () => {
 				store.incrementAttempts();
 				store.incrementAttempts();
 				expect(store.loginAttempts()).toBe(2);
-				expect(store.remainingAttempts()).toBe(1);
+				expect(store.remainingAttempts()).toBe(3);
 			});
 
-			it('should block after 3 attempts', () => {
-				store.incrementAttempts();
-				store.incrementAttempts();
-				store.incrementAttempts();
+			it('should block after 5 attempts', () => {
+				for (let i = 0; i < 5; i++) store.incrementAttempts();
 
 				expect(store.isBlocked()).toBe(true);
 				expect(store.remainingAttempts()).toBe(0);
@@ -157,7 +155,7 @@ describe('AuthStore', () => {
 
 				expect(store.loginAttempts()).toBe(0);
 				expect(store.isBlocked()).toBe(false);
-				expect(store.remainingAttempts()).toBe(3);
+				expect(store.remainingAttempts()).toBe(5);
 			});
 		});
 		// #endregion
