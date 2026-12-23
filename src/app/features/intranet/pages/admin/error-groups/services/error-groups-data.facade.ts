@@ -71,7 +71,8 @@ export class ErrorGroupsDataFacade {
 
 	// #region Listado + count
 	loadData(): void {
-		if (this.store.loading()) return;
+		// Audit #198: sin guard de loading() (perdía recargas legítimas); gana la última y se cancela la carga de página.
+		this.pageLoader.cancel();
 		this.store.setListFailed(false);
 
 		this.listLoader.run(
@@ -133,7 +134,7 @@ export class ErrorGroupsDataFacade {
 	loadPage(page: number): void {
 		this.store.setPage(page);
 		// Cambio de página NO recarga el count (mismos filtros).
-		if (this.store.loading()) return;
+		this.listLoader.cancel();
 		this.store.setListFailed(false);
 		this.pageLoader.run(
 			this.api.getList(
