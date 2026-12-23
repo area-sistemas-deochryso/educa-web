@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { CapabilityCode } from '@app/shared/types/capability-codes.generated';
 import type { NavMenuItem } from '@intranet-shared/components/layout/intranet-layout/components';
 
 import {
@@ -101,7 +102,7 @@ describe('buildModuloMenus — menú solo hubs', () => {
 
 	it('un grupo cuyo hub propio no es alcanzable cae al hub genérico', () => {
 		// Solo páginas hijas de Monitoreo, sin la capability de «Resumen» (la landing del hub propio).
-		const caps = new Set(['INTRANET', 'ERROR_LOGS_API_VIEW']);
+		const caps = new Set<CapabilityCode>(['INTRANET', 'ERROR_LOGS_API_VIEW']);
 		const { admin } = adminMenu(caps);
 
 		expect(admin?.items.find((i) => i.label === 'Monitoreo')?.route).toBe('/intranet/hub/administrador/monitoreo');

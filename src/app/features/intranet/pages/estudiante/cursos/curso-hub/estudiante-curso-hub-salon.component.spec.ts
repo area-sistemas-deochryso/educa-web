@@ -4,7 +4,6 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { of } from 'rxjs';
-import { of } from 'rxjs';
 import { UserPermissionsService } from '@core/services/permissions';
 import { AuthStore } from '@core/store';
 import { CursoHubContextService } from '@intranet-shared/components';

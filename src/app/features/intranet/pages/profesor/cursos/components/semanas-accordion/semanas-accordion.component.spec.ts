@@ -213,11 +213,13 @@ describe('SemanasAccordionComponent — rediseño (vista estudiante, estado de f
 
 	it('clasifica la fecha límite: vencida, pronto y normal', () => {
 		const { component } = create();
+		// fechaLimiteEstado es protected (solo la usa el template): se accede por cast a propósito.
+		const estado = (component as unknown as { fechaLimiteEstado(f: string | null): string }).fechaLimiteEstado.bind(component);
 		const dia = 86_400_000;
-		expect(component.fechaLimiteEstado(null)).toBe('normal');
-		expect(component.fechaLimiteEstado(new Date(Date.now() - dia).toISOString())).toBe('vencida');
-		expect(component.fechaLimiteEstado(new Date(Date.now() + dia).toISOString())).toBe('pronto');
-		expect(component.fechaLimiteEstado(new Date(Date.now() + 10 * dia).toISOString())).toBe('normal');
+		expect(estado(null)).toBe('normal');
+		expect(estado(new Date(Date.now() - dia).toISOString())).toBe('vencida');
+		expect(estado(new Date(Date.now() + dia).toISOString())).toBe('pronto');
+		expect(estado(new Date(Date.now() + 10 * dia).toISOString())).toBe('normal');
 	});
 
 	it('el filtro "Para estudiar" oculta el bloque de tareas', () => {
