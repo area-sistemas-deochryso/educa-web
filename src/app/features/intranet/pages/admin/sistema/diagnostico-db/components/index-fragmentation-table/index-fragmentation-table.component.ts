@@ -1,6 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { IndexFragmentationDto } from '../../models/diagnostico-db.models';
+import { IndexFragmentationDto, IndexFragmentationRecommendation } from '../../models/diagnostico-db.models';
 import { EduButton, EduTable } from '@edu-ui';
 
 const HIGH_FRAGMENTATION_THRESHOLD = 50;
@@ -22,6 +22,12 @@ export class IndexFragmentationTableComponent {
 
 	onRefresh(): void {
 		this.refresh.emit();
+	}
+
+	recommendationLabel(recommendation: IndexFragmentationRecommendation | undefined): string {
+		if (recommendation === 'REBUILD') return 'Reconstruir';
+		if (recommendation === 'REORGANIZE') return 'Reorganizar';
+		return '—';
 	}
 
 	isHighlyFragmented(fragmentationPercent: number): boolean {

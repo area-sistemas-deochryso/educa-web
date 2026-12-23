@@ -30,7 +30,7 @@
 
 	@if (columns().length > 0) {
 		<div class="identity-grid">
-			@for (col of columns(); track col.tableName + col.columnName) {
+			@for (col of visibleColumns(); track col.tableName + col.columnName) {
 				<div class="identity-card">
 					<div class="identity-card__header">
 						<span class="identity-card__name"><code>{{ col.tableName }}</code>.{{ col.columnName }}</span>
@@ -38,10 +38,18 @@
 					<edu-progress-bar [value]="col.percentConsumed" [showValue]="true" />
 					<div class="identity-card__meta">
 						<span>Actual: {{ formatValue(col.currentValue) }}</span>
-						<span>Máx: {{ formatValue(col.maxValue) }}</span>
+						<span>Máx: {{ formatMax(col) }}</span>
 					</div>
 				</div>
 			}
 		</div>
+		@if (hiddenCount() > 0) {
+			<edu-button
+				[label]="showAll() ? 'Mostrar solo las más consumidas' : 'Mostrar las otras ' + hiddenCount() + ' columnas'"
+				[text]="true"
+				size="small"
+				(click)="toggleShowAll()"
+			/>
+		}
 	}
 </section>

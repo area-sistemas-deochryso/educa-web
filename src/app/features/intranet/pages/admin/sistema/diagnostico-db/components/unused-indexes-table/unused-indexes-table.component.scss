@@ -46,3 +46,13 @@ code {
 	padding: 0.15rem 0.4rem;
 	border-radius: 4px;
 }
+
+.tag-unique {
+	margin-left: 0.5rem;
+	padding: 0.1rem 0.45rem;
+	border-radius: 999px;
+	font-size: 0.7rem;
+	font-weight: 600;
+	background: var(--blue-100, #dbeafe);
+	color: var(--blue-700, #1d4ed8);
+}

@@ -36,14 +36,21 @@
 					<th eduSortableColumn="indexName" data-info-anchor="tabla-orden-columna">Índice</th>
 					<th eduSortableColumn="totalWrites" style="width: 10rem" data-info-anchor="tabla-orden-columna">Escrituras</th>
 					<th style="width: 8rem">Lecturas</th>
+					<th eduSortableColumn="sizeMb" style="width: 8rem" data-info-anchor="tabla-orden-columna">Tamaño</th>
 				</tr>
 			</ng-template>
 			<ng-template #body let-row>
 				<tr>
 					<td><code>{{ row.tableName }}</code></td>
-					<td><code>{{ row.indexName }}</code></td>
+					<td>
+						<code>{{ row.indexName }}</code>
+						@if (row.enforcesUniqueness) {
+							<span class="tag-unique" title="Protege una regla de unicidad: no se borra solo por no leerse.">Único</span>
+						}
+					</td>
 					<td>{{ row.totalWrites | number }}</td>
 					<td>{{ row.totalReads | number }}</td>
+					<td>{{ row.sizeMb | number: '1.1-1' }} MB</td>
 				</tr>
 			</ng-template>
 		</edu-table>

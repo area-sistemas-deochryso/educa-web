@@ -22,7 +22,13 @@ export class StorageGaugesComponent {
 		this.refresh.emit();
 	}
 
-	getFillColor(fillPercent: number): string {
+	/** Archivo que crece solo y no tiene tope real: casi lleno respecto a lo asignado es normal, no una alerta. */
+	isGrowable(file: DatabaseFileStatsDto): boolean {
+		return file.unlimited === true && file.autoGrow === true;
+	}
+
+	getFillColor(fillPercent: number, file?: DatabaseFileStatsDto): string {
+		if (file && this.isGrowable(file)) return 'var(--blue-500, #3b82f6)';
 		if (fillPercent >= 90) return 'var(--red-500, #ef4444)';
 		if (fillPercent >= 75) return 'var(--yellow-500, #eab308)';
 		return 'var(--green-500, #22c55e)';

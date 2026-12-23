@@ -36,6 +36,10 @@ export interface DatabaseFileStatsDto {
 	usedMb: number;
 	freeMb: number;
 	fillPercent: number;
+	/** Sin tope de tamaño real (max_size ilimitado o el máximo teórico de 2 TB del log). */
+	unlimited?: boolean;
+	/** Crece automáticamente: estar casi lleno respecto a lo asignado es normal. */
+	autoGrow?: boolean;
 }
 // #endregion
 
@@ -45,6 +49,8 @@ export interface TableSizeDto {
 	rowCount: number;
 	usedMb: number;
 	reservedMb: number;
+	dataMb?: number;
+	indexMb?: number;
 }
 // #endregion
 
@@ -59,6 +65,8 @@ export interface MissingIndexDto {
 // #endregion
 
 // #region Index fragmentation
+export type IndexFragmentationRecommendation = 'NONE' | 'REORGANIZE' | 'REBUILD';
+
 export interface IndexFragmentationDto {
 	tableName: string;
 	indexName: string;
@@ -67,6 +75,8 @@ export interface IndexFragmentationDto {
 	percentUsed: number;
 	percentEmpty: number;
 	fragmentationPercent: number;
+	/** NONE (< 5 %), REORGANIZE (5-30 %) o REBUILD (> 30 %). */
+	recommendation?: IndexFragmentationRecommendation;
 }
 // #endregion
 
@@ -76,6 +86,9 @@ export interface UnusedIndexDto {
 	indexName: string;
 	totalWrites: number;
 	totalReads: number;
+	/** Índice único: protege una regla de unicidad, no se borra por "no leerse". */
+	enforcesUniqueness?: boolean;
+	sizeMb?: number;
 }
 // #endregion
 
@@ -86,5 +99,7 @@ export interface IdentityValueDto {
 	currentValue: number;
 	maxValue: number;
 	percentConsumed: number;
+	/** Máximo exacto como texto: un bigint no cabe en un number de JS sin perder dígitos. */
+	maxValueText?: string;
 }
 // #endregion

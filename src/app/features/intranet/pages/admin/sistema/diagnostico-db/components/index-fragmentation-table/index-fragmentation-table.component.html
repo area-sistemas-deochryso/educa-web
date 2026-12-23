@@ -24,7 +24,7 @@
 	@if (indexes().length === 0 && !loading() && !error()) {
 		<div class="empty-state">
 			<i class="pi pi-info-circle"></i>
-			<span>Sin índices con fragmentación relevante.</span>
+			<span>Sin índices de 1.000 páginas o más (por debajo, la fragmentación no es relevante).</span>
 		</div>
 	}
 
@@ -44,6 +44,7 @@
 					<th eduSortableColumn="fragmentationPercent" style="width: 10rem" data-info-anchor="tabla-orden-columna">
 						Fragmentación
 					</th>
+					<th style="width: 9rem">Acción</th>
 				</tr>
 			</ng-template>
 			<ng-template #body let-row>
@@ -55,6 +56,7 @@
 					<td [class.text-critical]="isHighlyFragmented(row.fragmentationPercent)">
 						{{ row.fragmentationPercent | number: '1.0-1' }}%
 					</td>
+					<td>{{ recommendationLabel(row.recommendation) }}</td>
 				</tr>
 			</ng-template>
 		</edu-table>

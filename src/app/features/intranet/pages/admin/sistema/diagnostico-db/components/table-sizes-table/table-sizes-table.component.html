@@ -29,18 +29,22 @@
 	}
 
 	@if (tables().length > 0) {
-		<edu-table [value]="tables()" [dataKey]="'tableName'" [tableStyle]="{ 'min-width': '30rem' }" [sortField]="'reservedMb'" [sortOrder]="-1">
+		<edu-table [value]="tables()" [dataKey]="'tableName'" [tableStyle]="{ 'min-width': '40rem' }" [sortField]="'reservedMb'" [sortOrder]="-1">
 			<ng-template #header>
 				<tr>
 					<th eduSortableColumn="tableName" data-info-anchor="tabla-orden-columna">Tabla</th>
 					<th eduSortableColumn="rowCount" style="width: 10rem" data-info-anchor="tabla-orden-columna">Filas</th>
-					<th eduSortableColumn="reservedMb" style="width: 10rem" data-info-anchor="tabla-orden-columna">Tamaño (MB)</th>
+					<th eduSortableColumn="dataMb" style="width: 9rem" data-info-anchor="tabla-orden-columna">Datos</th>
+					<th eduSortableColumn="indexMb" style="width: 9rem" data-info-anchor="tabla-orden-columna">Índices</th>
+					<th eduSortableColumn="reservedMb" style="width: 10rem" data-info-anchor="tabla-orden-columna">Total</th>
 				</tr>
 			</ng-template>
 			<ng-template #body let-row>
 				<tr>
 					<td><code>{{ row.tableName }}</code></td>
 					<td>{{ row.rowCount | number }}</td>
+					<td>{{ row.dataMb | number: '1.1-1' }} MB</td>
+					<td>{{ row.indexMb | number: '1.1-1' }} MB</td>
 					<td>{{ row.reservedMb | number: '1.1-1' }} MB</td>
 				</tr>
 			</ng-template>

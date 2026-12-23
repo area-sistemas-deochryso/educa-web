@@ -39,13 +39,16 @@
 					<edu-progress-bar
 						[value]="file.fillPercent"
 						[showValue]="true"
-						[color]="getFillColor(file.fillPercent)"
+						[color]="getFillColor(file.fillPercent, file)"
 					/>
 					<div class="file-card__meta">
 						<span>{{ file.usedMb | number: '1.0-0' }} MB usados</span>
 						<span>{{ file.freeMb | number: '1.0-0' }} MB libres</span>
-						<span>{{ file.totalMb | number: '1.0-0' }} MB total</span>
+						<span>{{ file.totalMb | number: '1.0-0' }} MB {{ isGrowable(file) ? 'asignados' : 'total' }}</span>
 					</div>
+					@if (isGrowable(file)) {
+						<p class="file-card__note">Sin tope de tamaño: crece automáticamente, el porcentaje es sobre lo asignado.</p>
+					}
 				</div>
 			}
 		</div>
