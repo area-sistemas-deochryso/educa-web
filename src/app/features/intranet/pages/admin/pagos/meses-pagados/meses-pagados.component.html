@@ -36,22 +36,27 @@
 				</select>
 			</label>
 
-			<app-foto-fecha-selector
-				[seleccion]="facade.seleccion()"
-				[cortes]="facade.cortes()"
-				[hoy]="facade.hoy"
-				(seleccionChange)="facade.setSeleccion($event)"
-			/>
-
 			<label class="field">
 				<span>Buscar alumno</span>
 				<input maxlength="200" type="search" placeholder="Nombre o DNI" [value]="facade.texto()" (input)="onSearch($event)" />
 			</label>
 
+			<div class="field" role="group" aria-labelledby="meses-fecha-etiqueta">
+				<span id="meses-fecha-etiqueta">Fecha</span>
+				<app-foto-fecha-selector
+					[seleccion]="facade.seleccion()"
+					[cortes]="facade.cortes()"
+					[hoy]="facade.hoy"
+					(seleccionChange)="facade.setSeleccion($event)"
+				/>
+			</div>
+
 			<edu-button
+				class="meses__exportar"
 				label="Exportar a Excel"
 				icon="pi pi-file-excel"
-				severity="success"
+				severity="secondary"
+				[outlined]="true"
 				size="small"
 				[loading]="facade.exporting()"
 				[disabled]="!facade.hayFilas()"
@@ -95,6 +100,10 @@
 			<p class="actualizando" aria-hidden="true"><i class="pi pi-spin pi-spinner"></i> Actualizando…</p>
 		}
 
+		@if (facade.hayFilas()) {
+			<app-meses-pagados-leyenda [compacta]="true" />
+		}
+
 		@if (data.anioSinCronograma) {
 			<p class="banner" role="note" data-testid="sin-cronograma">
 				El año no tiene cronograma de cuotas: no hay columnas de pensión que mostrar.
@@ -121,9 +130,7 @@
 			<app-meses-pagados-tabla [data]="data" [class.cargando]="facade.loading()" [attr.aria-busy]="facade.loading()" />
 		}
 
-		@if (facade.hayFilas()) {
-			<app-meses-pagados-leyenda />
-		} @else {
+		@if (!facade.hayFilas()) {
 			<!-- Sin filas la leyenda es relleno: queda plegada (A4-P08). -->
 			<details class="leyenda-plegada">
 				<summary>Cómo leer la matriz</summary>

@@ -70,6 +70,18 @@ export type CampoPago = 'monto' | 'fecha' | 'medio' | 'hora' | 'banco' | 'operac
 /** El N.º de operación nunca es obligatorio: solo lo puede señalar el servidor (operación duplicada). */
 export type CampoObligatorio = Exclude<CampoPago, 'operacion'>;
 
+/** Nombre corto de cada obligatorio, para la barra «Faltan: monto, medio…» (cada uno lleva al campo). */
+const NOMBRE_CORTO: Readonly<Record<CampoObligatorio, string>> = {
+	monto: 'monto',
+	fecha: 'fecha',
+	medio: 'medio',
+	hora: 'hora',
+	banco: 'banco de origen',
+	comprobante: 'comprobante',
+};
+
+export const nombreCortoFaltante = (campo: CampoObligatorio): string => NOMBRE_CORTO[campo];
+
 const NOMBRE_FALTANTE: Readonly<Record<CampoObligatorio, string>> = {
 	monto: 'el monto',
 	fecha: 'la fecha',
@@ -156,8 +168,8 @@ export function mensajeSinConfirmar(cargos: readonly { concepto: string; cuota?:
 	if (cargos.length === 0) return MENSAJES_POR_CODIGO['PAGO_CARGO_NO_APLICABLE'];
 	const nombres = cargos.map((c) => `«${nombreDeCargo(c)}»`).join(', ');
 	return cargos.length === 1
-		? `El cargo ${nombres} tiene datos sin confirmar y no se puede cobrar todavía. Confírmalo en «Sin dato» y vuelve a intentarlo.`
-		: `Estos cargos tienen datos sin confirmar: ${nombres}. Confírmalos en «Sin dato» antes de cobrar.`;
+		? `El cargo ${nombres} tiene datos sin confirmar y no se puede cobrar todavía. Confírmalo en «Cargos por confirmar» y vuelve a intentarlo.`
+		: `Estos cargos tienen datos sin confirmar: ${nombres}. Confírmalos en «Cargos por confirmar» antes de cobrar.`;
 }
 
 /**
@@ -168,7 +180,7 @@ export function mensajeCargoNoAplicable(aplicaciones: readonly { concepto: strin
 	if (aplicaciones.length === 0) return MENSAJES_POR_CODIGO['PAGO_CARGO_NO_APLICABLE'];
 	if (aplicaciones.length === 1) return mensajeSinConfirmar(aplicaciones);
 	const nombres = aplicaciones.map((c) => `«${nombreDeCargo(c)}»`).join(', ');
-	return `Uno de los cargos del reparto tiene datos sin confirmar (${nombres}). Confírmalo en «Sin dato» o quítalo del reparto.`;
+	return `Uno de los cargos del reparto tiene datos sin confirmar (${nombres}). Confírmalo en «Cargos por confirmar» o quítalo del reparto.`;
 }
 
 /**

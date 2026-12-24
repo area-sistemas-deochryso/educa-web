@@ -105,16 +105,17 @@ describe('student-account.logic — resumen de lo que debe el alumno (A1-P01)', 
 		expect(resumen.overdueDebt).toBe(0);
 	});
 
-	it('los cargos «sin dato» se cuentan con la cifra del estado de cuenta, en singular o plural', () => {
+	it('los cargos «por confirmar» no entran en el texto: se cuentan aparte con la cifra del estado de cuenta', () => {
 		const uno = summarizeAccount(
 			cuenta({ deudaVencida: 650, pendienteTotal: 650, cargosSinDato: 1, cargos: [vencida(1, 'Septiembre'), vencida(2, 'Octubre')] }),
 		);
 		const dos = summarizeAccount(cuenta({ pendienteTotal: 100, cargosSinDato: 2 }));
 		const sinDeuda = summarizeAccount(cuenta({ cargosSinDato: 1 }));
 
-		expect(uno.text).toBe('Debe S/ 650.00 · 2 cuotas vencidas (Sept., Oct.) · 1 cargo sin dato');
-		expect(dos.text).toBe('Sin deuda vencida · Pendiente total S/ 100.00 · 2 cargos sin dato');
-		expect(sinDeuda.text).toBe('Sin deuda pendiente · 1 cargo sin dato');
+		expect(uno.text).toBe('Debe S/ 650.00 · 2 cuotas vencidas (Sept., Oct.)');
+		expect(dos.text).toBe('Sin deuda vencida · Pendiente total S/ 100.00');
+		expect(sinDeuda.text).toBe('Sin deuda pendiente.');
+		expect([uno, dos, sinDeuda].map((r) => r.pendingConfirmation)).toEqual([1, 2, 1]);
 	});
 
 	it('un cargo «sin dato» con montoBase 320 no aparece con monto en ningún texto (INV-PG14)', () => {
@@ -128,7 +129,8 @@ describe('student-account.logic — resumen de lo que debe el alumno (A1-P01)', 
 			expect(JSON.stringify(resumen)).not.toContain('320');
 			expect(resumen.text).not.toContain('Abr.');
 		}
-		expect(conDeuda.text).toBe('Debe S/ 325.00 · 1 cuota vencida (Oct.) · 1 cargo sin dato');
+		expect(conDeuda.text).toBe('Debe S/ 325.00 · 1 cuota vencida (Oct.)');
+		expect(conDeuda.pendingConfirmation).toBe(1);
 	});
 
 	it('avisa si algún año no tiene parámetros de cobranza (su deuda no se calcula)', () => {

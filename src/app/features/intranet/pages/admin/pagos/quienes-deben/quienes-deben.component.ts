@@ -1,5 +1,17 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, untracked, viewChild } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	ElementRef,
+	computed,
+	effect,
+	inject,
+	input,
+	output,
+	untracked,
+	viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { ErrorStateComponent } from '@shared/components';
 import { TableSkeletonComponent } from '@intranet-shared/components';
@@ -20,6 +32,7 @@ import { QuienesDebenTableComponent } from './quienes-deben-table.component';
 	standalone: true,
 	imports: [
 		EduButton,
+		RouterLink,
 		ErrorStateComponent,
 		TableSkeletonComponent,
 		QuienesDebenFiltersComponent,
@@ -33,10 +46,20 @@ import { QuienesDebenTableComponent } from './quienes-deben-table.component';
 export class QuienesDebenComponent {
 	/** Fecha de la foto del panel (`YYYY-MM-DD`); `null` = hoy. */
 	readonly fecha = input<string | null>(null);
+	/** Oculta el h2 interno cuando el título ya lo pone el encabezado de la pantalla que lo hospeda. */
+	readonly ocultarTitulo = input(false);
+	/**
+	 * Modo compacto de vista previa (Panel): muestra solo las primeras `limite` filas con Alumno, Salón, Deuda y
+	 * «Registrar pago», sin filtros, totales, exportar ni paginador. `null` = lista completa.
+	 */
+	readonly limite = input<number | null>(null);
+	/** Total de alumnos que deben a la fecha (conjunto completo, no solo las filas visibles); `null` mientras carga. */
+	readonly totalAlumnosChange = output<number | null>();
 
 	protected readonly facade = inject(QuienesDebenFacade);
 	private readonly titulo = viewChild<ElementRef<HTMLElement>>('titulo');
 	protected readonly soles = formatSoles;
+	protected readonly compacto = computed(() => this.limite() !== null);
 
 	protected readonly skeletonColumns: SkeletonColumnDef[] = [
 		{ width: '40px', cellType: 'text' },
@@ -49,10 +72,27 @@ export class QuienesDebenComponent {
 		{ width: '130px', cellType: 'text-subtitle' },
 	];
 
+	protected readonly skeletonColumnsCompacto: SkeletonColumnDef[] = [
+		{ width: 'flex', cellType: 'text' },
+		{ width: '120px', cellType: 'text' },
+		{ width: '90px', cellType: 'text' },
+		{ width: '130px', cellType: 'text-subtitle' },
+	];
+
 	constructor() {
 		effect(() => {
 			const fecha = this.fecha();
-			untracked(() => this.facade.setFecha(fecha));
+			const limite = this.limite();
+			untracked(() => {
+				// El tamaño de página se fija antes de consultar: la vista previa pide solo `limite` filas.
+				if (limite !== null) this.facade.pageSize.set(limite);
+				this.facade.setFecha(fecha);
+			});
+		});
+
+		effect(() => {
+			const totales = this.facade.totales();
+			this.totalAlumnosChange.emit(totales?.alumnos ?? null);
 		});
 	}
 

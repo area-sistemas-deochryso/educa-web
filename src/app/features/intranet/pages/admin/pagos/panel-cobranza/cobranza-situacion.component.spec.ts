@@ -15,7 +15,7 @@ function montar(conteos: PagosConteos) {
 describe('CobranzaSituacionComponent', () => {
 	beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
 
-	it('la barra suma solo a los alumnos con cargos; «sin dato» y «sin cargos» no entran (INV-PG14)', () => {
+	it('la barra suma solo a los alumnos con cargos; «por confirmar» y «sin cargos» no entran (INV-PG14)', () => {
 		const { el } = montar({ alDia: 10, pagoParcial: 3, conDeuda: 2, conDatosSinConfirmar: 7, sinCargos: 9 });
 
 		expect(el.querySelector('[data-testid="total"] strong')?.textContent).toBe('15');

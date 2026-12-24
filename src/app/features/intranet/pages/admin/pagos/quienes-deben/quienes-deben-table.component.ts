@@ -3,14 +3,14 @@ import { ChangeDetectionStrategy, Component, input, linkedSignal, output } from 
 import { RouterLink } from '@angular/router';
 
 import { getPersonInitials } from '@core/helpers';
-import type { PagosCategoria, QuienDebeFila, QuienesDebenOrden } from '@data/models';
-import { EduAvatar, EduPaginator, EduTag } from '@edu-ui';
+import type { QuienDebeFila, QuienesDebenOrden } from '@data/models';
+import { EduAvatar, EduPaginator } from '@edu-ui';
 import type { EduPaginatorPageEvent } from '@edu-ui';
 import { injectIsMobile } from '@shared/components';
 import { formatFechaConDia, formatSoles } from '../utils/pagos-format.util';
 import { QuienesDebenCuotasComponent } from './quienes-deben-cuotas.component';
 import { QuienesDebenTarjetasComponent } from './quienes-deben-tarjetas.component';
-import { CATEGORIAS, type CategoriaView, puedeCobrarMatricula } from './quienes-deben.view';
+import { puedeCobrarMatricula } from './quienes-deben.view';
 // #endregion
 
 /** Mismo corte móvil que el resto de «Pagos» (A1-P07): bajo él cada deudor es una tarjeta (A3-P03). */
@@ -31,7 +31,7 @@ interface SortableColumn {
 @Component({
 	selector: 'app-quienes-deben-table',
 	standalone: true,
-	imports: [EduAvatar, EduTag, EduPaginator, QuienesDebenCuotasComponent, QuienesDebenTarjetasComponent, RouterLink],
+	imports: [EduAvatar, EduPaginator, QuienesDebenCuotasComponent, QuienesDebenTarjetasComponent, RouterLink],
 	templateUrl: './quienes-deben-table.component.html',
 	styleUrl: './quienes-deben-table.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,23 +61,18 @@ export class QuienesDebenTableComponent {
 	protected readonly columns: SortableColumn[] = [
 		{ key: 'estudiante', label: 'Alumno' },
 		{ key: 'salon', label: 'Salón' },
-		{ key: 'categoria', label: 'Categoría' },
 		{ key: 'cuotas', label: 'Cuotas vencidas', numeric: true },
 		{ key: 'atraso', label: 'Días de atraso', numeric: true },
 		{ key: 'deuda', label: 'Deuda vencida', numeric: true },
 	];
 
-	/** Las seis columnas ordenables más «Acciones». */
+	/** Las cinco columnas ordenables más «Acciones». No hay columna de estado: toda la lista es de deudores. */
 	protected readonly totalColumnas = this.columns.length + 1;
 
 	protected readonly soles = formatSoles;
 	protected readonly fecha = formatFechaConDia;
 	protected readonly iniciales = getPersonInitials;
 	protected readonly puedeCobrarMatricula = puedeCobrarMatricula;
-
-	protected categoria(c: PagosCategoria): CategoriaView {
-		return CATEGORIAS[c];
-	}
 
 	protected ariaSort(key: QuienesDebenOrden): 'ascending' | 'descending' | 'none' {
 		if (this.orden() !== key) return 'none';

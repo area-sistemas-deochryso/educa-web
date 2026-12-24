@@ -181,7 +181,7 @@ describe('ConsistenciaFacade', () => {
 		expect(facade.totales()).toBeNull();
 	});
 
-	describe('Descargar lista (A5b-P07)', () => {
+	describe('Descargar Excel (A5b-P07)', () => {
 		const archivo = { blob: new Blob(), fileName: 'lista.xlsx' };
 
 		beforeEach(() => {

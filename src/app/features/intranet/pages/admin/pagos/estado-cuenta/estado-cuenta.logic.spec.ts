@@ -231,8 +231,8 @@ describe('A2-P03 · cargos por urgencia y «sin dato» aparte', () => {
 	});
 
 	it('el texto de la fila concuerda en número', () => {
-		expect(textoSinDato(1)).toBe('1 cargo sin dato');
-		expect(textoSinDato(8)).toBe('8 cargos sin dato');
+		expect(textoSinDato(1)).toBe('1 cargo por confirmar');
+		expect(textoSinDato(8)).toBe('8 cargos por confirmar');
 	});
 });
 

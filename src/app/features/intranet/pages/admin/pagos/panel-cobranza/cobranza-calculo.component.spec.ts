@@ -29,7 +29,7 @@ describe('CobranzaCalculoComponent · contenido del popover', () => {
 	it('lleva su título y la lista de frases siempre visibles (no hay toggle propio)', () => {
 		const { el } = montar();
 
-		expect(el.querySelector('#h-calculo')?.textContent).toContain('Cómo se calcula');
+		expect(el.querySelector('#h-calculo')?.textContent).toContain('¿Cómo se calcula?');
 		expect(el.querySelector('[data-testid="calculo-toggle"]')).toBeNull();
 		expect(el.querySelector('[data-testid="calculo-cuerpo"]')).not.toBeNull();
 	});

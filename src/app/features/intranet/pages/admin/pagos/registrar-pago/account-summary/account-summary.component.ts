@@ -9,7 +9,7 @@ import { summarizeAccount } from '../student-account.logic';
 
 /**
  * Lo que debe el alumno que paga, en cuanto se lo elige (A1-P01): la deuda vencida y sus cuotas, o el pendiente
- * total, y los cargos «sin dato» solo contados, nunca con su monto (INV-PG14). Informa sin bloquear: si la lectura
+ * total, y los cargos «por confirmar» solo contados (con un enlace para confirmarlos), nunca con su monto (INV-PG14). Informa sin bloquear: si la lectura
  * falla, el pago se registra igual. Una sola región `role="status"` (cortés): cambiar de alumno no interrumpe al lector
  * de pantalla como lo haría un `role="alert"`.
  */
@@ -30,6 +30,14 @@ import { summarizeAccount } from '../student-account.logic';
 				{{ resumen.text }}
 			}
 		</p>
+		@if (ready(); as resumen) {
+			@if (resumen.pendingConfirmation > 0) {
+				<p class="account__confirm" data-testid="cargos-por-confirmar">
+					{{ textoPorConfirmar() }}: no se cobran aquí.
+					<a routerLink="/intranet/admin/pagos/sin-dato" data-testid="confirmar-cargos">Confirmarlos</a>
+				</p>
+			}
+		}
 		@if (ready()?.missingParameters) {
 			<p class="account__hint">
 				Faltan los parámetros de cobranza de algún año: no se calcula recargo ni deuda de esos cargos.
@@ -76,6 +84,11 @@ export class AccountSummaryComponent {
 	protected readonly ready = computed(() => {
 		const account = this.account();
 		return account && !this.loading() && !this.stale() && !this.failed() ? summarizeAccount(account) : null;
+	});
+	/** «7 cargos por confirmar» / «1 cargo por confirmar». */
+	protected readonly textoPorConfirmar = computed(() => {
+		const cantidad = this.ready()?.pendingConfirmation ?? 0;
+		return `${cantidad} ${cantidad === 1 ? 'cargo por confirmar' : 'cargos por confirmar'}`;
 	});
 	protected readonly hasDebt = computed(() => (this.ready()?.overdueDebt ?? 0) > 0);
 	protected readonly showUseAmount = computed(() => this.offerAmount() && this.hasDebt());

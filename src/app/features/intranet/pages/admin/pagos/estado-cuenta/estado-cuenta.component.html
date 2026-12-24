@@ -65,36 +65,27 @@
 						[pt]="anchoCompleto"
 						(click)="registrarPago(cuenta.estudianteId, cuenta.estudiante)"
 					/>
-					@if (matricula() === 'cobrable') {
-						<edu-button
-							class="alumno__accion"
-							label="Cobrar matrícula"
-							icon="pi pi-wallet"
-							size="small"
-							[pt]="anchoCompleto"
-							data-testid="cobrar-matricula"
-							(click)="cobrarMatricula(cuenta.estudianteId, cuenta.estudiante)"
-						/>
-					}
 					<edu-button
 						class="alumno__accion"
-						label="Agregar verano"
-						icon="pi pi-sun"
+						label="Más acciones"
+						icon="pi pi-chevron-down"
+						iconPos="right"
 						size="small"
 						[outlined]="true"
-						[pt]="anchoCompleto"
-						data-testid="agregar-verano"
-						(click)="abrirVerano(cuenta.estudianteId, cuenta.estudiante)"
+						[pt]="ptMasAcciones"
+						data-testid="mas-acciones"
+						(click)="menuAcciones.toggle($event)"
 					/>
+					<edu-menu #menuAcciones [model]="itemsMasAcciones()" [popup]="true" appendTo="body" />
 				</div>
 				@if (matricula() === 'sinConfirmar') {
 					<p class="alumno__aviso" data-testid="matricula-sin-confirmar">
-						Matrícula sin confirmar ·
+						Matrícula por confirmar ·
 						<a
 							routerLink="/intranet/admin/pagos/sin-dato"
 							[queryParams]="{ buscar: cuenta.estudiante }"
 						>
-							Confirmarla en «Sin dato»
+							Confirmarla en «Cargos por confirmar»
 						</a>
 					</p>
 				}
@@ -120,8 +111,20 @@
 						<dd>{{ soles(cuenta.pendienteTotal) }}</dd>
 					</div>
 					<div>
-						<dt>Cargos sin dato</dt>
-						<dd>{{ cuenta.cargosSinDato }}</dd>
+						<dt>Cargos por confirmar</dt>
+						<dd>
+							@if (cuenta.cargosSinDato > 0) {
+								<a
+									class="cifra--enlace"
+									routerLink="/intranet/admin/pagos/sin-dato"
+									[queryParams]="{ buscar: cuenta.estudiante }"
+									data-testid="kpi-por-confirmar"
+									>{{ cuenta.cargosSinDato }}</a
+								>
+							} @else {
+								{{ cuenta.cargosSinDato }}
+							}
+						</dd>
 					</div>
 				</dl>
 			</header>
@@ -141,7 +144,7 @@
 					<h3 id="h-cargos" class="bloque__titulo">Cargos</h3>
 					<app-estado-cuenta-tabla
 						caption="Cargos del alumno"
-						[columnas]="columnasCargos"
+						[columnas]="columnasCargos()"
 						[filas]="cargosVista().confirmados"
 						[tituloTarjeta]="tituloCargo"
 						[acciones]="accionesCargo"
@@ -186,8 +189,8 @@
 							@if (sinDatoAbierto()) {
 								<div id="sin-dato-detalle">
 									<app-estado-cuenta-tabla
-										caption="Cargos sin dato del alumno"
-										[columnas]="columnasCargos"
+										caption="Cargos por confirmar del alumno"
+										[columnas]="columnasCargos()"
 										[filas]="cargosVista().sinDato"
 										[tituloTarjeta]="tituloCargo"
 									/>
@@ -197,49 +200,57 @@
 					}
 				</section>
 
-				<div class="duo">
-					<section class="bloque" aria-labelledby="h-pagos">
-						<h3 id="h-pagos" class="bloque__titulo">Pagos</h3>
-						@if (constancia.error(); as errorConstancia) {
-							<edu-message
-								severity="danger"
-								[text]="errorConstancia"
-								data-testid="error-constancia"
+				@if (sinPagosNiAjustes()) {
+					<section class="bloque" aria-labelledby="h-pagos-ajustes" data-testid="pagos-y-ajustes-vacio">
+						<h3 id="h-pagos-ajustes" class="bloque__titulo">Pagos y ajustes</h3>
+						<p class="bloque__vacio">Aún no hay pagos ni ajustes registrados.</p>
+					</section>
+				} @else {
+					<div class="duo">
+						<section class="bloque" aria-labelledby="h-pagos">
+							<h3 id="h-pagos" class="bloque__titulo">Pagos</h3>
+							@if (constancia.error(); as errorConstancia) {
+								<edu-message
+									severity="danger"
+									[text]="errorConstancia"
+									data-testid="error-constancia"
+								/>
+							}
+							<app-estado-cuenta-tabla
+								caption="Pagos que tocaron cargos del alumno, vigentes y anulados"
+								[columnas]="columnasPagos"
+								[filas]="cuenta.pagos"
+								[tituloTarjeta]="tituloPago"
+								[anulada]="pagoAnulado"
+								[detalle]="detallePago"
+								[acciones]="accionesPago"
+								vacio="Sin pagos registrados."
 							/>
-						}
-						<app-estado-cuenta-tabla
-							caption="Pagos que tocaron cargos del alumno, vigentes y anulados"
-							[columnas]="columnasPagos"
-							[filas]="cuenta.pagos"
-							[tituloTarjeta]="tituloPago"
-							[anulada]="pagoAnulado"
-							[detalle]="detallePago"
-							[acciones]="accionesPago"
-							vacio="Sin pagos registrados."
-						/>
-					</section>
+						</section>
 
-					<section class="bloque" aria-labelledby="h-ajustes">
-						<h3 id="h-ajustes" class="bloque__titulo">Ajustes</h3>
-						<app-estado-cuenta-tabla
-							caption="Descuentos y entregas en especie, vigentes y anulados"
-							[columnas]="columnasAjustes()"
-							[filas]="cuenta.ajustes"
-							[tituloTarjeta]="tituloAjuste"
-							[anulada]="ajusteAnulado"
-							[detalle]="detalleAjuste"
-							[acciones]="accionesAjuste"
-							vacio="Sin ajustes."
-						/>
-					</section>
-				</div>
+						<section class="bloque" aria-labelledby="h-ajustes">
+							<h3 id="h-ajustes" class="bloque__titulo">Ajustes</h3>
+							<app-estado-cuenta-tabla
+								caption="Descuentos y entregas en especie, vigentes y anulados"
+								[columnas]="columnasAjustes()"
+								[filas]="cuenta.ajustes"
+								[tituloTarjeta]="tituloAjuste"
+								[anulada]="ajusteAnulado"
+								[detalle]="detalleAjuste"
+								[acciones]="accionesAjuste"
+								vacio="Sin ajustes."
+							/>
+						</section>
+					</div>
+				}
 			}
 		</div>
 	} @else {
-		<edu-message
-			severity="info"
-			text="Busca al alumno para ver su cuenta, o entra desde «Quiénes deben» o «Sin dato»."
-		/>
+		<edu-message severity="info" text="Busca al alumno para ver su cuenta." />
+		<p class="cuenta__entrada" data-testid="ir-deben">
+			¿Buscas a quien debe?
+			<a routerLink="/intranet/admin/pagos/deben">Ve a Quiénes deben</a>
+		</p>
 	}
 
 	<ng-template #accionesCargo let-cargo>

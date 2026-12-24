@@ -30,6 +30,7 @@ describe('pagos-hub-widget.logic', () => {
 		expect(kpis[0].tone).toBe('danger');
 		expect(kpis[1].valor).toBe('84 %');
 		expect(kpis[1].tone).toBe('warn');
+		expect(kpis[2].titulo).toBe('Cargos por confirmar');
 		expect(kpis[2].tone).toBe('warn');
 	});
 

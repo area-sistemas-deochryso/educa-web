@@ -16,6 +16,16 @@
 	}
 }
 
+.account__confirm {
+	margin: 0;
+	font-size: 0.875rem;
+
+	a {
+		color: var(--pagos-link-color, var(--primary-color));
+		font-weight: 600;
+	}
+}
+
 .account__hint {
 	@include pagos.hint;
 }

@@ -110,6 +110,8 @@ interface ApiFalsa {
 		esperados: number,
 	) => Observable<ResultadoGeneracion>;
 	buscarEstudiantes: (texto: string) => Observable<EstudianteBusqueda[]>;
+	/** Insignias del menú del shell: sin conteos. */
+	panel: (fecha: string | null) => Observable<null>;
 }
 
 /** Lo que usa la plantilla es `protected`: el spec lo lee o lo dispara como ella. */
@@ -152,6 +154,7 @@ function configurar(
 		vistaPreviaGeneracion: vi.fn(() => NEVER),
 		generarCargos: vi.fn(() => NEVER),
 		buscarEstudiantes: vi.fn(() => of([])),
+		panel: vi.fn(() => of(null)),
 		...cambios,
 	};
 	const confirmProceed = vi.fn((_opciones: UnsavedChangesPromptOptions) =>

@@ -76,7 +76,7 @@ export const TITULO_AVISO_SIN_CARGO = 'Matrícula sin cargo';
 
 /** Aviso suave de F7 cuando la persona omite el ofrecimiento: nunca bloquea. */
 export function avisoSinCargo(nombre: string): string {
-	return `${nombre} quedó matriculado sin cargo de matrícula. Puedes generarlo después desde Pagos › Consistencia.`;
+	return `${nombre} quedó matriculado sin cargo de matrícula. Puedes generarlo después desde Pagos › Matrícula y cargos.`;
 }
 
 /** Solo un Estudiante con salón y permiso de pagos recibe el ofrecimiento. */

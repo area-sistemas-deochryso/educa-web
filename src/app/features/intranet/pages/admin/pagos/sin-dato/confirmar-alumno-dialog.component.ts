@@ -32,7 +32,7 @@ import { ConfirmarLoteFacade } from './confirmar-lote.facade';
 			[draggable]="false"
 			[resizable]="false"
 			[closable]="!facade.confirmando()"
-			header="Confirmar «sin dato»"
+			header="Confirmar cargos"
 			[style]="{ width: '480px' }"
 			appendTo="body"
 		>

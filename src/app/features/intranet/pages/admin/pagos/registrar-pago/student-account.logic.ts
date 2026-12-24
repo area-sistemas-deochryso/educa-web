@@ -20,6 +20,8 @@ export interface AccountSummary {
 	overdueDebt: number;
 	/** Línea del bloque: «Debe S/ 650.00 · 2 cuotas vencidas (Sept., Oct.)», «Sin deuda pendiente.», etc. */
 	text: string;
+	/** Cargos por confirmar (`cargosSinDato` del servidor): no se cobran aquí. Se muestran aparte, con su enlace. */
+	pendingConfirmation: number;
 	/** Algún año sin parámetros de cobranza: su deuda no se calcula, igual que avisa el estado de cuenta. */
 	missingParameters: boolean;
 }
@@ -43,8 +45,8 @@ function textoDeuda(cuenta: EstadoCuenta): string {
 
 /**
  * Resumen de lo que debe el alumno. Con deuda vencida: cuánto y qué cuotas; sin ella, el pendiente total (incluye
- * cuotas que aún no vencen); sin nada, «Sin deuda pendiente.». Los cargos «sin dato» solo se cuentan, con la misma
- * cifra que el estado de cuenta (`cargosSinDato`).
+ * cuotas que aún no vencen); sin nada, «Sin deuda pendiente.». Los cargos «por confirmar» no entran en el texto: solo se
+ * cuentan aparte (`pendingConfirmation`), con la misma cifra que el estado de cuenta (`cargosSinDato`).
  */
 export function summarizeAccount(cuenta: EstadoCuenta): AccountSummary {
 	const conDeuda = toCentavos(cuenta.deudaVencida) > 0;
@@ -53,9 +55,9 @@ export function summarizeAccount(cuenta: EstadoCuenta): AccountSummary {
 	if (conDeuda) partes.push(textoDeuda(cuenta));
 	else if (conPendiente) partes.push('Sin deuda vencida', `Pendiente total ${formatSoles(cuenta.pendienteTotal)}`);
 	else partes.push('Sin deuda pendiente');
-	if (cuenta.cargosSinDato > 0) partes.push(contar(cuenta.cargosSinDato, 'cargo sin dato', 'cargos sin dato'));
-	const soloSinDeuda = !conDeuda && !conPendiente && cuenta.cargosSinDato === 0;
+	const soloSinDeuda = !conDeuda && !conPendiente;
 	return {
+		pendingConfirmation: cuenta.cargosSinDato,
 		overdueDebt: conDeuda ? cuenta.deudaVencida : 0,
 		text: soloSinDeuda ? 'Sin deuda pendiente.' : partes.join(' · '),
 		missingParameters: cuenta.cargos.some((c) => c.anioSinParametros),

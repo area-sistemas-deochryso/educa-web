@@ -1,8 +1,14 @@
 <!-- #region Menú lateral (≥1024 px) -->
 <nav class="side-nav" aria-label="Secciones de Pagos">
 	@for (group of groups; track group.id) {
-		<p class="group-label" [id]="'pagos-nav-' + group.id">{{ group.label }}</p>
-		<ul class="list" [attr.aria-labelledby]="'pagos-nav-' + group.id">
+		@if (group.titled) {
+			<p class="group-label" [id]="'pagos-nav-' + group.id">{{ group.label }}</p>
+		}
+		<ul
+			class="list"
+			[attr.aria-labelledby]="group.titled ? 'pagos-nav-' + group.id : null"
+			[attr.aria-label]="group.titled ? null : group.label"
+		>
 			@for (screen of group.screens; track screen.value) {
 				<li>
 					<a
@@ -11,13 +17,22 @@
 						[attr.aria-current]="current() === screen.value ? 'page' : null"
 					>
 						<i [class]="screen.icon" aria-hidden="true"></i>
-						<span>{{ screen.label }}</span>
+						<span class="item__label">{{ screen.label }}</span>
+						<ng-container *ngTemplateOutlet="insignia; context: { $implicit: screen }" />
 					</a>
 				</li>
 			}
 		</ul>
 	}
 </nav>
+
+<!-- Insignia de trabajo pendiente: el número se dibuja, pero el lector de pantalla lo oye como «N pendientes». -->
+<ng-template #insignia let-screen>
+	@if (badgeOf(screen); as n) {
+		<span class="item__badge" aria-hidden="true">{{ n }}</span>
+		<span class="sr-only">{{ n }} {{ n === 1 ? 'pendiente' : 'pendientes' }}</span>
+	}
+</ng-template>
 <!-- #endregion -->
 
 <!-- #region Botón y cajón (<1024 px) -->
@@ -71,7 +86,8 @@
 							(click)="goFromDrawer($event, screen)"
 						>
 							<i [class]="screen.icon" aria-hidden="true"></i>
-							<span>{{ screen.label }}</span>
+							<span class="item__label">{{ screen.label }}</span>
+							<ng-container *ngTemplateOutlet="insignia; context: { $implicit: screen }" />
 						</a>
 					</li>
 				}
@@ -79,22 +95,41 @@
 		} @else {
 			<ul class="list" aria-labelledby="pagos-drawer-title">
 				@for (group of groups; track group.id) {
-					<li>
-						<button
-							type="button"
-							class="item item--group"
-							[attr.data-group]="group.id"
-							(click)="selectGroup(group)"
-						>
-							<span class="item__text">
-								{{ group.label }}
-								@if (group.id === currentGroup().id) {
-									<span class="item__hint">Estás en {{ currentScreen().label }}</span>
-								}
-							</span>
-							<i class="pi pi-chevron-right" aria-hidden="true"></i>
-						</button>
-					</li>
+					@if (group.titled) {
+						<li>
+							<button
+								type="button"
+								class="item item--group"
+								[attr.data-group]="group.id"
+								(click)="selectGroup(group)"
+							>
+								<span class="item__text">
+									{{ group.label }}
+									@if (group.id === currentGroup().id) {
+										<span class="item__hint">Estás en {{ currentScreen().label }}</span>
+									}
+								</span>
+								<i class="pi pi-chevron-right" aria-hidden="true"></i>
+							</button>
+						</li>
+					} @else {
+						<!-- El grupo sin título (el panel) va como enlace directo en el primer nivel. -->
+						@for (screen of group.screens; track screen.value) {
+							<li>
+								<a
+									class="item"
+									[attr.href]="hrefOf(screen)"
+									[attr.aria-current]="current() === screen.value ? 'page' : null"
+									[attr.cdkFocusInitial]="current() === screen.value ? '' : null"
+									(click)="goFromDrawer($event, screen)"
+								>
+									<i [class]="screen.icon" aria-hidden="true"></i>
+									<span class="item__label">{{ screen.label }}</span>
+									<ng-container *ngTemplateOutlet="insignia; context: { $implicit: screen }" />
+								</a>
+							</li>
+						}
+					}
 				}
 			</ul>
 		}

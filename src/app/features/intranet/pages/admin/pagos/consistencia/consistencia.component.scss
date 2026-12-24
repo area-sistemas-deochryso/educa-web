@@ -149,3 +149,35 @@
 .sr-only {
 	@include pagos.sr-only;
 }
+
+// Las dos cifras que se comparan, arriba de todo.
+.consistencia__resumen {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	gap: 0.75rem;
+}
+
+.consistencia__tarjeta {
+	@include pagos.card;
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+
+	&-titulo {
+		color: var(--text-color);
+		font-size: 0.875rem;
+		font-weight: 700;
+	}
+
+	&-cifra {
+		color: var(--text-color);
+		font-size: 1.75rem;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.2;
+	}
+
+	&-nota {
+		color: var(--text-color-secondary);
+		font-size: 0.8125rem;
+	}
+}

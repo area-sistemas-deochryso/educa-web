@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -33,6 +34,7 @@ async function crear(vistaPreviaImportacion: () => unknown) {
 	TestBed.configureTestingModule({
 		imports: [ImportacionComponent],
 		providers: [
+			provideRouter([]),
 			{ provide: PagosApiService, useValue: { vistaPreviaImportacion } },
 			{ provide: ExcelService, useValue: excel },
 		],
@@ -106,5 +108,29 @@ describe('ImportacionComponent', () => {
 
 		expect(vistaPrevia).toHaveBeenCalledTimes(2);
 		expect(root.querySelector('app-error-state')).toBeNull();
+	});
+});
+
+describe('ImportacionComponent: aviso del orden', () => {
+	it('muestra los tres pasos con enlaces reales a Configurar año y Cargos por confirmar', async () => {
+		TestBed.configureTestingModule({
+			imports: [ImportacionComponent],
+			providers: [
+				provideRouter([]),
+				{ provide: PagosApiService, useValue: {} },
+				{ provide: ExcelService, useValue: {} },
+			],
+		});
+		const fixture = TestBed.createComponent(ImportacionComponent);
+		fixture.detectChanges();
+		const orden = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="orden-importacion"]') as HTMLElement;
+
+		expect(Array.from(orden.querySelectorAll('li')).map((li) => li.textContent?.trim())).toEqual([
+			'Configurar año',
+			'Importar desde Excel',
+			'Cargos por confirmar',
+		]);
+		expect(orden.querySelector('a[href="/intranet/admin/pagos/configurar-anio"]')).not.toBeNull();
+		expect(orden.querySelector('a[href="/intranet/admin/pagos/sin-dato"]')).not.toBeNull();
 	});
 });

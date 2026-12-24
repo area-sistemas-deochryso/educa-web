@@ -22,10 +22,10 @@ import { formatPorcentaje, formatSoles } from '../utils/pagos-format.util';
 			</article>
 
 			<article class="indicador">
-				<h3 class="indicador__titulo">Cobranza por dinero</h3>
+				<h3 class="indicador__titulo">Cobrado de lo vencido</h3>
 				<p class="indicador__cifra" data-testid="cobranza-dinero">{{ pct(dinero().porcentaje) }}</p>
 				<p class="indicador__detalle">
-					{{ soles(dinero().cobradoDeLoExigible) }} de {{ soles(dinero().exigible) }} exigible
+					{{ soles(dinero().cobradoDeLoExigible) }} de {{ soles(dinero().exigible) }} que ya había que cobrar
 				</p>
 			</article>
 
@@ -36,10 +36,10 @@ import { formatPorcentaje, formatSoles } from '../utils/pagos-format.util';
 			</article>
 
 			<article class="indicador">
-				<h3 class="indicador__titulo">Recaudación oportuna</h3>
+				<h3 class="indicador__titulo">Cuotas pagadas a tiempo</h3>
 				<p class="indicador__cifra" data-testid="recaudacion-oportuna">{{ pct(oportuna().porcentaje) }}</p>
 				<p class="indicador__detalle">
-					{{ oportuna().cuotasOportunas }} de {{ oportuna().cuotasExigibles }} cuotas a tiempo
+					{{ oportuna().cuotasOportunas }} de {{ oportuna().cuotasExigibles }} cuotas
 				</p>
 			</article>
 		</section>

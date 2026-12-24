@@ -207,3 +207,26 @@
 .cuenta__ayuda {
 	@include pagos.hint;
 }
+
+// Cifra de «Cargos por confirmar» que lleva a esa pantalla: enlace con el color de contraste del shell.
+.cifra--enlace {
+	color: var(--pagos-link-color, var(--primary-color));
+	text-decoration: underline;
+}
+
+// Bloque único «Pagos y ajustes» cuando ambos están vacíos.
+.bloque__vacio {
+	@include pagos.hint;
+	margin: 0;
+	padding: 0 1.125rem 1rem;
+}
+
+.cuenta__entrada {
+	margin: 0;
+	font-size: 0.9375rem;
+
+	a {
+		color: var(--pagos-link-color, var(--primary-color));
+		font-weight: 600;
+	}
+}

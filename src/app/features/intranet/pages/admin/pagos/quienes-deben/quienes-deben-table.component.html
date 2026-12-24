@@ -9,7 +9,7 @@
 			<thead>
 				<tr>
 					@for (col of columns; track col.key) {
-						<th scope="col" [class.num]="col.numeric" [attr.aria-sort]="ariaSort(col.key)">
+						<th scope="col" [class.num]="col.numeric" [class.col-alumno]="col.key === 'estudiante'" [attr.aria-sort]="ariaSort(col.key)">
 							<button type="button" class="sort-btn" (click)="sort.emit(col.key)">
 								{{ col.label }}
 								<i [class]="sortIcon(col.key)" aria-hidden="true"></i>
@@ -21,10 +21,9 @@
 			</thead>
 			<tbody>
 				@for (fila of filas(); track fila.estudianteId) {
-					@let cat = categoria(fila.categoria);
 					@let open = expanded().has(fila.estudianteId);
 					<tr>
-						<td>
+						<td class="col-alumno">
 							<span class="alumno">
 								<button
 									type="button"
@@ -39,8 +38,7 @@
 								<span class="alumno__nombre">{{ fila.estudiante }}</span>
 							</span>
 						</td>
-						<td>{{ fila.salon }}</td>
-						<td><edu-tag [value]="cat.label" [severity]="cat.severity" [icon]="cat.icon" /></td>
+						<td class="col-salon">{{ fila.salon }}</td>
 						<td class="num">{{ fila.cuotasVencidas }}</td>
 						<td class="num">{{ fila.diasAtrasoMaximo }}</td>
 						<td class="num strong">{{ soles(fila.deudaVencida) }}</td>

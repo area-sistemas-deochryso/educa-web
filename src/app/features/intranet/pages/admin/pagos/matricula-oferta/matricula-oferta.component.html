@@ -17,7 +17,7 @@
 	@if (facade.error(); as mensaje) {
 		<edu-message severity="danger" [text]="mensaje" />
 		@if (!facade.vistaPrevia() && !facade.calculando()) {
-			<p class="oferta__nota">Reintenta. Si sigue fallando, genera los cargos después desde Pagos › Consistencia.</p>
+			<p class="oferta__nota">Reintenta. Si sigue fallando, genera los cargos después desde Pagos › Matrícula y cargos.</p>
 			<edu-button
 				class="oferta__reintentar"
 				label="Reintentar"

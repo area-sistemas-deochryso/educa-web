@@ -1,4 +1,4 @@
-<section class="sin-dato" aria-label="Cargos sin dato">
+<section class="sin-dato" aria-label="Cargos por confirmar">
 	<div class="sin-dato__barra">
 		@if (facade.totales(); as totales) {
 			<dl class="sin-dato__totales" [class.sin-dato__totales--loading]="actualizando()" aria-label="Totales del conjunto filtrado completo">
@@ -7,7 +7,7 @@
 					<dd>{{ totales.alumnos }}</dd>
 				</div>
 				<div>
-					<dt>Cargos sin dato</dt>
+					<dt>Cargos</dt>
 					<dd>{{ totales.cargos }}</dd>
 				</div>
 			</dl>
@@ -15,13 +15,23 @@
 			<p class="sin-dato__nota" data-testid="totales-no-disponibles">Los totales no están disponibles hasta que cargue la lista.</p>
 		}
 		<div class="sin-dato__acciones">
-			<edu-button label="Confirmar en bloque…" icon="pi pi-check-square" [outlined]="true" (click)="abrirConfirmarLote()" />
+			<edu-button label="Confirmar varios a la vez…" icon="pi pi-check-square" [outlined]="true" (click)="abrirConfirmarLote()" />
 		</div>
 	</div>
-	<p class="sin-dato__nota" role="note">
-		<i class="pi pi-info-circle" aria-hidden="true"></i>
-		Deuda sin confirmar: no cuenta como deuda, no tiene saldo ni recargo y no admite pagos.
-	</p>
+	<section class="sin-dato__salidas" aria-labelledby="sin-dato-salidas-titulo" data-testid="cuadro-salidas">
+		<h2 id="sin-dato-salidas-titulo" class="sin-dato__salidas-titulo">Qué hacer con cada alumno</h2>
+		<ul class="sin-dato__salidas-lista">
+			@for (d of desenlaces; track d.value) {
+				<li>
+					<strong>{{ d.label }}</strong>
+					<span>{{ d.detalle }}</span>
+				</li>
+			}
+		</ul>
+		<p class="sin-dato__salidas-regla">
+			<strong>Mientras no se confirmen:</strong> no cuentan como deuda, no tienen recargo y no admiten pagos.
+		</p>
+	</section>
 
 	<app-confirmar-lote-dialog [salones]="facade.salones()" (cerrado)="onLoteCerrado($event.huboCambios)" />
 	<app-confirmar-alumno-dialog (cerrado)="onLoteCerrado($event.huboCambios)" />
@@ -59,7 +69,7 @@
 						<p>Sin resultados para el filtro aplicado.</p>
 						<edu-button label="Quitar filtros" icon="pi pi-times" size="small" severity="secondary" (click)="quitarFiltros(filtros)" />
 					} @else {
-						<p>No hay cargos sin dato.</p>
+						<p>No hay cargos por confirmar.</p>
 					}
 				</div>
 			}
@@ -72,7 +82,7 @@
 				} @else {
 					<div class="sin-dato__wrap">
 						<table class="tabla">
-							<caption>Alumnos con cargos sin dato</caption>
+							<caption>Alumnos con cargos por confirmar</caption>
 							<thead>
 								<tr>
 									<th scope="col">Alumno</th>
@@ -113,7 +123,7 @@
 													<i [class]="abierta() === fila.estudianteId ? 'pi pi-chevron-down' : 'pi pi-chevron-right'" aria-hidden="true"></i>
 												</button>
 												<edu-button
-													label="Confirmar"
+													label="Confirmar…"
 													icon="pi pi-check"
 													size="small"
 													[outlined]="true"

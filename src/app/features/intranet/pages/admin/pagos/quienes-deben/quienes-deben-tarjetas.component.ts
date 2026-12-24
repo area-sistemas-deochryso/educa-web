@@ -3,11 +3,10 @@ import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core
 import { RouterLink } from '@angular/router';
 
 import type { QuienDebeFila } from '@data/models';
-import { EduTag } from '@edu-ui';
 import { RecordCardComponent, type RecordCardField, RecordCardListComponent } from '@shared/components';
 import { formatFechaConDia, formatSoles } from '../utils/pagos-format.util';
 import { QuienesDebenCuotasComponent } from './quienes-deben-cuotas.component';
-import { CATEGORIAS, type CategoriaView, puedeCobrarMatricula } from './quienes-deben.view';
+import { puedeCobrarMatricula } from './quienes-deben.view';
 // #endregion
 
 /**
@@ -20,7 +19,7 @@ import { CATEGORIAS, type CategoriaView, puedeCobrarMatricula } from './quienes-
 @Component({
 	selector: 'app-quienes-deben-tarjetas',
 	standalone: true,
-	imports: [EduTag, RouterLink, RecordCardComponent, RecordCardListComponent, QuienesDebenCuotasComponent],
+	imports: [RouterLink, RecordCardComponent, RecordCardListComponent, QuienesDebenCuotasComponent],
 	templateUrl: './quienes-deben-tarjetas.component.html',
 	styleUrl: './quienes-deben-tarjetas.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,10 +30,6 @@ export class QuienesDebenTarjetasComponent {
 	protected readonly abiertas = signal<ReadonlySet<number>>(new Set());
 
 	protected readonly puedeCobrarMatricula = puedeCobrarMatricula;
-
-	protected categoria(fila: QuienDebeFila): CategoriaView {
-		return CATEGORIAS[fila.categoria];
-	}
 
 	protected campos(fila: QuienDebeFila): RecordCardField[] {
 		const pago = fila.ultimoPago;

@@ -202,13 +202,18 @@ describe('RegistrarPagoComponent — alumno precargado desde la ruta', () => {
 		await fixture.whenStable();
 		fixture.detectChanges();
 
+		expect(fixture.nativeElement.querySelector('[data-testid="alumno-elegido"]')?.textContent).toContain('Ana Pérez');
+		clic(fixture, '[data-testid="cambiar-alumno"] button');
+		fixture.detectChanges();
+		await fixture.whenStable();
+		fixture.detectChanges();
 		const entrada = fixture.nativeElement.querySelector('edu-autocomplete input') as HTMLInputElement;
 		expect(entrada.value).toBe('Ana Pérez');
 	});
 });
 
 const motivo = (fixture: { nativeElement: HTMLElement }) =>
-	fixture.nativeElement.querySelector('[data-testid="motivo-bloqueo"]')?.textContent?.trim();
+	fixture.nativeElement.querySelector('[data-testid="motivo-bloqueo"]')?.textContent?.replace(/[ \t\r\n]+/g, ' ').trim();
 
 describe('RegistrarPagoComponent — por qué no se puede registrar', () => {
 	beforeEach(() => vi.useFakeTimers());
@@ -235,7 +240,7 @@ describe('RegistrarPagoComponent — por qué no se puede registrar', () => {
 		estado.medio.set('EFECTIVO');
 		esperarReparto(fixture);
 
-		expect(motivo(fixture)).toBe('Falta completar: el comprobante.');
+		expect(motivo(fixture)).toBe('Faltan: comprobante');
 		clic(fixture, REGISTRAR);
 		expect(registrarPago).not.toHaveBeenCalled();
 	});
@@ -248,7 +253,7 @@ describe('RegistrarPagoComponent — por qué no se puede registrar', () => {
 		estado.fecha.set(null);
 		fixture.detectChanges();
 
-		expect(motivo(fixture)).toBe('Falta completar: la fecha.');
+		expect(motivo(fixture)).toBe('Faltan: fecha');
 	});
 
 	it('no hay medio por defecto: el formulario lo pide y no envía nada hasta elegirlo', () => {
@@ -258,7 +263,7 @@ describe('RegistrarPagoComponent — por qué no se puede registrar', () => {
 		estado.comprobante.set('B001-123');
 		esperarReparto(fixture);
 
-		expect(motivo(fixture)).toBe('Falta completar: el medio de pago.');
+		expect(motivo(fixture)).toBe('Faltan: medio');
 		clic(fixture, REGISTRAR);
 		expect(registrarPago).not.toHaveBeenCalled();
 	});
@@ -269,7 +274,7 @@ describe('RegistrarPagoComponent — por qué no se puede registrar', () => {
 		estado.comprobante.set('B001-123');
 		estado.cambiarMedio('TRANSFERENCIA');
 		fixture.detectChanges();
-		expect(motivo(fixture)).toBe('Falta completar: la hora, el banco de origen.');
+		expect(motivo(fixture)).toBe('Faltan: hora, banco de origen');
 
 		estado.operacion.set('0012345');
 		fixture.detectChanges();
@@ -430,11 +435,7 @@ describe('RegistrarPagoComponent — buscador de alumnos', () => {
 		const { fixture, familia } = crearComponente();
 		expect(familia).toHaveBeenCalledWith(280);
 
-		const buscador = fixture.debugElement.query(By.directive(EduAutoComplete));
-		buscador.triggerEventHandler('onSelect', {
-			value: { estudianteId: 77, nombreCompleto: 'Díaz, Luis', salon: null },
-		});
-		fixture.detectChanges();
+		elegirEnBuscador(fixture, luis);
 
 		expect(familia).toHaveBeenLastCalledWith(77);
 		expect(fixture.nativeElement.textContent).toContain('Alumno que paga: Díaz, Luis');
@@ -609,11 +610,25 @@ const LIMPIO_EN_EFECTIVO = {
 const luis = { estudianteId: 77, nombreCompleto: 'Díaz, Luis', salon: null };
 const anaOtraVez = { estudianteId: 280, nombreCompleto: 'Ana Pérez', salon: null };
 
+/**
+ * Con un alumno elegido el buscador queda tras «Cambiar alumno»: se abre primero, como la persona. Mientras se guarda el
+ * botón está deshabilitado y el buscador no se ofrece; ahí se invoca la acción igual, para comprobar su guarda.
+ */
 function elegirEnBuscador(
-	fixture: { debugElement: DebugElement; detectChanges: () => void },
+	fixture: { debugElement: DebugElement; nativeElement: HTMLElement; componentInstance: unknown; detectChanges: () => void },
 	alumno: typeof luis,
 ): void {
-	fixture.debugElement.query(By.directive(EduAutoComplete)).triggerEventHandler('onSelect', { value: alumno });
+	let buscador = fixture.debugElement.query(By.directive(EduAutoComplete));
+	if (!buscador) {
+		const cambiar = fixture.nativeElement.querySelector('[data-testid="cambiar-alumno"] button') as HTMLButtonElement | null;
+		if (cambiar && !cambiar.disabled) {
+			cambiar.click();
+			fixture.detectChanges();
+			buscador = fixture.debugElement.query(By.directive(EduAutoComplete));
+		}
+	}
+	if (buscador) buscador.triggerEventHandler('onSelect', { value: alumno });
+	else (fixture.componentInstance as { elegirEstudiante(a: typeof luis): void }).elegirEstudiante(alumno);
 	fixture.detectChanges();
 }
 
@@ -868,13 +883,13 @@ describe('RegistrarPagoComponent — mientras se guarda el pago (T09)', () => {
 		const raiz = fixture.nativeElement as HTMLElement;
 		const deshabilitados = (selector: string) =>
 			Array.from(raiz.querySelectorAll<HTMLInputElement>(selector)).map((campo) => campo.disabled);
-		expect(deshabilitados('edu-autocomplete input')).toEqual([true]);
+		expect(deshabilitados('[data-testid="cambiar-alumno"] button')).toEqual([true]);
 		expect(deshabilitados('fieldset.miembros input')).toEqual([true, true]);
 		expect(boton(fixture, VOLVER_A_PROPONER)?.disabled).toBe(true);
 		expect(deshabilitados('.tabla--reparto input.importe')).toEqual([true, true]);
 		expect(deshabilitados('edu-input-number input')).toEqual([true]);
 		expect(deshabilitados('edu-datepicker input')).toEqual([true]);
-		// Hora, banco, N.º de operación, comprobante y observaciones.
+		// Comprobante, hora, banco, N.º de operación y observaciones.
 		expect(deshabilitados('.grilla > label.campo > input')).toEqual([true, true, true, true, true]);
 		expect(raiz.querySelector('edu-select .edu-select--disabled')).not.toBeNull();
 
@@ -885,7 +900,7 @@ describe('RegistrarPagoComponent — mientras se guarda el pago (T09)', () => {
 		respuesta.error({ status: 400, error: { errorCode: 'PAGO_MINIMO_NO_ALCANZADO' } });
 		await fixture.whenStable();
 		fixture.detectChanges();
-		expect(deshabilitados('edu-autocomplete input')).toEqual([false]);
+		expect(deshabilitados('[data-testid="cambiar-alumno"] button')).toEqual([false]);
 		expect(deshabilitados('edu-input-number input')).toEqual([false]);
 		expect(deshabilitados('.grilla > label.campo > input')).toEqual([false, false, false, false, false]);
 	});
@@ -977,14 +992,18 @@ describe('RegistrarPagoComponent — lo que debe el alumno (A1-P01)', () => {
 		expect(estado.monto()).toBe(100);
 	});
 
-	it('cuenta los cargos «sin dato» sin mostrar su monto (INV-PG14)', () => {
+	it('avisa de los cargos por confirmar sin mostrar su monto y con un enlace para confirmarlos (INV-PG14)', () => {
 		const sinDato = cargoDeCuenta({ cargoId: 9, concepto: 'Pensión', cuota: 'Abril', montoBase: 320, saldo: 0, estado: 'SinDato', datoConfirmado: false });
 		const { fixture } = crearConCuenta((id) =>
 			of(cuentaDe(id, { cargosSinDato: 1, tieneDatosSinConfirmar: true, cargos: [sinDato] })),
 		);
 
-		expect(textoResumen(fixture)).toBe('Sin deuda pendiente · 1 cargo sin dato');
+		expect(textoResumen(fixture)).toBe('Sin deuda pendiente.');
+		const aviso = fixture.nativeElement.querySelector('[data-testid="cargos-por-confirmar"]') as HTMLElement;
+		expect(aviso.textContent?.replace(/\s+/g, ' ').trim()).toBe('1 cargo por confirmar: no se cobran aquí. Confirmarlos');
+		expect(aviso.querySelector('a')?.getAttribute('href')).toBe('/intranet/admin/pagos/sin-dato');
 		expect(fixture.nativeElement.textContent).not.toContain('320');
+		expect(fixture.nativeElement.textContent).not.toContain('sin dato');
 	});
 
 	it('mientras lee la cuenta lo dice en una región cortés, sin cifras ni «Usar este monto»', () => {
@@ -1620,7 +1639,7 @@ describe('RegistrarPagoComponent — resultado desconocido: el reparto no cambia
 
 describe('RegistrarPagoComponent — grupo familiar (A1-P05, A1-P10, T33)', () => {
 	const aviso = (fixture: { nativeElement: HTMLElement }) =>
-		fixture.nativeElement.querySelector('[data-testid="aviso-grupo"]')?.textContent?.replace(/\s+/g, ' ').trim();
+		fixture.nativeElement.querySelector('[data-testid="aviso-grupo"]')?.textContent?.replace(/[ \t\r\n]+/g, ' ').trim();
 
 	it('con un solo alumno no hay chips ni se repite su nombre (A1-P10)', () => {
 		const { fixture } = crearComponente();
@@ -1629,7 +1648,8 @@ describe('RegistrarPagoComponent — grupo familiar (A1-P05, A1-P10, T33)', () =
 		expect(aviso(fixture)).toBeUndefined();
 		const texto = fixture.nativeElement.textContent as string;
 		expect(texto).toContain('Alumno que paga: Ana Pérez');
-		expect(texto.split('Ana Pérez')).toHaveLength(2);
+		// Una vez en la tarjeta del alumno y otra en la barra «Registrarás S/ … para Ana Pérez»; ninguna más.
+		expect(texto.split('Ana Pérez')).toHaveLength(3);
 	});
 
 	it('con hermanos explica que se reparte entre los marcados y cómo cobrar a uno solo (A1-P05)', () => {
@@ -1858,13 +1878,13 @@ describe('RegistrarPagoComponent — obligatorios e inválidos para el lector de
 	const monto = (fixture: { nativeElement: HTMLElement }) => el(fixture, 'edu-input-number input');
 	const fecha = (fixture: { nativeElement: HTMLElement }) => el(fixture, 'edu-datepicker input');
 	const medio = (fixture: { nativeElement: HTMLElement }) => el(fixture, 'edu-select [role="combobox"]');
-	/** Los nativos en el orden del formulario: hora, banco, N.º de operación, comprobante, observaciones. */
+	/** Los nativos en el orden del formulario: comprobante (obligatorios), luego hora, banco, N.º de operación, observaciones. */
 	const nativo = (fixture: { nativeElement: HTMLElement }, indice: number) =>
 		fixture.nativeElement.querySelectorAll('.grilla > label.campo > input')[indice] as HTMLInputElement;
-	const hora = (f: { nativeElement: HTMLElement }) => nativo(f, 0);
-	const banco = (f: { nativeElement: HTMLElement }) => nativo(f, 1);
-	const operacion = (f: { nativeElement: HTMLElement }) => nativo(f, 2);
-	const comprobante = (f: { nativeElement: HTMLElement }) => nativo(f, 3);
+	const comprobante = (f: { nativeElement: HTMLElement }) => nativo(f, 0);
+	const hora = (f: { nativeElement: HTMLElement }) => nativo(f, 1);
+	const banco = (f: { nativeElement: HTMLElement }) => nativo(f, 2);
+	const operacion = (f: { nativeElement: HTMLElement }) => nativo(f, 3);
 	const observaciones = (f: { nativeElement: HTMLElement }) => nativo(f, 4);
 
 	function salirDe(fixture: { detectChanges: () => void }, campo: HTMLElement): void {
@@ -2030,5 +2050,184 @@ describe('RegistrarPagoComponent — móvil: pie y aviso del rechazo (A1-P07)', 
 		fixture.detectChanges();
 
 		expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+	});
+});
+
+describe('RegistrarPagoComponent — un solo formulario, de arriba abajo', () => {
+	beforeEach(() => vi.useFakeTimers());
+	afterEach(() => vi.useRealTimers());
+
+	const raiz = (fixture: { nativeElement: HTMLElement }) => fixture.nativeElement;
+	const sinAlumno = () => crearComponente(undefined, undefined, {}, undefined, undefined, of(convertToParamMap({})));
+	const textoDe = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+	describe('pasos y alumno', () => {
+		it('sin alumno el paso 1 es el actual y el buscador lleva a «Quiénes deben»', () => {
+			const { fixture } = sinAlumno();
+			const pasos = Array.from(raiz(fixture).querySelectorAll('[data-testid="pasos"] li'));
+
+			expect(pasos).toHaveLength(3);
+			expect(pasos[0].getAttribute('aria-current')).toBe('step');
+			expect(textoDe(pasos[0])).not.toContain('hecho');
+			expect(raiz(fixture).querySelector('[data-testid="alumno-elegido"]')).toBeNull();
+			const enlace = raiz(fixture).querySelector('[data-testid="ir-deben"]') as HTMLAnchorElement;
+			expect(enlace.getAttribute('href')).toBe('/intranet/admin/pagos/deben');
+		});
+
+		it('al llegar con ?estudianteId= el paso 1 ya está hecho y se ve la tarjeta del alumno con «Cambiar alumno»', () => {
+			const { fixture } = crearComponente();
+			const pasos = Array.from(raiz(fixture).querySelectorAll('[data-testid="pasos"] li'));
+
+			expect(textoDe(pasos[0])).toContain('Alumno');
+			expect(textoDe(pasos[0])).toContain('hecho');
+			expect(textoDe(pasos[2])).toContain('Datos del pago');
+			expect(textoDe(raiz(fixture).querySelector('[data-testid="alumno-elegido"]'))).toContain('Ana Pérez');
+			expect(raiz(fixture).querySelector('[data-testid="cambiar-alumno"]')).not.toBeNull();
+			expect(raiz(fixture).querySelector('edu-autocomplete')).toBeNull();
+		});
+
+		it('«Cambiar alumno» abre el buscador sin borrar lo escrito, y «Cancelar» lo cierra', () => {
+			const { fixture, estado } = crearComponente();
+			estado.monto.set(100);
+			fixture.detectChanges();
+
+			clic(fixture, '[data-testid="cambiar-alumno"] button');
+			expect(raiz(fixture).querySelector('edu-autocomplete')).not.toBeNull();
+			expect(estado.monto()).toBe(100);
+
+			clic(fixture, '[data-testid="cancelar-cambio-alumno"] button');
+			expect(raiz(fixture).querySelector('edu-autocomplete')).toBeNull();
+			expect(raiz(fixture).querySelector('[data-testid="alumno-elegido"]')).not.toBeNull();
+		});
+	});
+
+	describe('obligatorios primero y «Más datos»', () => {
+		const etiquetas = (fixture: { nativeElement: HTMLElement }, selector: string) =>
+			Array.from(raiz(fixture).querySelectorAll(`${selector} > label.campo > span:first-child`)).map((el) => textoDe(el));
+		const alternar = (fixture: { nativeElement: HTMLElement }) =>
+			raiz(fixture).querySelector('[data-testid="alternar-mas-datos"]') as HTMLButtonElement;
+		const cuerpo = (fixture: { nativeElement: HTMLElement }) => raiz(fixture).querySelector('#registrar-mas-datos') as HTMLElement;
+
+		it('la primera fila trae solo Monto, Fecha, Medio y Comprobante', () => {
+			const { fixture } = crearComponente();
+
+			expect(etiquetas(fixture, '.grilla--obligatorios')).toEqual(['Monto (S/) *', 'Fecha *', 'Medio *', 'Comprobante *']);
+		});
+
+		it('hora, banco, operación y observaciones viven en «Más datos (opcional)», cerrado pero en el DOM', () => {
+			const { fixture } = crearComponente();
+
+			expect(textoDe(alternar(fixture))).toBe('Más datos (opcional)');
+			expect(alternar(fixture).getAttribute('aria-expanded')).toBe('false');
+			expect(alternar(fixture).getAttribute('aria-controls')).toBe('registrar-mas-datos');
+			expect(cuerpo(fixture).hidden).toBe(true);
+			expect(cuerpo(fixture).querySelectorAll('input')).toHaveLength(4);
+		});
+
+		it('se abre y se cierra con el botón', () => {
+			const { fixture } = crearComponente();
+
+			clic(fixture, '[data-testid="alternar-mas-datos"]');
+			expect(alternar(fixture).getAttribute('aria-expanded')).toBe('true');
+			expect(cuerpo(fixture).hidden).toBe(false);
+
+			clic(fixture, '[data-testid="alternar-mas-datos"]');
+			expect(alternar(fixture).getAttribute('aria-expanded')).toBe('false');
+		});
+
+		it('si ya hay algo escrito en un opcional, se abre solo', () => {
+			const { fixture, estado } = crearComponente();
+			estado.observaciones.set('Pago adelantado');
+			fixture.detectChanges();
+
+			expect(alternar(fixture).getAttribute('aria-expanded')).toBe('true');
+		});
+
+		it('si el medio exige hora y banco, se abre solo y no se puede cerrar mientras sean obligatorios', () => {
+			const { fixture, estado } = crearComponente();
+			estado.cambiarMedio('TRANSFERENCIA');
+			fixture.detectChanges();
+
+			expect(alternar(fixture).getAttribute('aria-expanded')).toBe('true');
+			expect(textoDe(alternar(fixture))).toContain('obligatorios');
+			clic(fixture, '[data-testid="alternar-mas-datos"]');
+			expect(alternar(fixture).getAttribute('aria-expanded')).toBe('true');
+		});
+
+		it('si el servidor señala un opcional, se abre y el campo queda marcado', () => {
+			const rechazo = () => throwError(() => ({ status: 400, error: { errorCode: 'PAGO_OPERACION_DUPLICADA' } }));
+			const { fixture, estado } = crearComponente(vi.fn(rechazo) as never);
+			registrarUnPago(fixture, estado);
+
+			expect(alternar(fixture).getAttribute('aria-expanded')).toBe('true');
+			expect(cuerpo(fixture).querySelector('label[data-campo="operacion"] input')?.getAttribute('aria-invalid')).toBe('true');
+		});
+
+		it('lo escrito en «Más datos» se envía igual aunque el desplegable esté cerrado', () => {
+			const { fixture, estado, registrarPago } = crearComponente();
+			estado.observaciones.set('Pago adelantado');
+			estado.monto.set(100);
+			estado.medio.set('EFECTIVO');
+			estado.comprobante.set('B001-123');
+			terminarMonto(fixture);
+			clic(fixture, '[data-testid="alternar-mas-datos"]');
+			expect(alternar(fixture).getAttribute('aria-expanded')).toBe('false');
+
+			clic(fixture, REGISTRAR);
+
+			const [payload] = registrarPago.mock.calls[0] as unknown as [{ observaciones: string }];
+			expect(payload.observaciones).toBe('Pago adelantado');
+		});
+	});
+
+	describe('barra de confirmación', () => {
+		const faltan = (fixture: { nativeElement: HTMLElement }) =>
+			Array.from(raiz(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="motivo-bloqueo"] button'));
+
+		it('dice cuánto se registra y para quién', () => {
+			const { fixture, estado } = crearComponente();
+			expect(textoDe(raiz(fixture).querySelector('[data-testid="resumen-registro"]'))).toBe('Registrarás S/ 0.00 para Ana Pérez');
+
+			estado.monto.set(120);
+			fixture.detectChanges();
+
+			expect(textoDe(raiz(fixture).querySelector('[data-testid="resumen-registro"]'))).toBe('Registrarás S/ 120.00 para Ana Pérez');
+		});
+
+		it('lo que falta son enlaces que llevan el foco al campo, en el orden del formulario', () => {
+			const { fixture } = crearComponente();
+
+			expect(faltan(fixture).map((b) => textoDe(b))).toEqual(['monto', 'medio', 'comprobante']);
+			expect(textoDe(raiz(fixture).querySelector('[data-testid="motivo-bloqueo"]'))).toBe('Faltan: monto, medio, comprobante');
+
+			faltan(fixture)[2].click();
+			expect(document.activeElement).toBe(raiz(fixture).querySelector('label[data-campo="comprobante"] input'));
+			faltan(fixture)[0].click();
+			expect(document.activeElement).toBe(raiz(fixture).querySelector('edu-input-number input'));
+		});
+
+		it('un faltante dentro de «Más datos» también lleva el foco al campo', () => {
+			const { fixture, estado } = crearComponente();
+			estado.monto.set(100);
+			estado.comprobante.set('B001-123');
+			estado.cambiarMedio('TRANSFERENCIA');
+			fixture.detectChanges();
+
+			expect(faltan(fixture).map((b) => textoDe(b))).toEqual(['hora', 'banco de origen']);
+			faltan(fixture)[1].click();
+
+			expect(document.activeElement).toBe(raiz(fixture).querySelector('label[data-campo="banco"] input'));
+		});
+
+		it('con todo completo no hay «Faltan» y el botón se habilita', () => {
+			const { fixture, estado } = crearComponente();
+			estado.monto.set(100);
+			estado.medio.set('EFECTIVO');
+			estado.comprobante.set('B001-123');
+			esperarReparto(fixture);
+
+			expect(faltan(fixture)).toHaveLength(0);
+			expect(boton(fixture, REGISTRAR)?.disabled).toBe(false);
+		});
 	});
 });

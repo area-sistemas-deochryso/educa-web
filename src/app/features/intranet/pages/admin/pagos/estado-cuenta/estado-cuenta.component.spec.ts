@@ -128,6 +128,17 @@ function abrirSinDato(fixture: { nativeElement: unknown; detectChanges(): void }
 	fixture.detectChanges();
 }
 
+/** Abre «Más acciones» y devuelve los elementos del menú (el menú se pinta fuera del componente, en el overlay). */
+function abrirMasAcciones(fixture: { nativeElement: unknown; detectChanges(): void }): HTMLElement[] {
+	((fixture.nativeElement as HTMLElement).querySelector('[data-testid="mas-acciones"] button') as HTMLElement).click();
+	fixture.detectChanges();
+	return Array.from(document.body.querySelectorAll<HTMLElement>('.edu-menu__item'));
+}
+
+/** Cabeceras de la tabla de cargos (la primera de la pantalla). */
+const etiquetasDeColumnas = (root: HTMLElement): string[] =>
+	Array.from(root.querySelector('table')?.querySelectorAll('thead th') ?? []).map((th) => th.textContent?.trim() ?? '');
+
 function celdasDeConcepto(root: HTMLElement): string[] {
 	const tabla = root.querySelector('table[aria-label], table') as HTMLTableElement;
 	return Array.from(tabla.querySelectorAll('tbody tr')).map((tr) => tr.querySelector('td')?.textContent?.trim() ?? '');
@@ -160,14 +171,15 @@ describe('EstadoCuentaComponent', () => {
 		const { fixture, texto } = crear();
 		const root = fixture.nativeElement as HTMLElement;
 
-		expect(texto()).toContain('1 cargo sin dato');
+		expect(texto()).toContain('1 cargo por confirmar');
 		expect(texto()).toContain('no cuentan como deuda ni admiten pagos');
 		expect(root.textContent).not.toContain('Abril');
 
 		abrirSinDato(fixture);
 		const filas = Array.from(root.querySelectorAll('tbody tr'));
 		const sinDato = filas.find((tr) => tr.textContent?.includes('Abril')) as HTMLElement;
-		expect(sinDato.textContent).toContain('Sin dato');
+		expect(sinDato.textContent).toContain('Por confirmar');
+		expect(sinDato.textContent).not.toContain('Sin dato');
 		expect(sinDato.textContent).not.toContain('S/ 0.00');
 	});
 
@@ -190,17 +202,35 @@ describe('EstadoCuentaComponent', () => {
 		]);
 	});
 
-	it('el aviso de «sin dato» lleva a esa pestaña ya filtrada por el nombre del alumno', () => {
+	it('el aviso de cargos por confirmar lleva a esa pantalla ya filtrada por el nombre del alumno', () => {
 		const { fixture } = crear();
 		const enlace = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="ir-sin-dato"]') as HTMLAnchorElement | null;
 
-		expect(enlace, 'falta el enlace a «Sin dato»').toBeTruthy();
+		expect(enlace, 'falta el enlace a «Cargos por confirmar»').toBeTruthy();
 		const url = new URL(enlace?.getAttribute('href') ?? '', 'http://localhost');
 		expect(url.pathname).toBe('/intranet/admin/pagos/sin-dato');
 		expect(url.searchParams.get('buscar')).toBe('REVISION, ESTUDIANTE-PRUEBA');
 	});
 
-	it('sin cargos «sin dato» no hay aviso ni enlace', () => {
+	it('«Cargos por confirmar» del resumen enlaza a esa pantalla si es mayor que 0 y es solo la cifra si es 0', () => {
+		const { fixture } = crear();
+		const kpi = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="kpi-por-confirmar"]') as HTMLAnchorElement | null;
+
+		expect(kpi?.textContent?.trim()).toBe('1');
+		expect(kpi?.getAttribute('href')).toContain('/intranet/admin/pagos/sin-dato');
+		expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cargos por confirmar');
+		expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Cargos sin dato');
+
+	});
+
+	it('con 0 cargos por confirmar la cifra no es un enlace', () => {
+		const sinAviso: EstadoCuenta = { ...cuenta, cargosSinDato: 0, cargos: cuenta.cargos.filter((c) => c.estado !== 'SinDato') };
+		const { fixture } = crear('280', {}, sinAviso);
+
+		expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="kpi-por-confirmar"]')).toBeNull();
+	});
+
+	it('sin cargos «por confirmar» no hay aviso ni enlace', () => {
 		const sinAviso: EstadoCuenta = {
 			...cuenta,
 			tieneDatosSinConfirmar: false,
@@ -210,6 +240,69 @@ describe('EstadoCuentaComponent', () => {
 		const { fixture } = crear('280', {}, sinAviso);
 
 		expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="ir-sin-dato"]')).toBeNull();
+	});
+
+	describe('tabla de cargos: columnas condicionales', () => {
+		const sinExtras: EstadoCuenta = {
+			...cuenta,
+			cargos: [cargo({ cargoId: 1, estado: 'Pendiente' }), cargo({ cargoId: 2, cuota: 'Abril', estado: 'Pendiente', saldo: 300, montoBase: 300 })],
+		};
+
+		it('sin ajustes ni recargos son seis columnas y «Estado» es la última', () => {
+			const { fixture } = crear('280', {}, sinExtras);
+			const columnas = etiquetasDeColumnas(fixture.nativeElement as HTMLElement).filter((c) => c && c !== 'Acciones');
+
+			expect(columnas.map((c) => c.replace(/\s+/g, ' '))).toEqual(['Concepto', 'Vence', 'Monto', 'Pagado', 'Saldo', 'Estado']);
+		});
+
+		it('con un recargo en alguna fila aparece «Recargo»', () => {
+			const conRecargo: EstadoCuenta = { ...sinExtras, cargos: [cargo({ estado: 'Vencida', recargo: 20 })] };
+			const columnas = etiquetasDeColumnas(crear('280', {}, conRecargo).fixture.nativeElement as HTMLElement).join('|');
+
+			expect(columnas).toContain('Recargo');
+			expect(columnas).not.toContain('Ajustes');
+		});
+
+		it('con un ajuste en alguna fila aparece «Ajustes»', () => {
+			const conAjuste: EstadoCuenta = { ...sinExtras, cargos: [cargo({ estado: 'Pendiente', ajuste: 50 })] };
+			const columnas = etiquetasDeColumnas(crear('280', {}, conAjuste).fixture.nativeElement as HTMLElement).join('|');
+
+			expect(columnas).toContain('Ajustes');
+			expect(columnas).not.toContain('Recargo');
+		});
+	});
+
+	describe('«Pagos y ajustes»', () => {
+		const sinMovimientos: EstadoCuenta = { ...cuenta, pagos: [], ajustes: [] };
+
+		it('con ambos vacíos es un solo bloque con su aviso', () => {
+			const { fixture, texto } = crear('280', {}, sinMovimientos);
+			const root = fixture.nativeElement as HTMLElement;
+
+			expect(root.querySelectorAll('[data-testid="pagos-y-ajustes-vacio"]')).toHaveLength(1);
+			expect(texto()).toContain('Aún no hay pagos ni ajustes registrados.');
+			expect(texto()).not.toContain('Sin pagos registrados.');
+			expect(texto()).not.toContain('Sin ajustes.');
+		});
+
+		it('si hay pagos o ajustes se muestran separados como siempre', () => {
+			const { fixture, texto } = crear('280', {}, { ...cuenta, ajustes: [] });
+
+			expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="pagos-y-ajustes-vacio"]')).toBeNull();
+			expect(texto()).toContain('Sin ajustes.');
+		});
+	});
+
+	describe('«Más acciones»', () => {
+		it('«Registrar un pago» sigue como botón principal y «Agregar verano» vive en el menú', () => {
+			const { fixture } = crear();
+			const root = fixture.nativeElement as HTMLElement;
+
+			expect(root.textContent).toContain('Registrar un pago');
+			expect(root.querySelector('[data-testid="agregar-verano"]')).toBeNull();
+			const items = abrirMasAcciones(fixture).map((i) => i.textContent?.trim());
+			expect(items).toEqual(['Agregar verano']);
+		});
 	});
 
 	it('cada pago dice qué cargos de este alumno cubrió y cuánto fue a otro alumno', () => {
@@ -266,26 +359,32 @@ describe('EstadoCuentaComponent', () => {
 		});
 		const raiz = (fixture: { nativeElement: unknown }): HTMLElement => fixture.nativeElement as HTMLElement;
 
-		it('con la matrícula cobrable ofrece el botón', () => {
-			const { fixture } = crear('280', {}, conMatricula('Vencida'));
+		it('con la matrícula cobrable la ofrece en «Más acciones» y lleva a registrar el cobro', () => {
+			const { fixture, navigate } = crear('280', {}, conMatricula('Vencida'));
 
-			expect(raiz(fixture).querySelector('[data-testid="cobrar-matricula"]')).toBeTruthy();
+			const items = abrirMasAcciones(fixture);
+			expect(items.map((i) => i.textContent?.trim())).toEqual(['Cobrar matrícula', 'Agregar verano']);
+			items[0].click();
+			expect(navigate).toHaveBeenCalledWith(['/intranet/admin/pagos/registrar'], {
+				queryParams: { estudianteId: 280, nombre: 'REVISION, ESTUDIANTE-PRUEBA', concepto: 'MATRICULA' },
+			});
 			expect(raiz(fixture).querySelector('[data-testid="matricula-sin-confirmar"]')).toBeNull();
 		});
 
-		it('con la matrícula «sin dato» no hay botón: dice por qué y lleva a confirmarla', () => {
+		it('con la matrícula por confirmar no hay opción de cobrarla: dice por qué y lleva a confirmarla', () => {
 			const { fixture } = crear('280', {}, conMatricula('SinDato', { datoConfirmado: false, saldo: 0 }));
 			const aviso = raiz(fixture).querySelector('[data-testid="matricula-sin-confirmar"]') as HTMLElement;
 
-			expect(raiz(fixture).querySelector('[data-testid="cobrar-matricula"]')).toBeNull();
-			expect(aviso.textContent).toContain('Matrícula sin confirmar');
+			expect(abrirMasAcciones(fixture).map((i) => i.textContent?.trim())).toEqual(['Agregar verano']);
+			expect(aviso.textContent).toContain('Matrícula por confirmar');
+			expect(aviso.textContent).toContain('Cargos por confirmar');
 			expect(aviso.querySelector('a')?.getAttribute('href')).toContain('/intranet/admin/pagos/sin-dato');
 		});
 
 		it('con la matrícula pagada no ofrece nada', () => {
 			const { fixture } = crear('280', {}, conMatricula('Pagado', { saldo: 0 }));
 
-			expect(raiz(fixture).querySelector('[data-testid="cobrar-matricula"]')).toBeNull();
+			expect(abrirMasAcciones(fixture).map((i) => i.textContent?.trim())).toEqual(['Agregar verano']);
 			expect(raiz(fixture).querySelector('[data-testid="matricula-sin-confirmar"]')).toBeNull();
 		});
 	});
@@ -370,10 +469,14 @@ describe('EstadoCuentaComponent', () => {
 	});
 
 	it('sin alumno en la ruta no consulta nada y pide buscar uno', () => {
-		const { estadoCuenta, texto } = crear(null);
+		const { fixture, estadoCuenta, texto } = crear(null);
 
 		expect(estadoCuenta).not.toHaveBeenCalled();
 		expect(texto()).toContain('Busca al alumno');
+		const enlace = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="ir-deben"] a') as HTMLAnchorElement;
+		expect(texto()).toContain('¿Buscas a quien debe?');
+		expect(enlace.textContent?.trim()).toBe('Ve a Quiénes deben');
+		expect(enlace.getAttribute('href')).toBe('/intranet/admin/pagos/deben');
 	});
 
 	describe('acciones sobre la cuenta', () => {

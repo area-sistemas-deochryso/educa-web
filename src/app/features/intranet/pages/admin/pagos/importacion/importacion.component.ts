@@ -2,6 +2,7 @@ import { etiquetaConcepto } from '@shared/utils';
 // #region Imports
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { EduButton, EduMessage, EduPaginator, EduSelect, EduTag } from '@edu-ui';
 import type { EduPaginatorPageEvent, EduPassThrough } from '@edu-ui';
@@ -31,7 +32,7 @@ const FILAS_POR_PAGINA = 50;
 const CORTE_TARJETAS = '(max-width: 640px)';
 
 /**
- * «Importar»: carga inicial desde la plantilla de Excel (P119 F6c). Se baja la plantilla, se sube ya normalizada,
+ * «Importar desde Excel»: carga inicial desde la plantilla de Excel (P119 F6c). Se baja la plantilla, se sube ya normalizada,
  * se ve el estado de cada fila, se resuelve a mano lo ambiguo y recién entonces se confirma. Antes de confirmar
  * no se escribe nada; reimportar el mismo archivo es seguro (lo aplicado sale «Ya existe»).
  */
@@ -48,6 +49,7 @@ const CORTE_TARJETAS = '(max-width: 640px)';
 		FormsModule,
 		ImportacionAccionesFilaComponent,
 		ImportacionTarjetasComponent,
+		RouterLink,
 	],
 	providers: [ImportacionFacade],
 	templateUrl: './importacion.component.html',

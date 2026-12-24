@@ -60,7 +60,7 @@ export class UsersMatriculaOfertaService {
 			this.store.closeDialog();
 			this.errorHandler.showWarning(
 				TITULO_AVISO_SIN_CARGO,
-				'El alumno se creó, pero no se pudo ofrecer su matrícula. Genérala desde Pagos › Consistencia.',
+				'El alumno se creó, pero no se pudo ofrecer su matrícula. Genérala desde Pagos › Matrícula y cargos.',
 			);
 		}
 	}

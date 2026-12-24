@@ -35,7 +35,7 @@ import { parametrosCambiaron } from './seccion.logic';
 
 /**
  * Paso 1 de «Configurar año»: los parámetros del año (D1). La fecha inicial es opcional: sin ella rige `INV-PG14` tal cual
- * (las cuotas vencidas nacen «sin dato»). Cambiarla no reescribe cargos ya generados.
+ * (las cuotas vencidas nacen «por confirmar»). Cambiarla no reescribe cargos ya generados.
  * El formulario se deriva de lo último que devolvió el servidor (`linkedSignal`), así que `hayCambios` compara siempre
  * contra esa base: la pantalla lo lee para avisar antes de perder ediciones y para bloquear «Generar».
  */
@@ -114,7 +114,7 @@ import { parametrosCambiaron } from './seccion.logic';
 								dateFormat="dd/mm/yyyy"
 								appendTo="body"
 							/>
-							<small>Las cuotas vencidas antes de esta fecha nacen «sin dato» (sin fecha, todas las vencidas). No reescribe cargos ya generados.</small>
+							<small>Las cuotas vencidas antes de esta fecha nacen «por confirmar» (sin fecha, todas las vencidas). No reescribe cargos ya generados.</small>
 						</label>
 					</div>
 					@if (!fechaEnAnio()) {

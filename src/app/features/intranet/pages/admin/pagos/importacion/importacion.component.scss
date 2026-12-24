@@ -13,6 +13,33 @@
 			margin: 0;
 			font-size: inherit;
 		}
+
+		a {
+			color: var(--pagos-link-color, var(--primary-color));
+			font-weight: 600;
+		}
+	}
+
+	&__aviso {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	// «Configurar año → Importar desde Excel → Cargos por confirmar»: la flecha va en CSS para no leerse como texto.
+	&__orden {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		li + li::before {
+			content: '→';
+			margin-right: 0.5rem;
+		}
 	}
 }
 

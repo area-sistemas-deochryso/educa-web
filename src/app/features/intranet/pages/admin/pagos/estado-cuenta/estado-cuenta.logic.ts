@@ -28,7 +28,7 @@ export const ESTADOS_CARGO: Record<CargoEstado, string> = {
 	Vencida: 'Vencida',
 	EnPlazo: 'En plazo',
 	Pendiente: 'Pendiente',
-	SinDato: 'Sin dato',
+	SinDato: 'Por confirmar',
 };
 
 /** Color del estado de un cargo: el semáforo (verde/rojo/amarillo) para lo que se escanea buscando problemas. */
@@ -179,15 +179,15 @@ export function separarSinDato(cargos: readonly CuentaCargo[]): { confirmados: C
 	};
 }
 
-/** «8 cargos sin dato» / «1 cargo sin dato». */
-export const textoSinDato = (cantidad: number): string => `${cantidad} ${cantidad === 1 ? 'cargo sin dato' : 'cargos sin dato'}`;
+/** «8 cargos por confirmar» / «1 cargo por confirmar». */
+export const textoSinDato = (cantidad: number): string => `${cantidad} ${cantidad === 1 ? 'cargo por confirmar' : 'cargos por confirmar'}`;
 // #endregion
 
 // #region «Cobrar matrícula» (A2-P04)
 export type MatriculaCobro = 'cobrable' | 'sinConfirmar' | 'ninguna';
 
 /**
- * Qué se le ofrece al cajero con la matrícula: cobrarla, ir a confirmarla en «Sin dato», o nada. Usa la misma regla que
+ * Qué se le ofrece al cajero con la matrícula: cobrarla, ir a confirmarla en «Cargos por confirmar», o nada. Usa la misma regla que
  * «Registrar pago» (`precargarCobro`) para que el botón no lleve a un aviso de «no se puede cobrar».
  */
 export function matriculaCobro(cargos: readonly CuentaCargo[]): MatriculaCobro {

@@ -80,7 +80,7 @@ describe('textos', () => {
 	it('avisoSinCargo nombra al alumno y dónde resolverlo', () => {
 		const texto = avisoSinCargo('Pérez, Ana');
 		expect(texto).toContain('Pérez, Ana');
-		expect(texto).toContain('Consistencia');
+		expect(texto).toContain('Matrícula y cargos');
 	});
 });
 

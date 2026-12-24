@@ -103,7 +103,7 @@ describe('ConsistenciaComponent — tabla y tarjetas (A5b-P01)', () => {
 		);
 	});
 
-	it('«cargos sin matrícula» en pantalla angosta: tarjeta con sus cargos, el detalle con tilde y «sin dato»', () => {
+	it('«cargos sin matrícula» en pantalla angosta: tarjeta con sus cargos, el detalle con tilde y «por confirmar»', () => {
 		angosto(true);
 		const { fixture, facade, el } = crear();
 
@@ -114,7 +114,7 @@ describe('ConsistenciaComponent — tabla y tarjetas (A5b-P01)', () => {
 		const texto = el.querySelector('app-consistencia-tarjetas app-record-card')?.textContent?.replace(/\s+/g, ' ') ?? '';
 		expect(texto).toContain('RUIZ, LUIS');
 		expect(texto).toContain('Matrícula · base S/ 320.00');
-		expect(texto).toContain('Pensión · Marzo · base S/ 150.00 · sin dato');
+		expect(texto).toContain('Pensión · Marzo · base S/ 150.00 · por confirmar');
 	});
 });
 
@@ -234,7 +234,7 @@ describe('ConsistenciaComponent — estados (A5b-P04, P05, P06)', () => {
 		expect(el.querySelector('[data-testid="sin-resultados"] button')).toBeNull();
 	});
 
-	it('con la lista vacía deshabilita «Descargar lista» y dice por qué', () => {
+	it('con la lista vacía deshabilita «Descargar Excel» y dice por qué', () => {
 		const { el } = crear(vi.fn(() => of(vacio)));
 
 		expect(el.querySelector<HTMLButtonElement>('.consistencia__descargar button')?.disabled).toBe(true);
@@ -246,5 +246,31 @@ describe('ConsistenciaComponent — estados (A5b-P04, P05, P06)', () => {
 
 		expect(el.querySelector<HTMLButtonElement>('.consistencia__descargar button')?.disabled).toBe(false);
 		expect(el.querySelector('[data-testid="sin-contenido-descarga"]')).toBeNull();
+	});
+});
+
+describe('ConsistenciaComponent — tarjetas de resumen y textos nuevos', () => {
+	it('muestra la cifra de «Matriculados sin cargos» y «—» en «Cargos sin matrícula» hasta abrir esa lista', () => {
+		const { el } = crear();
+
+		expect(el.querySelector('[data-testid="cifra-sin-cargos"]')?.textContent?.trim()).toBe('1');
+		expect(el.querySelector('[data-testid="cifra-sin-matricula"]')?.textContent?.trim()).toBe('—');
+		expect(el.querySelector('[data-testid="resumen-comparacion"]')?.textContent).toContain('Cargos sin matrícula');
+	});
+
+	it('al abrir «Cargos sin matrícula» su tarjeta muestra el conteo de cargos', () => {
+		const { fixture, facade, el } = crear();
+
+		facade.setVista('sin-matricula');
+		fixture.detectChanges();
+
+		expect(el.querySelector('[data-testid="cifra-sin-matricula"]')?.textContent?.trim()).toBe('2');
+	});
+
+	it('el botón de descarga dice «Descargar Excel» y el de cada salón «Generar cargos del salón»', () => {
+		const { el } = crear();
+
+		expect(el.querySelector('.consistencia__descargar')?.textContent).toContain('Descargar Excel');
+		expect(el.querySelector('[data-testid="generar-salon"]')?.textContent).toContain('Generar cargos del salón');
 	});
 });

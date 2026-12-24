@@ -25,7 +25,7 @@ describe('acciones-cuenta.logic', () => {
 			['AJUSTE_EXCEDE_SALDO', 'registrar-ajuste', 'no puede superar'],
 			['AJUSTE_NO_ENCONTRADO', 'anular-ajuste', 'ya no existe'],
 			['AJUSTE_YA_ANULADO', 'anular-ajuste', 'ya estaba anulado'],
-			['PAGO_CARGO_NO_APLICABLE', 'registrar-ajuste', 'sin dato'],
+			['PAGO_CARGO_NO_APLICABLE', 'registrar-ajuste', 'por confirmar'],
 		] as const)('%s en %s se explica en español', (codigo, accion, fragmento) => {
 			expect(mensajeDeError(conCodigo(codigo), accion)).toContain(fragmento);
 		});

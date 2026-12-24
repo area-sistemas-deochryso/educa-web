@@ -35,6 +35,10 @@
 	font-size: 0.875rem;
 	font-weight: 600;
 	color: var(--text-color-secondary);
+
+	strong {
+		color: var(--text-color);
+	}
 }
 
 .foto__chip {

@@ -12,12 +12,13 @@ import {
 	viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Location } from '@angular/common';
+import { Location, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, NavigationStart, Router, RouterLink, UrlTree } from '@angular/router';
 import { filter } from 'rxjs/operators';
 
 import { EduDrawer } from '@edu-ui';
 
+import type { PagosNavBadges } from './pagos-nav-badges.facade';
 import { NAV_GROUPS, NavGroup, NavScreen, PagosScreen } from './pagos-nav.config';
 // #endregion
 
@@ -26,12 +27,12 @@ const DRAWER_EXIT_TIMEOUT_MS = 1000;
 
 /**
  * Navegación del módulo Pagos. Desde 1024 px es un menú lateral; por debajo, un botón con la pantalla actual que
- * abre un cajón de dos niveles (grupos y pantallas) ya situado en el grupo actual. Cuál se ve lo decide el CSS.
+ * abre un cajón de dos niveles (grupos y pantallas) ya situado en el grupo actual; el panel, que no tiene título de grupo, va como enlace directo en el primer nivel. Cuál se ve lo decide el CSS.
  */
 @Component({
 	selector: 'app-pagos-nav',
 	standalone: true,
-	imports: [RouterLink, EduDrawer],
+	imports: [RouterLink, EduDrawer, NgTemplateOutlet],
 	templateUrl: './pagos-nav.component.html',
 	styleUrl: './pagos-nav.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +46,8 @@ export class PagosNavComponent {
 
 	/** La pantalla de la ruta vigente: es la única fuente de la marca activa. */
 	readonly current = input.required<PagosScreen>();
+	/** Trabajo pendiente por pantalla; sin entrada (o en 0) no hay insignia. */
+	readonly badges = input<PagosNavBadges>({});
 
 	readonly groups = NAV_GROUPS;
 	readonly drawerOpen = signal(false);
@@ -71,12 +74,19 @@ export class PagosNavComponent {
 
 	// #region Cajón
 	openDrawer(): void {
-		this.selectedGroup.set(this.currentGroup());
+		// El grupo sin título (el panel) no tiene segundo nivel: se abre en el primero.
+		const group = this.currentGroup();
+		this.selectedGroup.set(group.titled ? group : null);
 		this.drawerOpen.set(true);
 	}
 
 	onDrawerVisibleChange(visible: boolean): void {
 		if (!visible) this.drawerOpen.set(false);
+	}
+
+	/** Número de pendientes de una pantalla, o `0` si no hay (no se dibuja). */
+	badgeOf(screen: NavScreen): number {
+		return this.badges()[screen.value] ?? 0;
 	}
 
 	selectGroup(group: NavGroup): void {

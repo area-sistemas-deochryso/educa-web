@@ -19,8 +19,8 @@ import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from '../utils/pagos-reports.ut
 export type ConsistenciaVista = 'sin-cargo' | 'sin-matricula';
 
 type Resultado =
-	| { ok: true; vista: 'sin-cargo'; data: MatriculadosSinCargo }
-	| { ok: true; vista: 'sin-matricula'; data: CargosSinMatricula }
+	| { ok: true; vista: 'sin-cargo'; data: MatriculadosSinCargo; sinFiltros: boolean }
+	| { ok: true; vista: 'sin-matricula'; data: CargosSinMatricula; sinFiltros: boolean }
 	| { ok: false };
 
 /**
@@ -48,6 +48,12 @@ export class ConsistenciaFacade {
 	readonly sinCargo = signal<MatriculadosSinCargo | null>(null);
 	readonly sinMatricula = signal<CargosSinMatricula | null>(null);
 	readonly salones = signal<PagosSalonOpcion[]>([]);
+	/**
+	 * Las dos cifras de las tarjetas de arriba. Solo se guardan de una respuesta sin búsqueda ni salón (la cifra del
+	 * conjunto completo); `null` hasta que esa lista se abre por primera vez: no se pide la otra solo para llenar la tarjeta.
+	 */
+	readonly conteoSinCargo = signal<number | null>(null);
+	readonly conteoSinMatricula = signal<number | null>(null);
 	readonly loading = signal(false);
 	readonly error = signal(false);
 	readonly exporting = signal(false);
@@ -97,9 +103,11 @@ export class ConsistenciaFacade {
 				}
 				if (result.vista === 'sin-cargo') {
 					this.sinCargo.set(result.data);
+					if (result.sinFiltros) this.conteoSinCargo.set(result.data.total);
 					this.salones.set(result.data.salones);
 				} else {
 					this.sinMatricula.set(result.data);
+					if (result.sinFiltros) this.conteoSinMatricula.set(result.data.cargos);
 				}
 			});
 
@@ -196,13 +204,14 @@ export class ConsistenciaFacade {
 			logger.error('[ConsistenciaFacade] Error al cargar el reporte de consistencia', err);
 			return of<Resultado>({ ok: false });
 		};
+		const sinBuscar = (filtros.buscar ?? '').trim() === '';
 		return vista === 'sin-cargo'
 			? this.api.matriculadosSinCargo(filtros).pipe(
-					map((data): Resultado => ({ ok: true, vista: 'sin-cargo', data })),
+					map((data): Resultado => ({ ok: true, vista: 'sin-cargo', data, sinFiltros: sinBuscar && (filtros.salonId ?? null) === null })),
 					catchError(falla),
 				)
 			: this.api.cargosSinMatricula(filtros).pipe(
-					map((data): Resultado => ({ ok: true, vista: 'sin-matricula', data })),
+					map((data): Resultado => ({ ok: true, vista: 'sin-matricula', data, sinFiltros: sinBuscar })),
 					catchError(falla),
 				);
 	}

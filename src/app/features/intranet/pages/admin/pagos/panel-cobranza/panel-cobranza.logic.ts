@@ -25,6 +25,11 @@ export function fechaCorta(fecha: string): string {
 	return `${dia} ${MESES_CORTOS[(mes ?? 1) - 1] ?? ''}`;
 }
 
+/** «24 dic 2026»: la fecha corta con el año, para el rótulo «Situación al…». */
+export function fechaConAnio(fecha: string): string {
+	return `${fechaCorta(fecha)} ${fecha.slice(0, 4)}`;
+}
+
 export function nombreMes(mes: number): string {
 	return MESES[mes - 1] ?? `Mes ${mes}`;
 }
@@ -65,7 +70,7 @@ export function totalExclusivo(conteos: PagosConteos): number {
 export const FRASES_CIFRAS = {
 	total: 'Matriculados con al menos un cargo del año. No incluye a los «sin cargos».',
 	parcial: 'Incluye adelanto parcial de una cuota que aún no vence.',
-	sinConfirmar: 'Un cargo «sin dato» nunca cuenta como deuda.',
+	sinConfirmar: 'Un cargo «por confirmar» nunca cuenta como deuda.',
 	sinCargos:
 		'Matriculados a quienes aún no se les generó ningún cargo del año: no se les cobró nada, por eso no cuentan como «al día» ni en el porcentaje.',
 	/** Versión de una línea para junto a la cifra; la larga sigue en «Cómo se calcula». */

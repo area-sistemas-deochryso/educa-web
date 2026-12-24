@@ -32,6 +32,14 @@
 		text-align: right;
 	}
 
+	.col-alumno {
+		min-width: 15rem;
+	}
+
+	.col-salon {
+		white-space: nowrap;
+	}
+
 	.detail-row td {
 		background: var(--surface-ground);
 	}
@@ -61,12 +69,13 @@
 .alumno {
 	@include pagos.celda-alumno;
 	gap: 0.375rem;
-	min-width: 10rem;
+	min-width: 15rem;
 }
 
+// El nombre cabe en una línea en escritorio: solo se parte (en una palabra) si de verdad no hay ancho.
 .alumno__nombre {
 	min-width: 0;
-	overflow-wrap: anywhere;
+	overflow-wrap: break-word;
 }
 
 .sort-btn,

@@ -1,4 +1,17 @@
-<section class="consistencia" aria-label="Consistencia entre matrícula y cobro">
+<section class="consistencia" aria-label="Matrícula y cargos">
+	<div class="consistencia__resumen" data-testid="resumen-comparacion">
+		<div class="consistencia__tarjeta">
+			<span class="consistencia__tarjeta-titulo">Matriculados sin cargos</span>
+			<strong class="consistencia__tarjeta-cifra" data-testid="cifra-sin-cargos">{{ cifra(facade.conteoSinCargo()) }}</strong>
+			<span class="consistencia__tarjeta-nota">No se les cobró nada este año</span>
+		</div>
+		<div class="consistencia__tarjeta">
+			<span class="consistencia__tarjeta-titulo">Cargos sin matrícula</span>
+			<strong class="consistencia__tarjeta-cifra" data-testid="cifra-sin-matricula">{{ cifra(facade.conteoSinMatricula()) }}</strong>
+			<span class="consistencia__tarjeta-nota">Cargos de alumnos no matriculados</span>
+		</div>
+	</div>
+
 	<div class="consistencia__barra">
 		<edu-select-button
 			class="consistencia__vista"
@@ -8,11 +21,11 @@
 			[allowEmpty]="false"
 			[ngModel]="facade.vista()"
 			(ngModelChange)="onVista($event)"
-			aria-label="Tipo de inconsistencia"
+			aria-label="Lista que se compara"
 		/>
 		<edu-button
 			class="consistencia__descargar"
-			[label]="facade.exporting() ? 'Descargando…' : 'Descargar lista'"
+			[label]="facade.exporting() ? 'Descargando…' : 'Descargar Excel'"
 			icon="pi pi-file-excel"
 			[outlined]="true"
 			[loading]="facade.exporting()"
@@ -41,7 +54,7 @@
 	@if (facade.exportError()) {
 		<p class="consistencia__alerta" role="alert">
 			<i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-			No se pudo descargar la lista. Espera un momento y pulsa «Descargar lista» otra vez; si sigue, avisa a sistemas.
+			No se pudo descargar la lista. Espera un momento y pulsa «Descargar Excel» otra vez; si sigue, avisa a sistemas.
 		</p>
 	}
 
@@ -188,7 +201,7 @@
 															}
 															· base {{ soles(cargo.montoBase) }}
 															@if (!cargo.datoConfirmado) {
-																· sin dato
+																· por confirmar
 															}
 														</li>
 													}
