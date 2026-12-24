@@ -81,6 +81,8 @@ export class AyudaQaComponent implements OnInit, AfterViewInit {
 	readonly selectedId = this.facade.selectedId;
 	readonly headerCompact = this.facade.isFiltering;
 	readonly hasActiveFilters = this.facade.hasActiveFilters;
+	readonly modulos = this.facade.modulos;
+	readonly moduloActivo = this.facade.moduloActivo;
 
 	readonly detailOpen = computed(() => this.selectedFaq() !== null);
 
@@ -187,6 +189,10 @@ export class AyudaQaComponent implements OnInit, AfterViewInit {
 	// #region Handlers
 	onCategoriaChange(value: string | null): void {
 		this.facade.setCategoria(value);
+	}
+
+	onModuloChange(value: string | null): void {
+		this.facade.setModulo(value);
 	}
 
 	onSearchChange(value: string): void {

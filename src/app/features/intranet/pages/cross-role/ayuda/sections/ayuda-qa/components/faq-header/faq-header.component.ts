@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChil
 import { FaqDto } from '@features/intranet/pages/cross-role/ayuda/models/faq.models';
 import { EduButton } from '@edu-ui';
 import { FaqDocumentoButtonComponent } from '../faq-documento-button/faq-documento-button.component';
-import { CategoriaChip } from '../../services/ayuda-qa.facade';
+import { CategoriaChip, ModuloCard } from '../../services/ayuda-qa.facade';
 
 /**
  * Cabecera presentacional con dos estados: inicial (buscador grande + «más consultadas»
@@ -27,9 +27,13 @@ export class FaqHeaderComponent {
 	readonly resultCount = input.required<number>();
 	readonly populares = input<FaqDto[]>([]);
 	readonly hasFilters = input(false);
+	/** Tarjetas de módulo (vista general) y módulo abierto, si lo hay. */
+	readonly modulos = input<ModuloCard[]>([]);
+	readonly moduloActivo = input<{ id: string; titulo: string } | null>(null);
 
 	readonly searchChange = output<string>();
 	readonly categoriaChange = output<string | null>();
+	readonly moduloChange = output<string | null>();
 	readonly faqSelected = output<number>();
 	readonly ticketRequested = output<void>();
 	readonly filtersCleared = output<void>();
