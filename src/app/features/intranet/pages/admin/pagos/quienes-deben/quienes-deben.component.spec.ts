@@ -142,4 +142,88 @@ describe('QuienesDebenComponent', () => {
 			expect(root.querySelector('[data-testid="totales-no-disponibles"]')).toBeTruthy();
 		});
 	});
+
+	describe('hospedada en la pantalla «Quiénes deben»', () => {
+		it('por defecto muestra su título; con `ocultarTitulo` no, porque el encabezado del shell ya lo pone', async () => {
+			const { root } = await montar(CON_FILAS);
+			expect(root.querySelector('h2')?.textContent).toContain('¿Quiénes deben?');
+
+			api.deben.mockReturnValue(of(CON_FILAS));
+			const fixture = TestBed.createComponent(QuienesDebenComponent);
+			fixture.componentRef.setInput('ocultarTitulo', true);
+			fixture.detectChanges();
+			await fixture.whenStable();
+			const el = fixture.nativeElement as HTMLElement;
+
+			expect(el.querySelector('h2')).toBeNull();
+			expect(el.querySelector('dl')).not.toBeNull();
+		});
+
+		it('los totales quedan arriba de los filtros y de la tabla, y «Exportar a Excel» es el botón secundario junto a los filtros', async () => {
+			const { root } = await montar(CON_FILAS);
+			const totales = root.querySelector('dl') as HTMLElement;
+			const filtros = root.querySelector('app-quienes-deben-filters') as HTMLElement;
+			const tabla = root.querySelector('app-quienes-deben-table') as HTMLElement;
+			const siguiente = Node.DOCUMENT_POSITION_FOLLOWING;
+
+			expect(totales.compareDocumentPosition(filtros) & siguiente).toBeTruthy();
+			expect(filtros.compareDocumentPosition(tabla) & siguiente).toBeTruthy();
+			expect(root.querySelector('.deben__toolbar edu-button')?.textContent).toContain('Exportar a Excel');
+		});
+
+		it('la lista no lleva etiqueta «Con deuda»: toda ella es de deudores', async () => {
+			const { root } = await montar(CON_FILAS);
+
+			expect(root.textContent).not.toContain('Con deuda');
+			expect(root.querySelector('edu-tag')).toBeNull();
+		});
+	});
+
+	describe('modo compacto de vista previa (`limite`)', () => {
+		async function compacto(respuesta: QuienesDeben, limite = 5) {
+			api.deben.mockReturnValue(of(respuesta));
+			const fixture = TestBed.createComponent(QuienesDebenComponent);
+			const totales: (number | null)[] = [];
+			fixture.componentInstance.totalAlumnosChange.subscribe((n) => totales.push(n));
+			fixture.componentRef.setInput('limite', limite);
+			fixture.detectChanges();
+			await fixture.whenStable();
+			fixture.detectChanges();
+			return { el: fixture.nativeElement as HTMLElement, totales };
+		}
+
+		it('pide solo `limite` filas y muestra Alumno, Salón, Deuda y «Registrar pago», sin filtros, totales, exportar ni paginador', async () => {
+			const { el } = await compacto(CON_FILAS, 5);
+
+			expect(api.deben.mock.calls[0][0]).toMatchObject({ page: 1, pageSize: 5 });
+			expect(Array.from(el.querySelectorAll('th')).map((th) => th.textContent?.trim())).toEqual(['Alumno', 'Salón', 'Deuda', 'Acciones']);
+			expect(el.querySelector('tbody td')?.textContent).toContain('Ana Pérez');
+			expect(el.querySelector('tbody a')?.textContent?.trim()).toBe('Registrar pago');
+			expect(el.querySelector('app-quienes-deben-filters')).toBeNull();
+			expect(el.querySelector('dl')).toBeNull();
+			expect(el.querySelector('edu-paginator')).toBeNull();
+			expect(el.textContent).not.toContain('Exportar a Excel');
+			expect(el.querySelector('h2')).toBeNull();
+		});
+
+		it('«Registrar pago» lleva al alumno ya elegido', async () => {
+			const { el } = await compacto(CON_FILAS);
+
+			const href = el.querySelector('tbody a')?.getAttribute('href') ?? '';
+			expect(href).toContain('/intranet/admin/pagos/registrar');
+			expect(href).toContain('estudianteId=1');
+		});
+
+		it('emite el total de alumnos que deben (conjunto completo, no solo las filas visibles)', async () => {
+			const { totales } = await compacto({ ...CON_FILAS, totales: { alumnos: 10, cuotas: 19, deuda: 11500 } });
+
+			expect(totales).toContain(10);
+		});
+
+		it('sin deudores dice que nadie debe', async () => {
+			const { el } = await compacto(VACIA);
+
+			expect(el.textContent).toContain('Nadie debe a esta fecha.');
+		});
+	});
 });

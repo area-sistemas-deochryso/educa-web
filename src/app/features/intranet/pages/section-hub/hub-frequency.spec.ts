@@ -12,9 +12,9 @@ describe('splitHubByFrequency', () => {
 	it('Pagos: configuración y fichas son ocasionales, el resto diario', () => {
 		const { daily, occasional } = splitHubByFrequency(buildSectionHub('administrador', 'pagos', MENU_ITEMS, ctx));
 
-		expect(labels(occasional).sort()).toEqual(['Configurar año', 'Consistencia', 'Fichas', 'Importar']);
+		expect(labels(occasional).sort()).toEqual(['Configurar año', 'Fichas de inscripción', 'Importar desde Excel', 'Matrícula y cargos']);
 		expect(labels(daily)).toContain('Registrar pago');
-		expect(labels(daily)).not.toContain('Fichas');
+		expect(labels(daily)).not.toContain('Fichas de inscripción');
 	});
 
 	it('Ayuda: modo informativo y tipos de ticket son ocasionales', () => {

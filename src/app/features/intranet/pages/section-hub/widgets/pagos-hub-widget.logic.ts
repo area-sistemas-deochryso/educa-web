@@ -46,7 +46,7 @@ export function mapKpis(panel: PanelCobranza): PagosKpi[] {
 		},
 		{
 			id: 'sin-dato',
-			titulo: 'Sin dato',
+			titulo: 'Cargos por confirmar',
 			valor: formatCantidad(sinDato),
 			subtitulo: 'alumnos con deuda por confirmar',
 			tone: sinDato > 0 ? 'warn' : 'success',
@@ -69,7 +69,7 @@ export function mapAtencion(panel: PanelCobranza | null, fichasSinPromover: numb
 		if (sinDato > 0) {
 			filas.push({
 				id: 'sin-dato',
-				texto: `${formatCantidad(sinDato)} ${sinDato === 1 ? 'alumno' : 'alumnos'} con cargos sin dato por confirmar`,
+				texto: `${formatCantidad(sinDato)} ${sinDato === 1 ? 'alumno' : 'alumnos'} con cargos por confirmar`,
 				ruta: '/intranet/admin/pagos/sin-dato',
 			});
 		}

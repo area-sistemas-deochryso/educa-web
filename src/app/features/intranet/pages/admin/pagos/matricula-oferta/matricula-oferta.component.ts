@@ -148,7 +148,7 @@ export class MatriculaOfertaComponent implements OnDestroy {
 	private async avisarSiSinCargo(nombre: string): Promise<void> {
 		if (!(await this.facade.quedaSinCargo())) return;
 		this.errorHandler.showWarning(TITULO_AVISO_SIN_CARGO, avisoSinCargo(nombre), VIDA_AVISO_SIN_CARGO_MS, {
-			label: 'Ir a Consistencia',
+			label: 'Ir a Matrícula y cargos',
 			callback: () => void this.router.navigate(['/intranet/admin/pagos/consistencia']),
 		});
 	}

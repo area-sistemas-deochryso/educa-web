@@ -1,7 +1,7 @@
 <app-hub-siblings-nav class="hub-siblings" [moduloId]="'administrador'" [activeSlug]="'pagos'" />
 
 <div class="layout">
-	<app-pagos-nav class="layout__nav" [current]="currentScreen()" />
+	<app-pagos-nav class="layout__nav" [current]="currentScreen()" [badges]="navBadges()" />
 
 	<div class="layout__content">
 		<app-page-header [icon]="header().icon" [title]="header().title" [subtitle]="header().subtitle" />

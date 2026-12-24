@@ -70,7 +70,7 @@ describe('MatriculaOfertaComponent', () => {
 		expect(el.textContent).toContain('2027');
 	});
 
-	it('«Omitir» emite generado = false y avisa «sin cargo» con acceso a Consistencia, una sola vez', async () => {
+	it('«Omitir» emite generado = false y avisa «sin cargo» con acceso a Matrícula y cargos, una sola vez', async () => {
 		const { el, emitidos, errorHandler, router, fixture } = montar({ quedaSinCargo: true });
 
 		el.querySelector<HTMLElement>('[data-testid="oferta-omitir"] button')?.click();
@@ -82,7 +82,7 @@ describe('MatriculaOfertaComponent', () => {
 		expect(errorHandler.showWarning).toHaveBeenCalledOnce();
 		const [, detalle, , accion] = errorHandler.showWarning.mock.calls[0];
 		expect(detalle).toContain('Pérez Ana');
-		expect(accion.label).toBe('Ir a Consistencia');
+		expect(accion.label).toBe('Ir a Matrícula y cargos');
 		accion.callback();
 		expect(router.navigate).toHaveBeenCalledWith(['/intranet/admin/pagos/consistencia']);
 	});

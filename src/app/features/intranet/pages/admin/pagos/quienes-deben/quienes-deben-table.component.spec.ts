@@ -109,9 +109,12 @@ describe('QuienesDebenTableComponent', () => {
 		expect(el.querySelectorAll('.detail-row')).toHaveLength(0);
 	});
 
-	it('la categoría lleva etiqueta de texto en español, no solo color', () => {
+	it('no hay columna ni etiqueta de estado: toda la lista es de deudores', () => {
 		const el = render([fila({ categoria: 'PagoParcial' })]);
-		expect(el.textContent).toContain('Pago parcial');
+		const encabezados = Array.from(el.querySelectorAll('th')).map((th) => th.textContent?.trim());
+		expect(encabezados.some((t) => t?.includes('Categoría'))).toBe(false);
+		expect(el.querySelector('edu-tag')).toBeNull();
+		expect(el.textContent).not.toContain('Pago parcial');
 	});
 
 	it('expande el detalle de cuotas al pulsar el botón', () => {

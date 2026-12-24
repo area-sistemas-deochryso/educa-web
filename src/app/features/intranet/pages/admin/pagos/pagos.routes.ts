@@ -5,8 +5,8 @@ import { pendingChangesGuard } from '@core/guards';
 /**
  * Rutas hijas del shell de Pagos (`PagosShellComponent`). Heredan la autorización de
  * `PAGOS_API_MANAGE` vía `permissionPath` declarado en el padre (`intranet.routes.ts`) — ver
- * `.claude/reference/route-permission-sharing.md`. Las pestañas sin entrada propia en el menú (Meses pagados, Consistencia,
- * Configurar año, Importar) declaran `data.breadcrumbLabel` para que la miga de pan diga su nombre y no el del Panel. F5b (registrar pago), P123 F5 (consistencia), F5c (estado de cuenta, sin dato) y F6b (configurar año) y F6c (importar) suman hijas acá; el estado de cuenta tiene dos rutas (landing con buscador y `:estudianteId`).
+ * `.claude/reference/route-permission-sharing.md`. Las pestañas sin entrada propia en el menú (Meses pagados, Matrícula y cargos (`consistencia`),
+ * Configurar año, Importar) declaran `data.breadcrumbLabel` para que la miga de pan diga su nombre y no el del Panel. `deben` (Quiénes deben) es la única ruta agregada por el rediseño de navegación; las demás conservan su dirección y solo cambió su etiqueta. F5b (registrar pago), P123 F5 (consistencia), F5c (estado de cuenta, sin dato) y F6b (configurar año) y F6c (importar) suman hijas acá; el estado de cuenta tiene dos rutas (landing con buscador y `:estudianteId`).
  */
 export default [
 	{ path: '', redirectTo: 'panel', pathMatch: 'full' },
@@ -14,6 +14,13 @@ export default [
 		path: 'panel',
 		loadComponent: () => import('./panel-cobranza/panel-cobranza.component').then((m) => m.PanelCobranzaComponent),
 		title: 'Intranet - Pagos: Panel de cobranza',
+	},
+	{
+		path: 'deben',
+		loadComponent: () =>
+			import('./quienes-deben-pantalla/quienes-deben-pantalla.component').then((m) => m.QuienesDebenPantallaComponent),
+		title: 'Intranet - Pagos: Quiénes deben',
+		data: { breadcrumbLabel: 'Quiénes deben' },
 	},
 	{
 		path: 'registrar',
@@ -41,13 +48,13 @@ export default [
 	{
 		path: 'sin-dato',
 		loadComponent: () => import('./sin-dato/sin-dato.component').then((m) => m.SinDatoComponent),
-		title: 'Intranet - Pagos: Sin dato',
+		title: 'Intranet - Pagos: Cargos por confirmar',
 	},
 	{
 		path: 'consistencia',
 		loadComponent: () => import('./consistencia/consistencia.component').then((m) => m.ConsistenciaComponent),
-		title: 'Intranet - Pagos: Consistencia',
-		data: { breadcrumbLabel: 'Consistencia' },
+		title: 'Intranet - Pagos: Matrícula y cargos',
+		data: { breadcrumbLabel: 'Matrícula y cargos' },
 	},
 	{
 		path: 'configurar-anio',
@@ -61,14 +68,14 @@ export default [
 	{
 		path: 'importar',
 		loadComponent: () => import('./importacion/importacion.component').then((m) => m.ImportacionComponent),
-		title: 'Intranet - Pagos: Importar',
-		data: { breadcrumbLabel: 'Importar' },
+		title: 'Intranet - Pagos: Importar desde Excel',
+		data: { breadcrumbLabel: 'Importar desde Excel' },
 	},
 	{
 		path: 'fichas',
 		loadComponent: () => import('./fichas/fichas-lista.component').then((m) => m.FichasListaComponent),
-		title: 'Intranet - Pagos: Fichas',
-		data: { breadcrumbLabel: 'Fichas' },
+		title: 'Intranet - Pagos: Fichas de inscripción',
+		data: { breadcrumbLabel: 'Fichas de inscripción' },
 	},
 	{
 		// Antes de `fichas/:id`: «alumnos» no es un id de ficha.

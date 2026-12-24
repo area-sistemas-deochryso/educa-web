@@ -1,93 +1,147 @@
-<section class="deben" aria-labelledby="deben-title">
-	<header class="deben__header">
+<section class="deben" [attr.aria-labelledby]="compacto() || ocultarTitulo() ? null : 'deben-title'" [attr.aria-label]="compacto() || ocultarTitulo() ? 'Alumnos que deben' : null">
+	@if (!ocultarTitulo() && !compacto()) {
 		<h2 #titulo id="deben-title" class="deben__title" tabindex="-1">¿Quiénes deben?</h2>
-		<edu-button
-			label="Exportar a Excel"
-			icon="pi pi-file-excel"
-			[outlined]="true"
-			[loading]="facade.exporting()"
-			[disabled]="facade.exporting() || facade.loading() || !facade.hayFilas()"
-			(click)="facade.exportExcel()"
-		/>
-	</header>
-
-	@if (facade.totales(); as totales) {
-		<dl class="deben__totals" aria-label="Totales del conjunto filtrado completo">
-			<div>
-				<dt>Alumnos que deben</dt>
-				<dd>{{ totales.alumnos }}</dd>
-			</div>
-			<div>
-				<dt>Cuotas vencidas</dt>
-				<dd>{{ totales.cuotas }}</dd>
-			</div>
-			<div>
-				<dt>Deuda vencida</dt>
-				<dd>{{ soles(totales.deuda) }}</dd>
-			</div>
-		</dl>
-		<p class="deben__note">Totales de todo el conjunto filtrado, no solo de la página visible.</p>
-	} @else if (facade.error()) {
-		<p class="deben__note" data-testid="totales-no-disponibles">Los totales no están disponibles hasta que cargue la lista.</p>
 	}
 
-	@if (facade.exportError()) {
-		<p class="deben__alert" role="alert">
-			<i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-			No se pudo exportar el Excel. Inténtalo de nuevo con el botón.
-		</p>
-	}
+	@if (compacto()) {
+		@if (facade.error()) {
+			<app-error-state
+				message="No pudimos cargar la lista de deudores. Revisa tu conexión e inténtalo de nuevo."
+				[announce]="true"
+				(retry)="facade.reload()"
+			/>
+		} @else if (facade.loading() && !facade.data()) {
+			<app-table-skeleton [columns]="skeletonColumnsCompacto" [rows]="limite() ?? 5" />
+		} @else if (facade.data(); as data) {
+			@if (data.filas.total === 0) {
+				<p class="deben__empty" data-testid="sin-resultados">Nadie debe a esta fecha.</p>
+			} @else {
+				<div class="deben__table">
+					<table class="deben-preview">
+						<caption class="sr-only">Primeros alumnos que deben</caption>
+						<thead>
+							<tr>
+								<th scope="col">Alumno</th>
+								<th scope="col">Salón</th>
+								<th scope="col" class="num">Deuda</th>
+								<th scope="col"><span class="sr-only">Acciones</span></th>
+							</tr>
+						</thead>
+						<tbody>
+							@for (fila of facade.filas(); track fila.estudianteId) {
+								<tr>
+									<td class="deben-preview__nombre">{{ fila.estudiante }}</td>
+									<td>{{ fila.salon }}</td>
+									<td class="num strong">{{ soles(fila.deudaVencida) }}</td>
+									<td>
+										<a
+											class="deben-preview__accion"
+											[routerLink]="['/intranet/admin/pagos/registrar']"
+											[queryParams]="{ estudianteId: fila.estudianteId, nombre: fila.estudiante }"
+											[attr.aria-label]="'Registrar pago de ' + fila.estudiante"
+										>
+											Registrar pago
+										</a>
+									</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			}
+		}
+	} @else {
 
-	<app-quienes-deben-filters
-		#filtros
-		[buscar]="facade.buscar()"
-		[salonId]="facade.salonId()"
-		[salones]="facade.salones()"
-		(searchChange)="facade.onSearchInput($event)"
-		(salonChange)="facade.setSalon($event)"
-	/>
+		@if (facade.totales(); as totales) {
+			<dl class="deben__totals" aria-label="Totales del conjunto filtrado completo">
+				<div>
+					<dt>Alumnos que deben</dt>
+					<dd>{{ totales.alumnos }}</dd>
+				</div>
+				<div>
+					<dt>Cuotas vencidas</dt>
+					<dd>{{ totales.cuotas }}</dd>
+				</div>
+				<div>
+					<dt>Deuda vencida</dt>
+					<dd>{{ soles(totales.deuda) }}</dd>
+				</div>
+			</dl>
+			<p class="deben__note">Totales de todo el conjunto filtrado, no solo de la página visible.</p>
+		} @else if (facade.error()) {
+			<p class="deben__note" data-testid="totales-no-disponibles">Los totales no están disponibles hasta que cargue la lista.</p>
+		}
 
-	@if (facade.error()) {
-		<app-error-state
-			message="No pudimos cargar la lista de deudores. Revisa tu conexión e inténtalo de nuevo."
-			[announce]="true"
-			[focusRetry]="!filtros.estaEscribiendo()"
-			(retry)="facade.reload()"
-		/>
-	} @else if (facade.loading() && !facade.data()) {
-		<app-table-skeleton [columns]="skeletonColumns" [rows]="8" />
-	} @else if (facade.data(); as data) {
-		@if (data.filas.total === 0) {
-			<div class="deben__empty" data-testid="sin-resultados">
-				@if (facade.hasFilters()) {
-					<p>Sin resultados para el filtro aplicado.</p>
-					<!-- Mientras recarga, el resultado vacío es el anterior: no se ofrece salir de él. -->
-					@if (!facade.loading()) {
-						<edu-button
-							label="Quitar filtros"
-							icon="pi pi-times"
-							size="small"
-							severity="secondary"
-							(click)="quitarFiltros(filtros)"
-						/>
+		@if (facade.exportError()) {
+			<p class="deben__alert" role="alert">
+				<i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+				No se pudo exportar el Excel. Inténtalo de nuevo con el botón.
+			</p>
+		}
+
+		<div class="deben__toolbar">
+			<app-quienes-deben-filters
+				class="deben__filters"
+				#filtros
+				[buscar]="facade.buscar()"
+				[salonId]="facade.salonId()"
+				[salones]="facade.salones()"
+				(searchChange)="facade.onSearchInput($event)"
+				(salonChange)="facade.setSalon($event)"
+			/>
+			<edu-button
+				label="Exportar a Excel"
+				icon="pi pi-file-excel"
+				severity="secondary"
+				[outlined]="true"
+				[loading]="facade.exporting()"
+				[disabled]="facade.exporting() || facade.loading() || !facade.hayFilas()"
+				(click)="facade.exportExcel()"
+			/>
+		</div>
+
+		@if (facade.error()) {
+			<app-error-state
+				message="No pudimos cargar la lista de deudores. Revisa tu conexión e inténtalo de nuevo."
+				[announce]="true"
+				[focusRetry]="!filtros.estaEscribiendo()"
+				(retry)="facade.reload()"
+			/>
+		} @else if (facade.loading() && !facade.data()) {
+			<app-table-skeleton [columns]="skeletonColumns" [rows]="8" />
+		} @else if (facade.data(); as data) {
+			@if (data.filas.total === 0) {
+				<div class="deben__empty" data-testid="sin-resultados">
+					@if (facade.hasFilters()) {
+						<p>Sin resultados para el filtro aplicado.</p>
+						<!-- Mientras recarga, el resultado vacío es el anterior: no se ofrece salir de él. -->
+						@if (!facade.loading()) {
+							<edu-button
+								label="Quitar filtros"
+								icon="pi pi-times"
+								size="small"
+								severity="secondary"
+								(click)="quitarFiltros(filtros)"
+							/>
+						}
+					} @else {
+						<p>Nadie debe a esta fecha.</p>
 					}
-				} @else {
-					<p>Nadie debe a esta fecha.</p>
-				}
-			</div>
-		} @else {
-			<div class="deben__table" [class.deben__table--loading]="facade.loading()" [attr.aria-busy]="facade.loading()">
-				<app-quienes-deben-table
-					[filas]="facade.filas()"
-					[total]="facade.total()"
-					[first]="facade.first()"
-					[pageSize]="facade.pageSize()"
-					[orden]="facade.orden()"
-					[descendente]="facade.descendente()"
-					(sort)="facade.toggleSort($event)"
-					(pageChange)="facade.setPage($event.page, $event.pageSize)"
-				/>
-			</div>
+				</div>
+			} @else {
+				<div class="deben__table" [class.deben__table--loading]="facade.loading()" [attr.aria-busy]="facade.loading()">
+					<app-quienes-deben-table
+						[filas]="facade.filas()"
+						[total]="facade.total()"
+						[first]="facade.first()"
+						[pageSize]="facade.pageSize()"
+						[orden]="facade.orden()"
+						[descendente]="facade.descendente()"
+						(sort)="facade.toggleSort($event)"
+						(pageChange)="facade.setPage($event.page, $event.pageSize)"
+					/>
+				</div>
+			}
 		}
 	}
 </section>
