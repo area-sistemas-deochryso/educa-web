@@ -9,7 +9,8 @@ const FAQ_SIN_WIZARD: FaqDto = {
 	id: 1,
 	pregunta: '¿Cómo cambio mi contraseña?',
 	respuesta: 'Ve a tu perfil...',
-	categoria: 'Cuenta',
+	categoria: 'Común',
+	capabilityCode: null,
 	wizard: null,
 };
 
@@ -17,7 +18,8 @@ const FAQ_CON_WIZARD: FaqDto = {
 	id: 2,
 	pregunta: '¿Cómo registro asistencia?',
 	respuesta: 'Ve a...',
-	categoria: 'Asistencia',
+	categoria: 'Profesor',
+	capabilityCode: 'ASISTENCIA_PROFESOR_PAGE_VIEW',
 	wizard: { titulo: 'Registrar asistencia', pasos: [{ orden: 1, texto: 'Paso 1', imagenUrl: null }] },
 };
 
@@ -30,11 +32,19 @@ describe('FaqListComponent', () => {
 		fixture.componentRef.setInput('faqs', [FAQ_SIN_WIZARD, FAQ_CON_WIZARD]);
 	});
 
-	it('agrupa por categoría y solo marca con indicador de guía a la FAQ con wizard', () => {
+	it('agrupa por módulo y solo marca con indicador de guía a la FAQ con wizard', () => {
 		fixture.detectChanges();
 
 		expect(fixture.debugElement.queryAll(By.css('.faq-categoria'))).toHaveLength(2);
 		expect(fixture.debugElement.queryAll(By.css('.faq-item__guia'))).toHaveLength(1);
+	});
+
+	it('con un solo módulo oculta el encabezado del grupo y muestra pasos y minutos', () => {
+		fixture.componentRef.setInput('faqs', [FAQ_CON_WIZARD]);
+		fixture.detectChanges();
+
+		expect(fixture.debugElement.query(By.css('.faq-categoria__header'))).toBeNull();
+		expect(fixture.debugElement.query(By.css('.faq-item__guia')).nativeElement.textContent).toContain('1 pasos · 1 min');
 	});
 
 	it('emite el id de la pregunta elegida', () => {

@@ -177,6 +177,25 @@ describe('AyudaQaFacade', () => {
 		expect(facade.faqs()).toHaveLength(3);
 	});
 
+	it('agrupa por módulo derivado de la capability y lo abre con setModulo', () => {
+		load();
+		// Sin capability en los datos de prueba: todo es «Primeros pasos».
+		expect(facade.modulos().map((m) => [m.id, m.count])).toEqual([['primeros-pasos', 3]]);
+		expect(facade.moduloActivo()).toBeNull();
+
+		facade.setModulo('primeros-pasos');
+		expect(facade.moduloActivo()?.titulo).toBe('Primeros pasos');
+		expect(facade.isFiltering()).toBe(true);
+		expect(facade.faqs()).toHaveLength(3);
+
+		facade.setModulo('pagos');
+		expect(facade.faqs()).toHaveLength(0);
+
+		facade.clearFilters();
+		expect(facade.moduloActivo()).toBeNull();
+		expect(facade.hasActiveFilters()).toBe(false);
+	});
+
 	it('«más consultadas» usa las primeras preguntas que la persona puede ver', () => {
 		load();
 

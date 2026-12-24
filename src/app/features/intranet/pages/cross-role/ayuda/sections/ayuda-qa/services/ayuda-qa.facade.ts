@@ -14,6 +14,7 @@ import {
 	GuideSummary,
 } from '@features/intranet/pages/cross-role/ayuda/models/faq.models';
 import { progressFromDto, summarizeGuideProgress } from '../helpers/faq-guide';
+import { MODULOS, FaqModulo, moduloDe } from '../helpers/faq-modulo';
 import { faqMatchesWords, splitSearchWords } from '../helpers/faq-search';
 import { GuideProgressSync } from './guide-progress-sync';
 import { FaqService } from '@features/intranet/pages/cross-role/ayuda/services/faq.service';
@@ -25,9 +26,15 @@ export interface CategoriaChip {
 	count: number;
 }
 
+/** Tarjeta de módulo: cuántas guías tiene con la búsqueda y el rol actuales. */
+export interface ModuloCard extends FaqModulo {
+	count: number;
+}
+
 interface FaqFilter {
 	term: string;
 	categoria: string | null;
+	modulo: string | null;
 }
 
 const POPULARES_MAX = 3;
@@ -65,6 +72,8 @@ export class AyudaQaFacade {
 	private readonly _faqs = signal<FaqDto[]>([]);
 	private readonly _categoria = signal<string | null>(null);
 	private readonly _searchTerm = signal('');
+	/** Id del módulo abierto (`null` = vista general con tarjetas). */
+	private readonly _modulo = signal<string | null>(null);
 	private readonly _selectedId = signal<number | null>(null);
 	private readonly _loading = signal(false);
 	private readonly _error = signal(false);
@@ -90,6 +99,7 @@ export class AyudaQaFacade {
 	private readonly filter = computed<FaqFilter>(() => ({
 		term: this._searchTerm().trim().toLowerCase(),
 		categoria: this._categoria(),
+		modulo: this._modulo(),
 	}));
 
 	/** Lista visible: aplica búsqueda, categoría y modo. */
@@ -112,9 +122,20 @@ export class AyudaQaFacade {
 		return [{ value: null, count: this.countWith({ categoria: null }) }, ...chips];
 	});
 
-	/** Estado inicial (buscador grande) mientras no se escriba ni se filtre por categoría. */
+	/** Tarjetas de módulo: solo los que tienen guías con la búsqueda y el rol actuales (más el abierto). */
+	readonly modulos = computed<ModuloCard[]>(() => {
+		const abierto = this._modulo();
+		return MODULOS.map((m) => ({ ...m, count: this.countWith({ modulo: m.id }) })).filter(
+			(m) => m.count > 0 || m.id === abierto,
+		);
+	});
+
+	/** Módulo abierto, o `null` en la vista general. */
+	readonly moduloActivo = computed(() => MODULOS.find((m) => m.id === this._modulo()) ?? null);
+
+	/** Estado inicial (buscador grande y tarjetas) mientras no se escriba ni se filtre por categoría o módulo. */
 	readonly isFiltering = computed(
-		() => this._searchTerm().trim() !== '' || this._categoria() !== null,
+		() => this._searchTerm().trim() !== '' || this._categoria() !== null || this._modulo() !== null,
 	);
 
 	/** Hay algo distinto del estado inicial: búsqueda o categoría. */
@@ -232,9 +253,15 @@ export class AyudaQaFacade {
 		this._searchTerm.set(term);
 	}
 
+	/** Abre un módulo (o `null` vuelve a la vista general). */
+	setModulo(modulo: string | null): void {
+		this._modulo.set(modulo);
+	}
+
 	clearFilters(): void {
 		this._searchTerm.set('');
 		this._categoria.set(null);
+		this._modulo.set(null);
 	}
 
 	/** Selecciona una pregunta (o `null` para volver a la lista). Si los filtros la ocultan, los limpia. */
@@ -363,6 +390,7 @@ export class AyudaQaFacade {
 
 	private matches(faq: FaqDto, filter: FaqFilter): boolean {
 		if (filter.categoria && faq.categoria !== filter.categoria) return false;
+		if (filter.modulo && moduloDe(faq).id !== filter.modulo) return false;
 		if (filter.term && !this.matchesTerm(faq, filter.term)) return false;
 		return true;
 	}

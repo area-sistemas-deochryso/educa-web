@@ -50,10 +50,34 @@
 	</div>
 
 	@if (compact()) {
+		@if (moduloActivo(); as modulo) {
+			<nav class="faq-ruta" aria-label="Ruta">
+				<button type="button" class="faq-ruta__volver" (click)="moduloChange.emit(null)">
+					<i class="pi pi-arrow-left" aria-hidden="true"></i>
+					Todos los módulos
+				</button>
+				<span class="faq-ruta__sep" aria-hidden="true">/</span>
+				<span class="faq-ruta__actual" aria-current="page">{{ modulo.titulo }}</span>
+			</nav>
+		}
 		<p class="faq-header__meta" aria-live="polite">
 			{{ resultCount() === 1 ? '1 resultado' : resultCount() + ' resultados' }}
 		</p>
 	} @else {
+		@if (modulos().length > 0) {
+			<section class="faq-modulos" aria-label="Módulos">
+				<h4 class="faq-modulos__title">Elige un módulo</h4>
+				<div class="faq-modulos__grid">
+					@for (modulo of modulos(); track modulo.id) {
+						<button type="button" class="faq-modulo" (click)="moduloChange.emit(modulo.id)">
+							<i [class]="modulo.icon" class="faq-modulo__icon" aria-hidden="true"></i>
+							<span class="faq-modulo__titulo">{{ modulo.titulo }}</span>
+							<span class="faq-modulo__count">{{ modulo.count === 1 ? '1 guía' : modulo.count + ' guías' }}</span>
+						</button>
+					}
+				</div>
+			</section>
+		}
 		<div class="faq-header__extras">
 			@if (populares().length > 0) {
 				<div class="faq-popular">
