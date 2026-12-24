@@ -103,7 +103,7 @@ describe('GenerarCargosComponent — paso 4', () => {
 		const titulos = Array.from(elemento.querySelectorAll('.bloque__titulo')).map((t) =>
 			t.textContent?.replace(/\s+/g, ' ').trim(),
 		);
-		expect(titulos).toEqual(['1. ¿Qué se genera?', '2. ¿Para quiénes?', '3. Vista previa']);
+		expect(titulos).toEqual(['¿Qué se genera?', '¿Para quiénes?', 'Vista previa']);
 		// El selector de salón vive en el bloque 2 y el botón de calcular en el 3.
 		expect(elemento.querySelector('[data-testid="bloque-para-quienes"] app-alumnos-salon')).not.toBeNull();
 		expect(elemento.querySelector(`[data-testid="bloque-vista-previa"] ${SELECTOR_CALCULAR}`)).not.toBeNull();

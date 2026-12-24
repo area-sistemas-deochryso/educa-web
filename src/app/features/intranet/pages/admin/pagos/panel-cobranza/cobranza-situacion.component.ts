@@ -6,7 +6,7 @@ import { FRASES_CIFRAS, totalExclusivo } from './panel-cobranza.logic';
 
 /**
  * Barra de situación de los alumnos **con cargos**. Sus tres segmentos (al día, pago parcial, con deuda) son exclusivos
- * y suman `matriculados − sinCargos` (xrepo-123 F4). «Sin cargos» y «con datos sin confirmar» quedan fuera de la barra,
+ * y suman `matriculados − sinCargos` (xrepo-123 F4). «Sin cargos» y «con cargos por confirmar» quedan fuera de la barra,
  * como notas con enlace a su lista (INV-PG14). Solo se muestran conteos del BE: no se deriva ninguna cifra (INV-PG10).
  * La barra no depende del color: cada segmento tiene su nombre y su cifra en la leyenda.
  */
@@ -42,17 +42,17 @@ import { FRASES_CIFRAS, totalExclusivo } from './panel-cobranza.logic';
 			<p class="notas__titulo">Fuera de la barra</p>
 			<ul class="notas" aria-label="Alumnos fuera de la barra">
 				<li data-testid="sin-confirmar">
-					<strong>{{ conteos().conDatosSinConfirmar }}</strong> con datos sin confirmar
+					<strong>{{ conteos().conDatosSinConfirmar }}</strong> con cargos por confirmar
 					<span class="notas__frase">· {{ frases.sinConfirmarBreve }}</span>
 					@if (conteos().conDatosSinConfirmar > 0) {
-						<a routerLink="/intranet/admin/pagos/sin-dato">Ver lista de «sin dato»</a>
+						<a routerLink="/intranet/admin/pagos/sin-dato" aria-label="Revisar cargos por confirmar">Revisar</a>
 					}
 				</li>
 				<li data-testid="sin-cargos">
-					<strong>{{ conteos().sinCargos }}</strong> sin cargos
+					<strong>{{ conteos().sinCargos }}</strong> matriculados sin cargos
 					<span class="notas__frase">· {{ frases.sinCargosBreve }}</span>
 					@if (conteos().sinCargos > 0) {
-						<a routerLink="/intranet/admin/pagos/consistencia">Ver quiénes son</a>
+						<a routerLink="/intranet/admin/pagos/consistencia" aria-label="Revisar matriculados sin cargos">Revisar</a>
 					}
 				</li>
 			</ul>

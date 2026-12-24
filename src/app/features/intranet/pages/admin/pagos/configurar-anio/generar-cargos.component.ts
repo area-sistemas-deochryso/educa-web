@@ -39,7 +39,7 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 			}
 
 			<fieldset class="bloque conceptos" data-testid="bloque-que-se-genera">
-				<legend class="bloque__titulo">1. ¿Qué se genera?</legend>
+				<legend class="bloque__titulo">¿Qué se genera?</legend>
 				<div class="conceptos__opciones">
 					@for (c of conceptos; track c.value) {
 						<div class="concepto-opcion" [class.concepto-opcion--elegido]="elegido(c.value)">
@@ -56,7 +56,7 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 			</fieldset>
 
 			<div class="bloque" data-testid="bloque-para-quienes">
-				<h4 class="bloque__titulo">2. ¿Para quiénes?</h4>
+				<h4 class="bloque__titulo">¿Para quiénes?</h4>
 				<app-alumnos-salon [anio]="anio()" [inscripcion]="elegido('INSCRIPCION')" [disabled]="facade.generando()" (cambio)="cambiarSalon($event)" />
 
 			@if (elegido('INSCRIPCION') && salonId() !== null && inscritos().length > 0) {
@@ -117,7 +117,7 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 			</div>
 
 			<div class="bloque" data-testid="bloque-vista-previa">
-				<h4 class="bloque__titulo">3. Vista previa</h4>
+				<h4 class="bloque__titulo">Vista previa</h4>
 				<div class="acciones">
 					<edu-button
 						label="Calcular vista previa"
@@ -146,7 +146,7 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 							<dd>{{ cifra(vp.yaExisten) }}</dd>
 						</div>
 						<div>
-							<dt>Nacen «sin dato»</dt>
+							<dt>Nacen «por confirmar»</dt>
 							<dd>{{ cifra(vp.nacenSinDato) }}</dd>
 						</div>
 						<div>
@@ -157,8 +157,8 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 
 					@if (vp.nacenSinDato > 0) {
 						<p class="ayuda" data-testid="explicacion-sin-dato">
-							«Sin dato» son cuotas que vencieron antes de la fecha inicial del sistema (sin fecha, todas las ya vencidas): no se sabe si se pagaron. No cuentan como
-							deuda ni admiten pagos hasta que las confirmes en la pantalla «Sin dato».
+							«Por confirmar» son cuotas que vencieron antes de la fecha inicial del sistema (sin fecha, todas las ya vencidas): no se sabe si se pagaron. No cuentan como
+							deuda ni admiten pagos hasta que las confirmes en la pantalla «Cargos por confirmar».
 						</p>
 					}
 
@@ -216,7 +216,7 @@ import { GenerarCargosFacade } from './generar-cargos.facade';
 				@if (facade.resultado(); as res) {
 					<edu-message
 						severity="success"
-						[text]="'Listo: se crearon ' + cantidad(res.creados) + ' (' + res.yaExisten + ' ya existían). Revisa los «sin dato» en la pantalla «Sin dato».'"
+						[text]="'Listo: se crearon ' + cantidad(res.creados) + ' (' + res.yaExisten + ' ya existían). Revisa los cargos por confirmar en la pantalla «Cargos por confirmar».'"
 					/>
 				}
 			</div>

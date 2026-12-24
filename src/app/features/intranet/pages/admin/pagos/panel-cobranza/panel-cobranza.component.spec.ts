@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { of, throwError } from 'rxjs';
 
 import type { PanelCobranza, QuienesDeben } from '@data/models';
@@ -16,17 +16,6 @@ const LISTA: QuienesDeben = {
 	salones: [],
 	filas: { data: [], total: 0, page: 1, pageSize: 20 },
 };
-
-const matchMediaOriginal = window.matchMedia;
-
-function angosto(si: boolean): void {
-	window.matchMedia = ((query: string) => ({
-		matches: si,
-		media: query,
-		addEventListener: () => undefined,
-		removeEventListener: () => undefined,
-	})) as unknown as typeof window.matchMedia;
-}
 
 describe('PanelCobranzaComponent', () => {
 	const panelApi = { panel: vi.fn(), cortes: vi.fn(), guardarCorte: vi.fn() };
@@ -43,10 +32,6 @@ describe('PanelCobranzaComponent', () => {
 				{ provide: PagosApiService, useValue: pagosApi },
 			],
 		});
-	});
-
-	afterEach(() => {
-		window.matchMedia = matchMediaOriginal;
 	});
 
 	async function montar(): Promise<{ root: HTMLElement; detect: () => Promise<void> }> {
@@ -81,26 +66,6 @@ describe('PanelCobranzaComponent', () => {
 		expect(document.activeElement).toBe(boton);
 	});
 
-	it('en escritorio no hay salto «Ir a ¿Quiénes deben?»', async () => {
-		angosto(false);
-		const { root } = await montar();
-		expect(root.querySelector('[data-testid="ir-a-deben"]')).toBeNull();
-	});
-
-	it('en móvil el salto lleva la vista y el foco al encabezado de «¿Quiénes deben?»', async () => {
-		angosto(true);
-		const scroll = vi.fn();
-		Element.prototype.scrollIntoView = scroll;
-		const { root } = await montar();
-
-		(root.querySelector('[data-testid="ir-a-deben"]') as HTMLButtonElement).click();
-
-		expect(scroll).toHaveBeenCalledTimes(1);
-		const titulo = root.querySelector('#deben-title');
-		expect(titulo?.getAttribute('tabindex')).toBe('-1');
-		expect(document.activeElement).toBe(titulo);
-	});
-
 	describe('panel cargado', () => {
 		const BASE: PanelCobranza = {
 			fecha: '2026-12-14',
@@ -116,27 +81,114 @@ describe('PanelCobranzaComponent', () => {
 			anioSinParametros: false,
 		};
 
-		it('con parámetros muestra la franja de indicadores y la lista de deudores', async () => {
+		it('con parámetros muestra la franja de indicadores y la vista previa «Los que más deben», sin la tabla completa', async () => {
 			panelApi.panel.mockReturnValue(of(BASE));
 			const { root } = await montar();
 
 			expect(root.querySelector('app-cobranza-indicadores')).not.toBeNull();
 			expect(root.querySelector('[data-testid="banner-sin-parametros"]')).toBeNull();
-			expect(root.querySelector('app-quienes-deben')?.hasAttribute('hidden')).toBe(false);
+			expect(root.querySelector('[data-testid="los-que-mas-deben"]')?.textContent).toContain('Los que más deben');
+			expect(root.querySelector('app-quienes-deben')).not.toBeNull();
+			expect(root.querySelector('#deben-title')).toBeNull();
+			expect(root.querySelector('[data-testid="ir-a-deben"]')).toBeNull();
 		});
 
-		it('sin parámetros muestra un único aviso con enlace a «Configurar año», sin KPIs ni lista de deudores', async () => {
+		it('sin parámetros muestra un único aviso con enlace a «Configurar año», sin KPIs, sin deuda ni lista de deudores', async () => {
 			panelApi.panel.mockReturnValue(of({ ...BASE, anioSinParametros: true }));
 			const { root } = await montar();
 
 			expect(root.querySelectorAll('[data-testid="banner-sin-parametros"]')).toHaveLength(1);
-			expect(root.textContent?.match(/Faltan los parámetros/g) ?? []).toHaveLength(0);
 			expect(root.querySelector('[data-testid="banner-sin-parametros"] a')?.getAttribute('href')).toBe(
 				'/intranet/admin/pagos/configurar-anio',
 			);
 			expect(root.querySelector('app-cobranza-indicadores')).toBeNull();
 			expect(root.querySelector('app-cobranza-situacion')).toBeNull();
-			expect(root.querySelector('app-quienes-deben')?.hasAttribute('hidden')).toBe(true);
+			expect(root.querySelector('app-quienes-deben')).toBeNull();
+			expect(root.querySelector('[data-testid="hoy-deuda"]')).toBeNull();
+			expect(root.querySelector('[data-testid="hoy-registrar"]')).not.toBeNull();
+		});
+
+		it('la franja «Para hoy» resume la deuda, los cargos por confirmar y el acceso a registrar un pago, con sus enlaces', async () => {
+			panelApi.panel.mockReturnValue(of(BASE));
+			const { root } = await montar();
+			const texto = (id: string) => root.querySelector(`[data-testid="${id}"]`)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+			const href = (id: string) => root.querySelector(`[data-testid="${id}"] a`)?.getAttribute('href');
+
+			expect(root.querySelector('[data-testid="para-hoy"] h2')?.textContent).toContain('Para hoy');
+			expect(texto('hoy-deuda')).toContain('4 alumnos con deuda');
+			expect(texto('hoy-deuda')).toContain('vencidos');
+			expect(href('hoy-deuda')).toBe('/intranet/admin/pagos/deben');
+			expect(texto('hoy-por-confirmar')).toContain('1 cargo por confirmar');
+			expect(texto('hoy-por-confirmar')).toContain('No cuentan como deuda hasta que los confirmes');
+			expect(href('hoy-por-confirmar')).toBe('/intranet/admin/pagos/sin-dato');
+			expect(texto('hoy-registrar')).toContain('¿Llegó un pago?');
+			expect(href('hoy-registrar')).toBe('/intranet/admin/pagos/registrar');
+		});
+
+		it('con cero deuda y cero por confirmar la franja usa texto neutro y no ofrece enlaces vacíos', async () => {
+			panelApi.panel.mockReturnValue(of({ ...BASE, conteos: { ...BASE.conteos, conDeuda: 0, conDatosSinConfirmar: 0 } }));
+			const { root } = await montar();
+
+			expect(root.querySelector('[data-testid="hoy-deuda"]')?.textContent).toContain('Nadie debe a esta fecha');
+			expect(root.querySelector('[data-testid="hoy-deuda"] a')).toBeNull();
+			expect(root.querySelector('[data-testid="hoy-por-confirmar"]')?.textContent).toContain('Sin cargos por confirmar');
+			expect(root.querySelector('[data-testid="hoy-por-confirmar"] a')).toBeNull();
+		});
+
+		it('«Ver los N →» aparece con el total de la lista y lleva a «Quiénes deben»; sin total no hay enlace', async () => {
+			panelApi.panel.mockReturnValue(of(BASE));
+			pagosApi.deben.mockReturnValue(
+				of({ ...LISTA, totales: { alumnos: 7, cuotas: 9, deuda: 700 }, filas: { ...LISTA.filas, total: 7 } }),
+			);
+			const { root } = await montar();
+			const enlace = root.querySelector('[data-testid="los-que-mas-deben"] .preview__enlace');
+
+			expect(enlace?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Ver los 7 →');
+			expect(enlace?.getAttribute('href')).toBe('/intranet/admin/pagos/deben');
+		});
+
+		it('sin deudores no muestra «Ver los 0 →»', async () => {
+			panelApi.panel.mockReturnValue(of(BASE));
+			const { root } = await montar();
+
+			expect(root.querySelector('.preview__enlace')).toBeNull();
+		});
+
+		it('«Otros datos» va al final y reúne «Al día por nivel» y la asistencia', async () => {
+			panelApi.panel.mockReturnValue(of(BASE));
+			const { root } = await montar();
+			const otros = root.querySelector('app-cobranza-desglose');
+
+			expect(otros?.textContent).toContain('Otros datos');
+			expect(otros?.textContent).toContain('Al día por nivel');
+			expect(otros?.textContent).toContain('Asistieron');
+			expect(root.querySelector('.panel')?.lastElementChild).toBe(otros);
+		});
+
+		it('la barra de fecha es una sola fila: «Situación al», «¿Cómo se calcula?» y el menú «⋯», sin «Editar corte» suelto', async () => {
+			panelApi.panel.mockReturnValue(of(BASE));
+			const { root } = await montar();
+
+			expect(root.querySelector('.toolbar [data-testid="fecha-foto"]')?.textContent).toContain('Situación al');
+			expect(root.querySelector('[data-testid="abrir-como-se-calcula"]')?.textContent).toContain('¿Cómo se calcula?');
+			expect(root.querySelector('[data-testid="abrir-menu-fecha"]')).not.toBeNull();
+			expect(root.querySelector('.toolbar')?.textContent).not.toContain('Editar corte');
+			expect(root.textContent).not.toContain('Foto histórica');
+		});
+
+		it('«⋯» ofrece «Cambiar fecha de corte» y al elegirla abre el popover de edición', async () => {
+			panelApi.panel.mockReturnValue(of(BASE));
+			const { root, detect } = await montar();
+
+			(root.querySelector('[data-testid="abrir-menu-fecha"]') as HTMLButtonElement).click();
+			await detect();
+			const item = document.querySelector('[data-testid="abrir-editar-corte"]') as HTMLButtonElement;
+			expect(item?.textContent).toContain('Cambiar fecha de corte');
+
+			item.click();
+			await detect();
+
+			expect(document.querySelector('[data-testid="edit-fecha"]')).not.toBeNull();
 		});
 
 		it('los botones del encabezado reflejan aria-expanded y abren un popover', async () => {

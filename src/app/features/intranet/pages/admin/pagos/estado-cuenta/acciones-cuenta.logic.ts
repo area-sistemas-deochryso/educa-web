@@ -75,7 +75,7 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
 	AJUSTE_EXCEDE_SALDO: 'El ajuste no puede superar lo que le queda por pagar al cargo (sin contar el recargo).',
 	AJUSTE_NO_ENCONTRADO: 'El ajuste ya no existe. Se recargó la cuenta.',
 	AJUSTE_YA_ANULADO: 'El ajuste ya estaba anulado. Se recargó la cuenta.',
-	PAGO_CARGO_NO_APLICABLE: 'Un cargo sin dato confirmado no admite ajustes.',
+	PAGO_CARGO_NO_APLICABLE: 'Un cargo por confirmar no admite ajustes.',
 };
 
 const MENSAJE_COMPETENCIA = 'Otra persona modificó esta cuenta al mismo tiempo. Se recargó la cuenta: revísala y vuelve a intentarlo.';

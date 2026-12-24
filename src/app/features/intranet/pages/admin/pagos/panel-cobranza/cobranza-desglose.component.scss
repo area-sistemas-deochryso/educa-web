@@ -1,35 +1,37 @@
 @use '../styles/pagos' as pagos;
 
-.grid {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: 1rem;
-	align-items: stretch;
+// «Otros datos»: una tarjeta sencilla al final del panel, con menos protagonismo que las tarjetas de cobranza.
+.otros {
+	&__titulo {
+		margin: 0 0 0.5rem;
+		font-size: 0.9375rem;
+		font-weight: 600;
+		color: var(--text-color-secondary);
+	}
 
-	@media (min-width: 900px) {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	&__cuerpo {
+		@include pagos.card;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
+		box-sizing: border-box;
+
+		@media (min-width: 900px) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 2rem;
+		}
 	}
 }
 
-.card {
-	@include pagos.card;
-	height: 100%;
-	box-sizing: border-box;
-
-	h3 {
-		@include pagos.card-title;
-	}
-
-	&__cabecera {
+.dato {
+	h4 {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		justify-content: space-between;
 		gap: 0.5rem;
-
-		h3 {
-			margin-bottom: 0.5rem;
-		}
+		margin: 0 0 0.5rem;
+		font-size: 0.9375rem;
+		font-weight: 600;
 	}
 
 	a {
@@ -37,6 +39,7 @@
 		align-items: center;
 		min-height: 2.75rem;
 		font-weight: 600;
+		color: var(--pagos-link-color);
 	}
 }
 
@@ -85,7 +88,7 @@
 
 .big {
 	margin: 0;
-	font-size: 2rem;
+	font-size: 1.5rem;
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
 }

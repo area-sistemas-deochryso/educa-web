@@ -59,13 +59,18 @@ export class ConsistenciaComponent implements OnInit {
 	protected readonly esMovil = injectIsMobile(CORTE_TARJETAS);
 	protected readonly soles = formatSoles;
 
+	/** «—» mientras esa lista no se abrió: la cifra se carga al abrir su pestaña. */
+	protected cifra(valor: number | null): string {
+		return valor === null ? '—' : String(valor);
+	}
+
 	protected readonly nombreConcepto = etiquetaConcepto;
 	protected readonly iniciales = getPersonInitials;
 
 	/** Recarga con datos ya en pantalla (la primera carga tiene su esqueleto): se dice y no se actúa sobre filas viejas. */
 	protected readonly actualizando = computed(() => this.facade.loading() && !!this.facade.cargada() && !this.facade.error());
 
-	/** La respuesta vigente llegó sin filas: «Descargar lista» queda deshabilitado y se explica. */
+	/** La respuesta vigente llegó sin filas: «Descargar Excel» queda deshabilitado y se explica. */
 	protected readonly sinContenido = computed(
 		() => !this.facade.loading() && !this.facade.error() && !!this.facade.cargada() && this.facade.total() === 0,
 	);

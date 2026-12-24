@@ -39,7 +39,7 @@ export class SinDatoTarjetasComponent {
 		return [
 			...dni,
 			{ label: 'Salón', value: fila.salon },
-			{ label: 'Cargos sin dato', value: String(fila.cargos) },
+			{ label: 'Cargos', value: String(fila.cargos) },
 		];
 	}
 }

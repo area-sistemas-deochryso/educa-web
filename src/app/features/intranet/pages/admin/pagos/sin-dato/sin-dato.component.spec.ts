@@ -232,12 +232,12 @@ describe('SinDatoComponent — estados (A5a-P05, P06, P07)', () => {
 		expect(el.querySelector('[role="status"].sr-only')?.textContent?.trim()).toBe('');
 	});
 
-	it('sin resultados con filtro ofrece «Quitar filtros», que consulta sin filtros y deja «Confirmar en bloque…» activo', () => {
+	it('sin resultados con filtro ofrece «Quitar filtros», que consulta sin filtros y deja «Confirmar varios a la vez…» activo', () => {
 		const sinDato = vi.fn().mockReturnValueOnce(of(vacio)).mockReturnValueOnce(of(respuesta));
 		const { fixture, el } = crear({ buscar: 'zzz' }, sinDato);
 
 		expect(el.querySelector('[data-testid="sin-resultados"]')?.textContent).toContain('Sin resultados para el filtro aplicado.');
-		const confirmarEnBloque = Array.from(el.querySelectorAll('.sin-dato__acciones button')).find((b) => b.textContent?.includes('Confirmar en bloque'));
+		const confirmarEnBloque = Array.from(el.querySelectorAll('.sin-dato__acciones button')).find((b) => b.textContent?.includes('Confirmar varios a la vez'));
 		expect(confirmarEnBloque?.hasAttribute('disabled')).toBe(false);
 
 		const quitar = Array.from(el.querySelectorAll('[data-testid="sin-resultados"] button')).find((b) => b.textContent?.includes('Quitar filtros')) as HTMLElement;
@@ -251,19 +251,19 @@ describe('SinDatoComponent — estados (A5a-P05, P06, P07)', () => {
 	it('sin resultados y sin filtros no ofrece «Quitar filtros»', () => {
 		const { el } = crear({}, vi.fn(() => of(vacio)));
 
-		expect(el.querySelector('[data-testid="sin-resultados"]')?.textContent).toContain('No hay cargos sin dato.');
+		expect(el.querySelector('[data-testid="sin-resultados"]')?.textContent).toContain('No hay cargos por confirmar.');
 		expect(el.querySelector('[data-testid="sin-resultados"] button')).toBeNull();
 	});
 });
 
-describe('SinDatoComponent — «Confirmar en bloque…» desde el salón filtrado (A5a-P03)', () => {
+describe('SinDatoComponent — «Confirmar varios a la vez…» desde el salón filtrado (A5a-P03)', () => {
 	function abrir(salonId: number | null) {
 		const { fixture } = crear();
 		const dialogo = fixture.debugElement.query(By.directive(ConfirmarLoteDialogComponent)).componentInstance as ConfirmarLoteDialogComponent;
 		const abrirDialogo = vi.spyOn(dialogo, 'open').mockImplementation(() => undefined);
 		fixture.debugElement.injector.get(SinDatoFacade).salonId.set(salonId);
 		const boton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.sin-dato__acciones button')).find((b) =>
-			b.textContent?.includes('Confirmar en bloque'),
+			b.textContent?.includes('Confirmar varios a la vez'),
 		) as HTMLElement;
 		boton.click();
 		return abrirDialogo;
@@ -275,5 +275,28 @@ describe('SinDatoComponent — «Confirmar en bloque…» desde el salón filtra
 
 	it('sin salón filtrado, el diálogo se abre sin salón, como siempre', () => {
 		expect(abrir(null)).toHaveBeenCalledWith(null);
+	});
+});
+
+describe('SinDatoComponent — cuadro de las dos salidas', () => {
+	it('muestra desde el inicio «Debe», «Saldado antes del arranque» y la regla de mientras no se confirmen', () => {
+		const { el } = crear({}, vi.fn(() => of(vacio)));
+
+		const cuadro = el.querySelector('[data-testid="cuadro-salidas"]')?.textContent ?? '';
+		expect(cuadro).toContain('Debe');
+		expect(cuadro).toContain('Saldado antes del arranque');
+		expect(cuadro).toContain('Mientras no se confirmen: no cuentan como deuda, no tienen recargo y no admiten pagos.');
+	});
+
+	it('el texto visible ya no dice «sin dato»', () => {
+		const { el } = crear();
+
+		expect((el.textContent ?? '').toLowerCase()).not.toContain('sin dato');
+	});
+
+	it('el botón por fila dice «Confirmar…»', () => {
+		const { el } = crear();
+
+		expect(el.querySelector('[data-testid="confirmar-alumno"]')?.textContent).toContain('Confirmar…');
 	});
 });

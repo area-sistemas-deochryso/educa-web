@@ -1,10 +1,18 @@
-<section class="importacion" aria-label="Importar saldos, pagos y descuentos">
+<section class="importacion" aria-label="Importar desde Excel: saldos, pagos y descuentos">
 	<div class="importacion__banner" role="note">
 		<i class="pi pi-info-circle" aria-hidden="true"></i>
-		<p>
-			Carga inicial desde la plantilla de Excel: saldos, pagos hechos antes del arranque y descuentos. Antes de importar, los cargos del año
-			tienen que existir (pantalla «Configurar año»). Nada se guarda hasta que confirmes, y volver a subir el mismo archivo no duplica nada.
-		</p>
+		<div class="importacion__aviso">
+			<p>Carga inicial desde la plantilla de Excel: saldos, pagos hechos antes del arranque y descuentos.</p>
+			<ol class="importacion__orden" aria-label="Orden de trabajo" data-testid="orden-importacion">
+				<li><a routerLink="/intranet/admin/pagos/configurar-anio">Configurar año</a></li>
+				<li aria-current="step"><strong>Importar desde Excel</strong></li>
+				<li><a routerLink="/intranet/admin/pagos/sin-dato">Cargos por confirmar</a></li>
+			</ol>
+			<p>
+				Antes de importar, los cargos del año tienen que existir (se generan en «Configurar año»). Nada se guarda hasta que confirmes, y volver
+				a subir el mismo archivo no duplica nada.
+			</p>
+		</div>
 	</div>
 
 	<div class="seccion">

@@ -125,7 +125,7 @@ describe('meses-pagados.logic · fila de un alumno (A4-P02, A4-P03)', () => {
 	it('el texto de la celda lleva el saldo solo cuando hay algo por pagar', () => {
 		expect(textoCelda(celda('Pagado'))).toBe('Pagado');
 		expect(textoCelda(celda('Vencida', 120))).toMatch(/^Vencida · .*120/);
-		expect(textoCelda(celda('SinDato'))).toBe('Sin dato');
+		expect(textoCelda(celda('SinDato'))).toBe('Por confirmar');
 	});
 });
 

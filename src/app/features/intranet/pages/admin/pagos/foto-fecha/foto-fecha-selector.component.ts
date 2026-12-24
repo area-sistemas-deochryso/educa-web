@@ -3,14 +3,14 @@ import { FormsModule } from '@angular/forms';
 
 import type { PagoCorte } from '@data/models';
 import { EduSelectButton } from '@edu-ui';
-import { HOY, esFechaFutura, fechaCorta, nombreMes, ordenarCortes } from '../panel-cobranza/panel-cobranza.logic';
+import { HOY, esFechaFutura, fechaConAnio, fechaCorta, nombreMes, ordenarCortes } from '../panel-cobranza/panel-cobranza.logic';
 import { formatFechaConDia } from '../utils/pagos-format.util';
 
 /**
- * Selector «A hoy / Al corte» compartido por el panel y «Meses pagados» (INV-PG10: misma regla de cortes).
+ * Selector «Hoy / Un corte pasado» compartido por el panel y «Meses pagados» (INV-PG10: misma regla de cortes).
  * Presentacional: `seleccion` es `HOY` o una fecha ISO de corte; el padre guarda el valor y carga los cortes.
- * `variante="chips"` (panel de cobranza): un solo control con «Hoy» y los cortes que ya llegaron, sin la fila «Foto al…»;
- * la fecha de la foto la muestra el encabezado del padre. «Meses pagados» sigue con la variante por defecto.
+ * `variante="chips"` (panel de cobranza): un solo control con «Hoy» y los cortes que ya llegaron, con el rótulo «Situación al <fecha>»,
+ * que ya dice la fecha de la foto. «Meses pagados» sigue con la variante por defecto.
  */
 @Component({
 	selector: 'app-foto-fecha-selector',
@@ -18,8 +18,10 @@ import { formatFechaConDia } from '../utils/pagos-format.util';
 	imports: [FormsModule, EduSelectButton],
 	template: `
 		@if (variante() === 'chips') {
-			<div class="foto__chips" role="group" aria-label="Foto al">
-				<span class="foto__chips-etiqueta" aria-hidden="true">Foto al</span>
+			<div class="foto__chips" role="group" [attr.aria-label]="'Situación al ' + formatFecha(fechaVisible())">
+				<span class="foto__chips-etiqueta" data-testid="fecha-foto" aria-hidden="true">
+					Situación al <strong>{{ fechaConAnio(fechaVisible()) }}</strong>
+				</span>
 				<button
 					type="button"
 					class="foto__chip"
@@ -51,7 +53,7 @@ import { formatFechaConDia } from '../utils/pagos-format.util';
 			[allowEmpty]="false"
 			[ngModel]="modo()"
 			(ngModelChange)="onModo($event)"
-			aria-label="Tipo de foto"
+			aria-label="Fecha"
 		/>
 
 		@if (modo() === 'corte') {
@@ -92,13 +94,14 @@ export class FotoFechaSelectorComponent {
 	readonly seleccionChange = output<string>();
 
 	protected readonly modoOpciones = [
-		{ label: 'Al corte', value: 'corte' },
-		{ label: 'A hoy', value: 'hoy' },
+		{ label: 'Un corte pasado', value: 'corte' },
+		{ label: 'Hoy', value: 'hoy' },
 	];
 	protected readonly hoyValue = HOY;
 	protected readonly nombreMes = nombreMes;
 	protected readonly formatFecha = formatFechaConDia;
 	protected readonly fechaCorta = fechaCorta;
+	protected readonly fechaConAnio = fechaConAnio;
 
 	/** Último corte mirado: «Al corte» vuelve a él tras pasar por «A hoy». */
 	private readonly ultimoCorte = signal<string | null>(null);
@@ -123,7 +126,7 @@ export class FotoFechaSelectorComponent {
 		this.seleccionChange.emit(value);
 	}
 
-	/** «A hoy» = sin fecha; «Al corte» = el último corte mirado o, si no hay, el más reciente que ya llegó. */
+	/** «Hoy» = sin fecha; «Un corte pasado» = el último corte mirado o, si no hay, el más reciente que ya llegó. */
 	protected onModo(modo: string): void {
 		if (modo === 'hoy') {
 			this.seleccionChange.emit(HOY);

@@ -21,7 +21,7 @@ export const ESTADO_VISUAL: Record<MesesPagadosEstado, EstadoVisual> = {
 	Vencida: { texto: 'Vencida', icono: 'pi pi-exclamation-circle', clase: 'vencida', descripcion: 'Pasó el vencimiento y falta pagar' },
 	EnPlazo: { texto: 'En plazo', icono: 'pi pi-clock', clase: 'en-plazo', descripcion: 'Aún no vence' },
 	Pendiente: { texto: 'Pendiente', icono: 'pi pi-circle', clase: 'pendiente', descripcion: 'Por pagar y sin fecha de vencimiento (matrícula, inscripción, útiles)' },
-	SinDato: { texto: 'Sin dato', icono: 'pi pi-question-circle', clase: 'sin-dato', descripcion: 'No se sabe si se pagó: no cuenta como deuda' },
+	SinDato: { texto: 'Por confirmar', icono: 'pi pi-question-circle', clase: 'sin-dato', descripcion: 'Cargo por confirmar: no se sabe si se pagó y no cuenta como deuda' },
 	SinCargo: { texto: 'Sin cargo', icono: 'pi pi-minus-circle', clase: 'sin-cargo', descripcion: 'No hay cargo de este concepto' },
 	NoAplica: { texto: 'No aplica', icono: 'pi pi-ban', clase: 'no-aplica', descripcion: 'Inscripción de un alumno que no es nuevo' },
 };

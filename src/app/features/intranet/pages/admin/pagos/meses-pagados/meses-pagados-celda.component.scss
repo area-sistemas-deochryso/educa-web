@@ -43,7 +43,7 @@
 		--celda-color: var(--yellow-600, #ca8a04);
 	}
 
-	// «Sin dato» no es deuda ni pago: borde punteado para que no se confunda con ninguno.
+	// «Por confirmar» no es deuda ni pago: borde punteado para que no se confunda con ninguno.
 	&--sin-dato {
 		--celda-color: var(--purple-500);
 		border-style: dashed;

@@ -4,6 +4,7 @@ import type { RegistrarPagoPayload, RepartoAplicacion } from '@data/models';
 import {
 	armarPayload,
 	camposFaltantes,
+	nombreCortoFaltante,
 	camposObligatoriosFaltantes,
 	claveParaEnvio,
 	comprobanteSugerido,
@@ -257,6 +258,19 @@ describe('camposObligatoriosFaltantes (A1-P09)', () => {
 	});
 });
 
+describe('nombreCortoFaltante', () => {
+	it('da el nombre corto de cada obligatorio para la barra «Faltan: …»', () => {
+		expect((['monto', 'fecha', 'medio', 'hora', 'banco', 'comprobante'] as const).map(nombreCortoFaltante)).toEqual([
+			'monto',
+			'fecha',
+			'medio',
+			'hora',
+			'banco de origen',
+			'comprobante',
+		]);
+	});
+});
+
 describe('camposFaltantes', () => {
 	const completo: DatosParaValidar = {
 		monto: 100,
@@ -391,6 +405,8 @@ describe('cobro rápido de matrícula', () => {
 		expect(sinDato.cobrables).toEqual([]);
 		expect(sinDato.sinConfirmar).toHaveLength(1);
 		expect(mensajeSinConfirmar(sinDato.sinConfirmar)).toContain('«Matrícula»');
+		expect(mensajeSinConfirmar(sinDato.sinConfirmar)).toContain('«Cargos por confirmar»');
+		expect(mensajeSinConfirmar(sinDato.sinConfirmar)).not.toContain('Sin dato');
 	});
 
 	it('mensajeCargoNoAplicable nombra el cargo si es uno solo y lista candidatos si son varios', () => {

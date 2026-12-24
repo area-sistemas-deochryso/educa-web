@@ -72,12 +72,25 @@ describe('FichasListaComponent', () => {
 		expect(facade.reload).toHaveBeenCalledTimes(1);
 	});
 
-	it('trae la guía de ayuda del flujo, plegada', () => {
-		const ayuda = host().querySelector('details.fichas__ayuda') as HTMLDetailsElement;
+	it('trae la guía de ayuda como desplegable, plegada por defecto', () => {
+		const toggle = host().querySelector('[data-testid="ayuda-toggle"]') as HTMLButtonElement;
 
-		expect(ayuda).not.toBeNull();
-		expect(ayuda.open).toBe(false);
-		expect(ayuda.querySelector('summary')?.textContent).toContain('¿Cómo se llena la ficha?');
+		expect(toggle.textContent).toContain('¿Cómo se llena la ficha?');
+		expect(toggle.getAttribute('aria-expanded')).toBe('false');
+		expect(host().querySelector('[data-testid="ayuda-contenido"]')).toBeNull();
+	});
+
+	it('al pulsar la ayuda se despliega con su contenido y vuelve a plegarse', () => {
+		const toggle = host().querySelector('[data-testid="ayuda-toggle"]') as HTMLButtonElement;
+
+		toggle.click();
+		fixture.detectChanges();
+		expect(toggle.getAttribute('aria-expanded')).toBe('true');
+		expect(host().querySelector('[data-testid="ayuda-contenido"]')?.textContent).toContain('Nueva ficha');
+
+		toggle.click();
+		fixture.detectChanges();
+		expect(host().querySelector('[data-testid="ayuda-contenido"]')).toBeNull();
 	});
 
 	it('muestra el aviso de error con «Reintentar» cuando la lista falla', () => {

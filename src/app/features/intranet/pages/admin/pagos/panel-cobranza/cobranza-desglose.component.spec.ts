@@ -31,6 +31,15 @@ describe('CobranzaDesgloseComponent', () => {
 		expect(el.querySelector('[data-testid="asistencia"]')?.textContent).toContain('128 de 200');
 	});
 
+	it('agrupa todo bajo «Otros datos»: una sola tarjeta con los niveles y la asistencia', () => {
+		const el = montar(false);
+
+		expect(el.querySelector('#h-otros')?.textContent).toContain('Otros datos');
+		expect(el.querySelectorAll('.otros__cuerpo')).toHaveLength(1);
+		expect(el.querySelector('.otros__cuerpo')?.textContent).toContain('Al día por nivel');
+		expect(el.querySelector('.otros__cuerpo')?.textContent).toContain('Asistieron');
+	});
+
 	it('con parámetros dibuja «Al día por nivel» y no la tarjeta de sin cargos', () => {
 		const el = montar(false);
 
@@ -46,5 +55,6 @@ describe('CobranzaDesgloseComponent', () => {
 		expect(tarjeta?.querySelector('.big')?.textContent).toBe('119');
 		expect(tarjeta?.textContent).toContain('Inicial');
 		expect(tarjeta?.querySelector('a')?.getAttribute('href')).toBe('/intranet/admin/pagos/consistencia');
+		expect(tarjeta?.querySelector('a')?.textContent).toContain('Revisar');
 	});
 });

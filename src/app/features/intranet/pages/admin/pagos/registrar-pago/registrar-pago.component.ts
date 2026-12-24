@@ -1,6 +1,7 @@
+/* eslint-disable max-lines -- Razón: orquestador único del formulario «Registrar pago» (alumno, reparto, datos del pago, barra de confirmación). Ya estaba en el límite (300) antes del rediseño de Pagos; los pasos, «Más datos» y los faltantes ya viven aparte en registrar-pago.pasos.ts y partir el resto separaría estado que se valida junto. */
 // #region Imports
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, type ElementRef, Injector, afterNextRender, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -22,9 +23,11 @@ import { PAYMENT_METHODS } from './payment-receipt.logic';
 import { PaymentReceiptService } from './payment-receipt.service';
 import { RegistrarPagoFacade } from './registrar-pago.facade';
 import { StudentAccountService } from './student-account.service';
+import { crearPasosRegistro } from './registrar-pago.pasos';
 import { SuggestedTextSelection } from './suggested-text-selection';
 import {
 	COMPROBANTE_EFECTIVO,
+	type CampoObligatorio,
 	type CampoPago,
 	type ConceptoCobroRapido,
 	camposFaltantes,
@@ -85,6 +88,7 @@ export class RegistrarPagoComponent {
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly injector = inject(Injector);
 	private readonly document = inject(DOCUMENT);
+	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 	/** Aviso del rechazo del registro: se trae a la vista al aparecer (A1-P07). */
 	private readonly avisoRegistro = viewChild<ElementRef<HTMLElement>>('avisoRegistro');
 
@@ -102,6 +106,8 @@ export class RegistrarPagoComponent {
 
 	/** Alumno elegido en el buscador (o el precargado por la ruta); el autocomplete lo muestra como texto. */
 	protected readonly seleccionado = signal<EstudianteBusqueda | null>(null);
+	/** «Cambiar alumno»: con un alumno elegido, vuelve a mostrar el buscador (no borra nada hasta elegir a otro). */
+	protected readonly cambiandoAlumno = signal(false);
 
 	protected readonly monto = signal<number | null>(null);
 	protected readonly fecha = signal<Date | null>(new Date());
@@ -231,12 +237,45 @@ export class RegistrarPagoComponent {
 		return this.facade.hayPropuesta() || estado === 'failed' || (estado === 'idle' && this.puedeProponer());
 	});
 
+	// #region Pasos y «Más datos»
+	/** Hay algo escrito en los opcionales. */
+	private readonly hayMasDatos = computed(
+		() => this.hora() !== null || this.banco().trim() !== '' || this.operacion().trim() !== '' || this.observaciones().trim() !== '',
+	);
+	private readonly pasos = crearPasosRegistro({
+		alumnoElegido: computed(() => this.facade.estudiante() !== null),
+		cargandoFamilia: this.facade.loadingFamilia,
+		alumnosMarcados: computed(() => this.facade.idsSeleccionados().length),
+		requisitos: this.requisitos,
+		invalidos: this.invalidos,
+		hayMasDatos: this.hayMasDatos,
+		datos: this.datosParaValidar,
+		guardando: this.facade.guardando,
+		fechaInvalida: this.fechaBorradorInvalido,
+	});
+	protected readonly alumnoListo = this.pasos.alumnoListo;
+	protected readonly cubreListo = this.pasos.cubreListo;
+	protected readonly pasoActual = this.pasos.pasoActual;
+	protected readonly masDatosAbierto = this.pasos.masDatosAbierto;
+	protected readonly alternarMasDatos = this.pasos.alternarMasDatos;
+	protected readonly faltantesCampos = this.pasos.faltantesCampos;
+	protected readonly mostrarFaltantes = this.pasos.mostrarFaltantes;
+
+	/** Lleva el foco al campo que falta (el desplegable ya está abierto si el campo vive ahí). */
+	protected irACampo(campo: CampoObligatorio): void {
+		const destino = this.host.nativeElement.querySelector<HTMLElement>(
+			`[data-campo="${campo}"] input:not([type="hidden"]), [data-campo="${campo}"] [role="combobox"]`,
+		);
+		destino?.focus();
+	}
+	// #endregion
+
 	/** Por qué «Registrar pago» está deshabilitado. `null` = habilitado o guardando. */
 	protected readonly motivoBloqueo = computed(() => {
 		if (this.facade.guardando()) return null;
 		if (this.fechaBorradorInvalido()) return FECHA_INVALIDA;
-		const faltan = this.faltantes();
-		if (faltan.length > 0) return `Falta completar: ${faltan.join(', ')}.`;
+		const faltan = this.faltantesCampos();
+		if (faltan.length > 0) return `Faltan: ${this.faltantesCampos().map((f) => f.nombre).join(', ')}`;
 		if (this.facade.loadingFamilia()) return 'Cargando grupo familiar…';
 		if (this.facade.idsSeleccionados().length === 0) return 'Marca al menos un alumno.';
 		const motivo = allocationBlockReason(this.estadoReparto());
@@ -299,6 +338,7 @@ export class RegistrarPagoComponent {
 
 	protected siguienteAlumno(): void {
 		this.seleccionado.set(null);
+		this.cambiandoAlumno.set(false);
 		this.limpiarDatosDelPago();
 		this.constancia.limpiarError();
 		this.facade.siguienteAlumno();
@@ -325,6 +365,7 @@ export class RegistrarPagoComponent {
 		this.comprobante.set(medio ? comprobanteSugerido(medio, '') : '');
 		this.hoy.set(new Date());
 		this.tocados.set(new Set());
+		this.pasos.reiniciarMasDatos();
 	}
 
 	protected elegirEstudiante(estudiante: EstudianteBusqueda): void {
@@ -338,6 +379,7 @@ export class RegistrarPagoComponent {
 	 */
 	private fijarAlumno(estudiante: EstudianteBusqueda, concepto: ConceptoCobroRapido | null = null): void {
 		const actual = this.facade.estudiante();
+		this.cambiandoAlumno.set(false);
 		// Tras un resultado desconocido, volver a elegir al mismo alumno no toca el intento ni sus datos (T06).
 		if (this.facade.guardando() || (this.facade.resultadoIncierto() && actual?.id === estudiante.estudianteId)) return;
 		if (actual && (actual.id !== estudiante.estudianteId || this.facade.pagoRegistrado() !== null)) {

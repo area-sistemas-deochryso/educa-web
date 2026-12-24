@@ -60,14 +60,13 @@
 									[class.paso__numero--listo]="paso.terminado"
 									aria-hidden="true"
 								>
-									@if (paso.terminado) {
-										<i class="pi pi-check"></i>
-									} @else {
-										{{ paso.numero }}
-									}
+									{{ paso.numero }}
 								</span>
 								<span class="paso__cuerpo">
 									<span class="paso__encabezado">
+										@if (paso.terminado) {
+											<i class="pi pi-check paso__check" aria-hidden="true"></i>
+										}
 										<span class="paso__titulo">{{ paso.titulo }}</span>
 										<edu-tag [value]="paso.etiqueta" [severity]="paso.severidad" />
 									</span>

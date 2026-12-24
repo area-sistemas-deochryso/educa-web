@@ -1,39 +1,5 @@
 <div class="panel">
 	<header class="toolbar">
-		<p class="toolbar__fecha" data-testid="fecha-foto">
-			Foto histórica al <strong>{{ fechaLabel() }}</strong>
-			@if (seleccion() === hoyValue) {
-				(hoy)
-			}
-		</p>
-
-		<div class="toolbar__acciones">
-			<button
-				#botonEditar
-				type="button"
-				class="accion"
-				data-testid="abrir-editar-corte"
-				aria-haspopup="dialog"
-				[attr.aria-expanded]="editAbierto()"
-				(click)="editPop.toggle($event)"
-			>
-				<i class="pi pi-pencil" aria-hidden="true"></i>
-				Editar corte
-			</button>
-			<button
-				#botonCalculo
-				type="button"
-				class="accion"
-				data-testid="abrir-como-se-calcula"
-				aria-haspopup="dialog"
-				[attr.aria-expanded]="calcAbierto()"
-				(click)="calcPop.toggle($event)"
-			>
-				<i class="pi pi-info-circle" aria-hidden="true"></i>
-				Cómo se calcula
-			</button>
-		</div>
-
 		<app-foto-fecha-selector
 			class="toolbar__foto"
 			variante="chips"
@@ -42,12 +8,49 @@
 			[hoy]="hoy"
 			(seleccionChange)="onSelect($event)"
 		/>
+
+		<div class="toolbar__acciones">
+			<button
+				#botonCalculo
+				type="button"
+				class="enlace"
+				data-testid="abrir-como-se-calcula"
+				aria-haspopup="dialog"
+				[attr.aria-expanded]="calcAbierto()"
+				(click)="calcPop.toggle($event)"
+			>
+				¿Cómo se calcula?
+			</button>
+			<button
+				#botonMas
+				type="button"
+				class="accion accion--icono"
+				data-testid="abrir-menu-fecha"
+				aria-label="Más opciones de la fecha"
+				aria-haspopup="dialog"
+				[attr.aria-expanded]="menuAbierto() || editAbierto()"
+				(click)="menuPop.toggle($event)"
+			>
+				<i class="pi pi-ellipsis-h" aria-hidden="true"></i>
+			</button>
+		</div>
 	</header>
 
-	<edu-popover #editPop appendTo="body" (onShow)="abrirEdicion()" (onHide)="cerrarPopover(editAbierto, botonEditar)">
+	<edu-popover #menuPop appendTo="body" (onShow)="menuAbierto.set(true)" (onHide)="cerrarMenu(botonMas)">
+		<ng-template>
+			<div class="menu">
+				<button type="button" class="menu__item" data-testid="abrir-editar-corte" (click)="cambiarCorte(menuPop, editPop, botonMas)">
+					<i class="pi pi-pencil" aria-hidden="true"></i>
+					Cambiar fecha de corte
+				</button>
+			</div>
+		</ng-template>
+	</edu-popover>
+
+	<edu-popover #editPop appendTo="body" (onShow)="abrirEdicion()" (onHide)="cerrarPopover(editAbierto, botonMas)">
 		<ng-template>
 			<form class="edit" aria-labelledby="h-editar-corte" (submit)="$event.preventDefault(); saveCorte()">
-				<h2 id="h-editar-corte" class="edit__titulo">Editar fecha de corte</h2>
+				<h2 id="h-editar-corte" class="edit__titulo">Cambiar fecha de corte</h2>
 				<p class="edit__warn" role="note">
 					Editar un corte cambia a propósito la foto de ese mes: los cortes ya presentados con esa fecha dejarán de
 					coincidir.
@@ -97,16 +100,14 @@
 		</ng-template>
 	</edu-popover>
 
-	@if (esMovil()) {
-		<button type="button" class="salto" data-testid="ir-a-deben" (click)="irALista()">
-			<i class="pi pi-arrow-down" aria-hidden="true"></i>
-			Ir a ¿Quiénes deben?
-		</button>
-	}
-
 	@switch (state().status) {
 		@case ('loading') {
 			<div class="skeletons" role="status" aria-busy="true" aria-label="Cargando el panel de cobranza">
+				<div class="skeletons__fila skeletons__fila--3">
+					@for (i of [1, 2, 3]; track i) {
+						<edu-skeleton height="5.5rem" />
+					}
+				</div>
 				<div class="skeletons__fila skeletons__fila--4">
 					@for (i of [1, 2, 3, 4]; track i) {
 						<edu-skeleton height="6.5rem" />
@@ -116,11 +117,8 @@
 					<edu-skeleton height="14rem" />
 					<edu-skeleton height="14rem" />
 				</div>
-				<div class="principal">
-					<edu-skeleton height="8rem" />
-					<edu-skeleton height="8rem" />
-				</div>
-				<edu-skeleton height="3rem" />
+				<edu-skeleton height="12rem" />
+				<edu-skeleton height="8rem" />
 			</div>
 		}
 		@case ('error') {
@@ -146,6 +144,51 @@
 						<i class="pi pi-arrow-right" aria-hidden="true"></i>
 					</a>
 				</section>
+			}
+
+			<section class="hoy" aria-labelledby="h-para-hoy" data-testid="para-hoy">
+				<h2 id="h-para-hoy" class="hoy__titulo">Para hoy</h2>
+				<div class="hoy__tarjetas">
+					@if (!p.anioSinParametros) {
+						<article class="hoy__tarjeta" data-testid="hoy-deuda">
+							@if (p.conteos.conDeuda > 0) {
+								<p class="hoy__cifra">
+									{{ p.conteos.conDeuda }} {{ p.conteos.conDeuda === 1 ? 'alumno con deuda' : 'alumnos con deuda' }}
+								</p>
+								<p class="hoy__detalle">{{ soles(p.dinero.saldoVencido) }} vencidos</p>
+								<a class="hoy__accion" routerLink="/intranet/admin/pagos/deben" [queryParams]="paramsFecha()">
+									Ver quiénes deben
+								</a>
+							} @else {
+								<p class="hoy__cifra">Nadie debe a esta fecha</p>
+								<p class="hoy__detalle">No hay deuda vencida.</p>
+							}
+						</article>
+					}
+
+					<article class="hoy__tarjeta" data-testid="hoy-por-confirmar">
+						@if (p.conteos.conDatosSinConfirmar > 0) {
+							<p class="hoy__cifra">
+								{{ p.conteos.conDatosSinConfirmar }}
+								{{ p.conteos.conDatosSinConfirmar === 1 ? 'cargo por confirmar' : 'cargos por confirmar' }}
+							</p>
+							<p class="hoy__detalle">No cuentan como deuda hasta que los confirmes</p>
+							<a class="hoy__accion" routerLink="/intranet/admin/pagos/sin-dato">Revisar</a>
+						} @else {
+							<p class="hoy__cifra">Sin cargos por confirmar</p>
+							<p class="hoy__detalle">Todos los cargos están confirmados.</p>
+						}
+					</article>
+
+					<article class="hoy__tarjeta" data-testid="hoy-registrar">
+						<p class="hoy__cifra">¿Llegó un pago?</p>
+						<p class="hoy__detalle">Anótalo y se reparte solo</p>
+						<a class="hoy__accion hoy__accion--principal" routerLink="/intranet/admin/pagos/registrar">Registrar pago</a>
+					</article>
+				</div>
+			</section>
+
+			@if (p.anioSinParametros) {
 				<app-cobranza-desglose
 					[porNivel]="p.porNivel"
 					[asistencia]="p.asistencia"
@@ -164,11 +207,21 @@
 					<app-cobranza-situacion [conteos]="p.conteos" />
 					<app-cobranza-antiguedad [aging]="p.aging" [dinero]="p.dinero" />
 				</div>
+
+				<section class="preview" aria-labelledby="h-preview" data-testid="los-que-mas-deben">
+					<div class="preview__cabecera">
+						<h3 id="h-preview" class="preview__titulo">Los que más deben</h3>
+						@if (totalDeben(); as total) {
+							<a class="preview__enlace" routerLink="/intranet/admin/pagos/deben" [queryParams]="paramsFecha()">
+								Ver los {{ total }} →
+							</a>
+						}
+					</div>
+					<app-quienes-deben [fecha]="fechaFoto()" [limite]="5" (totalAlumnosChange)="totalDeben.set($event)" />
+				</section>
+
 				<app-cobranza-desglose [porNivel]="p.porNivel" [asistencia]="p.asistencia" />
 			}
 		}
 	}
-
-	<!-- Sin parámetros no hay deuda que listar: el aviso de arriba es el único dueño del mensaje. -->
-	<app-quienes-deben #lista [hidden]="sinParametros()" [fecha]="fechaFoto()" />
 </div>

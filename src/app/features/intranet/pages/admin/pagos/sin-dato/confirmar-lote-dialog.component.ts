@@ -40,13 +40,13 @@ const TODOS_LOS_CONCEPTOS = { value: null, label: 'Todos los conceptos' };
 			[draggable]="false"
 			[resizable]="false"
 			[closable]="!facade.confirmando()"
-			header="Confirmar «sin dato» en bloque"
+			header="Confirmar varios a la vez"
 			[style]="{ width: '560px' }"
 			appendTo="body"
 		>
 			<div class="dialogo">
 				<p class="dialogo__nota">
-					Elige qué cargos «sin dato» confirmar. Además del año hace falta al menos un filtro: salón, concepto o cuotas.
+					Elige qué cargos por confirmar quieres confirmar. Además del año hace falta al menos un filtro: salón, concepto o cuotas.
 				</p>
 
 				<label class="campo">
@@ -110,7 +110,7 @@ const TODOS_LOS_CONCEPTOS = { value: null, label: 'Todos los conceptos' };
 				@if (facade.vistaPrevia(); as vp) {
 					<div class="vista-previa" aria-live="polite">
 						@if (vp.cargos === 0) {
-							<edu-message severity="info" text="No hay cargos «sin dato» con ese filtro." />
+							<edu-message severity="info" text="No hay cargos por confirmar con ese filtro." />
 						} @else {
 							<p class="vista-previa__resumen">
 								<strong>{{ resumen(vp.cargos, vp.alumnos) }}</strong>

@@ -35,7 +35,11 @@ describe('CobranzaIndicadoresComponent', () => {
 		expect(el.querySelector('[data-testid="alumnos-al-dia"]')?.textContent).toContain('57');
 		expect(el.querySelector('[data-testid="recaudacion-oportuna"]')?.textContent).toContain('75');
 		expect(el.textContent).toContain('8 de 14 con cargos');
-		expect(el.textContent).toContain('30 de 40 cuotas a tiempo');
+		expect(el.textContent).toContain('30 de 40 cuotas');
+		expect(el.textContent).toContain('Cobrado de lo vencido');
+		expect(el.textContent).toContain('que ya había que cobrar');
+		expect(el.textContent).toContain('Cuotas pagadas a tiempo');
+		expect(el.textContent).not.toContain('Recaudación oportuna');
 	});
 
 	it('un porcentaje null sale como «—», nunca NaN ni 0', () => {

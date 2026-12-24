@@ -26,3 +26,61 @@
 		@include pagos.hint;
 	}
 }
+
+// Leyenda en una línea, encima de la matriz; el detalle largo queda plegado.
+.leyenda-linea {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+
+	&__fila {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+	}
+
+	&__titulo {
+		color: var(--text-color);
+		font-size: 0.8125rem;
+		font-weight: 700;
+	}
+
+	&__lista {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem 0.625rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__detalle summary {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2rem;
+		color: var(--pagos-link-color, var(--primary-color));
+		font-size: 0.8125rem;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--primary-color);
+			outline-offset: 2px;
+		}
+	}
+
+	&__detalle .leyenda__lista {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+		gap: 0.375rem 1rem;
+		margin-top: 0.375rem;
+		padding: 0;
+		list-style: none;
+	}
+}
+
+.leyenda__nombre {
+	color: var(--text-color);
+	font-weight: 700;
+}

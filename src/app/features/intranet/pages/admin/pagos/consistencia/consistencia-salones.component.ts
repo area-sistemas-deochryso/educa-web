@@ -49,7 +49,7 @@ const MOTIVOS: Record<string, string> = {
 							<span class="grupo__total">{{ salon.total }} sin cargo</span>
 						}
 					</button>
-					<edu-button label="Generar cargos" icon="pi pi-plus" size="small" [outlined]="true" data-testid="generar-salon" (click)="abrir(salon)" />
+					<edu-button label="Generar cargos del salón" icon="pi pi-plus" size="small" [outlined]="true" data-testid="generar-salon" (click)="abrir(salon)" />
 				</div>
 				@if (abierto() === salon.salonId) {
 					@if (facade.errorAlumnos()) {
@@ -101,7 +101,7 @@ const MOTIVOS: Record<string, string> = {
 						<p aria-live="polite" data-testid="salon-vista-previa">
 							Se crearán <strong>{{ vp.aCrear }}</strong> cargos
 							@if (vp.nacenSinDato > 0) {
-								({{ vp.nacenSinDato }} nacen «sin dato»)
+								({{ vp.nacenSinDato }} quedan por confirmar)
 							}
 							· ya existen {{ vp.yaExisten }}.
 						</p>

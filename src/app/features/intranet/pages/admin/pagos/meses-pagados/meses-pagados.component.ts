@@ -46,7 +46,7 @@ export class MesesPagadosComponent {
 	protected readonly textoVacio = computed(() => mensajeSinResultados(this.facade.buscar()));
 	/** Lo que dice la barra plegada: salón, foto y, si hay, lo buscado. */
 	protected readonly resumenFiltros = computed(() => {
-		const foto = this.facade.seleccion() === HOY ? 'A hoy' : 'Al corte';
+		const foto = this.facade.seleccion() === HOY ? 'Hoy' : 'Un corte pasado';
 		const buscar = this.facade.buscar() ? ` · «${this.facade.buscar()}»` : '';
 		return `${this.facade.salonNombre() ?? 'Salón'} · ${foto}${buscar}`;
 	});

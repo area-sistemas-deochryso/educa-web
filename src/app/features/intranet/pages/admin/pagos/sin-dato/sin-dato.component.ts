@@ -10,6 +10,7 @@ import { TableSkeletonComponent } from '@intranet-shared/components';
 import type { SkeletonColumnDef } from '@intranet-shared/components';
 import type { SinDatoFila } from '@data/models';
 import { QuienesDebenFiltersComponent } from '../quienes-deben/quienes-deben-filters.component';
+import { DESENLACES } from '../utils/carga-inicial.logic';
 import { formatSoles } from '../utils/pagos-format.util';
 import { ConfirmarAlumnoDialogComponent } from './confirmar-alumno-dialog.component';
 import { ConfirmarLoteDialogComponent } from './confirmar-lote-dialog.component';
@@ -23,7 +24,7 @@ import { SinDatoTarjetasComponent } from './sin-dato-tarjetas.component';
 const CORTE_TARJETAS = '(max-width: 640px)';
 
 /**
- * «Sin dato»: cargos cuya deuda el colegio aún no confirmó, agrupados por alumno (INV-PG14).
+ * «Cargos por confirmar» (ruta `sin-dato`): cargos cuya deuda el colegio aún no confirmó, agrupados por alumno (INV-PG14).
  * Nunca muestran saldo ni recargo y no admiten pagos hasta confirmarse. Refleja hoy; no tiene fecha de corte.
  */
 @Component({
@@ -55,6 +56,8 @@ export class SinDatoComponent implements OnInit {
 
 	protected readonly esMovil = injectIsMobile(CORTE_TARJETAS);
 	protected readonly iniciales = getPersonInitials;
+	/** Las dos salidas de «Confirmar…», con las mismas frases del diálogo. */
+	protected readonly desenlaces = DESENLACES;
 
 	private readonly dialogoAlumno = viewChild.required(ConfirmarAlumnoDialogComponent);
 	/** Alumno con el detalle desplegado; solo uno a la vez. */

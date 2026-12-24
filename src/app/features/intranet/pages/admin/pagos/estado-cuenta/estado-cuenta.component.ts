@@ -6,7 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { getPersonInitials } from '@core/helpers';
 import type { CuentaAjuste, CuentaCargo, CuentaPago, EstudianteBusqueda, RegistrarAjustePayload } from '@data/models';
-import { EduAutoComplete, EduAvatar, EduButton, EduMessage, EduTag, EduTemplate } from '@edu-ui';
+import { EduAutoComplete, EduAvatar, EduButton, EduMenu, type EduMenuItem, EduMessage, EduTag, EduTemplate } from '@edu-ui';
 import { ErrorStateComponent, SkeletonLoaderComponent } from '@shared/components';
 import { etiquetaConcepto } from '@shared/utils';
 import { formatSoles } from '../utils/pagos-format.util';
@@ -25,6 +25,7 @@ import {
 	conceptoDe,
 	detalleAnulacion,
 	detalleDePago,
+	esSinDato,
 	etiquetaCargo,
 	etiquetaVigencia,
 	fechaOVacio,
@@ -57,7 +58,7 @@ const TIPOS_AJUSTE: Record<string, string> = {
 
 /**
  * «Estado de cuenta»: el alumno se elige con el buscador o llega por `/estado-cuenta/:estudianteId`
- * (desde «¿Quiénes deben?», «Sin dato» o el aviso de un pago en curso). Muestra cargos, pagos y ajustes, anulados incluidos.
+ * (desde «Quiénes deben», «Cargos por confirmar» o el aviso de un pago en curso). Muestra cargos, pagos y ajustes, anulados incluidos.
  */
 @Component({
 	selector: 'app-estado-cuenta',
@@ -70,6 +71,7 @@ const TIPOS_AJUSTE: Record<string, string> = {
 		EduAutoComplete,
 		EduAvatar,
 		EduButton,
+		EduMenu,
 		EduMessage,
 		EduTag,
 		EduTemplate,
@@ -115,11 +117,13 @@ export class EstadoCuentaComponent {
 		return c ? cuentaVacia(c) : false;
 	});
 
-	/** Cargos confirmados por urgencia; los «sin dato» aparte, en una fila plegable (A2-P03). */
+	/** Cargos confirmados por urgencia; los «por confirmar» aparte, en una fila plegable (A2-P03). */
 	protected readonly cargosVista = computed(() => separarSinDato(this.facade.cuenta()?.cargos ?? []));
 	protected readonly sinDatoAbierto = signal(false);
 	/** El botón llena su contenedor: en el móvil la cabecera lo apila a ancho completo (A2-P01). */
 	protected readonly anchoCompleto = { root: { style: 'width: 100%' } };
+	/** «Más acciones» anuncia que abre un menú; ocupa el ancho completo como el resto de la cabecera en móvil. */
+	protected readonly ptMasAcciones = { root: { style: 'width: 100%', 'aria-haspopup': 'menu' } };
 	protected readonly textoSinDato = textoSinDato;
 	protected readonly tituloCargo = conceptoDe;
 	protected readonly tituloPago = (p: CuentaPago): string => `Pago N.º ${p.pagoId}`;
@@ -128,22 +132,55 @@ export class EstadoCuentaComponent {
 		() => this.facade.cuenta()?.cargos.some((c) => c.anioSinParametros) ?? false,
 	);
 
-	protected readonly columnasCargos: ColumnaTabla<CuentaCargo>[] = [
-		{ key: 'concepto', label: 'Concepto', texto: conceptoDe, soloTabla: true },
-		{ key: 'vencimiento', label: 'Vence', sinSalto: true, texto: (c) => fechaOVacio(c.vencimiento), valor: (c) => c.vencimiento },
-		{ key: 'montoBase', label: 'Monto', numeric: true, texto: (c) => formatSoles(c.montoBase), valor: (c) => c.montoBase },
-		{ key: 'ajuste', label: 'Ajustes', numeric: true, texto: (c) => formatSoles(c.ajuste), valor: (c) => c.ajuste },
-		{
-			key: 'pagado',
-			label: 'Pagado',
-			numeric: true,
-			texto: (c) => formatSoles(c.pagadoBase + c.pagadoRecargo),
-			valor: (c) => c.pagadoBase + c.pagadoRecargo,
-		},
-		{ key: 'recargo', label: 'Recargo', numeric: true, texto: recargoDe, valor: (c) => (c.estado === 'SinDato' ? null : c.recargo) },
-		{ key: 'saldo', label: 'Saldo', numeric: true, destacada: true, texto: saldoDe, valor: (c) => (c.estado === 'SinDato' ? null : c.saldo) },
-		{ key: 'estado', label: 'Estado', texto: (c) => ESTADOS_CARGO[c.estado], etiqueta: etiquetaCargo },
-	];
+	/**
+	 * «Ajustes» y «Recargo» solo son columnas si alguna fila los tiene (distinto de 0): en el caso común la tabla queda en
+	 * seis columnas y «Estado» se ve sin desplazarse. Un cargo «por confirmar» no cuenta para el recargo (se muestra «—»).
+	 */
+	protected readonly columnasCargos = computed<ColumnaTabla<CuentaCargo>[]>(() => {
+		const cargos = this.facade.cuenta()?.cargos ?? [];
+		const conAjustes = cargos.some((c) => c.ajuste !== 0);
+		const conRecargo = cargos.some((c) => !esSinDato(c) && c.recargo !== 0);
+		const ajustes: ColumnaTabla<CuentaCargo>[] = conAjustes
+			? [{ key: 'ajuste', label: 'Ajustes', numeric: true, texto: (c) => formatSoles(c.ajuste), valor: (c) => c.ajuste }]
+			: [];
+		const recargo: ColumnaTabla<CuentaCargo>[] = conRecargo
+			? [{ key: 'recargo', label: 'Recargo', numeric: true, texto: recargoDe, valor: (c) => (esSinDato(c) ? null : c.recargo) }]
+			: [];
+		return [
+			{ key: 'concepto', label: 'Concepto', texto: conceptoDe, soloTabla: true },
+			{ key: 'vencimiento', label: 'Vence', sinSalto: true, texto: (c) => fechaOVacio(c.vencimiento), valor: (c) => c.vencimiento },
+			{ key: 'montoBase', label: 'Monto', numeric: true, texto: (c) => formatSoles(c.montoBase), valor: (c) => c.montoBase },
+			...ajustes,
+			{
+				key: 'pagado',
+				label: 'Pagado',
+				numeric: true,
+				texto: (c) => formatSoles(c.pagadoBase + c.pagadoRecargo),
+				valor: (c) => c.pagadoBase + c.pagadoRecargo,
+			},
+			...recargo,
+			{ key: 'saldo', label: 'Saldo', numeric: true, destacada: true, texto: saldoDe, valor: (c) => (esSinDato(c) ? null : c.saldo) },
+			{ key: 'estado', label: 'Estado', texto: (c) => ESTADOS_CARGO[c.estado], etiqueta: etiquetaCargo },
+		];
+	});
+
+	/** Sin pagos ni ajustes, los dos bloques vacíos se funden en uno solo. */
+	protected readonly sinPagosNiAjustes = computed(() => {
+		const c = this.facade.cuenta();
+		return c !== null && c.pagos.length === 0 && c.ajustes.length === 0;
+	});
+
+	/** Acciones ocasionales: «Cobrar matrícula» solo si se puede cobrar; «Agregar verano» siempre. */
+	protected readonly itemsMasAcciones = computed<EduMenuItem[]>(() => {
+		const c = this.facade.cuenta();
+		if (!c) return [];
+		const items: EduMenuItem[] = [];
+		if (this.matricula() === 'cobrable') {
+			items.push({ label: 'Cobrar matrícula', icon: 'pi pi-wallet', command: () => this.cobrarMatricula(c.estudianteId, c.estudiante) });
+		}
+		items.push({ label: 'Agregar verano', icon: 'pi pi-sun', command: () => this.abrirVerano(c.estudianteId, c.estudiante) });
+		return items;
+	});
 
 	protected readonly columnasPagos: ColumnaTabla<CuentaPago>[] = [
 		{ key: 'pagoId', label: 'N.º', numeric: true, soloTabla: true, texto: (p) => String(p.pagoId), valor: (p) => p.pagoId },
@@ -304,7 +341,7 @@ export class EstadoCuentaComponent {
 		void this.router.navigate(['/intranet/admin/pagos/registrar'], { queryParams: { estudianteId, nombre } });
 	}
 
-	/** «Cobrar matrícula» solo si se puede cobrar; con la matrícula «sin dato» se manda a confirmarla (A2-P04). */
+	/** «Cobrar matrícula» solo si se puede cobrar; con la matrícula por confirmar se manda a confirmarla (A2-P04). */
 	protected readonly matricula = computed(() => matriculaCobro(this.facade.cuenta()?.cargos ?? []));
 
 	/** Abre «Registrar pago» con la matrícula de este alumno precargada (monto, concepto y medio). */

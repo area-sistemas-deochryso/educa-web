@@ -77,6 +77,9 @@ export class FichasListaComponent implements OnInit {
 	protected readonly esEditable = esEditable;
 	protected readonly enlaceEstudiante = enlaceEstudiante;
 
+	/** Ayuda «¿Cómo se llena la ficha?»: plegada por defecto. */
+	protected readonly ayudaAbierta = signal(false);
+
 	/** Ficha con el diálogo de promover abierto; `null` = cerrado. */
 	protected readonly promoverId = signal<number | null>(null);
 
@@ -94,6 +97,10 @@ export class FichasListaComponent implements OnInit {
 
 	ngOnInit(): void {
 		this.facade.reload();
+	}
+
+	protected alternarAyuda(): void {
+		this.ayudaAbierta.update((abierta) => !abierta);
 	}
 
 	protected nuevaFicha(): void {

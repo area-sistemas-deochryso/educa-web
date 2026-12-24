@@ -4,9 +4,20 @@
 		<a routerLink="/intranet/admin/pagos/fichas/alumnos">Alumnos</a>
 	</nav>
 
-	<details class="fichas__ayuda">
-		<summary>¿Cómo se llena la ficha?</summary>
-		<ol>
+	<div class="fichas__ayuda">
+		<button
+			type="button"
+			class="fichas__ayuda-toggle"
+			aria-controls="ayuda-ficha"
+			[attr.aria-expanded]="ayudaAbierta()"
+			data-testid="ayuda-toggle"
+			(click)="alternarAyuda()"
+		>
+			<i class="pi" [class.pi-chevron-right]="!ayudaAbierta()" [class.pi-chevron-down]="ayudaAbierta()" aria-hidden="true"></i>
+			¿Cómo se llena la ficha?
+		</button>
+		@if (ayudaAbierta()) {
+		<ol id="ayuda-ficha" data-testid="ayuda-contenido">
 			<li>Pulsa <strong>Nueva ficha</strong> y copia los datos del papel en el orden en que aparecen: postulante, padre, madre, datos laborales, responsable económico y hermanos.</li>
 			<li>Puedes guardar con lo mínimo (año, nombres y apellido paterno del postulante) y completar después: el papel casi siempre trae espacios en blanco.</li>
 			<li>Si el padre o la madre ya están en otra ficha, escribe su documento: el sistema rellena lo que ya conoce y te avisa si lo que escribiste es distinto.</li>
@@ -16,7 +27,8 @@
 			<li>Promover dos veces no crea dos estudiantes. Si el DNI era de un estudiante inactivo, se reincorpora ese mismo.</li>
 			<li>Estos datos son personales: solo los ve quien tiene el permiso de pagos.</li>
 		</ol>
-	</details>
+		}
+	</div>
 
 	<div class="fichas__acciones">
 		<edu-button label="Nueva ficha" icon="pi pi-plus" (click)="nuevaFicha()" />
