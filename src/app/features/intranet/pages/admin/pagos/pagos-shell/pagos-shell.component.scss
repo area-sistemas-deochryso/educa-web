@@ -1,5 +1,34 @@
 :host {
 	display: block;
+	// Sin esto el texto sin color propio hereda el negro del navegador, ilegible sobre el fondo del modo oscuro.
+	color: var(--text-color);
+	// `p` toma `--p-color` (gris fijo #717275, pensado para el portal público): 4,4:1 en claro y 3,3:1 en oscuro.
+	--p-color: var(--text-color-secondary);
+	// Color de enlace/acción de texto: `--primary-color` es un celeste de fondo (1,5:1 sobre blanco), no sirve como letra.
+	--pagos-link-color: #0a6a8a;
+	// Placeholder de edu-select/edu-input: el gris fijo del token da 4,3:1 sobre el fondo de la página.
+	--eduui-form-field-placeholder-color: var(--text-color-secondary);
+}
+
+:host-context(.dark-mode) {
+	--pagos-link-color: var(--primary-color);
+}
+
+// Botón principal relleno con letra blanca: esmeralda-500 da ~2,5:1; con -700 pasa 4,5:1.
+// Solo en claro: en oscuro los tokens de edu-ui ya invierten fondo y letra.
+:host-context(html:not(.dark-mode)) {
+	--eduui-primary-color: var(--eduui-primary-700);
+	--eduui-primary-hover-color: var(--eduui-emerald-800);
+	// Enlaces: el teal global #0c7da0 da 4,3:1 sobre el fondo de la intranet (#f3f4fb); #0a6a8a da 5,5:1.
+	--primary-text-color: #0a6a8a;
+}
+
+// Enlaces dentro de un mensaje (aviso/error): toman el color del mensaje. El azul de enlace sobre el fondo
+// ámbar/rojo tintado del modo oscuro da ~3,9:1.
+:host ::ng-deep edu-message a {
+	color: inherit;
+	font-weight: 600;
+	text-decoration: underline;
 }
 
 // Desde 1024 px, menú y contenido en dos columnas; por debajo, el botón del menú va arriba del contenido.

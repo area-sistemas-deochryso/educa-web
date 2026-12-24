@@ -12,6 +12,7 @@
 		min-height: 2.75rem;
 		width: fit-content;
 		font-size: 0.875rem;
+		color: var(--pagos-link-color);
 	}
 
 	&__cargando {
@@ -165,6 +166,7 @@
 		align-items: center;
 		min-height: 2.75rem;
 		padding: 0 0.5rem;
+		color: var(--pagos-link-color);
 	}
 
 	&__nota {

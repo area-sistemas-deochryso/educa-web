@@ -36,7 +36,7 @@
 }
 
 :host-context(.dark-mode) .accion--texto {
-	color: var(--primary-color);
+	color: var(--pagos-link-color, var(--primary-color));
 }
 
 :host-context(.dark-mode) .accion--primaria {

@@ -238,5 +238,5 @@ edu-popover {
 
 :host-context(.dark-mode) .salto {
 	border-color: var(--primary-color);
-	color: var(--primary-color);
+	color: var(--pagos-link-color, var(--primary-color));
 }

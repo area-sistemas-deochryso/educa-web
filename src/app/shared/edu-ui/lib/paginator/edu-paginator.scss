@@ -44,7 +44,7 @@
 
 	&__page--active {
 		background: rgba(0, 0, 0, 0.08);
-		color: rgb(51, 65, 85);
+		color: var(--eduui-text-color);
 		font-weight: 600;
 
 		&:not(:disabled):hover {
