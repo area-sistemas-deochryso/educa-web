@@ -4,6 +4,9 @@
 :host {
 	display: block;
 	width: 100%;
+	// `p` toma `--p-color` (gris fijo #717275 del portal público): 4,4:1 en claro y 3,3:1 en oscuro.
+	color: var(--text-color);
+	--p-color: var(--text-color-secondary);
 	// El botón flotante (1.5 rem de margen + ~3.5 rem de alto) no debe tapar los importes de la última tarjeta.
 	padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }

@@ -86,11 +86,12 @@
 	&:not(:disabled):active { background: var(--eduui-surface-300); border-color: var(--eduui-surface-300); }
 }
 .edu-button[data-severity='success'] {
-	background: var(--eduui-green-500);
-	border-color: var(--eduui-green-500);
+	// AA: letra blanca sobre green-500 da 2,3:1; con 700 pasa 4,5:1 (también en oscuro, donde el relleno no se invierte).
+	background: var(--eduui-green-700);
+	border-color: var(--eduui-green-700);
 	color: #fff;
-	&:not(:disabled):hover { background: var(--eduui-green-600); border-color: var(--eduui-green-600); }
-	&:not(:disabled):active { background: var(--eduui-green-700); border-color: var(--eduui-green-700); }
+	&:not(:disabled):hover { background: var(--eduui-green-800); border-color: var(--eduui-green-800); }
+	&:not(:disabled):active { background: var(--eduui-green-800); border-color: var(--eduui-green-800); }
 }
 .edu-button[data-severity='info'] {
 	background: var(--eduui-sky-500);
@@ -133,7 +134,7 @@
 	background: transparent;
 	&[data-severity='primary'] { border-color: var(--eduui-primary-200); color: var(--eduui-primary-strong-color); &:not(:disabled):hover { background: var(--eduui-primary-50); } &:not(:disabled):active { background: var(--eduui-primary-100); } }
 	&[data-severity='secondary'] { border-color: var(--eduui-surface-200); color: var(--eduui-text-muted-color); &:not(:disabled):hover { background: var(--eduui-surface-50); } &:not(:disabled):active { background: var(--eduui-surface-100); } }
-	&[data-severity='success'] { border-color: var(--eduui-green-200); color: var(--eduui-green-500); &:not(:disabled):hover { background: var(--eduui-green-50); } &:not(:disabled):active { background: var(--eduui-green-100); } }
+	&[data-severity='success'] { border-color: var(--eduui-green-200); color: var(--eduui-green-700); &:not(:disabled):hover { background: var(--eduui-green-50); } &:not(:disabled):active { background: var(--eduui-green-100); } }
 	&[data-severity='info'] { border-color: var(--eduui-sky-200); color: var(--eduui-sky-500); &:not(:disabled):hover { background: var(--eduui-sky-50); } &:not(:disabled):active { background: var(--eduui-sky-100); } }
 	&[data-severity='warn'] { border-color: var(--eduui-orange-200); color: var(--eduui-orange-500); &:not(:disabled):hover { background: var(--eduui-orange-50); } &:not(:disabled):active { background: var(--eduui-orange-100); } }
 	&[data-severity='danger'] { border-color: var(--eduui-red-200); color: var(--eduui-red-500); &:not(:disabled):hover { background: var(--eduui-red-50); } &:not(:disabled):active { background: var(--eduui-red-100); } }
@@ -147,7 +148,7 @@
 	border-color: transparent;
 	&[data-severity='primary'] { color: var(--eduui-primary-strong-color); &:not(:disabled):hover { background: var(--eduui-primary-50); } &:not(:disabled):active { background: var(--eduui-primary-100); } }
 	&[data-severity='secondary'] { color: var(--eduui-text-muted-color); &:not(:disabled):hover { background: var(--eduui-surface-50); } &:not(:disabled):active { background: var(--eduui-surface-100); } }
-	&[data-severity='success'] { color: var(--eduui-green-500); &:not(:disabled):hover { background: var(--eduui-green-50); } &:not(:disabled):active { background: var(--eduui-green-100); } }
+	&[data-severity='success'] { color: var(--eduui-green-700); &:not(:disabled):hover { background: var(--eduui-green-50); } &:not(:disabled):active { background: var(--eduui-green-100); } }
 	&[data-severity='info'] { color: var(--eduui-sky-500); &:not(:disabled):hover { background: var(--eduui-sky-50); } &:not(:disabled):active { background: var(--eduui-sky-100); } }
 	&[data-severity='warn'] { color: var(--eduui-orange-500); &:not(:disabled):hover { background: var(--eduui-orange-50); } &:not(:disabled):active { background: var(--eduui-orange-100); } }
 	&[data-severity='danger'] { color: var(--eduui-red-500); &:not(:disabled):hover { background: var(--eduui-red-50); } &:not(:disabled):active { background: var(--eduui-red-100); } }
@@ -169,4 +170,7 @@
 	// AA: purple-500 text is ~3.4:1 on light and ~4:1 on dark; light uses 700, dark uses 400.
 	.edu-button.edu-button--outlined[data-severity='help'],
 	.edu-button.edu-button--text[data-severity='help'] { color: var(--eduui-purple-400); }
+	// AA: green-700 text is for light surfaces; on dark ones green-400 keeps contrast.
+	.edu-button.edu-button--outlined[data-severity='success'],
+	.edu-button.edu-button--text[data-severity='success'] { color: var(--eduui-green-400); }
 }

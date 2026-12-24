@@ -46,7 +46,7 @@
 			&[aria-current='page'] {
 				background: var(--text-color);
 				border-color: var(--text-color);
-				color: var(--surface-0, #fff);
+				color: var(--surface-card, #fff);
 			}
 
 			&:focus-visible {
@@ -134,7 +134,7 @@
 	padding: 0;
 	border: 0;
 	background: transparent;
-	color: var(--primary-color);
+	color: var(--pagos-link-color, var(--primary-color));
 	font: inherit;
 	font-size: 0.8125rem;
 	font-weight: 600;

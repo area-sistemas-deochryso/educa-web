@@ -67,5 +67,5 @@ li {
 }
 
 :host-context(.dark-mode) .lineas summary {
-	color: var(--primary-color);
+	color: var(--pagos-link-color, var(--primary-color));
 }

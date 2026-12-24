@@ -140,7 +140,7 @@
 :host-context(.dark-mode) {
 	.meses__resumen-accion,
 	.leyenda-plegada summary {
-		color: var(--primary-color);
+		color: var(--pagos-link-color, var(--primary-color));
 	}
 }
 

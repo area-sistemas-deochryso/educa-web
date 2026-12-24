@@ -141,7 +141,7 @@
 
 :host-context(.dark-mode) .alumno__cobrar,
 :host-context(.dark-mode) .alumno__nombre:hover {
-	color: var(--primary-color);
+	color: var(--pagos-link-color, var(--primary-color));
 }
 
 a:focus-visible {

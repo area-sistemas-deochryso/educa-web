@@ -109,7 +109,7 @@ export const SECCIONES: readonly { id: SeccionFicha; etiqueta: string }[] = [
 			padding: 0;
 			border: 0;
 			background: transparent;
-			color: var(--primary-color);
+			color: var(--pagos-link-color, var(--primary-color));
 			font: inherit;
 			text-align: left;
 			text-decoration: underline;
