@@ -5,4 +5,6 @@
 /asistenciahub      https://educa1.azurewebsites.net/asistenciahub             200
 /asistenciahub/*    https://educa1.azurewebsites.net/asistenciahub/:splat      200
 /hubs/*             https://educa1.azurewebsites.net/hubs/:splat               200
+/hangfire           https://educa1.azurewebsites.net/hangfire                  200
+/hangfire/*         https://educa1.azurewebsites.net/hangfire/:splat           200
 /*                  /loader.html                                                200
