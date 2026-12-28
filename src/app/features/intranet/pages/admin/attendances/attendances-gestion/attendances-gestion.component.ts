@@ -12,6 +12,7 @@ import { SkeletonColumnDef, TableSkeletonComponent, StatsSkeletonComponent, KpiS
 import { CrossChexSyncStatusService } from '@core/services/signalr';
 import { CrossChexSyncBannerComponent } from '../components/crosschex-sync-banner';
 import { CrossChexIntegrationStatusBadgeComponent } from '../components/crosschex-integration-status-badge';
+import { AuthService } from '@core/services/auth';
 import { SyncRangeDialogComponent, SyncRangePayload } from '../components/sync-range-dialog';
 
 import {
@@ -76,6 +77,8 @@ import { EduButton, EduCheckbox, EduConfirmDialog, EduConfirmationService, EduDa
 export class AttendancesGestionComponent implements OnInit {
 	// #region Dependencias
 	private adminApi = inject(AttendancesAdminService);
+	/** Sede demo (ADR-0015): oculta la sincronización con CrossChex. */
+	protected readonly esDemo = inject(AuthService).esDemo;
 	protected dataFacade = inject(AttendancesDataFacade);
 	protected crudFacade = inject(AttendancesCrudFacade);
 	private cierresFacade = inject(AttendancesCierresFacade);

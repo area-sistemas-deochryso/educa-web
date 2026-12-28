@@ -38,41 +38,47 @@
 				data-info-anchor="admin-asistencia-enviar-correos-btn"
 			/>
 		}
-		<edu-button
-			icon="pi pi-sync"
-			label="Sincronizar asistencias del día"
-			[outlined]="true"
-			[loading]="vm().syncing"
-			[disabled]="syncActive()"
-			(click)="onSincronizar()"
-			[pt]="{
-				root: {
-					'aria-label': 'Sincronizar asistencias desde CrossChex para la fecha seleccionada',
-				},
-			}"
-			[eduTooltip]="
-				syncActive()
-					? 'Hay un sync en curso. Espera a que termine.'
-					: 'Sincroniza ambos tipos (estudiantes y profesores). El filtro de tipo solo afecta la visualización.'
-			"
-			eduTooltipPosition="bottom"
-			data-info-anchor="admin-asistencia-sincronizar-btn"
-		/>
-		<edu-button
-			icon="pi pi-history"
-			label="Sincronizar rango"
-			[outlined]="true"
-			[disabled]="syncActive()"
-			(click)="onSincronizarRango()"
-			[pt]="{
-				root: {
-					'aria-label': 'Abrir diálogo para sincronizar un rango de fechas desde CrossChex',
-				},
-			}"
-			eduTooltip="Sincronizar un rango de fechas con filtro opcional de personas"
-			eduTooltipPosition="bottom"
-			data-info-anchor="admin-asistencia-sincronizar-rango-btn"
-		/>
+		<!-- Sede demo (ADR-0015): la sincronización con CrossChex no está disponible; se oculta en vez de mostrar un botón que falla. -->
+		@if (!esDemo()) {
+			<edu-button
+				icon="pi pi-sync"
+				label="Sincronizar asistencias del día"
+				[outlined]="true"
+				[loading]="vm().syncing"
+				[disabled]="syncActive()"
+				(click)="onSincronizar()"
+				[pt]="{
+					root: {
+						'aria-label': 'Sincronizar asistencias desde CrossChex para la fecha seleccionada',
+					},
+				}"
+				[eduTooltip]="
+					syncActive()
+						? 'Hay un sync en curso. Espera a que termine.'
+						: 'Sincroniza ambos tipos (estudiantes y profesores). El filtro de tipo solo afecta la visualización.'
+				"
+				eduTooltipPosition="bottom"
+				data-info-anchor="admin-asistencia-sincronizar-btn"
+			/>
+		}
+		<!-- Sede demo (ADR-0015): la sincronización con CrossChex no está disponible; se oculta en vez de mostrar un botón que falla. -->
+		@if (!esDemo()) {
+			<edu-button
+				icon="pi pi-history"
+				label="Sincronizar rango"
+				[outlined]="true"
+				[disabled]="syncActive()"
+				(click)="onSincronizarRango()"
+				[pt]="{
+					root: {
+						'aria-label': 'Abrir diálogo para sincronizar un rango de fechas desde CrossChex',
+					},
+				}"
+				eduTooltip="Sincronizar un rango de fechas con filtro opcional de personas"
+				eduTooltipPosition="bottom"
+				data-info-anchor="admin-asistencia-sincronizar-rango-btn"
+			/>
+		}
 		<edu-button
 			icon="pi pi-bug"
 			label="Debug Paginación"
