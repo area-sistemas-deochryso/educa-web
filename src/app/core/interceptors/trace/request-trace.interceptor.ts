@@ -12,10 +12,10 @@ import {
 	ErrorReporterService,
 	SKIP_BREADCRUMBS,
 } from '@core/services/error';
+import { SLOW_REQUEST_THRESHOLD_MS, SlowRequestClassifier } from '@core/services/connectivity';
+import { logger } from '@core/helpers';
 import { RequestTraceFacade, SessionCorrelationService } from '@core/services/trace';
 import { inject } from '@angular/core';
-
-const SLOW_REQUEST_THRESHOLD_MS = 2_000;
 
 /**
  * Adds X-Request-Id to ALL requests (prod + dev) for backend correlation, and
@@ -39,6 +39,7 @@ export const requestTraceInterceptor: HttpInterceptorFn = (req, next) => {
 	const errorReporter = inject(ErrorReporterService);
 	const breadcrumbTracker = inject(BreadcrumbTrackerService);
 	const session = inject(SessionCorrelationService);
+	const classifier = inject(SlowRequestClassifier);
 
 	// Always send X-Request-Id for backend correlation (prod + dev).
 	// Plan 41 F3 — X-Platform identifica el origen del request para el
@@ -65,6 +66,10 @@ export const requestTraceInterceptor: HttpInterceptorFn = (req, next) => {
 	// Same for the breadcrumbs ingest POST (Plan 41 F4b): it must never feed the buffer it sends.
 	const isErrorEndpoint =
 		tracedReq.url.includes('/api/sistema/errors') || tracedReq.context.get(SKIP_BREADCRUMBS);
+
+	// Si la petición cruza el umbral de lentitud, el watch sondea el backend EN PARALELO (mientras sigue
+	// colgada) para saber después si fue lentitud del endpoint, cold-start del App Service o falta de red.
+	const watch = isErrorEndpoint ? null : classifier.watch();
 
 	let status: number | null = null;
 	let ok = false;
@@ -95,19 +100,39 @@ export const requestTraceInterceptor: HttpInterceptorFn = (req, next) => {
 				breadcrumbTracker.trackHttp(tracedReq.method, tracedReq.url, status, requestId);
 			}
 
-			// Request lento + fallido = problema de red
-			if (!isErrorEndpoint && !ok && durationMs >= SLOW_REQUEST_THRESHOLD_MS) {
+			const isSlow = durationMs >= SLOW_REQUEST_THRESHOLD_MS;
+			// Sin respuesta ni error: el consumidor canceló la petición (switchMap, navegación). No es un fallo.
+			const cancelledByClient = !ok && errorPayload === undefined;
+
+			if (!watch || !isSlow || cancelledByClient) {
+				watch?.dispose();
+			} else if (!ok && status !== null && status > 0) {
+				// Lento + falló CON respuesta HTTP (4xx/5xx): el backend contestó, se reporta como antes.
+				watch.dispose();
 				errorReporter.reportHttpError(
-					status ?? 0, tracedReq.url, tracedReq.method,
+					status, tracedReq.url, tracedReq.method,
 					'SLOW_REQUEST_FAILED', requestId, initiationStack,
 				);
-			}
-
-			// Request lento + exitoso = degradación de red (WARNING)
-			if (!isErrorEndpoint && ok && durationMs >= SLOW_REQUEST_THRESHOLD_MS) {
-				errorReporter.reportSlowRequest(
-					tracedReq.method, tracedReq.url, status ?? 200, durationMs, requestId,
-				);
+			} else {
+				// Lento y exitoso, o lento sin respuesta (status 0/timeout): solo se reporta si el backend
+				// contestaba rápido a otra petición mientras esta seguía colgada (lentitud propia del endpoint).
+				// Si no, fue cold-start/reinicio del App Service o falta de red, que ya cubre su propio indicador.
+				const report = () =>
+					ok
+						? errorReporter.reportSlowRequest(
+							tracedReq.method, tracedReq.url, status ?? 200, durationMs, requestId,
+						)
+						: errorReporter.reportHttpError(
+							0, tracedReq.url, tracedReq.method,
+							'SLOW_REQUEST_FAILED', requestId, initiationStack,
+						);
+				void watch.settle().then((verdict) => {
+					if (verdict === 'slow-endpoint') {
+						report();
+					} else {
+						logger.warn(`[RequestTrace] Petición lenta no reportada (${verdict}): ${tracedReq.method} ${tracedReq.url}`);
+					}
+				});
 			}
 
 			// Detailed recording only in dev mode

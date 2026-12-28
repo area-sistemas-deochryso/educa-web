@@ -6,6 +6,7 @@ import { Observable, ReplaySubject, catchError, defaultIfEmpty, filter, finalize
 import { logger, parseProblemDetails } from '@core/helpers';
 // eslint-disable-next-line layer-enforcement/imports-error -- DEBT: AuthApiService is internal to auth/
 import { AuthApiService } from '@core/services/auth/auth-api.service';
+import { SlowRequestClassifier } from '@core/services/connectivity';
 import { ErrorHandlerService, ErrorReporterService, SKIP_BREADCRUMBS } from '@core/services/error';
 import { ForceLogoutSignal } from '@core/services/session';
 
@@ -56,6 +57,26 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 	// request. Capturarlo recién en catchError da el stack interno de RxJS/
 	// zone.js del propio pipeline de interceptores, no el código de negocio.
 	const initiationStack = new Error().stack;
+	const classifier = inject(SlowRequestClassifier);
+
+	// Un fallo SIN respuesta (status 0, con red) solo se reporta si el backend contestaba al sondeo: si no,
+	// fue cold-start o reinicio del App Service, esperable y sin un defecto que arreglar. Los 5xx se reportan siempre.
+	const reportFailure = (status: number, responseBody: unknown): void => {
+		const send = () =>
+			errorReporter.reportHttpError(
+				status, req.url, req.method, undefined, requestId, initiationStack, req.body, responseBody);
+		if (status !== 0) {
+			send();
+			return;
+		}
+		void classifier.verdictNow().then((verdict) => {
+			if (verdict === 'slow-endpoint') {
+				send();
+			} else {
+				logger.warn(`[ErrorInterceptor] Fallo sin respuesta no reportado (${verdict}):`, req.url);
+			}
+		});
+	};
 
 	return next(req).pipe(
 		catchError((error: HttpErrorResponse | Error) => {
@@ -94,9 +115,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 			// BUT still report 500+ errors silently — those are backend bugs, not user errors.
 			if (SKIP_REFRESH_URLS.some((url) => req.url.includes(url))) {
 				if (httpError.status >= 500 || httpError.status === 0) {
-					errorReporter.reportHttpError(
-						httpError.status, req.url, req.method, undefined, requestId,
-						initiationStack, req.body, httpError.error);
+					reportFailure(httpError.status, httpError.error);
 				}
 				return throwError(() => httpError);
 			}
@@ -111,9 +130,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 			// Still report 500+ silently for trazability.
 			if (req.headers.has('X-Skip-Error-Toast')) {
 				if (httpError.status >= 500 || httpError.status === 0) {
-					errorReporter.reportHttpError(
-						httpError.status, req.url, req.method, undefined, requestId,
-						initiationStack, req.body, httpError.error);
+					reportFailure(httpError.status, httpError.error);
 				}
 				return throwError(() => httpError);
 			}
@@ -122,7 +139,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 			if (errorClass === 'server-unreachable') {
 				logger.error('[ErrorInterceptor] Server unreachable:', req.url);
 				errorHandler.showError('Sin respuesta', 'El servidor no está disponible. Reintenta en unos minutos.');
-				errorReporter.reportHttpError(0, req.url, req.method, undefined, requestId, initiationStack, req.body, undefined);
+				reportFailure(0, undefined);
 				return throwError(() => httpError);
 			}
 

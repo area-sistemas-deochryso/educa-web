@@ -11,37 +11,42 @@ const RECONNECTED_DISPLAY_MS = 3_000;
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	template: `
 		@if (isOffline()) {
-			<div class="offline-banner" role="alert">
-				<i class="pi pi-wifi"></i>
-				<span>Sin conexión — los datos podrían no estar actualizados</span>
+			<div class="offline-pill" role="alert" title="Sin conexión — los datos podrían no estar actualizados">
+				<i class="pi pi-wifi" aria-hidden="true"></i>
+				<span>Sin conexión</span>
 			</div>
 		} @else if (justReconnected()) {
-			<div class="reconnected-banner" role="status">
-				<i class="pi pi-check-circle"></i>
+			<div class="reconnected-pill" role="status">
+				<i class="pi pi-check-circle" aria-hidden="true"></i>
 				<span>Conexión restaurada</span>
 			</div>
 		}
 	`,
 	styles: `
-		.offline-banner,
-		.reconnected-banner {
-			display: flex;
+		/* Píldora flotante: no ocupa espacio en el layout y no captura clics, así nunca tapa ni empuja contenido. */
+		.offline-pill,
+		.reconnected-pill {
+			position: fixed;
+			left: 1rem;
+			bottom: 1rem;
+			display: inline-flex;
 			align-items: center;
-			justify-content: center;
-			gap: 0.5rem;
-			padding: 0.5rem 1rem;
+			gap: 0.4rem;
+			padding: 0.3rem 0.75rem;
+			border-radius: 999px;
 			color: #fff;
-			font-size: 0.85rem;
-			font-weight: 500;
+			font-size: 0.8rem;
+			font-weight: 600;
+			box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
 			z-index: 1000;
-			text-align: center;
+			pointer-events: none;
 		}
 
-		.offline-banner {
-			background: var(--orange-500);
+		.offline-pill {
+			background: var(--orange-600, var(--orange-500));
 		}
 
-		.reconnected-banner {
+		.reconnected-pill {
 			background: var(--green-600);
 		}
 	`,
