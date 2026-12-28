@@ -10,6 +10,9 @@ export const environment = {
 	// API Configuration - same-origin via proxy (producción: hosting proxy redirige /api → backend)
 	apiUrl: '',
 
+	// Reporte de errores al monitor (ver environment.development.ts)
+	reportErrors: true,
+
 	// Feature flags
 	showIntranetLink: true,
 

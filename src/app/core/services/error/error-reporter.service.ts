@@ -157,6 +157,7 @@ export class ErrorReporterService {
 	}
 
 	private canReport(): boolean {
+		if (!environment.reportErrors) return false;
 		if (this.reportCount >= ErrorReporterService.MAX_REPORTS_PER_MINUTE) return false;
 		this.reportCount++;
 		if (!this.resetTimer) {

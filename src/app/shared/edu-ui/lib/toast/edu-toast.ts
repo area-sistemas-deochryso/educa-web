@@ -110,6 +110,9 @@ export class EduToast {
 			const messages = this.visibleMessages();
 			if (!this.topLayer) return;
 			const el = this.stack().nativeElement;
+			// Tras navegar o cerrar sesión el render puede correr con la pila ya fuera del DOM:
+			// showPopover() lanza "Invalid on disconnected popover elements".
+			if (!el.isConnected) return;
 			const open = el.matches(':popover-open');
 			if (messages.length === 0) {
 				if (open) el.hidePopover();

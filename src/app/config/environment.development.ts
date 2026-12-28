@@ -10,6 +10,10 @@ export const environment = {
 	// API Configuration - same-origin via proxy (proxy.conf.json redirige /api → localhost:5139)
 	apiUrl: '',
 
+	// Reporte de errores al monitor: apagado en desarrollo. Un `ng serve` apuntando a una BD compartida
+	// o de producción ensuciaba el monitor con 502 de localhost. Ponerlo en true solo para probar el propio monitor.
+	reportErrors: false,
+
 	// Feature flags
 	showIntranetLink: true,
 

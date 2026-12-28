@@ -10,6 +10,9 @@ export const environment = {
 	// URL debe coincidir con netlify.toml redirects y educa1.azurewebsites.net
 	apiUrl: 'https://educa1.azurewebsites.net',
 
+	// Reporte de errores al monitor (ver environment.development.ts)
+	reportErrors: true,
+
 	// Feature flags
 	showIntranetLink: true,
 

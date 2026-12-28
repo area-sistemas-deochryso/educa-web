@@ -123,6 +123,30 @@ export class StorageService {
 		sessionStorage.setItem('educa_last_notif_check', date);
 	}
 
+	// #region CHUNK RELOAD — marca efímera para no recargar en bucle (sessionStorage directo)
+	/** Instante (ms) del último reload por chunk inexistente; `null` si no hay marca o el storage no responde. */
+	getChunkReloadAt(): number | null {
+		if (!this.isBrowser) return null;
+		try {
+			const raw = sessionStorage.getItem('educa_chunk_reload_at');
+			return raw === null ? null : Number(raw);
+		} catch {
+			return null;
+		}
+	}
+
+	/** `false` si el storage está bloqueado: el caller no debe recargar sin poder registrar el intento. */
+	setChunkReloadAt(at: number): boolean {
+		if (!this.isBrowser) return false;
+		try {
+			sessionStorage.setItem('educa_chunk_reload_at', String(at));
+			return true;
+		} catch {
+			return false;
+		}
+	}
+	// #endregion
+
 	clearNotifications(): void {
 		this._removeSyncFallback('educa_dismissed_notifications');
 		this._removeSyncFallback('educa_read_notifications');

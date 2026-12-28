@@ -4,6 +4,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { environment } from '@config/environment';
 import { ErrorReporterService } from './error-reporter.service';
 import { ActivityTrackerService } from './activity-tracker.service';
 import { BreadcrumbTrackerService } from './breadcrumb-tracker.service';
@@ -163,6 +164,32 @@ describe('ErrorReporterService', () => {
 			const req = httpMock.expectOne(ENDPOINT);
 			expect(req.request.headers.get('X-Skip-Error-Toast')).toBe('true');
 			req.flush({});
+		});
+	});
+	// #endregion
+
+	// #region Reporting switch
+	describe('environment.reportErrors', () => {
+		afterEach(() => {
+			environment.reportErrors = true;
+		});
+
+		it('does not report any kind of error when the environment turns reporting off (dev builds)', () => {
+			environment.reportErrors = false;
+
+			service.reportHttpError(502, '/api/Auth/logout');
+			service.reportSlowRequest('GET', '/api/Auth/sessions', 200, 2500);
+			service.reportClientError('boom');
+
+			httpMock.expectNone(ENDPOINT);
+		});
+
+		it('reports normally when reporting is on', () => {
+			service.reportHttpError(502, '/api/Auth/logout');
+
+			const reqs = httpMock.match(ENDPOINT);
+			expect(reqs.length).toBe(1);
+			reqs.forEach((r) => r.flush({}));
 		});
 	});
 	// #endregion
