@@ -1,5 +1,6 @@
 // * Tests for VideoconferenciasFacade — validates video conference orchestration.
 // #region Imports
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -10,6 +11,7 @@ import { VideoconferenciasFacade } from './videoconferencias.facade';
 import { VideoconferenciasStore } from './videoconferencias.store';
 import type { VideoconferenciaItem } from './videoconferencias.models';
 import { UserProfileService } from '@core/services/user';
+import { AuthService } from '@core/services/auth';
 import { ErrorHandlerService } from '@core/services';
 
 // #endregion
@@ -47,8 +49,10 @@ function createMockUserProfile() {
 describe('VideoconferenciasFacade', () => {
 	let facade: VideoconferenciasFacade;
 	let store: VideoconferenciasStore;
+	const esDemo = signal(false);
 
 	beforeEach(() => {
+		esDemo.set(false);
 		TestBed.configureTestingModule({
 			providers: [
 				VideoconferenciasFacade,
@@ -57,6 +61,7 @@ describe('VideoconferenciasFacade', () => {
 				provideHttpClientTesting(),
 				{ provide: UserProfileService, useValue: createMockUserProfile() },
 				{ provide: ErrorHandlerService, useValue: { showError: vi.fn() } },
+				{ provide: AuthService, useValue: { esDemo: esDemo.asReadonly() } },
 			],
 		});
 
@@ -66,6 +71,11 @@ describe('VideoconferenciasFacade', () => {
 
 	// #region getRoomName — deterministic room naming
 	describe('getRoomName', () => {
+		it('antepone demo a la sala en la sede demo (ADR-0015)', () => {
+			esDemo.set(true);
+			expect(facade.getRoomName(7, 'Matemática')).toBe('educawebsalademo7matematica');
+		});
+
 		it('should generate deterministic room name', () => {
 			expect(facade.getRoomName(1, 'Matemática')).toBe('educawebsala1matematica');
 		});

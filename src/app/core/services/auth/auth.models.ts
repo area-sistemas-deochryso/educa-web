@@ -58,6 +58,8 @@ export interface LoginResponse {
 	 * `educa-coord/contracts/auth.md` § Alerta de salud crítica.
 	 */
 	dimensionesSaludCritica?: string[];
+	/** True si la sede del usuario es la sede demo (sandbox, ADR-0015). */
+	esDemo?: boolean;
 }
 
 /**
@@ -103,6 +105,8 @@ export interface StoredSession {
 	entityId: number;
 	sedeId: number;
 	dimensionesSaludCritica?: string[];
+	/** True si la sede del usuario es la sede demo (sandbox, ADR-0015). */
+	esDemo?: boolean;
 }
 
 /**

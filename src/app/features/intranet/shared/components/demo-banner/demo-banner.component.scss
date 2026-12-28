@@ -1,0 +1,30 @@
+// #region Sede demo — franja bajo el header (Design system §B9)
+// Mismo molde que salud-sede-banner, en azul informativo: no es una advertencia ni un error.
+.demo-banner {
+	background: color-mix(in srgb, var(--blue-500) 12%, transparent);
+	border-bottom: 1px solid var(--blue-500);
+	// Tono fijo de la familia azul (no --text-color: en dark mode pasa a claro y se pierde sobre este tinte).
+	color: var(--blue-700);
+	font-size: 0.875rem;
+
+	&__inner {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		max-width: calc(1400px + 2 * var(--intranet-header-outer, 3rem));
+		margin: 0 auto;
+		padding: 0.5rem calc(var(--intranet-header-outer, 3rem) + var(--intranet-header-inner, 1.75rem));
+	}
+
+	&__icon {
+		font-size: 1.1rem;
+		flex-shrink: 0;
+	}
+}
+
+@media screen and (max-width: 840px) {
+	.demo-banner__inner {
+		padding: 0.5rem calc(var(--intranet-header-outer, 1.25rem) + var(--intranet-header-inner, 0px));
+	}
+}
+// #endregion

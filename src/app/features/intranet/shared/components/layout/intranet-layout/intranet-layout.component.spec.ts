@@ -16,6 +16,7 @@ import { OfflineIndicatorComponent } from '@intranet-shared/components/offline-i
 import { AccessDeniedModalComponent } from '@intranet-shared/components/access-denied-modal';
 import { WalMigrationBannerComponent } from '@intranet-shared/components/wal-migration-banner';
 import { WalDegradedBannerComponent } from '@intranet-shared/components/wal-degraded-banner';
+import { DemoBannerComponent } from '@intranet-shared/components/demo-banner';
 import { SaludSedeBannerComponent } from '@intranet-shared/components/salud-sede-banner';
 import { ConnectionStatusIndicatorComponent } from '@intranet-shared/components/connection-status-indicator/connection-status-indicator.component';
 
@@ -45,6 +46,8 @@ class StubWalDegradedBannerComponent {}
 
 @Component({ selector: 'app-salud-sede-banner', standalone: true, template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 class StubSaludSedeBannerComponent {}
+@Component({ selector: 'app-demo-banner', standalone: true, template: '', changeDetection: ChangeDetectionStrategy.OnPush })
+class StubDemoBannerComponent {}
 
 @Component({ selector: 'app-connection-status-indicator', standalone: true, template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 class StubConnectionStatusIndicatorComponent {}
@@ -101,7 +104,7 @@ describe('IntranetLayoutComponent', () => {
 					FeedbackReportDialogComponent,
 					VoiceButtonComponent, FloatingNotificationBellComponent,
 					SyncStatusComponent, OfflineIndicatorComponent,
-					AccessDeniedModalComponent, WalMigrationBannerComponent, WalDegradedBannerComponent, SaludSedeBannerComponent, ConnectionStatusIndicatorComponent,
+					AccessDeniedModalComponent, WalMigrationBannerComponent, WalDegradedBannerComponent, SaludSedeBannerComponent, DemoBannerComponent, ConnectionStatusIndicatorComponent,
 				],
 			},
 			add: {
@@ -109,7 +112,7 @@ describe('IntranetLayoutComponent', () => {
 					StubFeedbackReportDialogComponent,
 					StubVoiceButtonComponent, StubFloatingNotificationBellComponent,
 					StubSyncStatusComponent, StubOfflineIndicatorComponent,
-					StubAccessDeniedModalComponent, StubWalMigrationBannerComponent, StubWalDegradedBannerComponent, StubSaludSedeBannerComponent, StubConnectionStatusIndicatorComponent,
+					StubAccessDeniedModalComponent, StubWalMigrationBannerComponent, StubWalDegradedBannerComponent, StubSaludSedeBannerComponent, StubDemoBannerComponent, StubConnectionStatusIndicatorComponent,
 				],
 			},
 		});

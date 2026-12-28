@@ -44,6 +44,7 @@ function createCoordinatorMock() {
 function createAuthServiceMock() {
 	return {
 		setDimensionesSaludCritica: vi.fn(),
+		setEsDemo: vi.fn(),
 	};
 }
 // #endregion
@@ -149,6 +150,15 @@ describe('SessionRefreshService', () => {
 			vi.advanceTimersByTime(REFRESH_TIMER_MS);
 
 			expect(authService.setDimensionesSaludCritica).toHaveBeenCalledWith(['Infraestructura']);
+		});
+
+		it('propagates esDemo from the refresh response to AuthService (sede demo, ADR-0015)', () => {
+			authApi.refresh.mockReturnValue(of({ esDemo: true }));
+
+			service.start(isActive, isVisible);
+			vi.advanceTimersByTime(REFRESH_TIMER_MS);
+
+			expect(authService.setEsDemo).toHaveBeenCalledWith(true);
 		});
 
 		it('emits sessionExpired$ when refresh fails and online', () => {

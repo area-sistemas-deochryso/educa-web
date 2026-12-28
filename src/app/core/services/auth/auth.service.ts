@@ -60,6 +60,9 @@ export class AuthService {
 	 */
 	private readonly _dimensionesSaludCritica = signal<string[]>([]);
 
+	/** Sede demo (sandbox, ADR-0015): lo actualiza cada login/refresh. */
+	private readonly _esDemo = signal(false);
+
 	// Signal reads (synchronous)
 	get isAuthenticated(): boolean { return this._isAuthenticated(); }
 	get currentUser(): AuthUser | null { return this._currentUser(); }
@@ -78,6 +81,7 @@ export class AuthService {
 	}
 
 	readonly dimensionesSaludCritica = this._dimensionesSaludCritica.asReadonly();
+	readonly esDemo = this._esDemo.asReadonly();
 
 	// Observable bridges for consumers that use toSignal(authService.isAuthenticated$)
 	isAuthenticated$ = toObservable(this._isAuthenticated);
@@ -227,6 +231,7 @@ export class AuthService {
 		this._isAuthenticated.set(false);
 		this.setCurrentUser(null);
 		this._dimensionesSaludCritica.set([]);
+		this._esDemo.set(false);
 		this.resetAttempts();
 	}
 
@@ -250,6 +255,11 @@ export class AuthService {
 	 */
 	setDimensionesSaludCritica(dimensiones: string[] | undefined): void {
 		this._dimensionesSaludCritica.set(dimensiones ?? []);
+	}
+
+	/** Marca la sesión como sede demo. Mismo ciclo de vida que `setDimensionesSaludCritica`. */
+	setEsDemo(esDemo: boolean | undefined): void {
+		this._esDemo.set(esDemo === true);
 	}
 
 	/**
@@ -287,6 +297,7 @@ export class AuthService {
 				this.storage.setUser(user);
 				this._isAuthenticated.set(true);
 				this.setDimensionesSaludCritica(session.dimensionesSaludCritica);
+				this.setEsDemo(session.esDemo);
 				this.broadcastLoginEvent(user);
 			}),
 		);
@@ -339,6 +350,7 @@ export class AuthService {
 		this._isAuthenticated.set(true);
 		this.setCurrentUser(user);
 		this.setDimensionesSaludCritica(response.dimensionesSaludCritica);
+		this.setEsDemo(response.esDemo);
 		this.resetAttempts();
 		this.activityTracker.track('STATE_CHANGE', `Login exitoso: ${user.rol}`);
 

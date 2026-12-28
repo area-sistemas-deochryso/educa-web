@@ -6,6 +6,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { createLoader, facadeErrorHandler, logger, resolveErrorMessage, withRetry } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services';
+import { AuthService } from '@core/services/auth';
 import { UserProfileService } from '@core/services/user';
 import { environment } from '@config/environment';
 import { canModerateVideoconference, getHorarioEndpoint } from '@shared/models';
@@ -51,6 +52,7 @@ export class VideoconferenciasFacade {
 	private readonly http = inject(HttpClient);
 	private readonly store = inject(VideoconferenciasStore);
 	private readonly userProfile = inject(UserProfileService);
+	private readonly authService = inject(AuthService);
 	private readonly errorHandler = inject(ErrorHandlerService);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly baseUrl = environment.apiUrl;
@@ -167,7 +169,10 @@ export class VideoconferenciasFacade {
 		this.store.updateHabilitacion(horarioId, habilitada);
 	}
 
-	/** Genera el nombre de sala determinístico para Jitsi. */
+	/**
+	 * Genera el nombre de sala determinístico para Jitsi. En la sede demo antepone `demo` para que la sala quede
+	 * marcada en el servicio externo (ADR-0015); el BE acepta ambos prefijos y valida contra el horario demo.
+	 */
 	getRoomName(horarioId: number, cursoNombre: string): string {
 		const sanitized = cursoNombre
 			.normalize('NFD')
@@ -175,7 +180,8 @@ export class VideoconferenciasFacade {
 			.toLowerCase()
 			.replace(/[^a-z0-9]+/g, '')
 			.replace(/(^-|-$)/g, '');
-		return `educawebsala${horarioId}${sanitized}`;
+		const prefijo = this.authService.esDemo() ? 'educawebsalademo' : 'educawebsala';
+		return `${prefijo}${horarioId}${sanitized}`;
 	}
 	// #endregion
 

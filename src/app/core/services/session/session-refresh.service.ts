@@ -175,6 +175,7 @@ export class SessionRefreshService {
 				const now = Date.now();
 				this._lastRefreshTime.set(now);
 				this.authService.setDimensionesSaludCritica(response.dimensionesSaludCritica);
+				this.authService.setEsDemo(response.esDemo);
 				this.coordinator.broadcast({ type: 'refresh-done', timestamp: now });
 				this.scheduleRefresh();
 				logger.log('[SessionRefresh] Token refreshed — next in', REFRESH_TIMER.minutes, 'min');
@@ -236,6 +237,7 @@ export class SessionRefreshService {
 			next: (response) => {
 				this._lastRefreshTime.set(Date.now());
 				this.authService.setDimensionesSaludCritica(response.dimensionesSaludCritica);
+				this.authService.setEsDemo(response.esDemo);
 				this.scheduleRefresh();
 				logger.log('[SessionRefresh] Session verified — refresh in', REFRESH_TIMER.minutes, 'min');
 			},
@@ -260,6 +262,7 @@ export class SessionRefreshService {
 			next: (response) => {
 				this._lastRefreshTime.set(Date.now());
 				this.authService.setDimensionesSaludCritica(response.dimensionesSaludCritica);
+				this.authService.setEsDemo(response.esDemo);
 				this.scheduleRefresh();
 				logger.log('[SessionRefresh] Session recovered via refresh');
 			},

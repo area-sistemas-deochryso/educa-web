@@ -46,6 +46,7 @@ export class AuthApiService {
 		entityId: number;
 		sedeId: number;
 		dimensionesSaludCritica?: string[];
+		esDemo?: boolean;
 	}> {
 		return this.http.post<{
 			rol: string;
@@ -53,6 +54,7 @@ export class AuthApiService {
 			entityId: number;
 			sedeId: number;
 			dimensionesSaludCritica?: string[];
+			esDemo?: boolean;
 		}>(`${this.apiUrl}/refresh`, {});
 	}
 

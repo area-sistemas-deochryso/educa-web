@@ -34,6 +34,7 @@ import { TestToolsNavLinkComponent } from './components/test-tools-nav-link';
 import { AccessDeniedModalComponent } from '@intranet-shared/components/access-denied-modal';
 import { WalMigrationBannerComponent } from '@intranet-shared/components/wal-migration-banner';
 import { WalDegradedBannerComponent } from '@intranet-shared/components/wal-degraded-banner';
+import { DemoBannerComponent } from '@intranet-shared/components/demo-banner';
 import { SaludSedeBannerComponent } from '@intranet-shared/components/salud-sede-banner';
 import { ConnectionStatusIndicatorComponent } from '@intranet-shared/components/connection-status-indicator/connection-status-indicator.component';
 import { ViewAsBannerComponent } from '@intranet-shared/components/view-as-banner';
@@ -97,6 +98,7 @@ const NAV_GAP = 4;
 		AccessDeniedModalComponent,
 		WalMigrationBannerComponent,
 		WalDegradedBannerComponent,
+		DemoBannerComponent,
 		SaludSedeBannerComponent,
 		ConnectionStatusIndicatorComponent,
 		ViewAsBannerComponent,
