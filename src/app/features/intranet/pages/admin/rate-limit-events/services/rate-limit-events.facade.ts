@@ -4,6 +4,8 @@ import { catchError, of, Subject, switchMap } from 'rxjs';
 
 import { downloadBlob, logger, resolveErrorMessage } from '@core/helpers';
 import { ErrorHandlerService } from '@core/services/error';
+import { WalFacadeHelper } from '@core/services/wal';
+import { environment } from '@config/environment';
 
 import {
 	DEFAULT_STATS_HORAS,
@@ -13,12 +15,15 @@ import {
 import { RateLimitEventsService } from './rate-limit-events.service';
 import { RateLimitEventsStore } from './rate-limit-events.store';
 
+const RATE_LIMIT_BASE = `${environment.apiUrl}/api/sistema/rate-limit-events`;
+
 @Injectable({ providedIn: 'root' })
 export class RateLimitEventsFacade {
 	// #region Dependencias
 	private readonly api = inject(RateLimitEventsService);
 	private readonly store = inject(RateLimitEventsStore);
 	private readonly errorHandler = inject(ErrorHandlerService);
+	private readonly wal = inject(WalFacadeHelper);
 	private readonly destroyRef = inject(DestroyRef);
 	// #endregion
 
@@ -142,6 +147,56 @@ export class RateLimitEventsFacade {
 					);
 				},
 			});
+	}
+	// #endregion
+
+	// #region Borrado
+	// `server-confirmed` por diseño: borrado definitivo de telemetría (sin INV de dominio asociado). No hay
+	// forma de reponer filas borradas, y "limpiar antiguos" lo decide el servidor por fecha, no la lista local.
+	eliminar(item: RateLimitEventListaDto): void {
+		this.wal.execute({
+			operation: 'CUSTOM',
+			resourceType: 'rate-limit-event',
+			resourceId: item.id,
+			endpoint: RATE_LIMIT_BASE,
+			method: 'DELETE',
+			payload: [item.id],
+			consistencyLevel: 'server-confirmed',
+			http$: () => this.api.eliminar([item.id]),
+			onCommit: () => {
+				this.errorHandler.showSuccess('Evento eliminado', 'Se quitó del historial.');
+				this.loadData();
+			},
+			onError: (err) => this.handleDeleteError(err),
+		});
+	}
+
+	eliminarAnteriores(dias: number): void {
+		this.wal.execute({
+			operation: 'CUSTOM',
+			resourceType: 'rate-limit-event',
+			endpoint: `${RATE_LIMIT_BASE}/anteriores`,
+			method: 'DELETE',
+			payload: { dias },
+			consistencyLevel: 'server-confirmed',
+			http$: () => this.api.eliminarAnteriores(dias),
+			onCommit: (eliminados) => {
+				this.errorHandler.showSuccess(
+					'Historial limpiado',
+					eliminados === 1 ? 'Se eliminó 1 evento.' : `Se eliminaron ${eliminados ?? 0} eventos.`,
+				);
+				this.loadData();
+			},
+			onError: (err) => this.handleDeleteError(err),
+		});
+	}
+
+	private handleDeleteError(err: unknown): void {
+		logger.error('[RateLimitEventsFacade] Error al eliminar', err);
+		this.errorHandler.showError(
+			'No se pudo eliminar',
+			resolveErrorMessage(err, 'Ocurrió un error al eliminar los eventos.'),
+		);
 	}
 	// #endregion
 

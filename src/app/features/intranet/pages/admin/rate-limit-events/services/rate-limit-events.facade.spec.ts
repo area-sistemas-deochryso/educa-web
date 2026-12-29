@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { of, throwError } from 'rxjs';
 
+import { WalFacadeHelper } from '@core/services/wal';
+
 import { RateLimitEventFiltro, RateLimitEventListaDto, RateLimitStats } from '../models';
 import { RateLimitEventsFacade } from './rate-limit-events.facade';
 import { RateLimitEventsService } from './rate-limit-events.service';
@@ -40,6 +42,8 @@ function createApi() {
 		),
 		getStats: vi.fn().mockReturnValue(of(mockStats)),
 		exportarCsv: vi.fn().mockReturnValue(of(new Blob(['csv']))),
+		eliminar: vi.fn().mockReturnValue(of(1)),
+		eliminarAnteriores: vi.fn().mockReturnValue(of(7)),
 	};
 }
 
@@ -55,6 +59,15 @@ describe('RateLimitEventsFacade', () => {
 				RateLimitEventsFacade,
 				RateLimitEventsStore,
 				{ provide: RateLimitEventsService, useValue: api },
+				{
+					provide: WalFacadeHelper,
+					// Ejecuta el http$ y despacha onCommit/onError como lo haría el WAL en server-confirmed.
+					useValue: {
+						execute: vi.fn((cfg: { http$: () => ReturnType<typeof of>; onCommit: (r: unknown) => void; onError: (e: unknown) => void }) =>
+							cfg.http$().subscribe({ next: (r) => cfg.onCommit(r), error: (e) => cfg.onError(e) }),
+						),
+					},
+				},
 			],
 		});
 		facade = TestBed.inject(RateLimitEventsFacade);
@@ -149,5 +162,28 @@ describe('RateLimitEventsFacade', () => {
 
 		expect(store.drawerVisible()).toBe(false);
 		expect(store.selectedItem()).toBeNull();
+	});
+
+	it('eliminar borra por id y recarga lista y stats', () => {
+		facade.eliminar(mockItems[0]);
+
+		expect(api.eliminar).toHaveBeenCalledWith([1]);
+		expect(api.listar).toHaveBeenCalledTimes(1);
+		expect(api.getStats).toHaveBeenCalledTimes(1);
+	});
+
+	it('eliminarAnteriores envía los días de retención y recarga', () => {
+		facade.eliminarAnteriores(30);
+
+		expect(api.eliminarAnteriores).toHaveBeenCalledWith(30);
+		expect(api.listar).toHaveBeenCalledTimes(1);
+	});
+
+	it('si el borrado falla, no recarga la lista', () => {
+		api.eliminar.mockReturnValue(throwError(() => new Error('boom')));
+
+		facade.eliminar(mockItems[0]);
+
+		expect(api.listar).not.toHaveBeenCalled();
 	});
 });

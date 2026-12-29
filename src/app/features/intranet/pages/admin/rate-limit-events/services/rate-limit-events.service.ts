@@ -34,6 +34,17 @@ export class RateLimitEventsService {
 	}
 	// #endregion
 
+	// #region Borrado
+	eliminar(ids: number[]): Observable<number> {
+		return this.http.delete<number>(this.apiUrl, { body: ids });
+	}
+
+	eliminarAnteriores(dias: number): Observable<number> {
+		const params = new HttpParams().set('dias', String(dias));
+		return this.http.delete<number>(`${this.apiUrl}/anteriores`, { params });
+	}
+	// #endregion
+
 	// #region Export CSV
 	exportarCsv(filtro: RateLimitEventFiltro): Observable<Blob> {
 		const params = this.buildFilterParams(filtro);

@@ -23,13 +23,17 @@ import { RateLimitEventFiltro, RateLimitEventListaDto } from './models';
 import { RateLimitEventsFacade } from './services';
 import { buildRateLimitConclusion } from './services/rate-limit-conclusion';
 import { eventDetailRows, eventMeta, eventTitle } from './services/rate-limit-list-view';
-import { EduMessageService, EduPaginator, EduToast } from '@edu-ui';
+import { EduConfirmationService, EduConfirmDialog, EduMessageService, EduPaginator, EduToast } from '@edu-ui';
 import type { EduPaginatorPageEvent } from '@edu-ui';
+
+/** Retención del job nocturno del backend (RateLimitEventPurgeJob). */
+const RETENCION_DIAS = 30;
 
 @Component({
 	selector: 'app-rate-limit-events',
 	standalone: true,
 	imports: [
+		EduConfirmDialog,
 		EduPaginator,
 		EduToast,
 		PageContainerComponent,
@@ -43,7 +47,7 @@ import type { EduPaginatorPageEvent } from '@edu-ui';
 		RateLimitFiltersComponent,
 		RateLimitDetailDrawerComponent,
 		HubContextBannerComponent],
-	providers: [EduMessageService],
+	providers: [EduMessageService, EduConfirmationService],
 	templateUrl: './rate-limit-events.component.html',
 	styleUrl: './rate-limit-events.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +57,7 @@ export class RateLimitEventsComponent implements OnInit {
 	private readonly facade = inject(RateLimitEventsFacade);
 	private readonly route = inject(ActivatedRoute);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly confirmationService = inject(EduConfirmationService);
 	// #endregion
 
 	// #region Estado
@@ -143,6 +148,36 @@ export class RateLimitEventsComponent implements OnInit {
 
 	onShowRejected(): void {
 		this.facade.updateFilter({ soloRechazados: true });
+	}
+
+	onDelete(item: RateLimitEventListaDto): void {
+		this.confirmationService.confirm({
+			header: 'Eliminar evento',
+			message: '¿Eliminar este evento del historial? No se puede deshacer.',
+			acceptLabel: 'Eliminar',
+			rejectLabel: 'Cancelar',
+			acceptButtonStyleClass: 'p-button-danger',
+			rejectButtonStyleClass: 'p-button-text',
+			icon: 'pi pi-exclamation-triangle',
+			accept: () => {
+				this.selectedId.set(null);
+				this.facade.eliminar(item);
+			},
+		});
+	}
+
+	/** Misma retención que el job nocturno (30 días): limpia ya, sin esperar a las 03:40. */
+	onCleanOld(): void {
+		this.confirmationService.confirm({
+			header: 'Limpiar historial antiguo',
+			message: `¿Eliminar todos los eventos con más de ${RETENCION_DIAS} días? Se borran de forma definitiva, incluso los que no ves por los filtros. Exporta el CSV antes si lo necesitas.`,
+			acceptLabel: 'Limpiar',
+			rejectLabel: 'Cancelar',
+			acceptButtonStyleClass: 'p-button-danger',
+			rejectButtonStyleClass: 'p-button-text',
+			icon: 'pi pi-exclamation-triangle',
+			accept: () => this.facade.eliminarAnteriores(RETENCION_DIAS),
+		});
 	}
 
 	onExportCsv(): void {

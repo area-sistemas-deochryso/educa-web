@@ -1,6 +1,7 @@
 export { EmailOutboxStore } from './email-outbox.store';
 export { EmailOutboxDataFacade } from './email-outbox-data.facade';
 export { EmailOutboxUiFacade } from './email-outbox-ui.facade';
+export { EmailOutboxDeleteFacade } from './email-outbox-delete.facade';
 export { BlacklistService } from './blacklist.service';
 export { BlacklistStore } from './blacklist.store';
 export { BlacklistDataFacade } from './blacklist-data.facade';

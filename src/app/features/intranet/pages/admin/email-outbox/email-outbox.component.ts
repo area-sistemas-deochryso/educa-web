@@ -36,7 +36,7 @@ import {
 } from '@features/intranet/pages/admin/email-outbox-shared';
 
 import { HubContextBannerComponent, readHubContext } from '../hub-context-shared';
-import { EmailOutboxDataFacade, EmailOutboxUiFacade } from './services';
+import { EmailOutboxDataFacade, EmailOutboxDeleteFacade, EmailOutboxUiFacade } from './services';
 import { EmailOutboxStatsComponent } from './components/email-outbox-stats/email-outbox-stats.component';
 import { EmailOutboxFiltersComponent } from './components/email-outbox-filters/email-outbox-filters.component';
 import { EmailOutboxExportDrawerComponent } from './components/email-outbox-export-drawer/email-outbox-export-drawer.component';
@@ -48,14 +48,14 @@ import { EmailOutboxLista } from '@data/models';
 import { esPermanente } from './models/tipo-fallo.models';
 import { inboxChip, inboxDetailRows, inboxEstadoLabel, inboxMeta, inboxTipoLabel } from './utils/inbox-row';
 import { buildInboxConclusion } from './utils/inbox-conclusion';
-import { EduButton, EduDialog, EduDrawer, EduMessageService, EduPaginator, EduSelect, EduTag, EduToast } from '@edu-ui';
+import { EduButton, EduConfirmationService, EduConfirmDialog, EduDialog, EduDrawer, EduMessageService, EduPaginator, EduSelect, EduTag, EduToast } from '@edu-ui';
 import type { EduPaginatorPageEvent } from '@edu-ui';
 
 @Component({
 	selector: 'app-email-outbox',
 	standalone: true,
-	imports: [DecimalPipe, FormsModule, EduDrawer, EduDialog, EduSelect, EduButton, EduTag, EduToast, StatsSkeletonComponent, TableSkeletonComponent, EmailOutboxStatsComponent, EmailOutboxFiltersComponent, EmailOutboxExportDrawerComponent, EmailOutboxChartComponent, ThrottleStatusWidgetComponent, DeferFailStatusWidgetComponent, EmailDeferFailBannerComponent, CorrelationIdPillComponent, HubContextBannerComponent, ErrorStateComponent, ConclusionBlockComponent, TipoFalloLabelPipe, RouterLink, EduPaginator, PageContainerComponent, ListDetailComponent, ListCardComponent, DetailPanelComponent, EmptyCardComponent],
-	providers: [EduMessageService],
+	imports: [DecimalPipe, FormsModule, EduConfirmDialog, EduDrawer, EduDialog, EduSelect, EduButton, EduTag, EduToast, StatsSkeletonComponent, TableSkeletonComponent, EmailOutboxStatsComponent, EmailOutboxFiltersComponent, EmailOutboxExportDrawerComponent, EmailOutboxChartComponent, ThrottleStatusWidgetComponent, DeferFailStatusWidgetComponent, EmailDeferFailBannerComponent, CorrelationIdPillComponent, HubContextBannerComponent, ErrorStateComponent, ConclusionBlockComponent, TipoFalloLabelPipe, RouterLink, EduPaginator, PageContainerComponent, ListDetailComponent, ListCardComponent, DetailPanelComponent, EmptyCardComponent],
+	providers: [EduMessageService, EduConfirmationService],
 	templateUrl: './email-outbox.component.html',
 	styleUrl: './email-outbox.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,6 +70,8 @@ export class EmailOutboxComponent implements OnInit {
 	private destroyRef = inject(DestroyRef);
 	private hub = inject(EmailHubService);
 	private messageService = inject(EduMessageService);
+	private confirmationService = inject(EduConfirmationService);
+	private deleteFacade = inject(EmailOutboxDeleteFacade);
 	// #endregion
 
 	// #region Estado
@@ -249,6 +251,17 @@ export class EmailOutboxComponent implements OnInit {
 
 	onRetry(item: EmailOutboxLista): void {
 		this.uiFacade.reintentar(item);
+	}
+
+	onDelete(item: EmailOutboxLista): void {
+		this.confirmationService.confirm({
+			header: 'Eliminar correo',
+			message: `¿Eliminar el correo a "${item.destinatario}"? Se borra de la bandeja y su historial de intentos. No se puede deshacer.`,
+			acceptLabel: 'Eliminar', rejectLabel: 'Cancelar',
+			acceptButtonStyleClass: 'p-button-danger', rejectButtonStyleClass: 'p-button-text',
+			icon: 'pi pi-exclamation-triangle',
+			accept: () => this.deleteFacade.eliminar(item),
+		});
 	}
 
 	onExportCaso(item: EmailOutboxLista): void {

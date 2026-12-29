@@ -135,6 +135,18 @@
 					>
 						Exportar caso
 					</button>
+					<!-- Solo SENT/FAILED: un correo pendiente o en proceso no se borra a mano. -->
+					@if (item.estado === 'SENT' || item.estado === 'FAILED') {
+						<button
+							actions
+							type="button"
+							class="page-btn page-btn--danger"
+							data-info-anchor="admin-email-outbox-eliminar-btn"
+							(click)="onDelete(item)"
+						>
+							Eliminar
+						</button>
+					}
 				</app-detail-panel>
 			}
 		</div>
@@ -489,5 +501,6 @@
 
 	@if (deferAlertsEnabled) {
 		<edu-toast position="top-right" key="email-outbox-alerts" />
+		<edu-confirm-dialog />
 	}
 </app-page-container>

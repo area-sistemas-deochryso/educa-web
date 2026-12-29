@@ -58,6 +58,9 @@
 				>
 					Refrescar
 				</button>
+				<button type="button" class="page-btn page-btn--danger" (click)="onCleanOld()" data-info-anchor="admin-rate-limit-limpiar-btn">
+					Limpiar antiguos
+				</button>
 			</app-rate-limit-filters>
 
 			@if (!vm().tableReady) {
@@ -112,6 +115,9 @@
 					<button actions type="button" class="page-btn" (click)="onRowSelected(item)" data-info-anchor="admin-rate-limit-ver-detalle-btn">
 						Ver detalle
 					</button>
+					<button actions type="button" class="page-btn page-btn--danger" (click)="onDelete(item)" data-info-anchor="admin-rate-limit-eliminar-btn">
+						Eliminar
+					</button>
 				</app-detail-panel>
 			}
 		</div>
@@ -128,4 +134,5 @@
 
 <!-- #region Toast (para copy-to-clipboard) -->
 <edu-toast />
+<edu-confirm-dialog />
 <!-- #endregion -->

@@ -1069,6 +1069,17 @@ strong {
 		border-color: var(--eduui-brand-success-hover);
 		background: var(--eduui-brand-success-hover);
 	}
+
+	// Acción destructiva (eliminar/limpiar): texto y borde en tono de peligro, sin relleno.
+	&--danger {
+		border-color: var(--eduui-status-danger-border);
+		background: var(--eduui-status-danger-bg);
+		color: var(--eduui-status-danger-fg);
+	}
+
+	&--danger:hover {
+		border-color: var(--eduui-status-danger-solid);
+	}
 }
 
 // Fila de filtros sobre la lista.

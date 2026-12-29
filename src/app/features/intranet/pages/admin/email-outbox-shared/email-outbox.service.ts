@@ -132,6 +132,11 @@ export class EmailOutboxApiService {
 		return this.http.post<void>(`${this.baseUrl}/${id}/reintentar`, {});
 	}
 
+	/** Borra correos terminales (SENT/FAILED); el backend omite los pendientes. Retorna cuántos eliminó. */
+	eliminar(ids: number[]): Observable<number> {
+		return this.http.delete<number>(this.baseUrl, { body: ids });
+	}
+
 	manualRetry(id: number, senderAddress?: string): Observable<ManualRetryResultDto> {
 		const body = senderAddress ? { senderAddress } : {};
 		return this.http.post<ManualRetryResultDto>(`${this.baseUrl}/${id}/manual-retry`, body);
