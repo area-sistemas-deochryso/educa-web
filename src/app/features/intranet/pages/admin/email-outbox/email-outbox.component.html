@@ -501,6 +501,8 @@
 
 	@if (deferAlertsEnabled) {
 		<edu-toast position="top-right" key="email-outbox-alerts" />
-		<edu-confirm-dialog />
 	}
+
+	<!-- Fuera del @if: el borrado de correos necesita el diálogo aunque el flag de alertas esté apagado (PROD). -->
+	<edu-confirm-dialog />
 </app-page-container>
