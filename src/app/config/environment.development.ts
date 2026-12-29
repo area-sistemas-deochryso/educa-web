@@ -10,6 +10,9 @@ export const environment = {
 	// API Configuration - same-origin via proxy (proxy.conf.json redirige /api → localhost:5139)
 	apiUrl: '',
 
+	// Base URL de los videos promocionales de matrícula (carpeta con 1.mp4 ... 9.mp4)
+	matriculaVideosBaseUrl: 'https://educa.blob.core.windows.net/matricula-2027',
+
 	// Reporte de errores al monitor: apagado en desarrollo. Un `ng serve` apuntando a una BD compartida
 	// o de producción ensuciaba el monitor con 502 de localhost. Ponerlo en true solo para probar el propio monitor.
 	reportErrors: false,

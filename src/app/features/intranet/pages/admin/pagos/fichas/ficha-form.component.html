@@ -87,7 +87,8 @@
 		}
 
 		<div class="ficha__cuerpo">
-			<aside class="ficha__resumen" aria-label="Resumen de la ficha">
+			<aside class="ficha__resumen" aria-label="Videos y resumen de la ficha">
+				<app-video-promo class="ficha__video" [lista]="videos" modo="chips" />
 				<app-ficha-resumen [faltan]="facade.falta()" [abierto]="!esMovil()" [promocion]="!facade.esDeAlumno()" (ir)="irASeccion($event)" />
 			</aside>
 

@@ -34,112 +34,116 @@
 			</div>
 		}
 
-		<section class="bloque" aria-labelledby="firma-resumen">
-			<h3 class="bloque__titulo" id="firma-resumen">Datos de la ficha</h3>
-			<dl class="resumen">
-				@for (linea of resumen(); track linea.etiqueta) {
-					<div class="resumen__fila">
-						<dt>{{ linea.etiqueta }}</dt>
-						<dd>{{ linea.valor }}</dd>
-					</div>
-				}
-			</dl>
-		</section>
+		<div class="firma__cuerpo">
+			<div class="firma__principal">
+			<section class="bloque" aria-labelledby="firma-resumen">
+				<h3 class="bloque__titulo" id="firma-resumen">Datos de la ficha</h3>
+				<dl class="resumen">
+					@for (linea of resumen(); track linea.etiqueta) {
+						<div class="resumen__fila">
+							<dt>{{ linea.etiqueta }}</dt>
+							<dd>{{ linea.valor }}</dd>
+						</div>
+					}
+				</dl>
+			</section>
 
-		<section class="bloque" aria-labelledby="firma-texto">
-			<h3 class="bloque__titulo" id="firma-texto">Texto que se acepta</h3>
-			@if (firma.textoProvisional) {
-				<edu-tag value="Texto provisional" severity="warn" />
-			}
-			<blockquote class="texto" data-testid="firma-texto-aceptado">{{ firma.textoAceptado }}</blockquote>
-		</section>
+			<section class="bloque" aria-labelledby="firma-texto">
+				<h3 class="bloque__titulo" id="firma-texto">Texto que se acepta</h3>
+				<blockquote class="texto" data-testid="firma-texto-aceptado">{{ firma.textoAceptado }}</blockquote>
+			</section>
 
-		@switch (facade.motivo()) {
-			@case ('descartada') {
-				<edu-message severity="warn">
-					La ficha está descartada: reábrela antes de firmarla.
-					@if (idFicha(); as id) {
-						<a [routerLink]="['/intranet/admin/pagos/fichas', id]">Ir a la ficha</a>
-					}
-				</edu-message>
-			}
-			@case ('sede') {
-				<edu-message severity="warn" data-testid="firma-falta-sede">
-					La ficha no tiene sede, y se necesita para firmar.
-					@if (idFicha(); as id) {
-						<a [routerLink]="['/intranet/admin/pagos/fichas', id]">Editar la ficha y elegir la sede</a>
-					}
-				</edu-message>
-			}
-			@case ('sin-firmantes') {
-				<edu-message severity="warn" data-testid="firma-sin-firmantes">
-					Falta registrar quién puede firmar: el padre o la madre, o, si no hay ninguno, un apoderado responsable con documento.
-					@if (idFicha(); as id) {
-						<a [routerLink]="['/intranet/admin/pagos/fichas', id]">Editar la ficha</a>
-					}
-				</edu-message>
-			}
-			@default {
-				<fieldset class="bloque firmantes">
-					<legend class="bloque__titulo">¿Quién firma?</legend>
-					<p class="firmante__ayuda">Basta con la firma de uno; pueden firmar ambos. Quien ya firmó puede firmar de nuevo.</p>
-					@for (f of firma.firmantes; track f.rol) {
-						<label class="firmante" [class.firmante--elegido]="facade.firmante() === f.rol">
-							<input
-								type="radio"
-								name="firmante"
-								[value]="f.rol"
-								[checked]="facade.firmante() === f.rol"
-								[disabled]="facade.enviando()"
-								(change)="facade.elegirFirmante(f.rol)"
-							/>
-							<span>
-								<strong>{{ etiquetaFirmante[f.rol] }}</strong>
-								<span class="firmante__nombre">{{ f.nombreCompleto }}</span>
-								<edu-tag
-									[value]="estadoFirmante(f.firmada)"
-									[severity]="f.firmada ? 'success' : 'warn'"
-									[attr.data-testid]="'firmante-estado-' + f.rol"
-								/>
-							</span>
-						</label>
-					}
-				</fieldset>
-
-				<section class="bloque" aria-labelledby="firma-lienzo-titulo">
-					<h3 class="bloque__titulo" id="firma-lienzo-titulo">Firma</h3>
-					<app-firma-canvas
-						[etiqueta]="'Lienzo para la firma de ' + (facade.firmante() ? etiquetaFirmante[facade.firmante()!] : 'quien firma')"
-						[deshabilitado]="facade.enviando()"
-						(trazoCambio)="facade.setHayTrazo($event)"
-					/>
-					<div class="barra">
-						<edu-button
-							type="button"
-							label="Borrar"
-							icon="pi pi-eraser"
-							severity="secondary"
-							[outlined]="true"
-							[disabled]="!facade.hayTrazo() || facade.enviando()"
-							(click)="borrar()"
-							data-testid="firma-borrar"
-						/>
-						<edu-button
-							type="button"
-							label="Confirmar firma"
-							icon="pi pi-check"
-							[loading]="facade.enviando()"
-							[disabled]="!facade.puedeConfirmar()"
-							(click)="confirmar()"
-							data-testid="firma-confirmar"
-						/>
-						@if (!facade.firmante() && facade.hayTrazo()) {
-							<span class="barra__nota" role="status">Elige quién firma para confirmar.</span>
+			@switch (facade.motivo()) {
+				@case ('descartada') {
+					<edu-message severity="warn">
+						La ficha está descartada: reábrela antes de firmarla.
+						@if (idFicha(); as id) {
+							<a [routerLink]="['/intranet/admin/pagos/fichas', id]">Ir a la ficha</a>
 						}
-					</div>
-				</section>
+					</edu-message>
+				}
+				@case ('sede') {
+					<edu-message severity="warn" data-testid="firma-falta-sede">
+						La ficha no tiene sede, y se necesita para firmar.
+						@if (idFicha(); as id) {
+							<a [routerLink]="['/intranet/admin/pagos/fichas', id]">Editar la ficha y elegir la sede</a>
+						}
+					</edu-message>
+				}
+				@case ('sin-firmantes') {
+					<edu-message severity="warn" data-testid="firma-sin-firmantes">
+						Falta registrar quién puede firmar: el padre o la madre, o, si no hay ninguno, un apoderado responsable con documento.
+						@if (idFicha(); as id) {
+							<a [routerLink]="['/intranet/admin/pagos/fichas', id]">Editar la ficha</a>
+						}
+					</edu-message>
+				}
+				@default {
+					<fieldset class="bloque firmantes">
+						<legend class="bloque__titulo">¿Quién firma?</legend>
+						<p class="firmante__ayuda">Basta con la firma de uno; pueden firmar ambos. Quien ya firmó puede firmar de nuevo.</p>
+						@for (f of firma.firmantes; track f.rol) {
+							<label class="firmante" [class.firmante--elegido]="facade.firmante() === f.rol">
+								<input
+									type="radio"
+									name="firmante"
+									[value]="f.rol"
+									[checked]="facade.firmante() === f.rol"
+									[disabled]="facade.enviando()"
+									(change)="facade.elegirFirmante(f.rol)"
+								/>
+								<span>
+									<strong>{{ etiquetaFirmante[f.rol] }}</strong>
+									<span class="firmante__nombre">{{ f.nombreCompleto }}</span>
+									<edu-tag
+										[value]="estadoFirmante(f.firmada)"
+										[severity]="f.firmada ? 'success' : 'warn'"
+										[attr.data-testid]="'firmante-estado-' + f.rol"
+									/>
+								</span>
+							</label>
+						}
+					</fieldset>
+
+					<section class="bloque" aria-labelledby="firma-lienzo-titulo">
+						<h3 class="bloque__titulo" id="firma-lienzo-titulo">Firma</h3>
+						<app-firma-canvas
+							[etiqueta]="'Lienzo para la firma de ' + (facade.firmante() ? etiquetaFirmante[facade.firmante()!] : 'quien firma')"
+							[deshabilitado]="facade.enviando()"
+							(trazoCambio)="facade.setHayTrazo($event)"
+						/>
+						<div class="barra">
+							<edu-button
+								type="button"
+								label="Borrar"
+								icon="pi pi-eraser"
+								severity="secondary"
+								[outlined]="true"
+								[disabled]="!facade.hayTrazo() || facade.enviando()"
+								(click)="borrar()"
+								data-testid="firma-borrar"
+							/>
+							<edu-button
+								type="button"
+								label="Confirmar firma"
+								icon="pi pi-check"
+								[loading]="facade.enviando()"
+								[disabled]="!facade.puedeConfirmar()"
+								(click)="confirmar()"
+								data-testid="firma-confirmar"
+							/>
+							@if (!facade.firmante() && facade.hayTrazo()) {
+								<span class="barra__nota" role="status">Elige quién firma para confirmar.</span>
+							}
+						</div>
+					</section>
+				}
 			}
-		}
+			</div>
+			<aside class="firma__lateral" aria-label="Video informativo">
+				<app-video-promo [lista]="videos" modo="lista" [pausar]="facade.hayTrazo() || facade.enviando()" />
+			</aside>
+		</div>
 
 		<section class="bloque" aria-labelledby="firma-historial">
 			<h3 class="bloque__titulo" id="firma-historial">Historial de firmas</h3>
@@ -155,9 +159,6 @@
 								</span>
 								<span class="historial__meta">
 									{{ fecha(h.fecha) }} · capturada por {{ h.capturadaPor }}
-									@if (h.textoProvisional) {
-										· texto provisional
-									}
 								</span>
 								@if (h.vigente) {
 									<edu-tag value="Vigente" severity="success" />

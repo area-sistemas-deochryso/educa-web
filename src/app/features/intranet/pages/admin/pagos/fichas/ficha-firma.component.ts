@@ -10,6 +10,8 @@ import { ErrorStateComponent } from '@shared/components';
 import { FichaFirmaFacade } from './ficha-firma.facade';
 import { FIRMANTE_ETIQUETA, fechaCorta, resumenDeFicha, textoEstadoFirmante } from './ficha-firma.logic';
 import { FirmaCanvasComponent } from './firma-canvas.component';
+import { VideoPromoComponent } from './video-promo/video-promo.component';
+import { VIDEOS_FIRMA } from './video-promo/video-promo.config';
 // #endregion
 
 /**
@@ -20,7 +22,7 @@ import { FirmaCanvasComponent } from './firma-canvas.component';
 @Component({
 	selector: 'app-ficha-firma',
 	standalone: true,
-	imports: [EduButton, EduConfirmDialog, EduMessage, EduTag, ErrorStateComponent, FirmaCanvasComponent, RouterLink],
+	imports: [EduButton, EduConfirmDialog, EduMessage, EduTag, ErrorStateComponent, FirmaCanvasComponent, RouterLink, VideoPromoComponent],
 	providers: [FichaFirmaFacade, EduConfirmationService, UnsavedChangesPromptService],
 	templateUrl: './ficha-firma.component.html',
 	styleUrl: './ficha-firma.component.scss',
@@ -33,6 +35,7 @@ export class FichaFirmaComponent implements HasPendingChanges {
 
 	private readonly lienzo = viewChild(FirmaCanvasComponent);
 
+	protected readonly videos = VIDEOS_FIRMA;
 	protected readonly etiquetaFirmante = FIRMANTE_ETIQUETA;
 	protected readonly fecha = fechaCorta;
 	protected readonly estadoFirmante = textoEstadoFirmante;

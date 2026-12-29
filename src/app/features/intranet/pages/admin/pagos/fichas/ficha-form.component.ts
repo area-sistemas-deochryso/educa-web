@@ -15,6 +15,8 @@ import { FichaPostulanteComponent } from './ficha-postulante.component';
 import { FichaPromoverDialogComponent, type PromoverCerrado } from './ficha-promover-dialog.component';
 import { enlaceEstudiante } from './ficha-promover.logic';
 import { FichaResumenComponent, type SeccionFicha } from './ficha-resumen.component';
+import { VideoPromoComponent } from './video-promo/video-promo.component';
+import { VIDEOS_FICHA } from './video-promo/video-promo.config';
 import { SITUACION_ETIQUETA, SITUACION_SEVERIDAD } from './fichas-lista.logic';
 // #endregion
 
@@ -49,6 +51,7 @@ const ROLES_RESPONSABLE = [
 		FichaResumenComponent,
 		FormField,
 		RouterLink,
+		VideoPromoComponent,
 	],
 	providers: [FichaFormFacade, EduConfirmationService, UnsavedChangesPromptService],
 	templateUrl: './ficha-form.component.html',
@@ -56,6 +59,7 @@ const ROLES_RESPONSABLE = [
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FichaFormComponent implements HasPendingChanges {
+	protected readonly videos = VIDEOS_FICHA;
 	protected readonly facade = inject(FichaFormFacade);
 	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);

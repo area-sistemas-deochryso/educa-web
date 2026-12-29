@@ -1,0 +1,181 @@
+@if (actual(); as video) {
+	<section class="video-promo" aria-label="Videos del colegio">
+		<div class="video-promo__marco">
+			@if (ampliado()) {
+				<p class="video-promo__reposo">Viendo en pantalla ampliada</p>
+			} @else {
+				<video
+					#video
+					class="video-promo__video"
+					[src]="src()"
+					[muted]="silenciado()"
+					autoplay
+					playsinline
+					preload="auto"
+					(ended)="alTerminar()"
+					(timeupdate)="alActualizarTiempo(video)"
+					(loadeddata)="alCargar(video)"
+					(error)="alFallar()"
+				></video>
+			}
+			@if (silenciado()) {
+				<span class="video-promo__badge"><i class="pi pi-volume-off" aria-hidden="true"></i> Sin sonido</span>
+			}
+			@if (falloCarga()) {
+				<p class="video-promo__error" role="alert">No se pudo cargar este video. Toca Siguiente para continuar.</p>
+			}
+			<div class="video-promo__progreso" aria-hidden="true">
+				<div class="video-promo__progreso-barra" [style.width.%]="progreso()"></div>
+			</div>
+		</div>
+		<p class="video-promo__titulo">{{ video.titulo }}</p>
+
+		<div class="video-promo__controles">
+			<button type="button" class="video-promo__btn" aria-label="Video anterior" (click)="anterior()">
+				<i class="pi pi-step-backward" aria-hidden="true"></i><span>Anterior</span>
+			</button>
+			<button type="button" class="video-promo__btn" aria-label="Repetir este video" (click)="repetir()">
+				<i class="pi pi-replay" aria-hidden="true"></i><span>Repetir</span>
+			</button>
+			<button type="button" class="video-promo__btn" aria-label="Saltar al siguiente video" (click)="siguiente()">
+				<i class="pi pi-step-forward" aria-hidden="true"></i><span>Siguiente</span>
+			</button>
+			<button
+				type="button"
+				class="video-promo__btn"
+				[attr.aria-label]="silenciado() ? 'Activar sonido' : 'Quitar sonido'"
+				[attr.aria-pressed]="!silenciado()"
+				(click)="alternarSonido()"
+			>
+				<i class="pi" [class.pi-volume-off]="silenciado()" [class.pi-volume-up]="!silenciado()" aria-hidden="true"></i>
+				<span>Sonido</span>
+			</button>
+			<button #ampliarBtn type="button" class="video-promo__btn" aria-label="Ampliar el video" (click)="ampliar()">
+				<i class="pi pi-window-maximize" aria-hidden="true"></i><span>Ampliar</span>
+			</button>
+		</div>
+
+		@if (modo() === 'chips') {
+			<div class="video-promo__chips-cab">
+				<span class="video-promo__etiqueta">Elegir video</span>
+				<span class="video-promo__contador">{{ indiceEfectivo() + 1 }} de {{ total() }}</span>
+			</div>
+			<div class="video-promo__chips" role="group" aria-label="Elegir video">
+				@for (v of videos(); track v.id; let i = $index) {
+					<button
+						type="button"
+						class="video-promo__chip"
+						[class.video-promo__chip--activo]="i === indiceEfectivo()"
+						[attr.aria-label]="'Ver video ' + (i + 1) + ': ' + v.titulo"
+						[attr.aria-current]="i === indiceEfectivo() ? 'true' : null"
+						(click)="irA(i)"
+					>
+						{{ i + 1 }}
+					</button>
+				}
+			</div>
+		} @else {
+			<ul class="video-promo__lista">
+				@for (v of videos(); track v.id; let i = $index) {
+					<li>
+						<button
+							type="button"
+							class="video-promo__fila"
+							[class.video-promo__fila--activo]="i === indiceEfectivo()"
+							[attr.aria-current]="i === indiceEfectivo() ? 'true' : null"
+							(click)="irA(i)"
+						>
+							<span class="video-promo__fila-titulo">{{ v.titulo }}</span>
+							<span class="video-promo__fila-dur">{{ formatear(v.duracionSeg) }}</span>
+						</button>
+					</li>
+				}
+			</ul>
+		}
+	</section>
+
+	@if (ampliado()) {
+		<dialog
+			#overlay
+			class="video-promo__overlay"
+			aria-label="Videos del colegio, vista ampliada"
+			(close)="cerrar()"
+			(keydown)="alTeclaOverlay($event)"
+			(pointerdown)="tocado()"
+		>
+			<div class="video-promo__ampliado">
+				<div class="video-promo__marco">
+					<video
+						#videoAmp
+						class="video-promo__video"
+						[src]="src()"
+						[muted]="silenciado()"
+						autoplay
+						playsinline
+						preload="auto"
+						(ended)="alTerminar()"
+						(timeupdate)="alActualizarTiempo(videoAmp)"
+						(loadeddata)="alCargar(videoAmp)"
+						(error)="alFallar()"
+					></video>
+					@if (silenciado()) {
+						<span class="video-promo__badge"><i class="pi pi-volume-off" aria-hidden="true"></i> Sin sonido</span>
+					}
+					@if (falloCarga()) {
+						<p class="video-promo__error" role="alert">No se pudo cargar este video. Toca Siguiente para continuar.</p>
+					}
+					<div class="video-promo__progreso" aria-hidden="true">
+						<div class="video-promo__progreso-barra" [style.width.%]="progreso()"></div>
+					</div>
+				</div>
+				<p class="video-promo__titulo">{{ video.titulo }}</p>
+				<div class="video-promo__controles">
+					<button type="button" class="video-promo__btn" aria-label="Video anterior" (click)="anterior()">
+						<i class="pi pi-step-backward" aria-hidden="true"></i><span>Anterior</span>
+					</button>
+					<button type="button" class="video-promo__btn" [attr.aria-label]="detenido() ? 'Reproducir' : 'Pausa'" (click)="alternarPausa()">
+						<i class="pi" [class.pi-play]="detenido()" [class.pi-pause]="!detenido()" aria-hidden="true"></i>
+						<span>{{ detenido() ? 'Reproducir' : 'Pausa' }}</span>
+					</button>
+					<button type="button" class="video-promo__btn" aria-label="Repetir este video" (click)="repetir()">
+						<i class="pi pi-replay" aria-hidden="true"></i><span>Repetir</span>
+					</button>
+					<button type="button" class="video-promo__btn" aria-label="Saltar al siguiente video" (click)="siguiente()">
+						<i class="pi pi-step-forward" aria-hidden="true"></i><span>Siguiente</span>
+					</button>
+					<button
+						type="button"
+						class="video-promo__btn"
+						[attr.aria-label]="silenciado() ? 'Activar sonido' : 'Quitar sonido'"
+						[attr.aria-pressed]="!silenciado()"
+						(click)="alternarSonido()"
+					>
+						<i class="pi" [class.pi-volume-off]="silenciado()" [class.pi-volume-up]="!silenciado()" aria-hidden="true"></i>
+						<span>{{ silenciado() ? 'Activar sonido' : 'Quitar sonido' }}</span>
+					</button>
+				</div>
+			</div>
+			<div class="video-promo__panel">
+				<ul class="video-promo__lista">
+					@for (v of videos(); track v.id; let i = $index) {
+						<li>
+							<button
+								type="button"
+								class="video-promo__fila"
+								[class.video-promo__fila--activo]="i === indiceEfectivo()"
+								[attr.aria-current]="i === indiceEfectivo() ? 'true' : null"
+								(click)="irA(i)"
+							>
+								<span class="video-promo__fila-titulo">{{ v.titulo }}</span>
+								<span class="video-promo__fila-dur">{{ formatear(v.duracionSeg) }}</span>
+							</button>
+						</li>
+					}
+				</ul>
+				<button #cerrarBtn type="button" class="video-promo__volver" (click)="cerrar()">
+					<i class="pi pi-times" aria-hidden="true"></i> Volver a la ficha
+				</button>
+			</div>
+		</dialog>
+	}
+}
