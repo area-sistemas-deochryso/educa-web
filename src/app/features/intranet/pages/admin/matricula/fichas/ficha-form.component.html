@@ -1,5 +1,5 @@
 <section class="ficha" aria-label="Ficha de inscripción">
-	<a class="ficha__volver" routerLink="/intranet/admin/pagos/fichas">
+	<a class="ficha__volver" [routerLink]="rutas.lista">
 		<i class="pi pi-arrow-left" aria-hidden="true"></i> Volver a la lista
 	</a>
 
@@ -87,8 +87,7 @@
 		}
 
 		<div class="ficha__cuerpo">
-			<aside class="ficha__resumen" aria-label="Videos y resumen de la ficha">
-				<app-video-promo class="ficha__video" [lista]="videos" modo="chips" />
+			<aside class="ficha__resumen" aria-label="Resumen de la ficha">
 				<app-ficha-resumen [faltan]="facade.falta()" [abierto]="!esMovil()" [promocion]="!facade.esDeAlumno()" (ir)="irASeccion($event)" />
 			</aside>
 
@@ -214,7 +213,7 @@
 							<ul>
 								@for (h of facade.hermanosSugeridos(); track h.fichaId) {
 									<li>
-										<a [routerLink]="['/intranet/admin/pagos/fichas', h.fichaId]">{{ h.nombreCompleto }}</a>
+										<a [routerLink]="rutas.ficha(h.fichaId)">{{ h.nombreCompleto }}</a>
 										· {{ h.anio }} · comparte {{ h.comparte.join(', ').toLowerCase() }}
 									</li>
 								}
@@ -247,14 +246,14 @@
 					}
 					<!-- La firma opera sobre lo guardado (el servidor firma la ficha persistida): con cambios pendientes primero se guarda. -->
 					@if (!facade.esNueva() && facade.detalle()?.situacion !== 'DESCARTADO' && !facade.haySinGuardar()) {
-						<a class="barra__cancelar" [routerLink]="['/intranet/admin/pagos/fichas', facade.id(), 'firmar']" data-testid="ficha-firmar">
+						<a class="barra__cancelar" [routerLink]="rutas.firmar(facade.id() ?? 0)" data-testid="ficha-firmar">
 							{{ facade.detalle()?.firmaEstado === 'FIRMADA' ? 'Firmar de nuevo' : 'Firmar' }}
 						</a>
 					}
 					@if (facade.detalle()?.estudianteId; as estudianteId) {
 						<a class="barra__cancelar" [routerLink]="enlaceEstudiante(estudianteId)" data-testid="ficha-ver-estudiante">Ver estudiante</a>
 					}
-					<a class="barra__cancelar" routerLink="/intranet/admin/pagos/fichas">{{ facade.soloLectura() ? 'Volver' : 'Cancelar' }}</a>
+					<a class="barra__cancelar" [routerLink]="rutas.lista">{{ facade.soloLectura() ? 'Volver' : 'Cancelar' }}</a>
 					@if (facade.haySinGuardar() && !facade.soloLectura()) {
 						<span class="barra__nota" role="status">Hay cambios sin guardar{{ facade.esNueva() ? '' : ': guarda antes de promover' }}</span>
 					}

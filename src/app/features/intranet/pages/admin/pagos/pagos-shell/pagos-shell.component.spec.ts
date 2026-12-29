@@ -30,7 +30,7 @@ const hijasStub = rutasPagos.map((r) => {
 const PANEL = ['Panel de cobranza'];
 const COBRAR = ['Quiénes deben', 'Registrar pago', 'Estado de cuenta'];
 const REVISAR = ['Meses pagados', 'Cargos por confirmar', 'Matrícula y cargos'];
-const PREPARAR = ['Configurar año', 'Importar desde Excel', 'Fichas de inscripción'];
+const PREPARAR = ['Configurar año', 'Importar desde Excel'];
 const TODAS = [...PANEL, ...COBRAR, ...REVISAR, ...PREPARAR];
 
 /** Las insignias salen de una sola consulta del panel; por defecto no responde, así el menú se prueba sin ellas. */
@@ -107,7 +107,6 @@ describe('PagosShellComponent — menú lateral (F12-bis F4)', () => {
 			'/pagos/consistencia',
 			'/pagos/configurar-anio',
 			'/pagos/importar',
-			'/pagos/fichas',
 		]);
 		expect(raiz.querySelector('[role="tablist"]')).toBeNull();
 	});
@@ -122,8 +121,6 @@ describe('PagosShellComponent — menú lateral (F12-bis F4)', () => {
 	});
 
 	it.each([
-		['/pagos/fichas/nueva', 'Fichas de inscripción', 'Fichas de inscripción'],
-		['/pagos/fichas/12', 'Fichas de inscripción', 'Fichas de inscripción'],
 		['/pagos/estado-cuenta/45', 'Estado de cuenta', 'Estado de cuenta'],
 	])('la ruta hija «%s» deja marcada «%s» y su encabezado', async (url, nombre, titulo) => {
 		const { raiz } = await abrir(url);
@@ -274,7 +271,6 @@ describe('PagosShellComponent — menú de dos niveles en pantallas angostas', (
 		expect(Array.from(cajon().querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual([
 			'/pagos/configurar-anio',
 			'/pagos/importar',
-			'/pagos/fichas',
 		]);
 	});
 
@@ -375,7 +371,7 @@ describe('PagosShellComponent — insignias de trabajo pendiente', () => {
 
 		expect(raiz.querySelectorAll('.item__badge')).toHaveLength(0);
 		expect(raiz.querySelector('[role="alert"]')).toBeNull();
-		expect(Array.from(lateral(raiz).querySelectorAll('a'))).toHaveLength(10);
+		expect(Array.from(lateral(raiz).querySelectorAll('a'))).toHaveLength(9);
 	});
 
 	it('si el año no tiene parámetros de cobranza no se muestran cifras', async () => {
@@ -419,8 +415,6 @@ describe('pagos.routes — nombre de la miga de pan (T-04)', () => {
 		['consistencia', 'Matrícula y cargos'],
 		['configurar-anio', 'Configurar año'],
 		['importar', 'Importar desde Excel'],
-		['fichas', 'Fichas de inscripción'],
-		['fichas/:id', 'Ficha'],
 	])('«%s» declara la miga «%s»', (path, nombre) => {
 		expect(rutasPagos.find((r) => r.path === path)?.data).toEqual({ breadcrumbLabel: nombre });
 	});
@@ -428,7 +422,7 @@ describe('pagos.routes — nombre de la miga de pan (T-04)', () => {
 	it('«deben» es la única ruta nueva: carga perezosa y las direcciones de siempre siguen ahí', () => {
 		const rutas = rutasPagos.map((r) => r.path);
 
-		expect(rutas).toEqual(expect.arrayContaining(['panel', 'deben', 'registrar', 'meses-pagados', 'estado-cuenta', 'sin-dato', 'consistencia', 'configurar-anio', 'importar', 'fichas']));
+		expect(rutas).toEqual(expect.arrayContaining(['panel', 'deben', 'registrar', 'meses-pagados', 'estado-cuenta', 'sin-dato', 'consistencia', 'configurar-anio', 'importar']));
 		expect(rutasPagos.find((r) => r.path === 'deben')).toMatchObject({ title: 'Intranet - Pagos: Quiénes deben' });
 	});
 });

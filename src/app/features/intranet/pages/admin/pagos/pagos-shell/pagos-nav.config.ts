@@ -6,7 +6,6 @@ export type PagosScreen =
 	| 'meses-pagados'
 	| 'estado-cuenta'
 	| 'sin-dato'
-	| 'fichas'
 	| 'consistencia'
 	| 'configurar-anio'
 	| 'importar';
@@ -74,7 +73,6 @@ export const NAV_GROUPS: NavGroup[] = [
 		screens: [
 			{ value: 'configurar-anio', label: 'Configurar año', icon: 'pi pi-cog' },
 			{ value: 'importar', label: 'Importar desde Excel', icon: 'pi pi-upload' },
-			{ value: 'fichas', label: 'Fichas de inscripción', icon: 'pi pi-id-card' },
 		],
 	},
 ];
@@ -110,11 +108,6 @@ export const SCREEN_HEADERS: Record<PagosScreen, ScreenHeader> = {
 		icon: 'pi pi-question-circle',
 		title: 'Cargos por confirmar',
 		subtitle: 'Cargos que vienen del arranque y no sabemos si se deben o ya se pagaron',
-	},
-	fichas: {
-		icon: 'pi pi-id-card',
-		title: 'Fichas de inscripción',
-		subtitle: 'Los datos del postulante y su familia, copiados del papel, hasta que se promueva a estudiante',
 	},
 	consistencia: {
 		icon: 'pi pi-exclamation-triangle',

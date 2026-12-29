@@ -94,7 +94,7 @@ describe('FichaFormComponent', () => {
 			await settle();
 
 			expect(api['crear']).toHaveBeenCalledWith(expect.objectContaining({ anio: new Date().getFullYear() + 1, nombres: 'Lucía', apellidoPaterno: 'Rojas', padre: null }));
-			expect(router.navigate).toHaveBeenCalledWith(['/intranet/admin/pagos/fichas', 5], { replaceUrl: true });
+			expect(router.navigate).toHaveBeenCalledWith(['/intranet/admin/matricula', '5'], { replaceUrl: true });
 		});
 
 		it('avisa de los cambios sin guardar apenas se escribe algo', async () => {

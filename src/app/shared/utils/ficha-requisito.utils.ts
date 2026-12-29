@@ -1,6 +1,7 @@
 // #region Imports
 import { FICHA_PERIODO } from '@data/models';
 import type { FichaPeriodo } from '@data/models';
+import { rutaMatriculaFicha, rutaMatriculaFirmar } from './matricula-routes';
 // #endregion
 
 /**
@@ -92,8 +93,8 @@ export const nombreDeFicha = (f: { anio: number; periodo: FichaPeriodo }): strin
 	`${f.anio} · ${etiquetaPeriodo(f.periodo)}`;
 
 // #region Rutas
-export const rutaFirmarFicha = (fichaId: number): string[] => ['/intranet/admin/pagos/fichas', String(fichaId), 'firmar'];
-export const rutaFicha = (fichaId: number): string[] => ['/intranet/admin/pagos/fichas', String(fichaId)];
+export const rutaFirmarFicha = (fichaId: number): string[] => rutaMatriculaFirmar(fichaId);
+export const rutaFicha = (fichaId: number): string[] => rutaMatriculaFicha(fichaId);
 // #endregion
 
 // #region Textos

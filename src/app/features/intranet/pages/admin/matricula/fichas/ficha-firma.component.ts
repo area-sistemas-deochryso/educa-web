@@ -7,22 +7,21 @@ import type { HasPendingChanges } from '@core/guards';
 import { EduButton, EduConfirmDialog, EduConfirmationService, EduMessage, EduTag } from '@edu-ui';
 import { UnsavedChangesPromptService } from '@intranet-shared/services';
 import { ErrorStateComponent } from '@shared/components';
+import { MATRICULA_RUTAS } from '@shared/utils';
 import { FichaFirmaFacade } from './ficha-firma.facade';
 import { FIRMANTE_ETIQUETA, fechaCorta, resumenDeFicha, textoEstadoFirmante } from './ficha-firma.logic';
 import { FirmaCanvasComponent } from './firma-canvas.component';
-import { VideoPromoComponent } from './video-promo/video-promo.component';
-import { VIDEOS_FIRMA } from './video-promo/video-promo.config';
 // #endregion
 
 /**
  * Pantalla «Firmar ficha» (xrepo-125 F10, INV-PG28): quien firma ve el resumen y el texto que acepta, elige quién firma
- * y dibuja su firma. Ruta `fichas/:id/firmar`; mismo permiso que el resto de pagos (heredado de la ruta padre).
+ * y dibuja su firma. Ruta `matricula/:id/firmar`; mismo permiso que Pagos (heredado de la ruta padre).
  * Con un trazo sin confirmar, salir pregunta antes.
  */
 @Component({
 	selector: 'app-ficha-firma',
 	standalone: true,
-	imports: [EduButton, EduConfirmDialog, EduMessage, EduTag, ErrorStateComponent, FirmaCanvasComponent, RouterLink, VideoPromoComponent],
+	imports: [EduButton, EduConfirmDialog, EduMessage, EduTag, ErrorStateComponent, FirmaCanvasComponent, RouterLink],
 	providers: [FichaFirmaFacade, EduConfirmationService, UnsavedChangesPromptService],
 	templateUrl: './ficha-firma.component.html',
 	styleUrl: './ficha-firma.component.scss',
@@ -30,12 +29,12 @@ import { VIDEOS_FIRMA } from './video-promo/video-promo.config';
 })
 export class FichaFirmaComponent implements HasPendingChanges {
 	protected readonly facade = inject(FichaFirmaFacade);
+	protected readonly rutas = MATRICULA_RUTAS;
 	private readonly route = inject(ActivatedRoute);
 	private readonly prompt = inject(UnsavedChangesPromptService);
 
 	private readonly lienzo = viewChild(FirmaCanvasComponent);
 
-	protected readonly videos = VIDEOS_FIRMA;
 	protected readonly etiquetaFirmante = FIRMANTE_ETIQUETA;
 	protected readonly fecha = fechaCorta;
 	protected readonly estadoFirmante = textoEstadoFirmante;

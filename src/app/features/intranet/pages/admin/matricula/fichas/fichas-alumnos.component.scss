@@ -1,4 +1,4 @@
-@use '../styles/pagos' as pagos;
+@use '../../pagos/styles/pagos' as pagos;
 
 .fichas {
 	display: flex;
@@ -6,36 +6,24 @@
 	gap: 1rem;
 
 	&__ayuda {
-		display: flex;
+		@include pagos.banner(var(--blue-500));
 		flex-direction: column;
-		gap: 0.25rem;
+		gap: 0.5rem;
+
+		summary {
+			cursor: pointer;
+			font-weight: 600;
+			min-height: 2.75rem;
+			display: flex;
+			align-items: center;
+		}
 
 		ol {
-			@include pagos.banner(var(--blue-500));
-			flex-direction: column;
 			margin: 0;
-			padding: 0.75rem 1rem 0.75rem 2.25rem;
+			padding-left: 1.25rem;
 			display: flex;
+			flex-direction: column;
 			gap: 0.375rem;
-		}
-	}
-
-	&__ayuda-toggle {
-		align-self: flex-start;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		min-height: 2.75rem;
-		padding: 0 0.5rem;
-		border: 0;
-		background: transparent;
-		color: var(--pagos-link-color, var(--primary-color));
-		font: inherit;
-		font-weight: 600;
-		cursor: pointer;
-
-		.pi {
-			font-size: 0.75rem;
 		}
 	}
 
@@ -66,10 +54,6 @@
 				outline-offset: 2px;
 			}
 		}
-	}
-
-	&__acciones {
-		@include pagos.toolbar-acciones;
 	}
 
 	&__filtros {
@@ -137,25 +121,6 @@
 	}
 }
 
-.postulante {
-	display: flex;
-	flex-direction: column;
-	font-weight: 500;
-}
-
-// Debajo del nombre, más chico y sin negrita: distingue homónimos sin competir con el nombre.
-.postulante__doc {
-	font-size: 0.75rem;
-	font-weight: 400;
-	color: var(--text-color-secondary);
-}
-
-.familia {
-	display: flex;
-	flex-direction: column;
-	font-size: 0.875rem;
-}
-
 .acciones-fila {
 	display: inline-flex;
 	flex-wrap: wrap;
@@ -218,4 +183,8 @@
 
 .sr-only {
 	@include pagos.sr-only;
+}
+
+.nombre {
+	font-weight: 500;
 }

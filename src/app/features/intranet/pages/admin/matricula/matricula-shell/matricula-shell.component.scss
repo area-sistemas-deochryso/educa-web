@@ -1,0 +1,28 @@
+// Mismos tokens de color que el shell de Pagos: las fichas usan `styles/_pagos.scss` y estas variables.
+:host {
+	display: block;
+	color: var(--text-color);
+	--p-color: var(--text-color-secondary);
+	--pagos-link-color: #0a6a8a;
+	--eduui-form-field-placeholder-color: var(--text-color-secondary);
+}
+
+:host-context(.dark-mode) {
+	--pagos-link-color: var(--primary-color);
+}
+
+:host-context(html:not(.dark-mode)) {
+	--eduui-primary-color: var(--eduui-primary-700);
+	--eduui-primary-hover-color: var(--eduui-emerald-800);
+	--primary-text-color: #0a6a8a;
+}
+
+:host ::ng-deep edu-message a {
+	color: inherit;
+	font-weight: 600;
+	text-decoration: underline;
+}
+
+.hub-siblings {
+	margin-bottom: 1rem;
+}

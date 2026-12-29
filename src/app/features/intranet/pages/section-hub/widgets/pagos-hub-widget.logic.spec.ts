@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PanelCobranza } from '@data/models';
+import { MATRICULA_LISTA } from '@shared/utils';
 import { alumnosDeuda1a30, mapAgingChart, mapAtencion, mapKpis, mapSituacionChart } from './pagos-hub-widget.logic';
 
 function panel(over: Partial<PanelCobranza> = {}): PanelCobranza {
@@ -62,7 +63,7 @@ describe('pagos-hub-widget.logic', () => {
 		const base = panel();
 		const filas = mapAtencion(base, 2);
 		expect(filas.map((f) => f.id)).toEqual(['deuda-1-30', 'sin-dato', 'fichas-sin-promover']);
-		expect(filas[2].ruta).toBe('/intranet/admin/pagos/fichas');
+		expect(filas[2].ruta).toBe(MATRICULA_LISTA);
 		expect(mapAtencion(panel({ aging: [], conteos: { ...base.conteos, conDatosSinConfirmar: 0 } }), 0)).toEqual([]);
 		expect(mapAtencion(null, 1).map((f) => f.id)).toEqual(['fichas-sin-promover']);
 	});

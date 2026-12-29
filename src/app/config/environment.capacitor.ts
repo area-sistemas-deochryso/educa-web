@@ -10,9 +10,6 @@ export const environment = {
 	// URL debe coincidir con netlify.toml redirects y educa1.azurewebsites.net
 	apiUrl: 'https://educa1.azurewebsites.net',
 
-	// Base URL de los videos promocionales de matrícula (carpeta con 1.mp4 ... 9.mp4)
-	matriculaVideosBaseUrl: 'https://educa.blob.core.windows.net/matricula-2027',
-
 	// Reporte de errores al monitor (ver environment.development.ts)
 	reportErrors: true,
 

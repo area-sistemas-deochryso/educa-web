@@ -51,7 +51,7 @@ describe('FichaRequisitoStaffComponent', () => {
 		montar([SIN_FIRMAR]);
 
 		const enlace = host().querySelector<HTMLAnchorElement>('[data-testid="ficha-requisito-firmar"]');
-		expect(enlace?.getAttribute('href')).toBe('/intranet/admin/pagos/fichas/9/firmar');
+		expect(enlace?.getAttribute('href')).toBe('/intranet/admin/matricula/9/firmar');
 		expect(host().querySelector('[data-testid="ficha-requisito-abrir"]')).toBeNull();
 	});
 
@@ -68,7 +68,7 @@ describe('FichaRequisitoStaffComponent', () => {
 		await pulsarAbrir();
 
 		expect(abrirDeAlumno).toHaveBeenCalledWith(2, 2027, 'VERANO');
-		expect(navigate).toHaveBeenCalledWith(['/intranet/admin/pagos/fichas', '55']);
+		expect(navigate).toHaveBeenCalledWith(['/intranet/admin/matricula', '55']);
 	});
 
 	it('si abrir falla muestra el mensaje por errorCode, no navega y no reintenta', async () => {

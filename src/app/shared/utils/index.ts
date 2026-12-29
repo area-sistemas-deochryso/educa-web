@@ -14,3 +14,4 @@ export * from './date-string.utils';
 export * from './pagos-lenguaje.utils';
 
 export * from './ficha-requisito.utils';
+export * from './matricula-routes';

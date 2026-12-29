@@ -1,7 +1,7 @@
 <section class="fichas" aria-label="Fichas de inscripción">
 	<nav class="fichas__vistas" aria-label="Tipo de ficha">
-		<a routerLink="/intranet/admin/pagos/fichas" aria-current="page">Postulantes</a>
-		<a routerLink="/intranet/admin/pagos/fichas/alumnos">Alumnos</a>
+		<a [routerLink]="rutas.lista" aria-current="page">Postulantes</a>
+		<a [routerLink]="rutas.alumnos">Alumnos</a>
 	</nav>
 
 	<div class="fichas__ayuda">

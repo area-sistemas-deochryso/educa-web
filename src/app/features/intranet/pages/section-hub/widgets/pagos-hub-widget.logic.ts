@@ -1,5 +1,5 @@
 import type { PanelCobranza } from '@data/models';
-import { formatCantidad, formatSoles } from '@shared/utils';
+import { MATRICULA_LISTA, formatCantidad, formatSoles } from '@shared/utils';
 import type { ChartDatum } from './charts';
 
 export type PagosKpiTone = 'danger' | 'warn' | 'success' | 'neutral';
@@ -78,7 +78,7 @@ export function mapAtencion(panel: PanelCobranza | null, fichasSinPromover: numb
 		filas.push({
 			id: 'fichas-sin-promover',
 			texto: `${formatCantidad(fichasSinPromover)} ${fichasSinPromover === 1 ? 'ficha sin promover' : 'fichas sin promover'}`,
-			ruta: '/intranet/admin/pagos/fichas',
+			ruta: MATRICULA_LISTA,
 		});
 	}
 	return filas;

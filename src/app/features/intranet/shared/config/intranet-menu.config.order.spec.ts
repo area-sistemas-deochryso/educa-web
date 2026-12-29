@@ -40,6 +40,7 @@ describe('orden del menú por rol (uso diario primero, técnico al final)', () =
 		expect(topLabels('administrador', 'Administrador')).toEqual([
 			'Asistencia',
 			'Pagos',
+			'Matrícula',
 			'Académico',
 			'Personas',
 			'Comunicación',
@@ -98,7 +99,6 @@ describe('orden de páginas dentro de cada hub (frecuencia, no alfabético)', ()
 			'Matrícula y cargos',
 			'Configurar año',
 			'Importar desde Excel',
-			'Fichas de inscripción',
 		]);
 	});
 

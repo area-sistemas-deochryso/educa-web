@@ -11,7 +11,6 @@ describe('MENU_ITEMS frequency', () => {
 			'Ayuda/Tipos de Ticket',
 			'Herramientas/Prueba k6',
 			'Pagos/Configurar año',
-			'Pagos/Fichas de inscripción',
 			'Pagos/Importar desde Excel',
 			'Pagos/Matrícula y cargos',
 			'Permisos/Catálogo',

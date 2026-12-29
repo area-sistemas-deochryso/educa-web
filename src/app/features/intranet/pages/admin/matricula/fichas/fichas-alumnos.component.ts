@@ -10,6 +10,7 @@ import { TableSkeletonComponent } from '@intranet-shared/components';
 import type { SkeletonColumnDef } from '@intranet-shared/components';
 import { ErrorStateComponent, RecordCardComponent, RecordCardListComponent, injectIsMobile } from '@shared/components';
 import type { RecordCardField } from '@shared/components';
+import { MATRICULA_RUTAS, rutaMatriculaFicha } from '@shared/utils';
 import { FichasAlumnosFacade } from './fichas-alumnos.facade';
 import { OPCIONES_ESTADO_ALUMNO, OPCIONES_PERIODO, aniosAlumnos, estadoDeFila, verboDeFila } from './fichas-alumnos.logic';
 // #endregion
@@ -45,6 +46,7 @@ const CORTE_TARJETAS = '(max-width: 640px)';
 })
 export class FichasAlumnosComponent implements OnInit {
 	protected readonly facade = inject(FichasAlumnosFacade);
+	protected readonly rutas = MATRICULA_RUTAS;
 	private readonly router = inject(Router);
 
 	private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
@@ -85,7 +87,7 @@ export class FichasAlumnosComponent implements OnInit {
 	/** Abre (o crea precargada) la ficha del alumno y va a ella; si falla, el motivo queda en pantalla. */
 	protected async abrir(fila: FichaAlumnoItem): Promise<void> {
 		const id = await this.facade.abrir(fila.estudianteId);
-		if (id !== null) await this.router.navigate(['/intranet/admin/pagos/fichas', id]);
+		if (id !== null) await this.router.navigate(rutaMatriculaFicha(id));
 	}
 
 	protected cambiarEstado(estado: FichaAlumnoEstado | null): void {

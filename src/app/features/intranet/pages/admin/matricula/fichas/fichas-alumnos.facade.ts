@@ -7,7 +7,7 @@ import { logger } from '@core/helpers';
 import type { FichaAlumnoEstado, FichaAlumnosLista, FichaPeriodo, SedeFicha } from '@data/models';
 import { GradosService } from '@features/intranet/pages/admin/cursos/services';
 import { FichasApiService } from '../services/fichas-api.service';
-import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from '../utils/pagos-reports.util';
+import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from '../../pagos/utils/pagos-reports.util';
 import { type ErrorHttpAbrir, aniosAlumnos, mensajeDeErrorAbrir } from './fichas-alumnos.logic';
 // #endregion
 

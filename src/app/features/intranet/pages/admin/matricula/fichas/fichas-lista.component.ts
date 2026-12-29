@@ -18,6 +18,7 @@ import { TableSkeletonComponent } from '@intranet-shared/components';
 import type { SkeletonColumnDef } from '@intranet-shared/components';
 import { ErrorStateComponent, RecordCardComponent, RecordCardListComponent, injectIsMobile } from '@shared/components';
 import type { RecordCardField } from '@shared/components';
+import { MATRICULA_FICHA_NUEVA, MATRICULA_RUTAS, rutaMatriculaFicha } from '@shared/utils';
 import { FichaPromoverDialogComponent, type PromoverCerrado } from './ficha-promover-dialog.component';
 import { enlaceEstudiante } from './ficha-promover.logic';
 import { FichasListaFacade } from './fichas-lista.facade';
@@ -63,6 +64,7 @@ const CORTE_TARJETAS = '(max-width: 640px)';
 })
 export class FichasListaComponent implements OnInit {
 	protected readonly facade = inject(FichasListaFacade);
+	protected readonly rutas = MATRICULA_RUTAS;
 	private readonly confirmacion = inject(EduConfirmationService);
 	private readonly router = inject(Router);
 
@@ -104,11 +106,11 @@ export class FichasListaComponent implements OnInit {
 	}
 
 	protected nuevaFicha(): void {
-		void this.router.navigate(['/intranet/admin/pagos/fichas/nueva']);
+		void this.router.navigate([MATRICULA_FICHA_NUEVA]);
 	}
 
 	protected enlaceFicha(fila: FichaListaItem): string[] {
-		return ['/intranet/admin/pagos/fichas', String(fila.id)];
+		return rutaMatriculaFicha(fila.id);
 	}
 
 	/** «Abrir» solo para las que se editan; las demás se consultan. */

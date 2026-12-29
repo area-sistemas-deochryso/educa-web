@@ -17,6 +17,7 @@ const MODULE_GROUP_ORDER: Partial<Record<ModuloId, readonly string[]>> = {
 	administrador: [
 		'Asistencia',
 		'Pagos',
+		'Matrícula',
 		'Académico',
 		'Personas',
 		'Comunicación',
@@ -38,6 +39,7 @@ const ROLE_GROUP_ORDER: Partial<Record<ModuloId, Partial<Record<UserRole, readon
 			'Comunicación',
 			'Personas',
 			'Pagos',
+			'Matrícula',
 			'Permisos',
 			'Ayuda',
 			'Monitoreo',

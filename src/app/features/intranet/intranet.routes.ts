@@ -630,6 +630,15 @@ export const INTRANET_ROUTES: Routes = [
 				data: { permissionPath: 'intranet/admin/pagos' },
 				title: 'Intranet - Pagos',
 			},
+			// Módulo Matrícula (ficha de inscripción y su proceso, separado de Pagos). Reusa por ahora la capability
+			// `PAGOS_API_MANAGE` declarando el MISMO `permissionPath` que Pagos (una capability propia queda para después).
+			{
+				path: 'admin/matricula',
+				loadComponent: () => import('./pages/admin/matricula').then((m) => m.MatriculaShellComponent),
+				loadChildren: () => import('./pages/admin/matricula/matricula.routes').then((m) => m.default),
+				data: { permissionPath: 'intranet/admin/pagos' },
+				title: 'Intranet - Matrícula',
+			},
 			{
 				// P91 F2 (brief 495) — gateado por `RENDIMIENTO_ADMIN_PAGE_VIEW` (capability de página,
 				// separada de `REPORTES_RENDIMIENTO` que valida el endpoint). Ver

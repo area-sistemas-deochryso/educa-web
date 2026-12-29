@@ -7,7 +7,7 @@ import { HubQueryCache } from './hub-query-cache.service';
 import { PermissionsService } from '@core/services';
 import { DiagnosticoDbService } from '@features/intranet/pages/admin/sistema/diagnostico-db/services/diagnostico-db.service';
 import { RuntimeHealthService } from '@features/intranet/pages/admin/sistema/runtime-health/services/runtime-health.service';
-import { FichasApiService } from '@features/intranet/pages/admin/pagos/services/fichas-api.service';
+import { FichasApiService } from '@features/intranet/pages/admin/matricula/services/fichas-api.service';
 import { AdminRendimientoApiService } from '@features/intranet/pages/admin/admin-rendimiento/services/admin-rendimiento-api.service';
 import { ClassroomsAdminApiService } from '@features/intranet/pages/admin/classrooms/services/salones-admin-api.service';
 import { CursosService } from '@features/intranet/pages/admin/cursos/services/cursos.service';

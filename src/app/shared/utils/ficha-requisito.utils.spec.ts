@@ -88,7 +88,7 @@ describe('textos y rutas', () => {
 	});
 
 	it('firmar y abrir van a las pantallas de fichas', () => {
-		expect(rutaFirmarFicha(9).join('/')).toBe('/intranet/admin/pagos/fichas/9/firmar');
-		expect(rutaFicha(9).join('/')).toBe('/intranet/admin/pagos/fichas/9');
+		expect(rutaFirmarFicha(9).join('/')).toBe('/intranet/admin/matricula/9/firmar');
+		expect(rutaFicha(9).join('/')).toBe('/intranet/admin/matricula/9');
 	});
 });

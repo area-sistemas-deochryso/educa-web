@@ -6,7 +6,7 @@ import { Subject, catchError, debounceTime, filter, firstValueFrom, map, of, swi
 import { logger } from '@core/helpers';
 import type { FichaFiltros, FichaLista, FichaSituacion } from '@data/models';
 import { FichasApiService } from '../services/fichas-api.service';
-import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from '../utils/pagos-reports.util';
+import { DEFAULT_PAGE_SIZE, SEARCH_DEBOUNCE_MS } from '../../pagos/utils/pagos-reports.util';
 import { type AccionFicha, type ErrorHttpFicha, mensajeDeErrorFicha } from './fichas-lista.logic';
 // #endregion
 

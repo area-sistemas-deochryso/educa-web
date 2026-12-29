@@ -8,6 +8,7 @@ import type { HasPendingChanges } from '@core/guards';
 import { EduButton, EduConfirmDialog, EduConfirmationService, EduInputText, EduMessage, EduSelectButton, EduTag, EduCheckbox } from '@edu-ui';
 import { UnsavedChangesPromptService } from '@intranet-shared/services';
 import { ErrorStateComponent, injectIsMobile } from '@shared/components';
+import { MATRICULA_RUTAS, rutaMatriculaFicha } from '@shared/utils';
 import { textoDeAdvertencia } from './ficha-form.diff';
 import { FichaFormFacade } from './ficha-form.facade';
 import { FichaPersonaComponent } from './ficha-persona.component';
@@ -15,8 +16,6 @@ import { FichaPostulanteComponent } from './ficha-postulante.component';
 import { FichaPromoverDialogComponent, type PromoverCerrado } from './ficha-promover-dialog.component';
 import { enlaceEstudiante } from './ficha-promover.logic';
 import { FichaResumenComponent, type SeccionFicha } from './ficha-resumen.component';
-import { VideoPromoComponent } from './video-promo/video-promo.component';
-import { VIDEOS_FICHA } from './video-promo/video-promo.config';
 import { SITUACION_ETIQUETA, SITUACION_SEVERIDAD } from './fichas-lista.logic';
 // #endregion
 
@@ -51,7 +50,6 @@ const ROLES_RESPONSABLE = [
 		FichaResumenComponent,
 		FormField,
 		RouterLink,
-		VideoPromoComponent,
 	],
 	providers: [FichaFormFacade, EduConfirmationService, UnsavedChangesPromptService],
 	templateUrl: './ficha-form.component.html',
@@ -59,8 +57,8 @@ const ROLES_RESPONSABLE = [
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FichaFormComponent implements HasPendingChanges {
-	protected readonly videos = VIDEOS_FICHA;
 	protected readonly facade = inject(FichaFormFacade);
+	protected readonly rutas = MATRICULA_RUTAS;
 	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);
 	private readonly prompt = inject(UnsavedChangesPromptService);
@@ -132,7 +130,7 @@ export class FichaFormComponent implements HasPendingChanges {
 	protected async guardar(): Promise<void> {
 		const resultado = await this.facade.guardar();
 		if (resultado.tipo === 'creada') {
-			await this.router.navigate(['/intranet/admin/pagos/fichas', resultado.id], { replaceUrl: true });
+			await this.router.navigate(rutaMatriculaFicha(resultado.id), { replaceUrl: true });
 		}
 		if (resultado.tipo === 'invalido') this.enfocarPrimerError();
 	}
@@ -156,7 +154,7 @@ export class FichaFormComponent implements HasPendingChanges {
 	}
 
 	protected abrirExistente(fichaId: number): void {
-		void this.router.navigate(['/intranet/admin/pagos/fichas', fichaId]);
+		void this.router.navigate(rutaMatriculaFicha(fichaId));
 	}
 
 	private enfocarPrimerError(): void {

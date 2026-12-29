@@ -9,7 +9,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { EstudianteBusqueda, PagoMedio } from '@data/models';
 import { EduAutoComplete, EduButton, EduDatePicker, EduInputNumber, EduMessage, EduSelect, EduTemplate } from '@edu-ui';
 import { etiquetaConcepto } from '@shared/utils';
-import { FichaRequisitoStaffComponent } from '../ficha-requisito/ficha-requisito-staff.component';
+import { FichaRequisitoStaffComponent } from '../../matricula/ficha-requisito/ficha-requisito-staff.component';
 import { formatSoles } from '../utils/pagos-format.util';
 import { PagoAdjuntosComponent } from '../pago-adjuntos/pago-adjuntos.component';
 import { ConstanciaPagoFacade } from '../services/constancia-pago.facade';

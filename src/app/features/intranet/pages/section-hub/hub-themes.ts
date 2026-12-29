@@ -48,6 +48,14 @@ export const HUB_THEMES: Record<string, HubTheme> = {
 		illustration: 'coin',
 		primaryRoute: '/intranet/admin/pagos/registrar',
 	},
+	'administrador|Matrícula': {
+		accent1: '#9a3412',
+		accent2: '#c2410c',
+		title: 'Matrícula',
+		tagline: 'Registra las fichas de inscripción y promueve a los postulantes a estudiantes.',
+		illustration: 'people',
+		primaryRoute: '/intranet/admin/matricula',
+	},
 	'administrador|Académico': {
 		accent1: '#3730a3',
 		accent2: '#4f46e5',

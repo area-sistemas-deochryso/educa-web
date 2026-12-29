@@ -9,10 +9,10 @@ const ctx = { userCapabilities: new Set(MENU_ITEMS.map((i) => i.capability)), ro
 const labels = (sections: { items: { label: string }[] }[]) => sections.flatMap((s) => s.items.map((i) => i.label));
 
 describe('splitHubByFrequency', () => {
-	it('Pagos: configuración y fichas son ocasionales, el resto diario', () => {
+	it('Pagos: la configuración es ocasional, el resto diario', () => {
 		const { daily, occasional } = splitHubByFrequency(buildSectionHub('administrador', 'pagos', MENU_ITEMS, ctx));
 
-		expect(labels(occasional).sort()).toEqual(['Configurar año', 'Fichas de inscripción', 'Importar desde Excel', 'Matrícula y cargos']);
+		expect(labels(occasional).sort()).toEqual(['Configurar año', 'Importar desde Excel', 'Matrícula y cargos']);
 		expect(labels(daily)).toContain('Registrar pago');
 		expect(labels(daily)).not.toContain('Fichas de inscripción');
 	});

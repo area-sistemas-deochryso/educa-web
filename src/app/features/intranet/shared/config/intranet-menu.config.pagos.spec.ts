@@ -23,3 +23,20 @@ describe('intranet-menu.config — Pagos (xrepo-119 F5a)', () => {
 		}
 	});
 });
+
+describe('intranet-menu.config — Matrícula', () => {
+	const items = MENU_ITEMS.filter((i) => i.route.startsWith('/intranet/admin/matricula'));
+
+	it('expone las fichas de inscripción en su propio grupo, con el mismo permiso de Pagos', () => {
+		expect(items.map((i) => i.label)).toEqual(['Fichas de inscripción']);
+		for (const item of items) {
+			expect(item.capability).toBe('PAGOS_API_MANAGE');
+			expect(item.modulo).toBe('administrador');
+			expect(item.group?.label).toBe('Matrícula');
+		}
+	});
+
+	it('ninguna entrada de Pagos apunta a las fichas', () => {
+		expect(MENU_ITEMS.filter((i) => i.route.startsWith('/intranet/admin/pagos/fichas'))).toEqual([]);
+	});
+});

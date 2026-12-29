@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { EduButton, EduDialog, EduMessage, EduSelect } from '@edu-ui';
-import { MatriculaOfertaComponent } from '../matricula-oferta';
+import { MatriculaOfertaComponent } from '../../pagos/matricula-oferta';
 import { FichaPromoverFacade } from './ficha-promover.facade';
 import { enlaceEstudiante, ofreceInscripcion, textoResultadoPromocion, tieneSalon } from './ficha-promover.logic';
 // #endregion
