@@ -1,5 +1,5 @@
 // #region Imports
-import { bloquesDeViveCon, viveConValido } from './ficha-form.familia';
+import { bloquesDeRoles, responsablesActivos, viveConActivos } from './ficha-form.familia';
 import type { BloquePersona, FichaForm } from './ficha-form.model';
 // #endregion
 
@@ -37,32 +37,41 @@ export interface EstadoLigado {
 // #endregion
 
 // #region Sugerencias
-const BLOQUE_DE_RESPONSABLE = { PADRE: 'padre', MADRE: 'madre', APODERADO: 'apoderado' } as const;
-
 const telefonoDe = (f: FichaForm, bloque: BloquePersona): string => f[bloque].telefono.trim();
 
-/**
- * Persona de la que se toma el teléfono del alumno: con quien vive. Con «Ambos» se usa primero el padre si tiene
- * teléfono y, si no, la madre. `null` si no se eligió o ese familiar no está activo.
- */
-export function origenTelefonoAlumno(f: FichaForm): BloquePersona | null {
-	if (f.viveConRol === null || !viveConValido(f, f.viveConRol)) return null;
-	const bloques = bloquesDeViveCon(f.viveConRol);
+/** La primera persona (en el orden dado) con teléfono; si ninguna tiene, la primera. `null` si no hay personas. */
+function primeraConTelefono(f: FichaForm, bloques: readonly BloquePersona[]): BloquePersona | null {
 	return bloques.find((b) => telefonoDe(f, b) !== '') ?? bloques[0] ?? null;
 }
 
-/** Persona responsable económico (padre, madre o apoderado) activa; `null` si no hay (el rol legado `OTRO` no cuenta). */
-export function origenResponsable(f: FichaForm): BloquePersona | null {
-	if (f.responsableRol === null || f.responsableRol === 'OTRO') return null;
-	const bloque = BLOQUE_DE_RESPONSABLE[f.responsableRol];
-	return f.familiaresActivos[bloque] ? bloque : null;
+/**
+ * Persona de la que se toma el teléfono del alumno: la primera de «Vive con» que tenga teléfono (padre, madre,
+ * apoderado). `null` si no se marcó a nadie o esos familiares ya no están activos.
+ */
+export function origenTelefonoAlumno(f: FichaForm): BloquePersona | null {
+	return primeraConTelefono(f, bloquesDeRoles(viveConActivos(f)));
 }
 
-/** Texto para «Preguntar por»: «Papá», «Mamá» o el parentesco del apoderado («Apoderado» si no se escribió). */
+/**
+ * Persona de la que se toman el teléfono de emergencia y «Preguntar por»: el primer responsable económico que tenga
+ * teléfono (padre, madre, apoderado). `null` si no hay ninguno activo.
+ */
+export function origenResponsable(f: FichaForm): BloquePersona | null {
+	return primeraConTelefono(f, bloquesDeRoles(responsablesActivos(f)));
+}
+
+/** Texto de un familiar para «Preguntar por»: «Papá», «Mamá» o el parentesco del apoderado («Apoderado» si no se escribió). */
 export function etiquetaPreguntarPor(f: FichaForm, bloque: BloquePersona): string {
 	if (bloque === 'padre') return 'Papá';
 	if (bloque === 'madre') return 'Mamá';
 	return f.apoderadoParentesco.trim() || 'Apoderado';
+}
+
+/** «Papá», «Papá y Mamá», «Papá, Mamá y Tía»: todos los responsables económicos activos. */
+export function textoPreguntarPor(f: FichaForm): string {
+	const nombres = bloquesDeRoles(responsablesActivos(f)).map((b) => etiquetaPreguntarPor(f, b));
+	if (nombres.length <= 1) return nombres[0] ?? '';
+	return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
 }
 
 /** Lo que la familia sugiere hoy para cada campo ligado. */
@@ -72,7 +81,7 @@ export function sugerencias(f: FichaForm): Readonly<Record<CampoLigado, Sugerenc
 	return {
 		telefono: { valor: vive ? telefonoDe(f, vive) : '', origen: vive },
 		telefonoEmergencia: { valor: responsable ? telefonoDe(f, responsable) : '', origen: responsable },
-		preguntarPor: { valor: responsable ? etiquetaPreguntarPor(f, responsable) : '', origen: responsable },
+		preguntarPor: { valor: textoPreguntarPor(f), origen: responsable },
 	};
 }
 // #endregion

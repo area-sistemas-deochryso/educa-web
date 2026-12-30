@@ -1,7 +1,7 @@
 // #region Imports
 import type { GuardarFichaPayload, PersonaFichaPayload } from '@data/models';
-import { opcionesResponsable, sincronizarDomicilio, viveConValido } from './ficha-form.familia';
-import { CAMPOS_TEXTO_PERSONA, type FichaForm, type PersonaForm } from './ficha-form.model';
+import { responsablesActivos, sincronizarDomicilio, viveConActivos } from './ficha-form.familia';
+import { CAMPOS_TEXTO_PERSONA, type FichaForm, type PersonaForm, textoViveConDeRoles } from './ficha-form.model';
 // #endregion
 
 // #region Helpers
@@ -75,7 +75,10 @@ export function personaAPayload(p: PersonaForm): PersonaFichaPayload | null {
  * - Solo viajan los familiares activos («Cuenta con»); un familiar desactivado se manda `null` (en el `PUT`, desvincula).
  * - El domicilio de quien vive con el alumno se iguala al del alumno justo antes de mandar (INV-PG34), por si la
  *   sincronización en pantalla no alcanzó a correr.
- * - El `responsable` legado (rol OTRO) ya no se manda: esa persona vive en `apoderado` con `responsableRol` APODERADO.
+ * - «Vive con» y responsable económico viajan como conjuntos (`viveConRoles`, `responsableRoles`, solo familiares activos) y
+ *   también como los campos legados derivados (`viveConRol` canónico; `responsableRol` = primer rol) para que un servidor
+ *   anterior no pierda el dato.
+ * - El `responsable` legado (rol OTRO) ya no se manda: esa persona vive en `apoderado` con `responsableRoles` [APODERADO].
  * - El correo del responsable es propio de la ficha. `fechaInscripcion` `null` en el `PUT` conserva la guardada.
  */
 export function fichaAPayload(entrada: FichaForm, rowVersion: string | null): GuardarFichaPayload {
@@ -83,6 +86,8 @@ export function fichaAPayload(entrada: FichaForm, rowVersion: string | null): Gu
 	const activos = f.familiaresActivos;
 	const apoderado = activos.apoderado ? personaAPayload(f.apoderado) : null;
 	const numero = textoONull(documentoNormalizado(f.documentoNumero));
+	const viveConRoles = viveConActivos(f);
+	const responsableRoles = responsablesActivos(f);
 	return {
 		anio: f.anio ?? 0,
 		periodo: f.periodo,
@@ -113,12 +118,14 @@ export function fichaAPayload(entrada: FichaForm, rowVersion: string | null): Gu
 		hermanosGrado: f.tieneHermanos ? textoONull(f.hermanosGrado) : null,
 		padre: activos.padre ? personaAPayload(f.padre) : null,
 		madre: activos.madre ? personaAPayload(f.madre) : null,
-		responsableRol: opcionesResponsable(f).find((rol) => rol === f.responsableRol) ?? null,
+		responsableRol: responsableRoles[0] ?? null,
+		responsableRoles,
 		responsable: null,
 		responsableCorreo: textoONull(f.responsableCorreo),
 		apoderado,
 		apoderadoParentesco: apoderado ? textoONull(f.apoderadoParentesco) : null,
-		viveConRol: f.viveConRol !== null && viveConValido(f, f.viveConRol) ? f.viveConRol : null,
+		viveConRol: textoViveConDeRoles(viveConRoles),
+		viveConRoles,
 		fechaInscripcion: fechaAIso(f.fechaInscripcion),
 		medioPago: f.medioPago,
 		rowVersion,

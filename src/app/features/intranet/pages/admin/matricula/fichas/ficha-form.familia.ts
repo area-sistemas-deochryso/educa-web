@@ -1,21 +1,16 @@
 // #region Imports
-import type { FichaResponsableRol, FichaViveConRol } from '@data/models';
-import { CAMPOS_TEXTO_PERSONA, type BloquePersona, type FichaForm, type PersonaForm } from './ficha-form.model';
+import type { FichaRolFamiliar } from '@data/models';
+import { CAMPOS_TEXTO_PERSONA, ORDEN_ROLES_FAMILIAR, alternarRol, ordenarRoles, type BloquePersona, type FichaForm, type PersonaForm } from './ficha-form.model';
 // #endregion
 
 // #region Tipos
-/** Responsable económico que ofrece el formulario: el rol legado `OTRO` ya no se elige (pasa a apoderado). */
-export type ResponsableRolForm = Exclude<FichaResponsableRol, 'OTRO'>;
+/** Rol de familiar que ofrece el formulario (el rol legado `OTRO` ya no se elige: pasa a apoderado). */
+export type RolFamiliarForm = FichaRolFamiliar;
 
-/** Orden en que se ofrecen las opciones de «Vive con». */
-export const ORDEN_VIVE_CON: readonly FichaViveConRol[] = ['PADRE', 'MADRE', 'AMBOS', 'APODERADO'];
-/** Orden en que se ofrecen las opciones de responsable económico. */
-export const ORDEN_RESPONSABLE: readonly ResponsableRolForm[] = ['PADRE', 'MADRE', 'APODERADO'];
-
-/** Domicilio que comparten el alumno y quien vive con él (INV-PG34). */
+/** Domicilio que comparten el alumno y quienes viven con él (INV-PG34). */
 export const CAMPOS_DOMICILIO = ['domicilio', 'departamento', 'provincia', 'distrito', 'ubigeo'] as const;
 
-const BLOQUE_DE_ROL: Readonly<Record<ResponsableRolForm, BloquePersona>> = {
+const BLOQUE_DE_ROL: Readonly<Record<FichaRolFamiliar, BloquePersona>> = {
 	PADRE: 'padre',
 	MADRE: 'madre',
 	APODERADO: 'apoderado',
@@ -23,24 +18,29 @@ const BLOQUE_DE_ROL: Readonly<Record<ResponsableRolForm, BloquePersona>> = {
 // #endregion
 
 // #region Reglas puras (sin Angular)
-/** Bloques de persona a los que apunta «Vive con» (`AMBOS` = padre y madre). */
-export function bloquesDeViveCon(rol: FichaViveConRol): BloquePersona[] {
-	return rol === 'AMBOS' ? ['padre', 'madre'] : [BLOQUE_DE_ROL[rol]];
+/** Bloque de persona de un rol. */
+export function bloqueDeRol(rol: FichaRolFamiliar): BloquePersona {
+	return BLOQUE_DE_ROL[rol];
 }
 
-/** «Vive con» solo vale si todos los familiares a los que apunta están activos; `AMBOS` exige padre y madre. */
-export function viveConValido(f: FichaForm, rol: FichaViveConRol): boolean {
-	return bloquesDeViveCon(rol).every((b) => f.familiaresActivos[b]);
+/** Bloques a los que apuntan los roles, en el orden del papel. */
+export function bloquesDeRoles(roles: readonly FichaRolFamiliar[]): BloquePersona[] {
+	return ordenarRoles(roles).map(bloqueDeRol);
 }
 
-/** Opciones de «Vive con» que se pueden elegir ahora: solo las que tienen a sus familiares activos. */
-export function opcionesViveCon(f: FichaForm): FichaViveConRol[] {
-	return ORDEN_VIVE_CON.filter((rol) => viveConValido(f, rol));
+/** De los roles dados, solo los de familiares activos («Cuenta con»), en el orden del papel. */
+export function rolesActivos(f: FichaForm, roles: readonly FichaRolFamiliar[]): FichaRolFamiliar[] {
+	return ordenarRoles(roles).filter((rol) => f.familiaresActivos[BLOQUE_DE_ROL[rol]]);
 }
 
-/** Opciones de responsable económico: solo entre los familiares activos. */
-export function opcionesResponsable(f: FichaForm): ResponsableRolForm[] {
-	return ORDEN_RESPONSABLE.filter((rol) => f.familiaresActivos[BLOQUE_DE_ROL[rol]]);
+/** Opciones de «Vive con» que se pueden marcar ahora: los familiares activos. */
+export function opcionesViveCon(f: FichaForm): FichaRolFamiliar[] {
+	return rolesActivos(f, ORDEN_ROLES_FAMILIAR);
+}
+
+/** Opciones de responsable económico: los familiares activos. */
+export function opcionesResponsable(f: FichaForm): FichaRolFamiliar[] {
+	return rolesActivos(f, ORDEN_ROLES_FAMILIAR);
 }
 
 /** Familiares activos, en el orden del papel. */
@@ -48,9 +48,19 @@ export function bloquesActivos(f: FichaForm): BloquePersona[] {
 	return (['padre', 'madre', 'apoderado'] as const).filter((b) => f.familiaresActivos[b]);
 }
 
-/** Bloques que comparten el domicilio del alumno: los de «Vive con» (activos). Vacío si no se eligió o ya no vale. */
+/** «Vive con» efectivo: solo los marcados cuyo familiar sigue activo. */
+export function viveConActivos(f: FichaForm): FichaRolFamiliar[] {
+	return rolesActivos(f, f.viveConRoles);
+}
+
+/** Responsables económicos efectivos: solo los marcados cuyo familiar sigue activo. */
+export function responsablesActivos(f: FichaForm): FichaRolFamiliar[] {
+	return rolesActivos(f, f.responsableRoles);
+}
+
+/** Bloques que comparten el domicilio del alumno: los de «Vive con» (activos). Vacío si no se marcó ninguno. */
 export function bloquesConDomicilioDelAlumno(f: FichaForm): BloquePersona[] {
-	return f.viveConRol !== null && viveConValido(f, f.viveConRol) ? bloquesDeViveCon(f.viveConRol) : [];
+	return bloquesDeRoles(viveConActivos(f));
 }
 
 /** Una persona totalmente vacía (ni documento, ni nacimiento, ni texto alguno) no se «activa» por heredar el domicilio. */
@@ -60,7 +70,7 @@ function estaVacia(p: PersonaForm): boolean {
 
 /**
  * El alumno y la persona con quien vive tienen el mismo domicilio (INV-PG34): copia dirección, departamento, provincia,
- * distrito y ubigeo del alumno a esas personas. El domicilio del alumno es la única fuente; la persona con quien **no** vive
+ * distrito y ubigeo del alumno a todas esas personas. El domicilio del alumno es la única fuente; la persona con quien **no** vive
  * conserva el suyo. Devuelve el mismo objeto si no hay nada que cambiar (para no disparar cambios en cadena).
  */
 export function sincronizarDomicilio(f: FichaForm): FichaForm {
@@ -83,15 +93,15 @@ export function sincronizarDomicilio(f: FichaForm): FichaForm {
 
 /**
  * Deja la familia coherente tras activar o desactivar a alguien: un «Vive con» o un responsable que apunta a un familiar
- * inactivo se quita (la persona lo vuelve a elegir; no se adivina otro). Los datos del familiar desactivado se conservan
- * en pantalla por si lo reactiva, pero no viajan al servidor.
+ * inactivo se quita de su conjunto (no se adivina otro). Los datos del familiar desactivado se conservan en pantalla por si
+ * lo reactiva, pero no viajan al servidor. Devuelve el mismo objeto si no hay nada que cambiar.
  */
 export function ajustarFamilia(f: FichaForm): FichaForm {
-	const viveConRol = f.viveConRol !== null && viveConValido(f, f.viveConRol) ? f.viveConRol : null;
-	const responsableValido =
-		f.responsableRol === null || (f.responsableRol !== 'OTRO' && f.familiaresActivos[BLOQUE_DE_ROL[f.responsableRol]]);
-	const responsableRol = responsableValido ? f.responsableRol : null;
-	return sincronizarDomicilio({ ...f, viveConRol, responsableRol });
+	const viveConRoles = viveConActivos(f);
+	const responsableRoles = responsablesActivos(f);
+	const igual = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
+	const ajustada = igual(viveConRoles, f.viveConRoles) && igual(responsableRoles, f.responsableRoles) ? f : { ...f, viveConRoles, responsableRoles };
+	return sincronizarDomicilio(ajustada);
 }
 
 /** «Cuenta con»: activa o desactiva a un familiar. */
@@ -100,15 +110,15 @@ export function fijarFamiliar(f: FichaForm, bloque: BloquePersona, activo: boole
 	return ajustarFamilia({ ...f, familiaresActivos: { ...f.familiaresActivos, [bloque]: activo } });
 }
 
-/** «Vive con»: elige uno (vuelve a tocarlo para quitarlo con `null`). Un rol sin sus familiares activos no se acepta. */
-export function fijarViveCon(f: FichaForm, rol: FichaViveConRol | null): FichaForm {
-	if (rol !== null && !viveConValido(f, rol)) return f;
-	return sincronizarDomicilio({ ...f, viveConRol: rol });
+/** «Vive con»: marca o desmarca un rol. Un rol cuyo familiar no está activo no se acepta (sí se puede desmarcar). */
+export function alternarViveCon(f: FichaForm, rol: FichaRolFamiliar): FichaForm {
+	if (!f.viveConRoles.includes(rol) && !f.familiaresActivos[BLOQUE_DE_ROL[rol]]) return f;
+	return sincronizarDomicilio({ ...f, viveConRoles: alternarRol(f.viveConRoles, rol) });
 }
 
-/** Responsable económico: solo entre los familiares activos. */
-export function fijarResponsable(f: FichaForm, rol: ResponsableRolForm | null): FichaForm {
-	if (rol !== null && !f.familiaresActivos[BLOQUE_DE_ROL[rol]]) return f;
-	return { ...f, responsableRol: rol };
+/** Responsable económico: marca o desmarca un rol. Solo entre los familiares activos (sí se puede desmarcar). */
+export function alternarResponsable(f: FichaForm, rol: FichaRolFamiliar): FichaForm {
+	if (!f.responsableRoles.includes(rol) && !f.familiaresActivos[BLOQUE_DE_ROL[rol]]) return f;
+	return { ...f, responsableRoles: alternarRol(f.responsableRoles, rol) };
 }
 // #endregion

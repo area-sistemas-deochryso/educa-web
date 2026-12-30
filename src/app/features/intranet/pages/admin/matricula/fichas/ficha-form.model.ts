@@ -4,7 +4,7 @@ import type {
 	FichaDocumentoTipo,
 	FichaMedioPago,
 	FichaPeriodo,
-	FichaResponsableRol,
+	FichaRolFamiliar,
 	FichaSexo,
 	FichaViveConRol,
 	PersonaFichaDetalle,
@@ -88,15 +88,52 @@ export interface FichaForm {
 	/** Texto libre (máx. 40): «tía», «abuelo»… Solo viaja si hay apoderado. */
 	apoderadoParentesco: string;
 	familiaresActivos: FamiliaresActivos;
-	/** Con quién vive el alumno; ese familiar comparte el domicilio del alumno (INV-PG34). `null` = sin decir. */
-	viveConRol: FichaViveConRol | null;
-	/** Padre, madre o apoderado. `OTRO` (legado) nunca queda en el formulario: se convierte a apoderado al cargar. */
-	responsableRol: FichaResponsableRol | null;
+	/**
+	 * Con quién vive el alumno (selección múltiple, en el orden padre, madre, apoderado); esas personas comparten el
+	 * domicilio del alumno (INV-PG34). Vacío = sin decir.
+	 */
+	viveConRoles: FichaRolFamiliar[];
+	/**
+	 * Responsables económicos (selección múltiple, en el orden padre, madre, apoderado). Vacío = ninguno elegido. El rol
+	 * legado `OTRO` nunca queda aquí: se convierte a apoderado al cargar.
+	 */
+	responsableRoles: FichaRolFamiliar[];
 	responsableCorreo: string;
 	/** Día en que se inscribió (informativo); nueva ficha: hoy. */
 	fechaInscripcion: Date | null;
 	/** Cómo pagó la inscripción. Informativo: no registra ningún pago. */
 	medioPago: FichaMedioPago | null;
+}
+
+/** Roles de familiar en el orden fijo del papel (también el del texto canónico guardado). */
+export const ORDEN_ROLES_FAMILIAR: readonly FichaRolFamiliar[] = ['PADRE', 'MADRE', 'APODERADO'];
+
+/** Etiqueta de cada rol tal como la ve la persona. */
+export const ETIQUETA_ROL_FAMILIAR: Readonly<Record<FichaRolFamiliar, string>> = { PADRE: 'Padre', MADRE: 'Madre', APODERADO: 'Apoderado' };
+
+/** Roles sin repetir, sin valores inválidos y en el orden fijo (padre, madre, apoderado). */
+export function ordenarRoles(roles: readonly string[] | null | undefined): FichaRolFamiliar[] {
+	const dados = new Set(roles ?? []);
+	return ORDEN_ROLES_FAMILIAR.filter((rol) => dados.has(rol));
+}
+
+/** Alterna un rol del conjunto y devuelve uno nuevo, ordenado. */
+export function alternarRol(roles: readonly FichaRolFamiliar[], rol: FichaRolFamiliar): FichaRolFamiliar[] {
+	return ordenarRoles(roles.includes(rol) ? roles.filter((r) => r !== rol) : [...roles, rol]);
+}
+
+/** Texto legado de «Vive con» (`PADRE`, `AMBOS`, `MADRE,APODERADO`…) → roles. `AMBOS` = padre y madre. */
+export function rolesDeTextoViveCon(texto: string | null | undefined): FichaRolFamiliar[] {
+	if (!texto) return [];
+	return ordenarRoles(texto.split(',').flatMap((parte) => (parte.trim() === 'AMBOS' ? ['PADRE', 'MADRE'] : [parte.trim()])));
+}
+
+/** Texto canónico guardado de «Vive con»: un rol, `AMBOS` (padre y madre) o roles separados por coma. Vacío = `null`. */
+export function textoViveConDeRoles(roles: readonly FichaRolFamiliar[]): FichaViveConRol | null {
+	const orden = ordenarRoles(roles);
+	if (orden.length === 0) return null;
+	if (orden.length === 2 && orden[0] === 'PADRE' && orden[1] === 'MADRE') return 'AMBOS';
+	return orden.join(',') as FichaViveConRol;
 }
 
 /** Los tres bloques de persona (familiares), en el orden del papel. */
@@ -223,8 +260,8 @@ export function fichaVacia(hoy: Date): FichaForm {
 		apoderado: personaVacia(),
 		apoderadoParentesco: '',
 		familiaresActivos: SIN_FAMILIARES,
-		viveConRol: null,
-		responsableRol: null,
+		viveConRoles: [],
+		responsableRoles: [],
 		responsableCorreo: '',
 		fechaInscripcion: new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()),
 		medioPago: null,
@@ -271,13 +308,23 @@ export function personaDesdeDetalle(p: PersonaFichaDetalle | null): PersonaForm 
 	};
 }
 
+/** Servidor anterior (sin `responsableRoles`): un solo rol; `OTRO` pasa a apoderado si la persona se pudo mostrar como tal. */
+function rolesResponsableLegado(d: FichaDetalle, hayApoderado: boolean): FichaRolFamiliar[] {
+	if (d.responsableRol === null || d.responsableRol === undefined) return [];
+	if (d.responsableRol === 'OTRO') return hayApoderado ? ['APODERADO'] : [];
+	return [d.responsableRol];
+}
+
 /**
- * El BE omite en el JSON las propiedades `null` (`gradoId`, `sexo`, `responsableRol` llegan `undefined`): se normalizan a
+ * El BE omite en el JSON las propiedades `null` (`gradoId`, `sexo`, `viveConRoles` llegan `undefined`): se normalizan a
  * `null` para que `faltaParaPromover` y los controles vean «vacío» y no un valor desconocido.
+ *
+ * Selección múltiple: si el servidor trae `viveConRoles` / `responsableRoles` mandan; si no (servidor anterior), se derivan de
+ * los campos legados (`AMBOS` => padre y madre).
  *
  * Legado: una ficha con `responsableRol` OTRO guardaba a esa persona en el bloque `responsable`. El formulario ya no tiene
  * ese bloque: la persona se muestra como **apoderado** (parentesco vacío, para completar), activa el interruptor Apoderado
- * y el rol pasa a APODERADO; al guardar viaja como `apoderado` con `responsableRol` APODERADO. Si la ficha ya trae
+ * y el rol pasa a APODERADO; al guardar viaja como `apoderado` con `responsableRoles` [APODERADO]. Si la ficha ya trae
  * apoderado, manda ese y OTRO solo normaliza el rol.
  */
 export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
@@ -315,8 +362,8 @@ export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
 		apoderado: personaDesdeDetalle(apoderadoDetalle),
 		apoderadoParentesco: d.apoderadoParentesco ?? '',
 		familiaresActivos: { padre: !!d.padre, madre: !!d.madre, apoderado: !!apoderadoDetalle },
-		viveConRol: d.viveConRol ?? null,
-		responsableRol: d.responsableRol === 'OTRO' ? (apoderadoDetalle ? 'APODERADO' : null) : (d.responsableRol ?? null),
+		viveConRoles: d.viveConRoles && d.viveConRoles.length > 0 ? ordenarRoles(d.viveConRoles) : rolesDeTextoViveCon(d.viveConRol),
+		responsableRoles: d.responsableRoles && d.responsableRoles.length > 0 ? ordenarRoles(d.responsableRoles) : rolesResponsableLegado(d, apoderadoDetalle !== null),
 		responsableCorreo: d.responsableCorreo ?? '',
 		fechaInscripcion: fechaDesdeIso(d.fechaInscripcion ?? null),
 		medioPago: d.medioPago ?? null,

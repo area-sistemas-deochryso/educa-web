@@ -1,8 +1,8 @@
 // #region Imports
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
-import type { FichaViveConRol } from '@data/models';
-import type { BloquePersona, FamiliaresActivos } from './ficha-form.model';
+import type { FichaRolFamiliar } from '@data/models';
+import { ETIQUETA_ROL_FAMILIAR, type BloquePersona, type FamiliaresActivos } from './ficha-form.model';
 import { FichaOpcionesComponent, type OpcionFicha } from './ficha-opciones.component';
 // #endregion
 
@@ -12,17 +12,11 @@ const FAMILIARES: readonly OpcionFicha<BloquePersona>[] = [
 	{ valor: 'apoderado', etiqueta: 'Apoderado' },
 ];
 
-const ETIQUETA_VIVE_CON: Readonly<Record<FichaViveConRol, string>> = {
-	PADRE: 'Padre',
-	MADRE: 'Madre',
-	AMBOS: 'Ambos',
-	APODERADO: 'Apoderado',
-};
-
 /**
- * Selectores rápidos de la familia: «Cuenta con» (padre, madre, apoderado: varios) y «Vive con» (uno; solo las
- * opciones cuyos familiares están activos). Presentacional: las reglas viven en el facade. Quien vive con el alumno
- * comparte su domicilio (INV-PG34): la leyenda lo avisa para que no se teclee dos veces.
+ * Selectores rápidos de la familia, los tres de selección múltiple (se marcan y desmarcan como casillas): «Cuenta con»
+ * (padre, madre, apoderado), «Vive con» y «Responsable económico» (solo entre quienes están en «Cuenta con»).
+ * Presentacional: las reglas viven en el facade. Quien vive con el alumno comparte su domicilio (INV-PG34): la leyenda
+ * lo avisa para que no se teclee dos veces.
  */
 @Component({
 	selector: 'app-ficha-familia',
@@ -32,34 +26,59 @@ const ETIQUETA_VIVE_CON: Readonly<Record<FichaViveConRol, string>> = {
 		<div class="familia">
 			<div class="familia__fila" data-campo="familiaresActivos">
 				<span id="familia-cuenta-con-label" class="familia__etiqueta">Cuenta con</span>
-				<app-ficha-opciones
-					etiquetaId="familia-cuenta-con-label"
-					testid="ficha-cuenta-con"
-					[opciones]="familiares"
-					[activos]="listaActivos()"
-					[deshabilitado]="soloLectura()"
-					(elegir)="alternar.emit($any($event))"
-				/>
+				<div class="familia__opciones">
+					<app-ficha-opciones
+						etiquetaId="familia-cuenta-con-label"
+						testid="ficha-cuenta-con"
+						[opciones]="familiares"
+						[activos]="listaActivos()"
+						[deshabilitado]="soloLectura()"
+						(elegir)="alternar.emit($any($event))"
+					/>
+				</div>
 			</div>
 
-			<div class="familia__fila" data-campo="viveConRol">
+			<div class="familia__fila" data-campo="viveConRoles">
 				<span id="familia-vive-con-label" class="familia__etiqueta">Vive con</span>
-				@if (opcionesViveCon().length > 0) {
-					<app-ficha-opciones
-						etiquetaId="familia-vive-con-label"
-						testid="ficha-vive-con"
-						[opciones]="opcionesVive()"
-						[activos]="viveCon()"
-						[deshabilitado]="soloLectura()"
-						(elegir)="elegirViveCon.emit($any($event))"
-					/>
-					<small>El domicilio del alumno se copia a esa persona: se escribe una sola vez.</small>
-				} @else {
-					<small data-testid="ficha-vive-con-vacio">Elige arriba con quién cuenta la ficha para poder indicar con quién vive.</small>
-				}
-				@if (error(); as e) {
-					<small class="familia__error" role="alert">{{ e }}</small>
-				}
+				<div class="familia__opciones">
+					@if (opcionesViveCon().length > 0) {
+						<app-ficha-opciones
+							etiquetaId="familia-vive-con-label"
+							testid="ficha-vive-con"
+							[opciones]="opcionesVive()"
+							[activos]="viveConRoles()"
+							[deshabilitado]="soloLectura()"
+							(elegir)="alternarViveCon.emit($any($event))"
+						/>
+						<small>Puedes marcar varios. El domicilio del alumno se copia a quienes marques.</small>
+					} @else {
+						<small data-testid="ficha-vive-con-vacio">Primero marca con quién cuenta el alumno.</small>
+					}
+					@if (errorViveCon(); as e) {
+						<small class="familia__error" role="alert">{{ e }}</small>
+					}
+				</div>
+			</div>
+
+			<div class="familia__fila" data-campo="responsableRoles">
+				<span id="familia-responsable-label" class="familia__etiqueta">Responsable económico</span>
+				<div class="familia__opciones">
+					@if (opcionesResponsable().length > 0) {
+						<app-ficha-opciones
+							etiquetaId="familia-responsable-label"
+							testid="ficha-responsable"
+							[opciones]="opcionesResp()"
+							[activos]="responsableRoles()"
+							[deshabilitado]="soloLectura()"
+							(elegir)="alternarResponsable.emit($any($event))"
+						/>
+					} @else {
+						<small data-testid="ficha-responsable-vacio">Primero marca con quién cuenta el alumno.</small>
+					}
+					@if (errorResponsable(); as e) {
+						<small class="familia__error" role="alert">{{ e }}</small>
+					}
+				</div>
 			</div>
 		</div>
 	`,
@@ -67,16 +86,27 @@ const ETIQUETA_VIVE_CON: Readonly<Record<FichaViveConRol, string>> = {
 		.familia {
 			display: flex;
 			flex-direction: column;
-			gap: 1rem;
+			gap: 0.5rem;
 		}
 		.familia__fila {
-			display: flex;
-			flex-direction: column;
-			gap: 0.375rem;
+			display: grid;
+			grid-template-columns: 11rem minmax(0, 1fr);
+			gap: 0.25rem 0.75rem;
+			align-items: start;
 			font-size: 0.8125rem;
 		}
 		.familia__etiqueta {
+			display: flex;
+			align-items: center;
+			min-height: 2.75rem;
 			font-weight: 600;
+		}
+		.familia__opciones {
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+			justify-content: center;
+			min-height: 2.75rem;
 		}
 		small {
 			color: var(--text-color-secondary);
@@ -85,23 +115,40 @@ const ETIQUETA_VIVE_CON: Readonly<Record<FichaViveConRol, string>> = {
 			color: var(--red-600, #b91c1c);
 			font-weight: 600;
 		}
+		@media (max-width: 640px) {
+			.familia__fila {
+				grid-template-columns: minmax(0, 1fr);
+			}
+			.familia__etiqueta {
+				min-height: 0;
+			}
+		}
 	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FichaFamiliaComponent {
 	readonly activos = input.required<FamiliaresActivos>();
-	readonly opcionesViveCon = input<readonly FichaViveConRol[]>([]);
-	readonly viveCon = input<FichaViveConRol | null>(null);
-	readonly error = input<string | null>(null);
+	/** Roles que se ofrecen en «Vive con»: los de los familiares activos. */
+	readonly opcionesViveCon = input<readonly FichaRolFamiliar[]>([]);
+	/** Roles marcados en «Vive con». */
+	readonly viveConRoles = input<readonly FichaRolFamiliar[]>([]);
+	/** Roles que se ofrecen como responsable económico: los de los familiares activos. */
+	readonly opcionesResponsable = input<readonly FichaRolFamiliar[]>([]);
+	/** Roles marcados como responsable económico. */
+	readonly responsableRoles = input<readonly FichaRolFamiliar[]>([]);
+	readonly errorViveCon = input<string | null>(null);
+	readonly errorResponsable = input<string | null>(null);
 	readonly soloLectura = input(false);
 
 	/** Interruptor de un familiar de «Cuenta con». */
 	readonly alternar = output<BloquePersona>();
-	readonly elegirViveCon = output<FichaViveConRol>();
+	/** Marca o desmarca un rol de «Vive con». */
+	readonly alternarViveCon = output<FichaRolFamiliar>();
+	/** Marca o desmarca un rol de responsable económico. */
+	readonly alternarResponsable = output<FichaRolFamiliar>();
 
 	protected readonly familiares = FAMILIARES;
 	protected readonly listaActivos = computed(() => FAMILIARES.map((f) => f.valor).filter((b) => this.activos()[b]));
-	protected readonly opcionesVive = computed<OpcionFicha[]>(() =>
-		this.opcionesViveCon().map((valor) => ({ valor, etiqueta: ETIQUETA_VIVE_CON[valor] })),
-	);
+	protected readonly opcionesVive = computed<OpcionFicha[]>(() => this.opcionesViveCon().map((valor) => ({ valor, etiqueta: ETIQUETA_ROL_FAMILIAR[valor] })));
+	protected readonly opcionesResp = computed<OpcionFicha[]>(() => this.opcionesResponsable().map((valor) => ({ valor, etiqueta: ETIQUETA_ROL_FAMILIAR[valor] })));
 }

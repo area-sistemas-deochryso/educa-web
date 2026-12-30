@@ -86,30 +86,33 @@ describe('ficha-form.validation', () => {
 
 	describe('responsable económico', () => {
 		it('elegir al padre exige que el padre tenga datos', () => {
-			expect(validarFicha(con({ ...minima(), responsableRol: 'PADRE' }, 'padre'))['responsable.rol']).toContain('padre');
-			expect(validarFicha(con({ ...minima(), responsableRol: 'PADRE', padre: persona() }, 'padre'))['responsable.rol']).toBeUndefined();
+			expect(validarFicha(con({ ...minima(), responsableRoles: ['PADRE'] }, 'padre'))['responsable.rol']).toContain('padre');
+			expect(validarFicha(con({ ...minima(), responsableRoles: ['PADRE'], padre: persona() }, 'padre'))['responsable.rol']).toBeUndefined();
 		});
 
 		it('elegir a la madre exige que la madre tenga datos', () => {
-			expect(validarFicha(con({ ...minima(), responsableRol: 'MADRE' }, 'madre'))['responsable.rol']).toContain('madre');
+			expect(validarFicha(con({ ...minima(), responsableRoles: ['MADRE'] }, 'madre'))['responsable.rol']).toContain('madre');
 		});
 
 		it('elegir al apoderado exige que esté activo y tenga datos', () => {
-			expect(validarFicha({ ...minima(), responsableRol: 'APODERADO' })['responsable.rol']).toContain('no está activo');
-			expect(validarFicha(con({ ...minima(), responsableRol: 'APODERADO' }, 'apoderado'))['responsable.rol']).toContain('no registraste');
+			expect(validarFicha({ ...minima(), responsableRoles: ['APODERADO'] })['responsable.rol']).toContain('no está activo');
+			expect(validarFicha(con({ ...minima(), responsableRoles: ['APODERADO'] }, 'apoderado'))['responsable.rol']).toContain('no registraste');
 			expect(
-				validarFicha(con({ ...minima(), responsableRol: 'APODERADO', apoderado: persona() }, 'apoderado'))['responsable.rol'],
+				validarFicha(con({ ...minima(), responsableRoles: ['APODERADO'], apoderado: persona() }, 'apoderado'))['responsable.rol'],
 			).toBeUndefined();
 		});
 
 		it('un responsable que apunta a un familiar desactivado se rechaza', () => {
-			const f = { ...minima(), responsableRol: 'MADRE' as const, madre: persona() };
+			const f = { ...minima(), responsableRoles: ['MADRE' as const], madre: persona() };
 
 			expect(validarFicha(f)['responsable.rol']).toContain('no está activo');
 		});
 
-		it('el rol legado «OTRO» ya no se acepta en el formulario: se convierte a apoderado al cargar', () => {
-			expect(validarFicha({ ...minima(), responsableRol: 'OTRO' })['responsable.rol']).toContain('apoderado');
+		it('con varios responsables cada uno exige su persona con datos', () => {
+			const dos = con({ ...minima(), responsableRoles: ['PADRE', 'MADRE'], padre: persona() }, 'padre', 'madre');
+
+			expect(validarFicha(dos)['responsable.rol']).toContain('madre');
+			expect(validarFicha({ ...dos, madre: persona() })['responsable.rol']).toBeUndefined();
 		});
 
 		it('el correo del responsable, si se escribe, debe ser válido', () => {
@@ -205,18 +208,18 @@ describe('ficha-form.validation', () => {
 
 	describe('familia (xrepo-131)', () => {
 		it('«Vive con» exige que ese familiar esté activo', () => {
-			expect(validarFicha({ ...minima(), viveConRol: 'PADRE' })['familia.viveCon']).toContain('no está activo');
-			expect(validarFicha(con({ ...minima(), viveConRol: 'PADRE' }, 'padre'))['familia.viveCon']).toBeUndefined();
+			expect(validarFicha({ ...minima(), viveConRoles: ['PADRE'] })['familia.viveCon']).toContain('no está activo');
+			expect(validarFicha(con({ ...minima(), viveConRoles: ['PADRE'] }, 'padre'))['familia.viveCon']).toBeUndefined();
 		});
 
-		it('«Ambos» exige padre y madre', () => {
-			expect(validarFicha(con({ ...minima(), viveConRol: 'AMBOS' }, 'padre'))['familia.viveCon']).toContain('Ambos');
-			expect(validarFicha(con({ ...minima(), viveConRol: 'AMBOS' }, 'padre', 'madre'))['familia.viveCon']).toBeUndefined();
+		it('con varios marcados, cada uno exige a su familiar activo', () => {
+			expect(validarFicha(con({ ...minima(), viveConRoles: ['PADRE', 'MADRE'] }, 'padre'))['familia.viveCon']).toContain('la madre');
+			expect(validarFicha(con({ ...minima(), viveConRoles: ['PADRE', 'MADRE'] }, 'padre', 'madre'))['familia.viveCon']).toBeUndefined();
 		});
 
 		it('«Vive con» apoderado exige al apoderado activo', () => {
-			expect(validarFicha({ ...minima(), viveConRol: 'APODERADO' })['familia.viveCon']).toBeDefined();
-			expect(validarFicha(con({ ...minima(), viveConRol: 'APODERADO' }, 'apoderado'))['familia.viveCon']).toBeUndefined();
+			expect(validarFicha({ ...minima(), viveConRoles: ['APODERADO'] })['familia.viveCon']).toBeDefined();
+			expect(validarFicha(con({ ...minima(), viveConRoles: ['APODERADO'] }, 'apoderado'))['familia.viveCon']).toBeUndefined();
 		});
 
 		it('el apoderado con solo el parentesco escrito exige sus nombres y apellido paterno', () => {
@@ -277,7 +280,7 @@ describe('ficha-form.validation', () => {
 				...minima(),
 				documentoNumero: '12345678',
 				gradoId: 2,
-				responsableRol: 'PADRE',
+				responsableRoles: ['PADRE'],
 				padre: persona(),
 				responsableCorreo: 'a@b.pe',
 			};

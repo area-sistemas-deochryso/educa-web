@@ -3,11 +3,36 @@
 .persona {
 	display: flex;
 	flex-direction: column;
-	gap: 0.875rem;
+	gap: 0.625rem;
 }
 
 .grilla {
 	@include pagos.grilla-campos;
+	gap: 0.625rem 0.75rem;
+
+	// Grilla compacta del alumno: campos cortos en 3-4 columnas; `span-2` / `span-todo` ensanchan un campo.
+	&--compacta {
+		grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+	}
+}
+
+.span-2 {
+	grid-column: span 2;
+}
+
+.span-todo {
+	grid-column: 1 / -1;
+}
+
+// En pantallas angostas cada campo ocupa su propia fila: un `span-2` no debe crear columnas de más.
+@media (max-width: 640px) {
+	.span-2 {
+		grid-column: auto;
+	}
+}
+
+.campo--casilla {
+	justify-content: center;
 }
 
 .campo {
@@ -27,7 +52,7 @@
 .documento {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-	gap: 0.875rem 1rem;
+	gap: 0.625rem 0.75rem;
 	align-items: start;
 
 	&__fila {

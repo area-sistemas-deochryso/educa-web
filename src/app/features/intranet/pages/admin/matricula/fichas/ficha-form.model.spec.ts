@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FichaDetalle } from '@data/models';
-import { COLEGIO_PROCEDENCIA_POR_DEFECTO, OPCIONES_MEDIO_PAGO, OPCIONES_PERIODO_FICHA, fichaDesdeDetalle, fichaVacia } from './ficha-form.model';
+import {
+	COLEGIO_PROCEDENCIA_POR_DEFECTO,
+	OPCIONES_MEDIO_PAGO,
+	OPCIONES_PERIODO_FICHA,
+	alternarRol,
+	fichaDesdeDetalle,
+	fichaVacia,
+	ordenarRoles,
+	rolesDeTextoViveCon,
+	textoViveConDeRoles,
+} from './ficha-form.model';
 
 const hoy = new Date(2026, 11, 2, 15, 40);
 
@@ -33,8 +43,8 @@ describe('ficha-form.model', () => {
 			const f = fichaVacia(hoy);
 
 			expect(f.familiaresActivos).toEqual({ padre: false, madre: false, apoderado: false });
-			expect(f.viveConRol).toBeNull();
-			expect(f.responsableRol).toBeNull();
+			expect(f.viveConRoles).toEqual([]);
+			expect(f.responsableRoles).toEqual([]);
 			expect(f.medioPago).toBeNull();
 			expect(f.apoderadoParentesco).toBe('');
 		});
@@ -66,15 +76,71 @@ describe('ficha-form.model', () => {
 		it('una ficha vieja sin los campos nuevos los deja vacíos', () => {
 			const f = fichaDesdeDetalle(detalle());
 
-			expect(f).toMatchObject({ viveConRol: null, fechaInscripcion: null, medioPago: null, apoderadoParentesco: '' });
+			expect(f).toMatchObject({ viveConRoles: [], responsableRoles: [], fechaInscripcion: null, medioPago: null, apoderadoParentesco: '' });
 		});
 
 		it('lee con quién vive, fecha de inscripción y medio de pago', () => {
 			const f = fichaDesdeDetalle(detalle({ padre: persona, viveConRol: 'PADRE', fechaInscripcion: '2027-01-08T00:00:00', medioPago: 'TARJETA' }));
 
-			expect(f.viveConRol).toBe('PADRE');
+			expect(f.viveConRoles).toEqual(['PADRE']);
 			expect(f.medioPago).toBe('TARJETA');
 			expect([f.fechaInscripcion?.getFullYear(), f.fechaInscripcion?.getMonth(), f.fechaInscripcion?.getDate()]).toEqual([2027, 0, 8]);
+		});
+	});
+
+	describe('«Vive con» y responsable económico como conjuntos', () => {
+		const detalle = (parcial: Record<string, unknown> = {}) =>
+			({
+				id: 5, anio: 2027, situacion: 'EN_PROCESO', nombres: 'Lucía', apellidoPaterno: 'Rojas', tieneNecesidadEspecial: false, tieneHermanos: false,
+				padre: null, madre: null, responsableRol: null, responsable: null, rowVersion: 'V1', ...parcial,
+			}) as unknown as FichaDetalle;
+
+		it('si el servidor trae los arreglos, mandan sobre los campos legados', () => {
+			const f = fichaDesdeDetalle(detalle({ viveConRol: 'PADRE', viveConRoles: ['APODERADO', 'MADRE'], responsableRol: 'PADRE', responsableRoles: ['MADRE', 'PADRE'] }));
+
+			expect(f.viveConRoles).toEqual(['MADRE', 'APODERADO']);
+			expect(f.responsableRoles).toEqual(['PADRE', 'MADRE']);
+		});
+
+		it('con un servidor anterior se derivan de los legados: AMBOS es padre y madre', () => {
+			expect(fichaDesdeDetalle(detalle({ viveConRol: 'AMBOS' })).viveConRoles).toEqual(['PADRE', 'MADRE']);
+			expect(fichaDesdeDetalle(detalle({ viveConRol: 'MADRE,APODERADO' })).viveConRoles).toEqual(['MADRE', 'APODERADO']);
+			expect(fichaDesdeDetalle(detalle({ responsableRol: 'MADRE' })).responsableRoles).toEqual(['MADRE']);
+		});
+
+		it('el responsable legado OTRO pasa a apoderado solo si la persona se pudo mostrar como apoderado', () => {
+			const otro = { id: 3, nombres: 'Tía', apellidoPaterno: 'Luna', vive: true };
+
+			expect(fichaDesdeDetalle(detalle({ responsableRol: 'OTRO', responsable: otro })).responsableRoles).toEqual(['APODERADO']);
+			expect(fichaDesdeDetalle(detalle({ responsableRol: 'OTRO', responsable: null })).responsableRoles).toEqual([]);
+			expect(fichaDesdeDetalle(detalle({ responsableRol: 'OTRO', responsableRoles: [], responsable: otro })).responsableRoles).toEqual(['APODERADO']);
+		});
+
+		it('ordenar quita repetidos e inválidos y deja padre, madre, apoderado', () => {
+			expect(ordenarRoles(['APODERADO', 'PADRE', 'PADRE', 'OTRO', 'MADRE'])).toEqual(['PADRE', 'MADRE', 'APODERADO']);
+			expect(ordenarRoles(null)).toEqual([]);
+		});
+
+		it('alternar marca y desmarca un rol manteniendo el orden', () => {
+			expect(alternarRol(['MADRE'], 'PADRE')).toEqual(['PADRE', 'MADRE']);
+			expect(alternarRol(['PADRE', 'MADRE'], 'PADRE')).toEqual(['MADRE']);
+		});
+
+		it('el texto canónico: un rol, AMBOS para padre y madre, y coma sin espacios para el resto', () => {
+			expect(textoViveConDeRoles([])).toBeNull();
+			expect(textoViveConDeRoles(['MADRE'])).toBe('MADRE');
+			expect(textoViveConDeRoles(['MADRE', 'PADRE'])).toBe('AMBOS');
+			expect(textoViveConDeRoles(['APODERADO', 'PADRE'])).toBe('PADRE,APODERADO');
+			expect(textoViveConDeRoles(['APODERADO', 'MADRE'])).toBe('MADRE,APODERADO');
+			expect(textoViveConDeRoles(['APODERADO', 'MADRE', 'PADRE'])).toBe('PADRE,MADRE,APODERADO');
+		});
+
+		it('el texto legado se lee de vuelta sin cambiar (ida y vuelta de los 7 valores)', () => {
+			for (const texto of ['PADRE', 'MADRE', 'APODERADO', 'AMBOS', 'PADRE,APODERADO', 'MADRE,APODERADO', 'PADRE,MADRE,APODERADO']) {
+				expect(textoViveConDeRoles(rolesDeTextoViveCon(texto))).toBe(texto);
+			}
+			expect(rolesDeTextoViveCon(null)).toEqual([]);
+			expect(rolesDeTextoViveCon('')).toEqual([]);
 		});
 	});
 

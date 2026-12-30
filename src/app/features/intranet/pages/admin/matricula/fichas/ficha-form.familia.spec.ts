@@ -5,11 +5,13 @@ import {
 	bloquesActivos,
 	bloquesConDomicilioDelAlumno,
 	fijarFamiliar,
-	fijarResponsable,
-	fijarViveCon,
+	alternarResponsable,
+	alternarViveCon,
 	opcionesResponsable,
 	opcionesViveCon,
+	responsablesActivos,
 	sincronizarDomicilio,
+	viveConActivos,
 } from './ficha-form.familia';
 import { type BloquePersona, type FichaForm, fichaVacia, personaVacia } from './ficha-form.model';
 
@@ -26,11 +28,11 @@ describe('ficha-form.familia', () => {
 			expect(opcionesResponsable(f)).toEqual([]);
 		});
 
-		it('«Vive con» ofrece solo las opciones cuyos familiares están activos; «Ambos» exige padre y madre', () => {
+		it('«Vive con» ofrece un rol por cada familiar activo, en el orden del papel', () => {
 			expect(opcionesViveCon(con('padre'))).toEqual(['PADRE']);
-			expect(opcionesViveCon(con('padre', 'madre'))).toEqual(['PADRE', 'MADRE', 'AMBOS']);
+			expect(opcionesViveCon(con('padre', 'madre'))).toEqual(['PADRE', 'MADRE']);
 			expect(opcionesViveCon(con('madre', 'apoderado'))).toEqual(['MADRE', 'APODERADO']);
-			expect(opcionesViveCon(con('padre', 'madre', 'apoderado'))).toEqual(['PADRE', 'MADRE', 'AMBOS', 'APODERADO']);
+			expect(opcionesViveCon(con('apoderado', 'padre', 'madre'))).toEqual(['PADRE', 'MADRE', 'APODERADO']);
 		});
 
 		it('el responsable se elige solo entre los activos', () => {
@@ -42,40 +44,60 @@ describe('ficha-form.familia', () => {
 		});
 	});
 
-	describe('elegir', () => {
+	describe('marcar y desmarcar (selección múltiple)', () => {
 		it('un «Vive con» sin su familiar activo se ignora', () => {
 			const f = fichaVacia(hoy);
 
-			expect(fijarViveCon(f, 'PADRE')).toBe(f);
-			expect(fijarViveCon(con('padre'), 'AMBOS').viveConRol).toBeNull();
-			expect(fijarViveCon(con('padre'), 'PADRE').viveConRol).toBe('PADRE');
+			expect(alternarViveCon(f, 'PADRE')).toBe(f);
+			expect(alternarViveCon(con('padre'), 'MADRE').viveConRoles).toEqual([]);
+			expect(alternarViveCon(con('padre'), 'PADRE').viveConRoles).toEqual(['PADRE']);
 		});
 
-		it('un responsable fuera de los activos se ignora', () => {
-			expect(fijarResponsable(fichaVacia(hoy), 'PADRE').responsableRol).toBeNull();
-			expect(fijarResponsable(con('padre'), 'PADRE').responsableRol).toBe('PADRE');
+		it('se pueden marcar varios y quedan en el orden padre, madre, apoderado', () => {
+			let f = con('padre', 'madre', 'apoderado');
+			f = alternarViveCon(alternarViveCon(f, 'APODERADO'), 'PADRE');
+
+			expect(f.viveConRoles).toEqual(['PADRE', 'APODERADO']);
+			expect(alternarViveCon(f, 'PADRE').viveConRoles).toEqual(['APODERADO']);
 		});
 
-		it('apagar a un familiar quita el «Vive con» y el responsable que apuntaban a él, y conserva lo escrito', () => {
+		it('un responsable fuera de los activos se ignora; los activos se marcan y desmarcan', () => {
+			expect(alternarResponsable(fichaVacia(hoy), 'PADRE').responsableRoles).toEqual([]);
+			const f = alternarResponsable(alternarResponsable(con('padre', 'madre'), 'MADRE'), 'PADRE');
+
+			expect(f.responsableRoles).toEqual(['PADRE', 'MADRE']);
+			expect(alternarResponsable(f, 'MADRE').responsableRoles).toEqual(['PADRE']);
+		});
+
+		it('apagar a un familiar lo quita de «Vive con» y del responsable, y conserva lo escrito', () => {
 			let f = con('padre', 'madre');
 			f = { ...f, padre: { ...personaVacia(), nombres: 'Mario' } };
-			f = fijarResponsable(fijarViveCon(f, 'AMBOS'), 'PADRE');
+			f = alternarResponsable(alternarViveCon(alternarViveCon(f, 'PADRE'), 'MADRE'), 'PADRE');
 
 			const apagado = fijarFamiliar(f, 'padre', false);
 
-			expect(apagado.viveConRol).toBeNull();
-			expect(apagado.responsableRol).toBeNull();
+			expect(apagado.viveConRoles).toEqual(['MADRE']);
+			expect(apagado.responsableRoles).toEqual([]);
 			expect(apagado.padre.nombres).toBe('Mario');
 		});
 
-		it('apagar a otro familiar no toca un «Vive con» que sigue siendo válido', () => {
-			const f = fijarFamiliar(fijarViveCon(con('padre', 'apoderado'), 'PADRE'), 'apoderado', false);
+		it('apagar a otro familiar no toca los roles que siguen siendo válidos', () => {
+			const f = fijarFamiliar(alternarViveCon(con('padre', 'apoderado'), 'PADRE'), 'apoderado', false);
 
-			expect(f.viveConRol).toBe('PADRE');
+			expect(f.viveConRoles).toEqual(['PADRE']);
 		});
 
-		it('ajustarFamilia deja un responsable legado OTRO sin elegir', () => {
-			expect(ajustarFamilia({ ...con('padre'), responsableRol: 'OTRO' }).responsableRol).toBeNull();
+		it('ajustarFamilia devuelve el mismo objeto si los roles ya son coherentes', () => {
+			const f = alternarViveCon(con('padre'), 'PADRE');
+
+			expect(ajustarFamilia(f)).toBe(f);
+		});
+
+		it('los roles efectivos ignoran a los familiares inactivos', () => {
+			const f: FichaForm = { ...con('padre'), viveConRoles: ['PADRE', 'MADRE'], responsableRoles: ['MADRE'] };
+
+			expect(viveConActivos(f)).toEqual(['PADRE']);
+			expect(responsablesActivos(f)).toEqual([]);
 		});
 	});
 
@@ -88,7 +110,7 @@ describe('ficha-form.familia', () => {
 			let f = alumno(con('padre', 'madre'));
 			f = { ...f, padre: { ...f.padre, domicilio: 'Calle propia 9' }, madre: { ...f.madre, domicilio: 'Otra 5' } };
 
-			const r = fijarViveCon(f, 'MADRE');
+			const r = alternarViveCon(f, 'MADRE');
 
 			expect(r.madre).toMatchObject({ domicilio: 'Av. Lima 123', departamento: 'Lima', provincia: 'Lima', distrito: 'Miraflores', ubigeo: '150122' });
 			expect(r.padre.domicilio).toBe('Calle propia 9');
@@ -96,36 +118,44 @@ describe('ficha-form.familia', () => {
 		});
 
 		it('una persona totalmente vacía no hereda el domicilio (así guardar no le exige nombres)', () => {
-			const r = fijarViveCon(alumno(con('padre')), 'PADRE');
+			const r = alternarViveCon(alumno(con('padre')), 'PADRE');
 
 			expect(r.padre.domicilio).toBe('');
 			expect(r.padre.distrito).toBe('');
 		});
 
 		it('apenas la persona tiene algún dato, hereda el domicilio del alumno', () => {
-			const f = fijarViveCon(alumno(con('padre')), 'PADRE');
+			const f = alternarViveCon(alumno(con('padre')), 'PADRE');
 			const r = sincronizarDomicilio({ ...f, padre: { ...f.padre, nombres: 'Mario' } });
 
 			expect(r.padre.domicilio).toBe('Av. Lima 123');
 		});
 
-		it('«Ambos» copia a padre y madre', () => {
-			const base = alumno(con('padre', 'madre'));
-			const r = fijarViveCon({ ...base, padre: { ...base.padre, nombres: 'Mario' }, madre: { ...base.madre, nombres: 'Rosa' } }, 'AMBOS');
+		it('con varios marcados copia el domicilio a todos ellos y deja al que no vive con el alumno', () => {
+			const base = alumno(con('padre', 'madre', 'apoderado'));
+			const conDatos = {
+				...base,
+				padre: { ...base.padre, nombres: 'Mario' },
+				madre: { ...base.madre, nombres: 'Rosa' },
+				apoderado: { ...base.apoderado, nombres: 'Ana', domicilio: 'Propia 1' },
+			};
+			const r = alternarViveCon(alternarViveCon(conDatos, 'PADRE'), 'MADRE');
 
 			expect(r.padre.domicilio).toBe('Av. Lima 123');
 			expect(r.madre.distrito).toBe('Miraflores');
+			expect(r.apoderado.domicilio).toBe('Propia 1');
+			expect(bloquesConDomicilioDelAlumno(r)).toEqual(['padre', 'madre']);
 		});
 
 		it('cambiar el domicilio del alumno actualiza el de quien vive con él', () => {
 			const base = alumno(con('apoderado'));
-			const r = sincronizarDomicilio({ ...fijarViveCon({ ...base, apoderado: { ...base.apoderado, nombres: 'Tía Ana' } }, 'APODERADO'), domicilio: 'Jr. Nuevo 55' });
+			const r = sincronizarDomicilio({ ...alternarViveCon({ ...base, apoderado: { ...base.apoderado, nombres: 'Tía Ana' } }, 'APODERADO'), domicilio: 'Jr. Nuevo 55' });
 
 			expect(r.apoderado.domicilio).toBe('Jr. Nuevo 55');
 		});
 
 		it('sin cambios devuelve el mismo objeto (no dispara bucles)', () => {
-			const f = fijarViveCon(alumno(con('padre')), 'PADRE');
+			const f = alternarViveCon(alumno(con('padre')), 'PADRE');
 
 			const vacia = fichaVacia(hoy);
 
@@ -142,7 +172,7 @@ describe('ficha-form.familia', () => {
 
 		it('quitar el «Vive con» deja el domicilio copiado y editable', () => {
 			const base = alumno(con('padre'));
-			const f = fijarViveCon(fijarViveCon({ ...base, padre: { ...base.padre, nombres: 'Mario' } }, 'PADRE'), null);
+			const f = alternarViveCon(alternarViveCon({ ...base, padre: { ...base.padre, nombres: 'Mario' } }, 'PADRE'), 'PADRE');
 
 			expect(f.padre.domicilio).toBe('Av. Lima 123');
 			expect(bloquesConDomicilioDelAlumno(f)).toEqual([]);

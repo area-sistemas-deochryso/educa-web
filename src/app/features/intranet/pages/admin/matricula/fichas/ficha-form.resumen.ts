@@ -1,22 +1,28 @@
 // #region Imports
+import { bloquesDeRoles, responsablesActivos } from './ficha-form.familia';
 import type { BloquePersona, FichaForm } from './ficha-form.model';
 import { documentoNormalizado } from './ficha-form.payload';
-import type { PasoId } from './ficha-form.pasos';
+import type { PasoId, SubpasoAlumno } from './ficha-form.pasos';
 import { faltaParaPromover, tieneDniPostulante } from './ficha-form.validation';
 // #endregion
 
 // #region Tipos
-/** `esencial`: identificar al alumno y poder contactar a su familia. `despues`: el resto relevante, sin urgencia. */
-export type NivelFalta = 'esencial' | 'despues';
+/**
+ * `necesario`: lo inmediato para matricular (identificar al alumno, sede, grado, un teléfono, responsable económico y su
+ * contacto). `otro`: el resto, útil pero sin urgencia.
+ */
+export type NivelFalta = 'necesario' | 'otro';
 
-/** Un dato que falta, listo para mostrarlo y llevar a la persona al campo. */
+/** Un dato que falta, listo para mostrarlo y llevar a la persona al campo (paso y, en «Alumno», subpestaña). */
 export interface ItemFalta {
 	paso: PasoId;
+	/** Subpestaña de «Alumno» donde se completa; `null` en los demás pasos. */
+	subpaso: SubpasoAlumno | null;
 	/** Campo del formulario: `telefono`, `gradoId`… del alumno; `padre.telefono`… de un familiar. */
 	campo: string;
 	etiqueta: string;
 	nivel: NivelFalta;
-	/** Sin este dato no se puede matricular al alumno (lo exige la promoción de la ficha). */
+	/** Sin este dato no se puede promover al alumno (lo exige la promoción de la ficha). */
 	paraPromover: boolean;
 }
 
@@ -26,10 +32,10 @@ export interface OpcionesResumen {
 }
 
 export interface TotalesFalta {
-	esenciales: number;
-	despues: number;
+	necesarios: number;
+	otros: number;
 	total: number;
-	/** «Faltan 3 esenciales», «Falta 1 esencial» o «Lo esencial está completo». */
+	/** «Faltan 3 datos para matricular», «Falta 1 dato para matricular» o «Listo para matricular». */
 	texto: string;
 }
 // #endregion
@@ -38,148 +44,166 @@ export interface TotalesFalta {
 const DE_FAMILIAR: Readonly<Record<BloquePersona, string>> = { padre: 'del padre', madre: 'de la madre', apoderado: 'del apoderado' };
 const COMO_FAMILIAR: Readonly<Record<BloquePersona, string>> = { padre: 'el padre', madre: 'la madre', apoderado: 'el apoderado' };
 
-const BLOQUE_DE_RESPONSABLE = { PADRE: 'padre', MADRE: 'madre', APODERADO: 'apoderado' } as const;
-
 const vacio = (v: string): boolean => v.trim() === '';
 
-/** Texto de «Faltan N esenciales» según el total. */
-export function textoEsenciales(esenciales: number): string {
-	if (esenciales === 0) return 'Lo esencial está completo';
-	return esenciales === 1 ? 'Falta 1 esencial' : `Faltan ${esenciales} esenciales`;
+/** Texto de «Faltan N datos para matricular» según el total de necesarios. */
+export function textoNecesarios(necesarios: number): string {
+	if (necesarios === 0) return 'Listo para matricular';
+	return necesarios === 1 ? 'Falta 1 dato para matricular' : `Faltan ${necesarios} datos para matricular`;
 }
 
 export function totalesDe(items: readonly ItemFalta[]): TotalesFalta {
-	const esenciales = items.filter((i) => i.nivel === 'esencial').length;
-	return { esenciales, despues: items.length - esenciales, total: items.length, texto: textoEsenciales(esenciales) };
+	const necesarios = items.filter((i) => i.nivel === 'necesario').length;
+	return { necesarios, otros: items.length - necesarios, total: items.length, texto: textoNecesarios(necesarios) };
 }
 // #endregion
 
 // #region Qué falta
 /**
- * Todo lo que falta de la ficha, con prioridad. Esencial: identificar al alumno (DNI o nombres y apellido paterno),
- * grado, sede, teléfono de contacto, y —con la ficha completa— responsable económico elegido y su teléfono o correo.
- * Después: el resto relevante, incluido lo que exige matricular al alumno (`faltaParaPromover`). Puro y sin Angular.
- * Los familiares que no están en «Cuenta con» no se piden. Orden: por paso y, dentro de cada uno, lo esencial primero.
+ * Todo lo que falta de la ficha, en el orden en que se descubre (el de prioridad de «necesario»). Necesario para
+ * matricular: identificar al alumno (DNI o nombres y apellido paterno), sede, grado, un teléfono de contacto (del alumno,
+ * de emergencia o de un familiar) y —con la ficha completa— responsable económico elegido y su contacto (teléfono o
+ * correo). Otros: el resto relevante, incluido lo que exige promover al alumno (`faltaParaPromover`). Los familiares que
+ * no están en «Cuenta con» no se piden. Puro y sin Angular.
  */
-export function faltantes(f: FichaForm, opciones: OpcionesResumen): ItemFalta[] {
+function reunirFaltantes(f: FichaForm, opciones: OpcionesResumen): ItemFalta[] {
 	const items: ItemFalta[] = [];
-	const add = (paso: PasoId, campo: string, etiqueta: string, nivel: NivelFalta, paraPromover = false): void => {
-		items.push({ paso, campo, etiqueta, nivel, paraPromover });
+	const add = (paso: PasoId, subpaso: SubpasoAlumno | null, campo: string, etiqueta: string, nivel: NivelFalta, paraPromover = false): void => {
+		items.push({ paso, subpaso, campo, etiqueta, nivel, paraPromover });
 	};
 	const tiene = (paso: PasoId, campo: string): boolean => items.some((i) => i.paso === paso && i.campo === campo);
 
-	// --- Alumno: lo esencial
+	const activos = (['padre', 'madre', 'apoderado'] as const).filter((b) => f.familiaresActivos[b]);
+	const responsables = bloquesDeRoles(responsablesActivos(f));
+
+	// --- Necesario para matricular
 	const sinNombres = vacio(f.nombres);
 	const sinPaterno = vacio(f.apellidoPaterno);
 	if (!tieneDniPostulante(f)) {
-		if (sinNombres && sinPaterno) add('alumno', 'documentoNumero', 'DNI del alumno (o sus nombres y apellido paterno)', 'esencial', true);
-		else if (sinNombres) add('alumno', 'nombres', 'Nombres del alumno', 'esencial', true);
-		else if (sinPaterno) add('alumno', 'apellidoPaterno', 'Apellido paterno del alumno', 'esencial', true);
+		if (sinNombres && sinPaterno) add('alumno', 'datos', 'documentoNumero', 'DNI del alumno (o sus nombres y apellido paterno)', 'necesario', true);
+		else if (sinNombres) add('alumno', 'datos', 'nombres', 'Nombres del alumno', 'necesario', true);
+		else if (sinPaterno) add('alumno', 'datos', 'apellidoPaterno', 'Apellido paterno del alumno', 'necesario', true);
 	}
-	if (f.gradoId === null) add('alumno', 'gradoId', 'Grado del alumno', 'esencial');
-	if (f.sedeId === null) add('alumno', 'sedeId', 'Sede', 'esencial');
-	if (vacio(f.telefono)) add('alumno', 'telefono', 'Teléfono de contacto del alumno', 'esencial');
+	if (f.sedeId === null) add('inscripcion', null, 'sedeId', 'Sede', 'necesario');
+	if (f.gradoId === null) add('inscripcion', null, 'gradoId', 'Grado del alumno', 'necesario');
 
-	const activos = (['padre', 'madre', 'apoderado'] as const).filter((b) => f.familiaresActivos[b]);
-	const responsable =
-		f.responsableRol !== null && f.responsableRol !== 'OTRO' && f.familiaresActivos[BLOQUE_DE_RESPONSABLE[f.responsableRol]]
-			? BLOQUE_DE_RESPONSABLE[f.responsableRol]
-			: null;
-	let contactoResponsableEsencial = false;
+	const hayTelefono = !vacio(f.telefono) || !vacio(f.telefonoEmergencia) || activos.some((b) => !vacio(f[b].telefono));
+	if (!hayTelefono) add('alumno', 'contacto', 'telefono', 'Un teléfono de contacto', 'necesario');
+
+	let contactoResponsableNecesario: BloquePersona | null = null;
 	if (!opciones.vacacional) {
-		if (responsable === null) {
+		if (responsables.length === 0) {
 			add(
 				'alumno',
-				'responsableRol',
+				'familia',
+				'responsableRoles',
 				activos.length === 0 ? 'Con quién cuenta el alumno y cuál es el responsable económico' : 'Responsable económico',
-				'esencial',
+				'necesario',
 			);
 		} else {
-			const persona = f[responsable];
-			if (vacio(persona.telefono) && vacio(persona.correo) && vacio(f.responsableCorreo)) {
-				add(responsable, `${responsable}.telefono`, `Teléfono o correo del responsable económico (${COMO_FAMILIAR[responsable]})`, 'esencial');
-				contactoResponsableEsencial = true;
+			const hayContacto = !vacio(f.responsableCorreo) || responsables.some((b) => !vacio(f[b].telefono) || !vacio(f[b].correo));
+			if (!hayContacto) {
+				const primero = responsables[0];
+				const quien = responsables.length === 1 ? COMO_FAMILIAR[primero] : 'alguno de los responsables';
+				add(primero, null, `${primero}.telefono`, `Teléfono o correo del responsable económico (${quien})`, 'necesario');
+				contactoResponsableNecesario = primero;
 			}
 		}
 	}
 
-	// --- Alumno: después
-	if (vacio(f.telefonoEmergencia)) add('alumno', 'telefonoEmergencia', 'Teléfono de emergencia', 'despues');
+	// --- Alumno: otros
+	if (vacio(f.telefonoEmergencia)) add('alumno', 'contacto', 'telefonoEmergencia', 'Teléfono de emergencia', 'otro');
 	if (!opciones.vacacional) {
-		if (f.fechaNacimiento === null) add('alumno', 'fechaNacimiento', 'Fecha de nacimiento del alumno', 'despues');
-		if (f.sexo === null) add('alumno', 'sexo', 'Sexo del alumno', 'despues');
-		if (vacio(f.domicilio)) add('alumno', 'domicilio', 'Dirección del alumno', 'despues');
-		if (activos.length > 0 && f.viveConRol === null) add('alumno', 'viveConRol', 'Con quién vive el alumno', 'despues');
-		if (vacio(f.preguntarPor)) add('alumno', 'preguntarPor', 'Preguntar por', 'despues');
+		if (f.fechaNacimiento === null) add('alumno', 'datos', 'fechaNacimiento', 'Fecha de nacimiento del alumno', 'otro');
+		if (f.sexo === null) add('alumno', 'datos', 'sexo', 'Sexo del alumno', 'otro');
+		if (vacio(f.nacionalidad)) add('alumno', 'datos', 'nacionalidad', 'Nacionalidad del alumno', 'otro');
+		if (f.tieneNecesidadEspecial && vacio(f.necesidadEspecialDetalle)) {
+			add('alumno', 'datos', 'necesidadEspecialDetalle', 'Detalle de la necesidad especial', 'otro');
+		}
+		if (activos.length > 0 && f.viveConRoles.length === 0) add('alumno', 'familia', 'viveConRoles', 'Con quién vive el alumno', 'otro');
+		if (vacio(f.domicilio)) add('alumno', 'contacto', 'domicilio', 'Dirección del alumno', 'otro');
+		if (vacio(f.preguntarPor)) add('alumno', 'contacto', 'preguntarPor', 'Preguntar por', 'otro');
 	}
 
-	// --- Familiares
+	// --- Familiares: otros
 	if (!opciones.vacacional) {
 		for (const bloque of activos) {
 			const p = f[bloque];
 			const de = DE_FAMILIAR[bloque];
-			if (documentoNormalizado(p.documentoNumero) === '') add(bloque, `${bloque}.documentoNumero`, `Documento ${de}`, 'despues');
-			if (vacio(p.nombres)) add(bloque, `${bloque}.nombres`, `Nombres ${de}`, 'despues');
-			if (vacio(p.apellidoPaterno)) add(bloque, `${bloque}.apellidoPaterno`, `Apellido paterno ${de}`, 'despues');
-			if (vacio(p.telefono) && !(contactoResponsableEsencial && bloque === responsable)) {
-				add(bloque, `${bloque}.telefono`, `Teléfono ${de}`, 'despues');
-			}
-			if (bloque !== responsable && vacio(p.correo)) add(bloque, `${bloque}.correo`, `Correo ${de}`, 'despues');
+			if (documentoNormalizado(p.documentoNumero) === '') add(bloque, null, `${bloque}.documentoNumero`, `Documento ${de}`, 'otro');
+			if (vacio(p.nombres)) add(bloque, null, `${bloque}.nombres`, `Nombres ${de}`, 'otro');
+			if (vacio(p.apellidoPaterno)) add(bloque, null, `${bloque}.apellidoPaterno`, `Apellido paterno ${de}`, 'otro');
+			if (vacio(p.telefono) && contactoResponsableNecesario !== bloque) add(bloque, null, `${bloque}.telefono`, `Teléfono ${de}`, 'otro');
+			if (!responsables.includes(bloque) && vacio(p.correo)) add(bloque, null, `${bloque}.correo`, `Correo ${de}`, 'otro');
 			if (bloque === 'apoderado' && vacio(f.apoderadoParentesco)) {
-				add('apoderado', 'apoderadoParentesco', 'Parentesco del apoderado (tía, abuelo…)', 'despues');
+				add('apoderado', null, 'apoderadoParentesco', 'Parentesco del apoderado (tía, abuelo…)', 'otro');
 			}
 		}
 		// El correo del responsable agrupa a los hermanos: se pide aparte del correo de la persona.
-		if (responsable !== null && vacio(f.responsableCorreo) && !contactoResponsableEsencial) {
-			add(responsable, 'responsableCorreo', 'Correo del responsable económico', 'despues');
+		if (responsables.length > 0 && vacio(f.responsableCorreo) && contactoResponsableNecesario === null) {
+			add('alumno', 'familia', 'responsableCorreo', 'Correo del responsable económico', 'otro');
 		}
 	}
 
-	// --- Inscripción
-	if (f.fechaInscripcion === null) add('inscripcion', 'fechaInscripcion', 'Fecha de inscripción', 'despues');
-	if (f.medioPago === null) add('inscripcion', 'medioPago', 'Método de pago', 'despues');
-	if (!opciones.vacacional && f.tieneHermanos && vacio(f.hermanosGrado)) {
-		add('inscripcion', 'hermanosGrado', 'Grado de los hermanos', 'despues');
-	}
-
-	// --- Más datos
+	// --- Inscripción: otros
+	if (f.fechaInscripcion === null) add('inscripcion', null, 'fechaInscripcion', 'Fecha de inscripción', 'otro');
+	if (f.medioPago === null) add('inscripcion', null, 'medioPago', 'Método de pago', 'otro');
 	if (!opciones.vacacional) {
-		if (vacio(f.nacionalidad)) add('mas', 'nacionalidad', 'Nacionalidad del alumno', 'despues');
-		if (vacio(f.colegioProcedencia)) add('mas', 'colegioProcedencia', 'Colegio de procedencia', 'despues');
-		if (f.tieneNecesidadEspecial && vacio(f.necesidadEspecialDetalle)) {
-			add('mas', 'necesidadEspecialDetalle', 'Detalle de la necesidad especial', 'despues');
-		}
+		if (vacio(f.colegioProcedencia)) add('inscripcion', null, 'colegioProcedencia', 'Colegio de procedencia', 'otro');
+		if (f.tieneHermanos && vacio(f.hermanosGrado)) add('inscripcion', null, 'hermanosGrado', 'Grado de los hermanos', 'otro');
+	}
+
+	// --- Datos adicionales: otros
+	if (!opciones.vacacional) {
 		for (const bloque of activos) {
 			const p = f[bloque];
-			if (vacio(p.ocupacion)) add('mas', `${bloque}.ocupacion`, `Ocupación ${DE_FAMILIAR[bloque]}`, 'despues');
-			if (vacio(p.laboralCentro)) add('mas', `${bloque}.laboralCentro`, `Lugar de trabajo ${DE_FAMILIAR[bloque]}`, 'despues');
+			if (vacio(p.ocupacion)) add('adicionales', null, `${bloque}.ocupacion`, `Ocupación ${DE_FAMILIAR[bloque]}`, 'otro');
+			if (vacio(p.laboralCentro)) add('adicionales', null, `${bloque}.laboralCentro`, `Lugar de trabajo ${DE_FAMILIAR[bloque]}`, 'otro');
 		}
 	}
 
-	// --- Lo que exige matricular (nunca falta por no estar en la lista de arriba)
+	// --- Lo que exige promover (nunca falta por no estar en la lista de arriba)
 	for (const falta of faltaParaPromover(f).filter((x) => x.nivel === 'exigido')) {
 		if (falta.clave === 'nombre') {
-			if (sinNombres && !tiene('alumno', 'nombres') && !tiene('alumno', 'documentoNumero')) add('alumno', 'nombres', 'Nombres del alumno', 'despues', true);
+			if (sinNombres && !tiene('alumno', 'nombres') && !tiene('alumno', 'documentoNumero')) add('alumno', 'datos', 'nombres', 'Nombres del alumno', 'otro', true);
 			if (sinPaterno && !tiene('alumno', 'apellidoPaterno') && !tiene('alumno', 'documentoNumero')) {
-				add('alumno', 'apellidoPaterno', 'Apellido paterno del alumno', 'despues', true);
+				add('alumno', 'datos', 'apellidoPaterno', 'Apellido paterno del alumno', 'otro', true);
 			}
 		} else if (falta.clave === 'documento' && !tiene('alumno', 'documentoNumero')) {
 			const otroDocumento = documentoNormalizado(f.documentoNumero) !== '';
 			add(
 				'alumno',
+				'datos',
 				otroDocumento ? 'documentoTipo' : 'documentoNumero',
 				otroDocumento ? 'DNI del alumno (con otro documento no se puede matricular)' : 'DNI del alumno (para matricularlo)',
-				'despues',
+				'otro',
 				true,
 			);
 		}
 	}
+	return items;
+}
 
-	const orden: Record<NivelFalta, number> = { esencial: 0, despues: 1 };
-	const pasos: PasoId[] = ['alumno', 'padre', 'madre', 'apoderado', 'inscripcion', 'mas'];
-	return items
+/** Lo que falta, ordenado por paso y, dentro de cada uno, lo necesario primero. */
+export function faltantes(f: FichaForm, opciones: OpcionesResumen): ItemFalta[] {
+	const orden: Record<NivelFalta, number> = { necesario: 0, otro: 1 };
+	const pasos: PasoId[] = ['alumno', 'padre', 'madre', 'apoderado', 'inscripcion', 'adicionales'];
+	return reunirFaltantes(f, opciones)
 		.map((item, i) => ({ item, i }))
 		.sort((a, b) => pasos.indexOf(a.item.paso) - pasos.indexOf(b.item.paso) || orden[a.item.nivel] - orden[b.item.nivel] || a.i - b.i)
 		.map(({ item }) => item);
+}
+
+/**
+ * Lo inmediatamente necesario para matricular, en orden de prioridad (identificar al alumno, sede, grado, teléfono,
+ * responsable y su contacto). Lista corta: es lo que el resumen muestra siempre.
+ */
+export function faltantesNecesarios(f: FichaForm, opciones: OpcionesResumen): ItemFalta[] {
+	return reunirFaltantes(f, opciones).filter((i) => i.nivel === 'necesario');
+}
+
+/** Todo lo demás que falta (se muestra tras «Ver más»), ordenado por paso. */
+export function faltantesOtros(f: FichaForm, opciones: OpcionesResumen): ItemFalta[] {
+	return faltantes(f, opciones).filter((i) => i.nivel === 'otro');
 }
 // #endregion

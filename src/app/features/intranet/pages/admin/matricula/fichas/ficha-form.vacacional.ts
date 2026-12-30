@@ -21,8 +21,8 @@ export function tieneDatosFueraDeVacacional(f: FichaForm): boolean {
 		(colegio !== '' && colegio !== COLEGIO_PROCEDENCIA_POR_DEFECTO) ||
 		f.tieneNecesidadEspecial ||
 		f.tieneHermanos ||
-		f.viveConRol !== null ||
-		f.responsableRol !== null ||
+		f.viveConRoles.length > 0 ||
+		f.responsableRoles.length > 0 ||
 		f.familiaresActivos.padre ||
 		f.familiaresActivos.madre ||
 		f.familiaresActivos.apoderado ||

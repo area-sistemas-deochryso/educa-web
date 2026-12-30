@@ -351,30 +351,52 @@ describe('FichaFormFacade', () => {
 			expect(facade.bloquesFamiliares()).toEqual(['apoderado']);
 		});
 
-		it('«Vive con» exige familiar activo: la opción inactiva se ignora, repetir la activa la quita', () => {
+		it('«Vive con» exige familiar activo: la opción inactiva se ignora, repetir la marcada la quita', () => {
 			const facade = crear({});
 
-			facade.elegirViveCon('MADRE');
-			expect(facade.model().viveConRol).toBeNull();
+			facade.alternarViveCon('MADRE');
+			expect(facade.model().viveConRoles).toEqual([]);
 
 			facade.alternarFamiliar('madre');
-			facade.elegirViveCon('MADRE');
-			expect(facade.model().viveConRol).toBe('MADRE');
+			facade.alternarViveCon('MADRE');
+			expect(facade.model().viveConRoles).toEqual(['MADRE']);
+			expect(facade.viveConRoles()).toEqual(['MADRE']);
 
-			facade.elegirViveCon('MADRE');
-			expect(facade.model().viveConRol).toBeNull();
+			facade.alternarViveCon('MADRE');
+			expect(facade.model().viveConRoles).toEqual([]);
 		});
 
-		it('apagar al familiar con quien vive quita el «Vive con» y el responsable', () => {
+		it('«Vive con» y el responsable económico aceptan varios roles a la vez', () => {
 			const facade = crear({});
+			facade.alternarFamiliar('padre');
 			facade.alternarFamiliar('madre');
-			facade.elegirViveCon('MADRE');
-			facade.elegirResponsable('MADRE');
+			facade.alternarFamiliar('apoderado');
+
+			facade.alternarViveCon('MADRE');
+			facade.alternarViveCon('PADRE');
+			facade.alternarResponsable('APODERADO');
+			facade.alternarResponsable('PADRE');
+
+			expect(facade.viveConRoles()).toEqual(['PADRE', 'MADRE']);
+			expect(facade.responsableRoles()).toEqual(['PADRE', 'APODERADO']);
+
+			facade.alternarResponsable('APODERADO');
+			expect(facade.responsableRoles()).toEqual(['PADRE']);
+		});
+
+		it('apagar al familiar con quien vive quita su «Vive con» y su responsable, y deja los demás', () => {
+			const facade = crear({});
+			facade.alternarFamiliar('padre');
+			facade.alternarFamiliar('madre');
+			facade.alternarViveCon('PADRE');
+			facade.alternarViveCon('MADRE');
+			facade.alternarResponsable('MADRE');
+			facade.alternarResponsable('PADRE');
 
 			facade.alternarFamiliar('madre');
 
-			expect(facade.model().viveConRol).toBeNull();
-			expect(facade.model().responsableRol).toBeNull();
+			expect(facade.model().viveConRoles).toEqual(['PADRE']);
+			expect(facade.model().responsableRoles).toEqual(['PADRE']);
 		});
 
 		it('el domicilio del alumno se copia a quien vive con él y sigue al alumno cuando cambia', () => {
@@ -382,7 +404,7 @@ describe('FichaFormFacade', () => {
 			facade.alternarFamiliar('padre');
 			facade.alternarFamiliar('madre');
 			facade.model.update((m) => ({ ...m, domicilio: 'Av. Lima 123', distrito: 'Miraflores', madre: { ...m.madre, nombres: 'Rosa' } }));
-			facade.elegirViveCon('MADRE');
+			facade.alternarViveCon('MADRE');
 			TestBed.tick();
 
 			expect(facade.model().madre).toMatchObject({ domicilio: 'Av. Lima 123', distrito: 'Miraflores' });
@@ -398,7 +420,7 @@ describe('FichaFormFacade', () => {
 		it('un «Vive con» sin su familiar activo no deja guardar (validación)', async () => {
 			const crearApi = vi.fn();
 			const facade = crear({ crear: crearApi });
-			facade.model.update((m) => ({ ...m, documentoNumero: '12345678', viveConRol: 'PADRE' }));
+			facade.model.update((m) => ({ ...m, documentoNumero: '12345678', viveConRoles: ['PADRE' as const] }));
 
 			expect(await facade.guardar()).toEqual({ tipo: 'invalido' });
 			expect(facade.erroresVisibles()['familia.viveCon']).toBeDefined();
@@ -411,12 +433,12 @@ describe('FichaFormFacade', () => {
 			escribirMinimo(facade);
 			facade.alternarFamiliar('apoderado');
 			facade.model.update((m) => ({ ...m, apoderado: { ...m.apoderado, nombres: 'Ana', apellidoPaterno: 'Luna' }, apoderadoParentesco: 'tía' }));
-			facade.elegirResponsable('APODERADO');
+			facade.alternarResponsable('APODERADO');
 
 			await facade.guardar();
 
 			expect(crearApi).toHaveBeenCalledWith(
-				expect.objectContaining({ apoderadoParentesco: 'tía', responsableRol: 'APODERADO', responsable: null, apoderado: expect.objectContaining({ nombres: 'Ana' }) }),
+				expect.objectContaining({ apoderadoParentesco: 'tía', responsableRol: 'APODERADO', responsableRoles: ['APODERADO'], responsable: null, apoderado: expect.objectContaining({ nombres: 'Ana' }) }),
 			);
 		});
 
@@ -429,12 +451,12 @@ describe('FichaFormFacade', () => {
 			await facade.cargar(5);
 
 			expect(facade.familiaresActivos().apoderado).toBe(true);
-			expect(facade.model().responsableRol).toBe('APODERADO');
+			expect(facade.model().responsableRoles).toEqual(['APODERADO']);
 			expect(facade.bloquesFamiliares()).toEqual(['apoderado']);
 
 			await facade.guardar();
 
-			expect(actualizar).toHaveBeenCalledWith(5, expect.objectContaining({ responsableRol: 'APODERADO', responsable: null, apoderado: expect.objectContaining({ nombres: 'Tía' }) }));
+			expect(actualizar).toHaveBeenCalledWith(5, expect.objectContaining({ responsableRol: 'APODERADO', responsableRoles: ['APODERADO'], responsable: null, apoderado: expect.objectContaining({ nombres: 'Tía' }) }));
 		});
 
 		it('el error 422 de domicilio se explica sin jerga', async () => {
@@ -579,7 +601,7 @@ describe('FichaFormFacade — periodo, teléfonos ligados y pasos (xrepo-131 F4)
 			const facade = crear({});
 			facade.fijarFamiliar('madre', true);
 			madreConTelefono(facade, '988');
-			facade.elegirViveCon('MADRE');
+			facade.alternarViveCon('MADRE');
 			TestBed.tick();
 
 			expect(facade.model().telefono).toBe('988');
@@ -591,11 +613,26 @@ describe('FichaFormFacade — periodo, teléfonos ligados y pasos (xrepo-131 F4)
 			expect(facade.model().telefono).toBe('955');
 		});
 
+		it('con varios en «Vive con» el teléfono es el del primero que tenga; con varios responsables «Preguntar por» nombra a todos', () => {
+			const facade = crear({});
+			facade.fijarFamiliar('padre', true);
+			facade.fijarFamiliar('madre', true);
+			facade.model.update((m) => ({ ...m, madre: { ...m.madre, nombres: 'Rosa', telefono: '988' } }));
+			facade.alternarViveCon('PADRE');
+			facade.alternarViveCon('MADRE');
+			facade.alternarResponsable('PADRE');
+			facade.alternarResponsable('MADRE');
+			TestBed.tick();
+
+			expect(facade.model()).toMatchObject({ telefono: '988', telefonoEmergencia: '988', preguntarPor: 'Papá y Mamá' });
+			expect(facade.vinculos()).toEqual({ telefono: 'Madre', telefonoEmergencia: 'Madre', preguntarPor: 'Madre' });
+		});
+
 		it('el teléfono de emergencia y «Preguntar por» salen del responsable económico', () => {
 			const facade = crear({});
 			facade.fijarFamiliar('padre', true);
 			facade.model.update((m) => ({ ...m, padre: { ...m.padre, telefono: '977' } }));
-			facade.elegirResponsable('PADRE');
+			facade.alternarResponsable('PADRE');
 			TestBed.tick();
 
 			expect(facade.model()).toMatchObject({ telefonoEmergencia: '977', preguntarPor: 'Papá' });
@@ -606,7 +643,7 @@ describe('FichaFormFacade — periodo, teléfonos ligados y pasos (xrepo-131 F4)
 			const facade = crear({});
 			facade.fijarFamiliar('madre', true);
 			madreConTelefono(facade, '988');
-			facade.elegirViveCon('MADRE');
+			facade.alternarViveCon('MADRE');
 			TestBed.tick();
 			facade.model.update((m) => ({ ...m, telefono: '911' }));
 			TestBed.tick();
@@ -644,18 +681,18 @@ describe('FichaFormFacade — periodo, teléfonos ligados y pasos (xrepo-131 F4)
 			const facade = crear({});
 
 			expect(facade.pasoActual()).toBe('alumno');
-			expect(facade.pasosVisibles().map((p) => p.id)).toEqual(['alumno', 'inscripcion', 'mas']);
+			expect(facade.pasosVisibles().map((p) => p.id)).toEqual(['alumno', 'inscripcion', 'adicionales']);
 			expect(facade.hayPasoAnterior()).toBe(false);
 		});
 
 		it('se puede ir a cualquier paso sin completar el anterior; uno inexistente se ignora', () => {
 			const facade = crear({});
 
-			facade.irAPaso('mas');
-			expect(facade.pasoActual()).toBe('mas');
+			facade.irAPaso('adicionales');
+			expect(facade.pasoActual()).toBe('adicionales');
 
 			facade.irAPaso('madre');
-			expect(facade.pasoActual()).toBe('mas');
+			expect(facade.pasoActual()).toBe('adicionales');
 		});
 
 		it('activar a un familiar agrega su paso; apagarlo estando en él vuelve a «alumno»', () => {
@@ -663,7 +700,7 @@ describe('FichaFormFacade — periodo, teléfonos ligados y pasos (xrepo-131 F4)
 			facade.fijarFamiliar('padre', true);
 			facade.irAPaso('padre');
 			expect(facade.pasoActual()).toBe('padre');
-			expect(facade.pasosVisibles().map((p) => p.id)).toEqual(['alumno', 'padre', 'inscripcion', 'mas']);
+			expect(facade.pasosVisibles().map((p) => p.id)).toEqual(['alumno', 'padre', 'inscripcion', 'adicionales']);
 
 			facade.fijarFamiliar('padre', false);
 
@@ -678,7 +715,7 @@ describe('FichaFormFacade — periodo, teléfonos ligados y pasos (xrepo-131 F4)
 			expect(facade.haySiguientePaso()).toBe(true);
 			facade.siguientePaso();
 			facade.siguientePaso();
-			expect(facade.pasoActual()).toBe('mas');
+			expect(facade.pasoActual()).toBe('adicionales');
 			expect(facade.haySiguientePaso()).toBe(false);
 			facade.pasoAnterior();
 			expect(facade.pasoActual()).toBe('inscripcion');
@@ -686,42 +723,95 @@ describe('FichaFormFacade — periodo, teléfonos ligados y pasos (xrepo-131 F4)
 
 		it('el modo vacacional deja solo «alumno» e «inscripción»', () => {
 			const facade = crear({});
-			facade.irAPaso('mas');
+			facade.irAPaso('adicionales');
 			facade.model.update((m) => ({ ...m, periodo: 'VERANO' }));
 
 			expect(facade.pasosVisibles().map((p) => p.id)).toEqual(['alumno', 'inscripcion']);
 			expect(facade.pasoActual()).toBe('alumno');
 
 			facade.mostrarCompleta();
-			expect(facade.pasosVisibles().map((p) => p.id)).toContain('mas');
+			expect(facade.pasosVisibles().map((p) => p.id)).toContain('adicionales');
 		});
 
 		it('abrir otra ficha reinicia el paso', async () => {
 			const facade = crear({ detalle: () => of(detalle()) });
-			facade.irAPaso('mas');
+			facade.irAPaso('adicionales');
 
 			await facade.cargar(5);
 
 			expect(facade.pasoActual()).toBe('alumno');
 		});
 
-		it('el resumen cuenta los esenciales y se actualiza al escribir', () => {
+		it('el resumen cuenta lo necesario para matricular y se actualiza al escribir', () => {
 			const facade = crear({});
-			expect(facade.resumen().totales.texto).toBe('Faltan 5 esenciales');
+			expect(facade.resumen().totales.texto).toBe('Faltan 5 datos para matricular');
+			expect(facade.totalFaltantesNecesarios()).toBe(5);
 
 			facade.model.update((m) => ({ ...m, documentoNumero: '12345678', gradoId: 1 }));
 
-			expect(facade.resumen().totales.texto).toBe('Faltan 3 esenciales');
-			expect(facade.resumen().siguienteEsencial?.campo).toBe('sedeId');
-			expect(facade.irAlSiguienteEsencial()?.paso).toBe('alumno');
+			expect(facade.resumen().totales.texto).toBe('Faltan 3 datos para matricular');
+			expect(facade.faltantesNecesarios().map((i) => i.campo)).toEqual(['sedeId', 'telefono', 'responsableRoles']);
+			expect(facade.siguienteNecesario()?.campo).toBe('sedeId');
+			expect(facade.irAlSiguienteNecesario()?.paso).toBe('inscripcion');
+			expect(facade.pasoActual()).toBe('inscripcion');
 		});
 
-		it('el estado de cada paso aparece en pasosVisibles', () => {
+		it('lo demás que falta queda aparte, en «otros»', () => {
+			const facade = crear({});
+
+			expect(facade.faltantesOtros().every((i) => i.nivel === 'otro')).toBe(true);
+			expect(facade.totalFaltantesOtros()).toBe(facade.faltantesOtros().length);
+			expect(facade.faltantesNecesarios().length + facade.faltantesOtros().length).toBe(facade.resumen().totales.total);
+		});
+
+		it('los pasos traen su grupo y se agrupan para las cabeceras', () => {
+			const facade = crear({});
+			facade.fijarFamiliar('madre', true);
+
+			expect(facade.pasosVisibles().map((p) => [p.id, p.grupo])).toEqual([
+				['alumno', 'personas'], ['madre', 'personas'], ['inscripcion', 'inscripcion'], ['adicionales', 'adicionales'],
+			]);
+			expect(facade.gruposPasos().map((g) => g.grupo)).toEqual(['personas', 'inscripcion', 'adicionales']);
+		});
+
+		it('«Alumno» tiene subpestañas: se abre una, un faltante lleva a la suya y la ficha reducida no tiene «familia»', () => {
+			const facade = crear({});
+			expect(facade.subpasoAlumno()).toBe('datos');
+			expect(facade.subpasosAlumno().map((s) => s.id)).toEqual(['datos', 'familia', 'contacto']);
+
+			facade.irAPaso('inscripcion');
+			facade.irASubpaso('contacto');
+			expect(facade.pasoActual()).toBe('alumno');
+			expect(facade.subpasoAlumno()).toBe('contacto');
+
+			const falta = facade.faltantesNecesarios().find((i) => i.campo === 'responsableRoles');
+			if (!falta) throw new Error('falta el faltante responsableRoles');
+			facade.irAFalta(falta);
+			expect(facade.subpasoAlumno()).toBe('familia');
+
+			facade.model.update((m) => ({ ...m, periodo: 'VERANO' }));
+			expect(facade.subpasosAlumno().map((s) => s.id)).toEqual(['datos', 'contacto']);
+			expect(facade.subpasoAlumno()).toBe('datos');
+			facade.irASubpaso('familia');
+			expect(facade.subpasoAlumno()).toBe('datos');
+		});
+
+		it('abrir otra ficha reinicia la subpestaña', async () => {
+			const facade = crear({ detalle: () => of(detalle()) });
+			facade.irASubpaso('contacto');
+
+			await facade.cargar(5);
+
+			expect(facade.subpasoAlumno()).toBe('datos');
+		});
+
+		it('el estado de cada paso y de cada subpestaña aparece en pasosVisibles', () => {
 			const facade = crear({});
 			facade.model.update((m) => ({ ...m, nombres: 'Lucía' }));
 
 			expect(facade.pasosVisibles().find((p) => p.id === 'alumno')?.estado).toBe('incompleto');
 			expect(facade.pasosVisibles().find((p) => p.id === 'inscripcion')?.estado).toBe('vacio');
+			expect(facade.subpasosAlumno().map((s) => [s.id, s.estado])).toEqual([['datos', 'incompleto'], ['familia', 'vacio'], ['contacto', 'vacio']]);
 		});
 	});
 });

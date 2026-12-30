@@ -13,11 +13,19 @@ import { FichaOpcionesComponent } from './ficha-opciones.component';
 // #endregion
 
 interface CampoTexto {
-	key: 'apellidoPaterno' | 'apellidoMaterno' | 'nombres' | 'paisNacimiento' | 'nacionalidad' | 'domicilio' | 'departamento' | 'provincia' | 'distrito' | 'telefono' | 'telefonoEmergencia' | 'preguntarPor' | 'viveCon' | 'colegioProcedencia';
+	key: 'apellidoPaterno' | 'apellidoMaterno' | 'nombres' | 'paisNacimiento' | 'nacionalidad' | 'domicilio' | 'departamento' | 'provincia' | 'distrito' | 'telefono' | 'telefonoEmergencia' | 'preguntarPor' | 'colegioProcedencia';
 	etiqueta: string;
 	inputmode?: 'tel';
 	type?: 'text' | 'tel';
+	/** Columnas que ocupa en la grilla compacta: `doble` = 2, `todo` = la fila completa. */
+	ancho?: 'doble' | 'todo';
 }
+
+/** País y nacionalidad: van con los datos del alumno. */
+const ORIGEN: readonly CampoTexto[] = [
+	{ key: 'paisNacimiento', etiqueta: 'País de nacimiento' },
+	{ key: 'nacionalidad', etiqueta: 'Nacionalidad' },
+];
 
 /** Orden por velocidad: apellidos y nombres juntos, luego los teléfonos; lo demás, abajo. */
 const NOMBRES: readonly CampoTexto[] = [
@@ -40,21 +48,14 @@ const COLEGIO: CampoTexto = { key: 'colegioProcedencia', etiqueta: 'Colegio de p
 const ARTICULO: Readonly<Record<VinculoPersona, string>> = { Madre: 'la madre', Padre: 'el padre', Apoderado: 'el apoderado' };
 
 /** Qué parte de los datos del alumno se pinta; el padre arma el paso con varias instancias. */
-export type ParteAlumno = 'esenciales' | 'telefonos' | 'domicilio' | 'inscripcion' | 'mas';
+export type ParteAlumno = 'datos' | 'telefonos' | 'domicilio' | 'inscripcion';
 
 /** Domicilio del alumno: la única fuente; quien vive con él lo copia (INV-PG34). */
 const DOMICILIO: readonly CampoTexto[] = [
-	{ key: 'domicilio', etiqueta: 'Dirección' },
+	{ key: 'domicilio', etiqueta: 'Dirección', ancho: 'todo' },
 	{ key: 'departamento', etiqueta: 'Departamento' },
 	{ key: 'provincia', etiqueta: 'Provincia' },
 	{ key: 'distrito', etiqueta: 'Distrito' },
-];
-
-/** Paso «Más datos»: se llena con más calma. */
-const MAS_DATOS: readonly CampoTexto[] = [
-	{ key: 'paisNacimiento', etiqueta: 'País de nacimiento' },
-	{ key: 'nacionalidad', etiqueta: 'Nacionalidad' },
-	{ key: 'viveCon', etiqueta: 'Con quién vive (nota libre)' },
 ];
 
 const TIPOS_DOCUMENTO = [
@@ -71,7 +72,7 @@ const SEXOS = [
 ];
 
 /**
- * Datos del alumno, por partes (`parte`) para que el paso «Alumno» intercale la familia entre ellas. Presentacional:
+ * Datos del alumno, por partes (`parte`): datos personales, teléfonos, domicilio e inscripción; el padre arma cada subpestaña. Presentacional:
  * recibe el árbol de campos y las opciones. En modo vacacional (`reducido`) muestra solo lo que se pide en mostrador;
  * los campos ocultos no se borran (solo no se pintan).
  */
@@ -85,7 +86,7 @@ const SEXOS = [
 })
 export class FichaPostulanteComponent {
 	readonly campos = input.required<FieldTree<FichaForm>>();
-	readonly parte = input<ParteAlumno>('esenciales');
+	readonly parte = input<ParteAlumno>('datos');
 	/** De quién sale cada campo que sigue a la familia; `null` = escrito a mano. */
 	readonly vinculos = input<Readonly<Record<CampoLigado, VinculoPersona | null>>>({ telefono: null, telefonoEmergencia: null, preguntarPor: null });
 
@@ -107,7 +108,7 @@ export class FichaPostulanteComponent {
 	protected readonly telefonos = computed(() => (this.reducido() ? TELEFONOS : [...TELEFONOS, PREGUNTAR_POR]));
 	protected readonly colegio = COLEGIO;
 	protected readonly domicilio = DOMICILIO;
-	protected readonly masDatos = MAS_DATOS;
+	protected readonly origen = ORIGEN;
 	protected readonly tiposDocumento = TIPOS_DOCUMENTO;
 	protected readonly sexos = SEXOS;
 	protected readonly periodos = PERIODOS;

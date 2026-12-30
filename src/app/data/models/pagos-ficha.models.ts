@@ -28,12 +28,26 @@ export const FICHA_RESPONSABLE_ROL = {
 } as const;
 export type FichaResponsableRol = (typeof FICHA_RESPONSABLE_ROL)[keyof typeof FICHA_RESPONSABLE_ROL];
 
-/** Con quién vive el alumno (INV-PG34): ese domicilio es el mismo que el del alumno. */
+/** Roles de familiar que se pueden marcar en «Vive con» y «Responsable económico» (selección múltiple, xrepo-131). */
+export const FICHA_ROL_FAMILIAR = {
+	Padre: 'PADRE',
+	Madre: 'MADRE',
+	Apoderado: 'APODERADO',
+} as const;
+export type FichaRolFamiliar = (typeof FICHA_ROL_FAMILIAR)[keyof typeof FICHA_ROL_FAMILIAR];
+
+/**
+ * Texto canónico guardado de «Vive con» (INV-PG34): un rol, `AMBOS` (padre y madre; conserva la huella de las firmas ya
+ * guardadas) o roles separados por coma en el orden PADRE, MADRE, APODERADO. Es el campo legado `viveConRol`.
+ */
 export const FICHA_VIVE_CON_ROL = {
 	Padre: 'PADRE',
 	Madre: 'MADRE',
 	Ambos: 'AMBOS',
 	Apoderado: 'APODERADO',
+	PadreApoderado: 'PADRE,APODERADO',
+	MadreApoderado: 'MADRE,APODERADO',
+	PadreMadreApoderado: 'PADRE,MADRE,APODERADO',
 } as const;
 export type FichaViveConRol = (typeof FICHA_VIVE_CON_ROL)[keyof typeof FICHA_VIVE_CON_ROL];
 
@@ -198,14 +212,20 @@ export interface FichaDetalle {
 	hermanosGrado: string | null;
 	padre: PersonaFichaDetalle | null;
 	madre: PersonaFichaDetalle | null;
+	/** Legado: primer responsable (o `OTRO`). Con varios, los roles completos vienen en `responsableRoles`. */
 	responsableRol: FichaResponsableRol | null;
+	/** Responsables económicos ya expandidos; ausente en un servidor anterior (se deriva de `responsableRol`). */
+	responsableRoles?: FichaRolFamiliar[];
 	/** Legado (`responsableRol` OTRO). Con `responsableRol` APODERADO viene `null` y la persona está en `apoderado`. */
 	responsable: PersonaFichaDetalle | null;
 	responsableCorreo: string | null;
 	/** xrepo-131: tercer familiar (tía, abuelo…), su parentesco en texto libre, con quién vive, y la inscripción. Ausente = sin dato. */
 	apoderado?: PersonaFichaDetalle | null;
 	apoderadoParentesco?: string | null;
+	/** Texto canónico guardado de «Vive con» (legado). */
 	viveConRol?: FichaViveConRol | null;
+	/** «Vive con» ya expandido (`AMBOS` => padre y madre); ausente en un servidor anterior (se deriva de `viveConRol`). */
+	viveConRoles?: FichaRolFamiliar[];
 	fechaInscripcion?: string | null;
 	medioPago?: FichaMedioPago | null;
 	usuarioReg: string;
@@ -309,14 +329,20 @@ export interface GuardarFichaPayload {
 	hermanosGrado: string | null;
 	padre: PersonaFichaPayload | null;
 	madre: PersonaFichaPayload | null;
+	/** Legado derivado: primer rol de `responsableRoles`, para que un servidor anterior no pierda el dato. */
 	responsableRol: FichaResponsableRol | null;
+	/** Responsables económicos (cualquier combinación de padre, madre y apoderado; vacío = ninguno). */
+	responsableRoles: FichaRolFamiliar[];
 	/** Solo con el rol legado `OTRO`: el formulario nuevo manda `null` y usa `apoderado`. */
 	responsable: PersonaFichaPayload | null;
 	responsableCorreo: string | null;
 	/** xrepo-131. `apoderadoParentesco` solo se guarda si hay apoderado; `fechaInscripcion` `null` en el `PUT` conserva lo guardado. */
 	apoderado: PersonaFichaPayload | null;
 	apoderadoParentesco: string | null;
+	/** Legado derivado: texto canónico de `viveConRoles`, para que un servidor anterior no pierda el dato. */
 	viveConRol: FichaViveConRol | null;
+	/** Con quién vive el alumno (cualquier combinación; vacío = sin decir). Esas personas comparten su domicilio. */
+	viveConRoles: FichaRolFamiliar[];
 	fechaInscripcion: string | null;
 	medioPago: FichaMedioPago | null;
 	/** Obligatorio en el `PUT` (el del último detalle leído); el `POST` lo ignora. */

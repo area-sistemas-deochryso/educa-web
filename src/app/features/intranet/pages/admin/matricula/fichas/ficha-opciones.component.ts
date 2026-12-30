@@ -48,14 +48,14 @@ export interface OpcionFicha<T extends string = string> {
 			justify-content: center;
 			gap: 0.375rem;
 			min-height: 2.75rem;
-			min-width: 5rem;
-			padding: 0 1rem;
+			min-width: 4.25rem;
+			padding: 0 0.75rem;
 			border: 1px solid var(--surface-400);
 			border-radius: var(--border-radius, 6px);
 			background: transparent;
 			color: var(--text-color);
 			font: inherit;
-			font-size: 0.9375rem;
+			font-size: 0.875rem;
 			font-weight: 600;
 			cursor: pointer;
 		}

@@ -1,7 +1,6 @@
 // #region Imports
-import { FICHA_RESPONSABLE_ROL } from '@data/models';
 import type { FichaForm, PersonaForm } from './ficha-form.model';
-import { viveConValido } from './ficha-form.familia';
+import { bloqueDeRol } from './ficha-form.familia';
 import { documentoNormalizado, personaTieneDatos } from './ficha-form.payload';
 // #endregion
 
@@ -123,22 +122,24 @@ export function validarFicha(f: FichaForm): ErroresFicha {
 		errores['apoderado.documento'] = 'El apoderado y la madre no pueden tener el mismo documento.';
 	}
 
-	if (f.viveConRol !== null && !viveConValido(f, f.viveConRol)) {
-		errores['familia.viveCon'] =
-			f.viveConRol === 'AMBOS'
-				? 'Para «Ambos», activa al padre y a la madre en «Cuenta con».'
-				: 'Elegiste con quién vive el alumno, pero ese familiar no está activo en «Cuenta con».';
+	const NOMBRE_ROL = { PADRE: 'el padre', MADRE: 'la madre', APODERADO: 'el apoderado' } as const;
+	const viveSinActivar = f.viveConRoles.filter((rol) => !activos[bloqueDeRol(rol)]);
+	if (viveSinActivar.length > 0) {
+		errores['familia.viveCon'] = `Marcaste con quién vive el alumno (${viveSinActivar.map((rol) => NOMBRE_ROL[rol]).join(' y ')}), pero no está activo en «Cuenta con».`;
 	}
 
-	const rol = f.responsableRol;
-	if (rol === FICHA_RESPONSABLE_ROL.Otro) {
-		errores['responsable.rol'] = 'Elige al padre, la madre o al apoderado como responsable económico.';
-	} else if (rol !== null) {
-		const bloque = rol === FICHA_RESPONSABLE_ROL.Padre ? 'padre' : rol === FICHA_RESPONSABLE_ROL.Madre ? 'madre' : 'apoderado';
-		const nombre = { padre: 'el padre', madre: 'la madre', apoderado: 'el apoderado' }[bloque];
+	// Cada responsable económico exige a su persona activa y con datos.
+	for (const rol of f.responsableRoles) {
+		const bloque = bloqueDeRol(rol);
 		const tiene = bloque === 'apoderado' ? apoderadoTieneDatos(f) : personaTieneDatos(f[bloque]);
-		if (!activos[bloque]) errores['responsable.rol'] = `Elegiste a ${nombre} como responsable, pero no está activo en «Cuenta con».`;
-		else if (!tiene) errores['responsable.rol'] = `Elegiste a ${nombre} como responsable, pero no registraste sus datos.`;
+		if (!activos[bloque]) {
+			errores['responsable.rol'] = `Elegiste a ${NOMBRE_ROL[rol]} como responsable, pero no está activo en «Cuenta con».`;
+			break;
+		}
+		if (!tiene) {
+			errores['responsable.rol'] = `Elegiste a ${NOMBRE_ROL[rol]} como responsable, pero no registraste sus datos.`;
+			break;
+		}
 	}
 	if (f.responsableCorreo.trim() !== '' && !CORREO.test(f.responsableCorreo.trim())) {
 		errores['responsable.correo'] = 'Escribe un correo válido.';
@@ -181,7 +182,7 @@ export function faltaParaPromover(f: FichaForm): FaltaParaPromover[] {
 		});
 	}
 	if (f.gradoId === null) falta.push({ clave: 'grado', etiqueta: 'Grado', nivel: 'recomendado', seccion: 'postulante' });
-	if (f.responsableRol === null) {
+	if (f.responsableRoles.length === 0) {
 		falta.push({ clave: 'responsable', etiqueta: 'Responsable económico', nivel: 'recomendado', seccion: 'responsable' });
 	}
 	if (f.responsableCorreo.trim() === '') {

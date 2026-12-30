@@ -6,25 +6,42 @@ import { disabled, form } from '@angular/forms/signals';
 import { firstValueFrom, timeout } from 'rxjs';
 
 import { logger } from '@core/helpers';
-import type { AdvertenciaFicha, FichaDetalle, FichaPeriodo, FichaPeriodoVigente, FichaViveConRol, HermanoSugerido, PersonaFichaDetalle, SedeFicha } from '@data/models';
+import type { AdvertenciaFicha, FichaDetalle, FichaPeriodo, FichaPeriodoVigente, FichaRolFamiliar, HermanoSugerido, PersonaFichaDetalle, SedeFicha } from '@data/models';
 import { GradosService } from '@features/intranet/pages/admin/cursos/services';
 import { FichasApiService } from '../services/fichas-api.service';
 import { diferenciasPersona, rellenarVacios } from './ficha-form.diff';
 import { type ErrorGuardado, type ErrorHttpGuardar, clasificarErrorGuardado } from './ficha-form.errores';
 import {
-	type ResponsableRolForm,
+	alternarResponsable,
+	alternarViveCon,
 	bloquesActivos,
 	bloquesConDomicilioDelAlumno,
 	fijarFamiliar,
-	fijarResponsable,
-	fijarViveCon,
 	opcionesResponsable,
 	opcionesViveCon,
+	ajustarFamilia,
 	sincronizarDomicilio,
 } from './ficha-form.familia';
 import { type BloquePersona, type FichaForm, fichaDesdeDetalle, fichaVacia } from './ficha-form.model';
 import { documentoNormalizado, fichaAPayload } from './ficha-form.payload';
-import { PASO_INICIAL, type PasoId, type PasoInfo, type ResumenFicha, pasoValido, pasoVecino, resumenDeFicha } from './ficha-form.pasos';
+import {
+	type GrupoPasosInfo,
+	PASO_INICIAL,
+	type PasoId,
+	type PasoInfo,
+	type ResumenFicha,
+	SUBPASO_INICIAL,
+	type SubpasoAlumno,
+	type SubpasoInfo,
+	agruparPasos,
+	pasoValido,
+	pasoVecino,
+	pasosConEstado,
+	resumenDeFicha,
+	subpasoValido,
+	subpasosVisiblesDe,
+} from './ficha-form.pasos';
+import type { ItemFalta } from './ficha-form.resumen';
 import {
 	type CampoLigado,
 	type EstadoLigado,
@@ -60,14 +77,17 @@ export interface MensajePersona {
  *   necesita Angular y se prueba sola. Los errores se muestran tras el primer intento de guardar.
  * - Datos sensibles (INV-PG21): sin borrador local y sin documentos ni nombres en logs.
  * - Búsqueda de persona por documento: solo por acción explícita y de una en una (rate limit); `null` no es un error.
- * - Familia (xrepo-131): «Cuenta con» (`alternarFamiliar`), «Vive con» (`elegirViveCon`) y responsable (`elegirResponsable`)
- *   solo ofrecen opciones coherentes. Quien vive con el alumno comparte su domicilio (INV-PG34): un `effect` lo copia al
+ * - Familia (xrepo-131): «Cuenta con» (`alternarFamiliar`), «Vive con» (`alternarViveCon`) y responsable económico
+ *   (`alternarResponsable`) son de selección múltiple y solo ofrecen familiares activos.
+ *   Quienes viven con el alumno comparten su domicilio (INV-PG34): un `effect` lo copia al
  *   cambiar el domicilio del alumno, y `guardar` lo iguala otra vez por si el efecto no corrió.
  * - Modo vacacional: periodo VERANO muestra la ficha reducida hasta `mostrarCompleta()`.
  * - Periodo: una ficha nueva pide el periodo vigente al abrir y lo preselecciona (cae a «Regular» en silencio si falla).
- * - Teléfonos ligados: teléfono del alumno ← con quien vive; emergencia y «Preguntar por» ← responsable económico, hasta
+ * - Teléfonos ligados: teléfono del alumno ← el primero de «Vive con» con teléfono; emergencia y «Preguntar por» ←
+ *   responsables económicos (el primero con teléfono; «Preguntar por» nombra a todos), hasta
  *   que la persona los edita a mano (`vinculos` dice a quién siguen).
- * - Pasos no lineales (`pasosVisibles`, `pasoActual`, `irAPaso`) y resumen de lo que falta (`resumen`).
+ * - Pasos no lineales en tres grupos (`pasosVisibles`, `gruposPasos`, `pasoActual`, `irAPaso`), subpestañas de «Alumno»
+ *   (`subpasoAlumno`, `irASubpaso`) y resumen de lo que falta con lo necesario para matricular aparte (`faltantesNecesarios`).
  */
 @Injectable()
 export class FichaFormFacade {
@@ -145,10 +165,14 @@ export class FichaFormFacade {
 	readonly familiaresActivos = computed(() => this.model().familiaresActivos);
 	/** Familiares activos, en el orden del papel (`padre`, `madre`, `apoderado`): los bloques a pintar. */
 	readonly bloquesFamiliares = computed<BloquePersona[]>(() => bloquesActivos(this.model()));
-	/** «Vive con»: solo las opciones cuyos familiares están activos (`AMBOS` exige padre y madre). */
-	readonly opcionesViveCon = computed<FichaViveConRol[]>(() => opcionesViveCon(this.model()));
-	/** Responsable económico: solo entre los familiares activos. */
-	readonly opcionesResponsable = computed<ResponsableRolForm[]>(() => opcionesResponsable(this.model()));
+	/** «Vive con» (selección múltiple): roles que se pueden marcar ahora, los de familiares activos. */
+	readonly opcionesViveCon = computed<FichaRolFamiliar[]>(() => opcionesViveCon(this.model()));
+	/** Responsable económico (selección múltiple): roles que se pueden marcar ahora, los de familiares activos. */
+	readonly opcionesResponsable = computed<FichaRolFamiliar[]>(() => opcionesResponsable(this.model()));
+	/** Roles marcados en «Vive con» (en el orden padre, madre, apoderado). */
+	readonly viveConRoles = computed<FichaRolFamiliar[]>(() => this.model().viveConRoles);
+	/** Roles marcados como responsable económico (en el orden padre, madre, apoderado). */
+	readonly responsableRoles = computed<FichaRolFamiliar[]>(() => this.model().responsableRoles);
 	/** Bloques cuyo domicilio es el del alumno (no editable ahí): los de «Vive con». */
 	readonly bloquesMismoDomicilio = computed<BloquePersona[]>(() => bloquesConDomicilioDelAlumno(this.model()));
 	/** `true` si ese familiar vive con el alumno: se muestra «mismo domicilio que el alumno» en vez de sus campos. */
@@ -174,10 +198,28 @@ export class FichaFormFacade {
 	readonly preguntarPorVinculadoA = computed(() => this.vinculos().preguntarPor);
 
 	private readonly pasoElegido = signal<PasoId>(PASO_INICIAL);
-	/** Qué falta, por paso, con totales («Faltan 3 esenciales») y el siguiente dato esencial. */
+	private readonly subpasoElegido = signal<SubpasoAlumno>(SUBPASO_INICIAL);
+	/** Qué falta, por paso, con totales («Faltan 3 datos para matricular») y el siguiente dato necesario. */
 	readonly resumen = computed<ResumenFicha>(() => resumenDeFicha(this.model(), { vacacional: this.modoVacacional() }));
-	/** Pasos que se muestran, con su estado (`vacio` / `incompleto` / `completo`). */
-	readonly pasosVisibles = computed<PasoInfo[]>(() => this.resumen().grupos.map((g) => ({ id: g.paso, etiqueta: g.etiqueta, estado: g.estado })));
+	/** Lo inmediatamente necesario para matricular, en orden de prioridad (lista corta; siempre visible). */
+	readonly faltantesNecesarios = computed<ItemFalta[]>(() => this.resumen().necesarios);
+	/** Todo lo demás que falta, por paso (se muestra tras «Ver más»). */
+	readonly faltantesOtros = computed<ItemFalta[]>(() => this.resumen().otros);
+	readonly totalFaltantesNecesarios = computed(() => this.resumen().totales.necesarios);
+	readonly totalFaltantesOtros = computed(() => this.resumen().totales.otros);
+	/** Primer dato necesario que falta; `null` si no falta ninguno. */
+	readonly siguienteNecesario = computed<ItemFalta | null>(() => this.resumen().siguienteNecesario);
+	/**
+	 * Pasos que se muestran, con su grupo (`personas` | `inscripcion` | `adicionales`), su estado (`vacio` / `incompleto` /
+	 * `completo`) y, en «alumno», el estado de cada subpestaña (`subpasos`).
+	 */
+	readonly pasosVisibles = computed<PasoInfo[]>(() => pasosConEstado(this.model(), { vacacional: this.modoVacacional() }));
+	/** Los mismos pasos agrupados para las cabeceras de grupo (Personas, Inscripción, Datos adicionales). */
+	readonly gruposPasos = computed<GrupoPasosInfo[]>(() => agruparPasos(this.pasosVisibles()));
+	/** Subpestañas de «Alumno» con su estado (en la ficha reducida del verano no hay «familia»). */
+	readonly subpasosAlumno = computed<SubpasoInfo[]>(() => this.pasosVisibles().find((p) => p.id === 'alumno')?.subpasos ?? []);
+	/** Subpestaña abierta de «Alumno»; si ya no existe (ficha reducida) es `datos`. */
+	readonly subpasoAlumno = computed<SubpasoAlumno>(() => subpasoValido(this.subpasoElegido(), subpasosVisiblesDe(this.modoVacacional())));
 	/** Paso abierto. Si ya no existe (se apagó un familiar) es `alumno`. */
 	readonly pasoActual = computed<PasoId>(() =>
 		pasoValido(
@@ -222,16 +264,16 @@ export class FichaFormFacade {
 		this.model.update((m) => fijarFamiliar(m, bloque, activo));
 	}
 
-	/** «Vive con»: elegir de nuevo la opción activa la quita. Una opción sin sus familiares activos se ignora. */
-	elegirViveCon(rol: FichaViveConRol | null): void {
+	/** «Vive con»: marca o desmarca un rol (selección múltiple). Un rol sin su familiar activo se ignora. */
+	alternarViveCon(rol: FichaRolFamiliar): void {
 		if (this.soloLectura()) return;
-		this.model.update((m) => fijarViveCon(m, m.viveConRol === rol ? null : rol));
+		this.model.update((m) => alternarViveCon(m, rol));
 	}
 
-	/** Responsable económico: elegir de nuevo el activo lo quita. Solo entre los familiares activos. */
-	elegirResponsable(rol: ResponsableRolForm | null): void {
+	/** Responsable económico: marca o desmarca un rol (selección múltiple). Un rol sin su familiar activo se ignora. */
+	alternarResponsable(rol: FichaRolFamiliar): void {
 		if (this.soloLectura()) return;
-		this.model.update((m) => fijarResponsable(m, m.responsableRol === rol ? null : rol));
+		this.model.update((m) => alternarResponsable(m, rol));
 	}
 
 	/** Botón «Mostrar ficha completa» del modo vacacional. */
@@ -261,11 +303,24 @@ export class FichaFormFacade {
 		if (anterior !== null) this.pasoElegido.set(anterior);
 	}
 
-	/** Lleva al paso del primer dato esencial que falta y lo devuelve (para enfocar su campo); `null` si no falta ninguno. */
-	irAlSiguienteEsencial() {
-		const item = this.resumen().siguienteEsencial;
-		if (item !== null) this.irAPaso(item.paso);
+	/** Abre una subpestaña de «Alumno» (y el paso «alumno»). Una subpestaña que no existe en este modo se ignora. */
+	irASubpaso(subpaso: SubpasoAlumno): void {
+		if (!this.subpasosAlumno().some((s) => s.id === subpaso)) return;
+		this.irAPaso('alumno');
+		this.subpasoElegido.set(subpaso);
+	}
+
+	/** Lleva al paso (y subpestaña) de un dato que falta y lo devuelve, para que la pantalla enfoque su campo. */
+	irAFalta(item: ItemFalta): ItemFalta {
+		this.irAPaso(item.paso);
+		if (item.subpaso !== null) this.irASubpaso(item.subpaso);
 		return item;
+	}
+
+	/** Lleva al primer dato necesario que falta y lo devuelve (para enfocar su campo); `null` si no falta ninguno. */
+	irAlSiguienteNecesario(): ItemFalta | null {
+		const item = this.siguienteNecesario();
+		return item === null ? null : this.irAFalta(item);
 	}
 	// #endregion
 
@@ -454,12 +509,14 @@ export class FichaFormFacade {
 	}
 
 	private aplicar(detalle: FichaDetalle | null, cargados: FichaForm): void {
-		// Se sincroniza el domicilio ANTES de fijar la base: una ficha cargada no debe nacer con «cambios sin guardar».
-		const valores = sincronizarDomicilio(cargados);
+		// Se sincroniza el domicilio ANTES de fijar la base (una ficha cargada no debe nacer con «cambios sin guardar») y se
+		// limpian los roles de familiares no activos (la pantalla no los ofrece, así que no se podrían desmarcar).
+		const valores = ajustarFamilia(cargados);
 		this.generacion++;
 		this.periodoBase = valores.periodo;
 		this.periodoSugerido.set(null);
 		this.pasoElegido.set(PASO_INICIAL);
+		this.subpasoElegido.set(SUBPASO_INICIAL);
 		// Una ficha guardada no se pisa: los teléfonos solo siguen a la familia si ya coinciden con ella.
 		this.estadoLigado.set(detalle === null ? estadoLigadoInicial() : estadoLigadoDeFichaGuardada(valores));
 		this.detalle.set(detalle);
