@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 import type { FichaLista, FichaListaItem } from '@data/models';
+import { FichaPdfService } from './ficha-pdf.service';
 import { FichasListaComponent } from './fichas-lista.component';
 import { FichasListaFacade } from './fichas-lista.facade';
 
@@ -46,6 +47,12 @@ class FacadeFalso {
 	readonly reabrir = vi.fn(() => Promise.resolve());
 }
 
+class PdfFalso {
+	readonly cargandoId = signal<number | null>(null);
+	readonly error = signal<string | null>(null);
+	readonly ver = vi.fn(() => Promise.resolve(true));
+}
+
 describe('FichasListaComponent', () => {
 	let fixture: ComponentFixture<FichasListaComponent>;
 	let facade: FacadeFalso;
@@ -61,7 +68,7 @@ describe('FichasListaComponent', () => {
 			imports: [FichasListaComponent],
 			providers: [provideRouter([])],
 		})
-			.overrideComponent(FichasListaComponent, { set: { providers: [{ provide: FichasListaFacade, useClass: FacadeFalso }] } })
+			.overrideComponent(FichasListaComponent, { set: { providers: [{ provide: FichasListaFacade, useClass: FacadeFalso }, { provide: FichaPdfService, useClass: PdfFalso }] } })
 			.compileComponents();
 		fixture = TestBed.createComponent(FichasListaComponent);
 		facade = fixture.debugElement.injector.get(FichasListaFacade) as unknown as FacadeFalso;
@@ -162,7 +169,8 @@ describe('FichasListaComponent', () => {
 		facade.accionEn.set(1);
 		cargar([fila({ id: 1 }), fila({ id: 2, situacion: 'DESCARTADO' })]);
 
-		const botones = Array.from(host().querySelectorAll<HTMLButtonElement>('tbody button'));
+		// El PDF solo lee: no se bloquea con las acciones que escriben.
+		const botones = Array.from(host().querySelectorAll<HTMLButtonElement>('tbody button')).filter((b) => !b.textContent?.includes('PDF'));
 		// Promover y Descartar de la fila en proceso, Reabrir de la descartada.
 		expect(botones.length).toBe(3);
 		expect(botones.every((b) => b.disabled)).toBe(true);
@@ -194,5 +202,23 @@ describe('FichasListaComponent', () => {
 		fixture.detectChanges();
 
 		expect(host().querySelector('edu-message')?.textContent).toContain('ya se promovió');
+	});
+
+	it('cada fila ofrece «PDF» sin importar su situación y pide el PDF de esa ficha', () => {
+		cargar([fila({ id: 4, situacion: 'DESCARTADO' }), fila({ id: 5, situacion: 'PROMOVIDO', estudianteId: 8 })]);
+		const botones = host().querySelectorAll<HTMLButtonElement>('[data-testid="ficha-pdf-fila"]');
+
+		expect(botones.length).toBeGreaterThanOrEqual(2);
+		botones[0].click();
+		const pdf = fixture.debugElement.injector.get(FichaPdfService) as unknown as PdfFalso;
+		expect(pdf.ver).toHaveBeenCalledWith(4);
+	});
+
+	it('muestra el error del PDF en español', () => {
+		const pdf = fixture.debugElement.injector.get(FichaPdfService) as unknown as PdfFalso;
+		pdf.error.set('No se pudo generar el PDF de la ficha. Intenta de nuevo.');
+		fixture.detectChanges();
+
+		expect(host().textContent).toContain('No se pudo generar el PDF de la ficha');
 	});
 });

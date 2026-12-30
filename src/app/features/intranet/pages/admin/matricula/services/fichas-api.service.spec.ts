@@ -151,5 +151,14 @@ describe('FichasApiService', () => {
 			expect(img.request.responseType).toBe('blob');
 			img.flush(new Blob(['x']));
 		});
+
+		it('pide el PDF de la ficha como blob, sin toast de error', () => {
+			service.pdf(9).subscribe();
+			const req = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/9/pdf'));
+			expect(req.request.method).toBe('GET');
+			expect(req.request.responseType).toBe('blob');
+			expect(req.request.headers.get('X-Skip-Error-Toast')).toBe('true');
+			req.flush(new Blob(['%PDF']));
+		});
 	});
 });

@@ -257,6 +257,25 @@
 							data-testid="ficha-promover"
 						/>
 					}
+					@if (!facade.esNueva()) {
+						<edu-button
+							type="button"
+							label="Ver PDF"
+							icon="pi pi-file-pdf"
+							severity="secondary"
+							[outlined]="true"
+							[loading]="pdf.cargandoId() !== null"
+							[disabled]="pdf.cargandoId() !== null"
+							(click)="verPdf()"
+							data-testid="ficha-ver-pdf"
+						/>
+						@if (facade.haySinGuardar()) {
+							<span class="barra__nota" role="status" data-testid="ficha-pdf-aviso">El PDF muestra lo último guardado</span>
+						}
+						@if (pdf.error(); as mensajePdf) {
+							<span class="barra__nota" role="alert" data-testid="ficha-pdf-error">{{ mensajePdf }}</span>
+						}
+					}
 					<!-- La firma opera sobre lo guardado (el servidor firma la ficha persistida): con cambios pendientes primero se guarda. -->
 					@if (!facade.esNueva() && facade.detalle()?.situacion !== 'DESCARTADO' && !facade.haySinGuardar()) {
 						<a class="barra__cancelar" [routerLink]="rutas.firmar(facade.id() ?? 0)" data-testid="ficha-firmar">

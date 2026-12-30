@@ -92,6 +92,9 @@
 	@if (facade.mensajeAccion(); as mensaje) {
 		<edu-message severity="danger">{{ mensaje }}</edu-message>
 	}
+	@if (pdf.error(); as mensaje) {
+		<edu-message severity="danger">{{ mensaje }}</edu-message>
+	}
 
 	<!-- Región viva siempre presente: el lector de pantalla anuncia la recarga; lo visible es el texto de abajo. -->
 	<div class="sr-only" role="status">{{ actualizando() ? 'Actualizando…' : '' }}</div>
@@ -126,6 +129,19 @@
 						<app-record-card-list aria-label="Alumnos y su ficha">
 							@for (fila of facade.filas(); track fila.estudianteId) {
 								<app-record-card [title]="fila.nombreCompleto" [fields]="campos(fila)">
+									@if (fila.fichaId; as fichaId) {
+										<button
+											actions
+											type="button"
+											class="accion"
+											[disabled]="pdf.cargandoId() !== null"
+											[attr.aria-label]="'Ver el PDF de la ficha de ' + fila.nombreCompleto"
+											data-testid="ficha-pdf-fila"
+											(click)="verPdf(fichaId)"
+										>
+											{{ pdf.cargandoId() === fichaId ? 'Generando…' : 'PDF' }}
+										</button>
+									}
 									<button
 										actions
 										type="button"
@@ -173,6 +189,18 @@
 												>
 													{{ facade.abriendoEn() === fila.estudianteId ? 'Abriendo…' : verbo(fila) }}
 												</button>
+												@if (fila.fichaId; as fichaId) {
+													<button
+														type="button"
+														class="ver"
+														[disabled]="pdf.cargandoId() !== null"
+														[attr.aria-label]="'Ver el PDF de la ficha de ' + fila.nombreCompleto"
+														data-testid="ficha-pdf-fila"
+														(click)="verPdf(fichaId)"
+													>
+														{{ pdf.cargandoId() === fichaId ? 'Generando…' : 'PDF' }}
+													</button>
+												}
 											</span>
 										</td>
 									</tr>

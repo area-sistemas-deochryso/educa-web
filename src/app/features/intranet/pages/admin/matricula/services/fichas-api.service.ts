@@ -146,5 +146,10 @@ export class FichasApiService {
 	firmaImagen(id: number, firmaId: number): Observable<Blob> {
 		return this.http.get(`${this.apiUrl}/${id}/firma/${firmaId}/imagen`, { responseType: 'blob', ...SIN_TOAST });
 	}
+
+	/** PDF tipo reporte de lo guardado (`no-store`): quien llama lo abre o descarga con un object URL que revoca. */
+	pdf(id: number): Observable<Blob> {
+		return this.http.get(`${this.apiUrl}/${id}/pdf`, { responseType: 'blob', ...SIN_TOAST });
+	}
 	// #endregion
 }

@@ -57,3 +57,47 @@ export function downloadBlob(blob: Blob, fileName: string): void {
 	document.body.removeChild(a);
 	window.URL.revokeObjectURL(url);
 }
+
+/**
+ * Open a Blob in a new tab; if the browser blocks the pop-up, download it instead.
+ *
+ * @param blob File data to view.
+ * @param fileName File name used when falling back to a download.
+ * @returns `'abierto'` when a tab was opened, `'descargado'` when the pop-up was blocked.
+ * @example
+ * openBlobInNewTabOrDownload(pdfBlob, 'ficha.pdf');
+ */
+export function openBlobInNewTabOrDownload(blob: Blob, fileName: string): 'abierto' | 'descargado' {
+	const url = window.URL.createObjectURL(blob);
+	const ventana = window.open(url, '_blank');
+	if (ventana) {
+		// La pestaña nueva necesita la URL viva mientras carga el visor: se revoca con holgura.
+		setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+		return 'abierto';
+	}
+	window.URL.revokeObjectURL(url);
+	downloadBlob(blob, fileName);
+	return 'descargado';
+}
+
+/**
+ * Muestra un Blob en una pestaña que se abrió ANTES de la petición (dentro del clic del usuario, así el navegador no la
+ * bloquea aunque la respuesta tarde). Si esa pestaña no existe o se cerró, descarga el archivo.
+ *
+ * @param ventana Pestaña abierta con `window.open('', '_blank')` al hacer clic (o `null` si la bloquearon).
+ * @param blob File data to view.
+ * @param fileName File name used when falling back to a download.
+ * @returns `'abierto'` when it was shown in the tab, `'descargado'` otherwise.
+ */
+export function showBlobInWindowOrDownload(ventana: Window | null, blob: Blob, fileName: string): 'abierto' | 'descargado' {
+	const url = window.URL.createObjectURL(blob);
+	if (ventana && !ventana.closed) {
+		ventana.location.href = url;
+		// El visor necesita la URL viva mientras carga: se revoca con holgura.
+		setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+		return 'abierto';
+	}
+	window.URL.revokeObjectURL(url);
+	downloadBlob(blob, fileName);
+	return 'descargado';
+}

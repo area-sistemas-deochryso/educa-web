@@ -14,6 +14,7 @@ import { FichaFormFacade } from './ficha-form.facade';
 import { FichaFamiliaComponent } from './ficha-familia.component';
 import type { BloquePersona } from './ficha-form.model';
 import { FichaOpcionesComponent, type OpcionFicha } from './ficha-opciones.component';
+import { FichaPdfService } from './ficha-pdf.service';
 import { FichaPersonaComponent } from './ficha-persona.component';
 import { FichaPostulanteComponent } from './ficha-postulante.component';
 import { FichaPromoverDialogComponent, type PromoverCerrado } from './ficha-promover-dialog.component';
@@ -55,7 +56,7 @@ const ETIQUETA_LABORAL: Readonly<Record<BloquePersona, string>> = { padre: 'Del 
 		FormField,
 		RouterLink,
 	],
-	providers: [FichaFormFacade, EduConfirmationService, UnsavedChangesPromptService],
+	providers: [FichaFormFacade, EduConfirmationService, UnsavedChangesPromptService, FichaPdfService],
 	templateUrl: './ficha-form.component.html',
 	styleUrl: './ficha-form.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +64,7 @@ const ETIQUETA_LABORAL: Readonly<Record<BloquePersona, string>> = { padre: 'Del 
 export class FichaFormComponent implements HasPendingChanges {
 	protected readonly facade = inject(FichaFormFacade);
 	protected readonly rutas = MATRICULA_RUTAS;
+	protected readonly pdf = inject(FichaPdfService);
 	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);
 	private readonly prompt = inject(UnsavedChangesPromptService);
@@ -116,6 +118,12 @@ export class FichaFormComponent implements HasPendingChanges {
 			// Tras crear, la URL pasa al id de la ficha que el facade ya tiene: no se vuelve a pedir.
 			if (Number.isInteger(numero) && this.facade.id() !== numero) void this.facade.cargar(numero);
 		});
+	}
+
+	/** El PDF es de lo guardado: con cambios pendientes igual se abre, y la pantalla avisa. */
+	protected verPdf(): void {
+		const id = this.facade.id();
+		if (id !== null) void this.pdf.ver(id);
 	}
 
 	// #region Cambios sin guardar

@@ -21,6 +21,7 @@ import type { RecordCardField } from '@shared/components';
 import { MATRICULA_FICHA_NUEVA, MATRICULA_RUTAS, rutaMatriculaFicha } from '@shared/utils';
 import { FichaPromoverDialogComponent, type PromoverCerrado } from './ficha-promover-dialog.component';
 import { enlaceEstudiante } from './ficha-promover.logic';
+import { FichaPdfService } from './ficha-pdf.service';
 import { FichasListaFacade } from './fichas-lista.facade';
 import {
 	OPCIONES_SITUACION,
@@ -57,7 +58,7 @@ const CORTE_TARJETAS = '(max-width: 640px)';
 		RouterLink,
 		TableSkeletonComponent,
 	],
-	providers: [FichasListaFacade, EduConfirmationService],
+	providers: [FichasListaFacade, EduConfirmationService, FichaPdfService],
 	templateUrl: './fichas-lista.component.html',
 	styleUrl: './fichas-lista.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -142,6 +143,12 @@ export class FichasListaComponent implements OnInit {
 			acceptButtonSeverity: 'danger',
 			accept: () => void this.facade.descartar(fila.id),
 		});
+	}
+
+	protected readonly pdf = inject(FichaPdfService);
+
+	protected verPdf(id: number): void {
+		void this.pdf.ver(id);
 	}
 
 	protected promover(fila: FichaListaItem): void {

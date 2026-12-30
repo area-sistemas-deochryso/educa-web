@@ -11,6 +11,7 @@ import type { SkeletonColumnDef } from '@intranet-shared/components';
 import { ErrorStateComponent, RecordCardComponent, RecordCardListComponent, injectIsMobile } from '@shared/components';
 import type { RecordCardField } from '@shared/components';
 import { MATRICULA_RUTAS, rutaMatriculaFicha } from '@shared/utils';
+import { FichaPdfService } from './ficha-pdf.service';
 import { FichasAlumnosFacade } from './fichas-alumnos.facade';
 import { OPCIONES_ESTADO_ALUMNO, OPCIONES_PERIODO, aniosAlumnos, estadoDeFila, verboDeFila } from './fichas-alumnos.logic';
 // #endregion
@@ -39,13 +40,14 @@ const CORTE_TARJETAS = '(max-width: 640px)';
 		RouterLink,
 		TableSkeletonComponent,
 	],
-	providers: [FichasAlumnosFacade],
+	providers: [FichasAlumnosFacade, FichaPdfService],
 	templateUrl: './fichas-alumnos.component.html',
 	styleUrl: './fichas-alumnos.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FichasAlumnosComponent implements OnInit {
 	protected readonly facade = inject(FichasAlumnosFacade);
+	protected readonly pdf = inject(FichaPdfService);
 	protected readonly rutas = MATRICULA_RUTAS;
 	private readonly router = inject(Router);
 
@@ -102,5 +104,9 @@ export class FichasAlumnosComponent implements OnInit {
 
 	protected onPage(event: EduPaginatorPageEvent): void {
 		this.facade.setPage(Math.floor(event.first / event.rows) + 1, event.rows);
+	}
+
+	protected verPdf(id: number): void {
+		void this.pdf.ver(id);
 	}
 }

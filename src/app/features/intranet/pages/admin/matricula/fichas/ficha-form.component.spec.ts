@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FichaDetalle, PersonaFichaDetalle } from '@data/models';
 import { GradosService } from '@features/intranet/pages/admin/cursos/services';
 import { FichasApiService } from '../services/fichas-api.service';
+import { FichaPdfService } from './ficha-pdf.service';
 import { FichaFormComponent } from './ficha-form.component';
 
 const detalle = (parcial: Partial<FichaDetalle> = {}): FichaDetalle =>
@@ -82,6 +83,10 @@ describe('FichaFormComponent', () => {
 
 	describe('ficha nueva', () => {
 		beforeEach(() => montar('nueva'));
+
+		it('una ficha nueva sin guardar no muestra «Ver PDF»', () => {
+			expect(host().querySelector('[data-testid="ficha-ver-pdf"]')).toBeNull();
+		});
 
 		it('muestra solo las secciones fijas: los familiares aparecen al activarlos en «Cuenta con»', () => {
 			expect(titulos()).toEqual(['Postulante', 'Familia', 'Responsable económico', 'Datos laborales', 'Hermanos en la institución']);
@@ -436,6 +441,32 @@ describe('FichaFormComponent', () => {
 			expect(q<HTMLInputElement>('#apoderado-personal-nombres').value).toBe('Rosa');
 			expect(q<HTMLInputElement>('#apoderado-personal-parentesco').value).toBe('');
 			expect(presionado('ficha-responsable-apoderado')).toBe('true');
+		});
+
+		it('una ficha guardada siempre ofrece «Ver PDF» y lo pide por su id', async () => {
+			await montar('5', { detalle: vi.fn(() => of(detalle())) });
+			const pdf = fixture.debugElement.injector.get(FichaPdfService);
+			const ver = vi.spyOn(pdf, 'ver').mockResolvedValue(true);
+
+			q<HTMLButtonElement>('[data-testid="ficha-ver-pdf"]').click();
+
+			expect(ver).toHaveBeenCalledWith(5);
+			expect(host().querySelector('[data-testid="ficha-pdf-aviso"]')).toBeNull();
+		});
+
+		it('con cambios sin guardar avisa que el PDF muestra lo último guardado', async () => {
+			await montar('5', { detalle: vi.fn(() => of(detalle())) });
+			await escribir('#postulante-nombres', 'Otro nombre');
+
+			expect(q('[data-testid="ficha-pdf-aviso"]').textContent).toContain('El PDF muestra lo último guardado');
+		});
+
+		it('si el PDF falla, lo dice en español', async () => {
+			await montar('5', { detalle: vi.fn(() => of(detalle())), pdf: vi.fn(() => throwError(() => ({ status: 500 }))) });
+			q<HTMLButtonElement>('[data-testid="ficha-ver-pdf"]').click();
+			await settle();
+
+			expect(q('[data-testid="ficha-pdf-error"]').textContent).toContain('No se pudo generar el PDF');
 		});
 
 		it('si la ficha no carga, ofrece reintentar', async () => {
