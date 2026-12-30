@@ -1,5 +1,48 @@
+<!-- Un campo de texto de la persona (mismo marcado para los rápidos, los de «completar después» y los laborales). -->
+<ng-template #texto let-c>
+	<label class="campo" [class.campo--diferente]="diferencia(c.key)" [for]="id(c.key)">
+		<span>{{ etiqueta(c.key) }}</span>
+		<input
+			eduInputText
+			[id]="id(c.key)"
+			[type]="c.type ?? 'text'"
+			[attr.inputmode]="c.inputmode ?? null"
+			[attr.autocomplete]="c.autocomplete ?? 'off'"
+			[formField]="control(c.key)"
+			[attr.aria-invalid]="error(c.key) ? 'true' : null"
+			[attr.aria-describedby]="descripcion(c.key)"
+		/>
+		@if (error(c.key); as e) {
+			<small class="error" [id]="id(c.key) + '-error'" role="alert">{{ e }}</small>
+		}
+		@if (diferencia(c.key); as guardado) {
+			<small class="dif" [id]="id(c.key) + '-dif'">Guardado: {{ guardado }}</small>
+		}
+	</label>
+</ng-template>
+
 <div class="persona">
 	@if (modo() === 'personal') {
+		@if (parentesco(); as p) {
+			<label class="campo" [for]="id('parentesco')">
+				<span>Parentesco con el alumno</span>
+				<input
+					eduInputText
+					[id]="id('parentesco')"
+					type="text"
+					autocomplete="off"
+					placeholder="Tía, tío, abuelo…"
+					[formField]="p"
+					[attr.aria-invalid]="error('parentesco') ? 'true' : null"
+					[attr.aria-describedby]="error('parentesco') ? id('parentesco') + '-error' : null"
+					data-testid="apoderado-parentesco"
+				/>
+				@if (error('parentesco'); as e) {
+					<small class="error" [id]="id('parentesco') + '-error'" role="alert">{{ e }}</small>
+				}
+			</label>
+		}
+
 		<div class="documento">
 			<div class="campo">
 				<span [id]="id('tipo') + '-label'">Tipo de documento</span>
@@ -55,49 +98,59 @@
 				/>
 			</div>
 		}
+
+		<div class="grilla">
+			@for (c of rapidos; track c.key) {
+				<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
+			}
+		</div>
+
+		@if (mismoDomicilio()) {
+			<p class="mismo-domicilio" [attr.data-testid]="bloque() + '-mismo-domicilio'">
+				<i class="pi pi-home" aria-hidden="true"></i> Mismo domicilio que el alumno.
+			</p>
+		}
+
+		<details class="plegable" [open]="despuesAbierto()" [attr.data-testid]="bloque() + '-completar-despues'">
+			<summary>Completar después</summary>
+			<div class="plegable__cuerpo">
+				<div class="grilla">
+					@if (!mismoDomicilio()) {
+						@for (c of domicilio; track c.key) {
+							<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
+						}
+					}
+					@for (c of origen; track c.key) {
+						<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
+					}
+					@for (c of despues; track c.key) {
+						<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
+					}
+					<div class="campo" [class.campo--diferente]="diferencia('fechaNacimiento')">
+						<span [id]="id('fecha') + '-label'">Fecha de nacimiento</span>
+						<edu-datepicker
+							[formField]="persona().fechaNacimiento"
+							dateFormat="dd/mm/yyyy"
+							[maxDate]="hoy"
+							[showClear]="true"
+							[ariaLabel]="'Fecha de nacimiento'"
+						/>
+						@if (diferencia('fechaNacimiento'); as guardado) {
+							<small class="dif">Guardado: {{ guardado }}</small>
+						}
+					</div>
+					<div class="campo">
+						<span [id]="id('vive') + '-label'">¿Vive?</span>
+						<edu-select-button [formField]="persona().vive" [options]="vive" optionLabel="etiqueta" optionValue="valor" />
+					</div>
+				</div>
+			</div>
+		</details>
+	} @else {
+		<div class="grilla">
+			@for (c of laborales; track c.key) {
+				<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
+			}
+		</div>
 	}
-
-	<div class="grilla">
-		@for (c of campos(); track c.key) {
-			<label class="campo" [class.campo--diferente]="diferencia(c.key)" [for]="id(c.key)">
-				<span>{{ etiqueta(c.key) }}</span>
-				<input
-					eduInputText
-					[id]="id(c.key)"
-					[type]="c.type ?? 'text'"
-					[attr.inputmode]="c.inputmode ?? null"
-					[attr.autocomplete]="c.autocomplete ?? 'off'"
-					[formField]="persona()[c.key]"
-					[attr.aria-invalid]="error(c.key) ? 'true' : null"
-					[attr.aria-describedby]="descripcion(c.key)"
-				/>
-				@if (error(c.key); as e) {
-					<small class="error" [id]="id(c.key) + '-error'" role="alert">{{ e }}</small>
-				}
-				@if (diferencia(c.key); as guardado) {
-					<small class="dif" [id]="id(c.key) + '-dif'">Guardado: {{ guardado }}</small>
-				}
-			</label>
-		}
-
-		@if (modo() === 'personal') {
-			<div class="campo" [class.campo--diferente]="diferencia('fechaNacimiento')">
-				<span [id]="id('fecha') + '-label'">Fecha de nacimiento</span>
-				<edu-datepicker
-					[formField]="persona().fechaNacimiento"
-					dateFormat="dd/mm/yyyy"
-					[maxDate]="hoy"
-					[showClear]="true"
-					[ariaLabel]="'Fecha de nacimiento'"
-				/>
-				@if (diferencia('fechaNacimiento'); as guardado) {
-					<small class="dif">Guardado: {{ guardado }}</small>
-				}
-			</div>
-			<div class="campo">
-				<span [id]="id('vive') + '-label'">¿Vive?</span>
-				<edu-select-button [formField]="persona().vive" [options]="vive" optionLabel="etiqueta" optionValue="valor" />
-			</div>
-		}
-	</div>
 </div>

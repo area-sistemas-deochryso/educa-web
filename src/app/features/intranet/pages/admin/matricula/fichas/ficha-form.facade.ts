@@ -1,17 +1,29 @@
 // #region Imports
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { disabled, form } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 
 import { logger } from '@core/helpers';
-import type { AdvertenciaFicha, FichaDetalle, HermanoSugerido, PersonaFichaDetalle, SedeFicha } from '@data/models';
+import type { AdvertenciaFicha, FichaDetalle, FichaViveConRol, HermanoSugerido, PersonaFichaDetalle, SedeFicha } from '@data/models';
 import { GradosService } from '@features/intranet/pages/admin/cursos/services';
 import { FichasApiService } from '../services/fichas-api.service';
 import { diferenciasPersona, rellenarVacios } from './ficha-form.diff';
 import { type ErrorGuardado, type ErrorHttpGuardar, clasificarErrorGuardado } from './ficha-form.errores';
+import {
+	type ResponsableRolForm,
+	bloquesActivos,
+	bloquesConDomicilioDelAlumno,
+	fijarFamiliar,
+	fijarResponsable,
+	fijarViveCon,
+	opcionesResponsable,
+	opcionesViveCon,
+	sincronizarDomicilio,
+} from './ficha-form.familia';
 import { type BloquePersona, type FichaForm, fichaDesdeDetalle, fichaVacia } from './ficha-form.model';
 import { documentoNormalizado, fichaAPayload } from './ficha-form.payload';
+import { tieneDatosFueraDeVacacional } from './ficha-form.vacacional';
 import { errorDeDocumento, faltaParaPromover, validarFicha } from './ficha-form.validation';
 // #endregion
 
@@ -34,6 +46,10 @@ export interface MensajePersona {
  *   necesita Angular y se prueba sola. Los errores se muestran tras el primer intento de guardar.
  * - Datos sensibles (INV-PG21): sin borrador local y sin documentos ni nombres en logs.
  * - Búsqueda de persona por documento: solo por acción explícita y de una en una (rate limit); `null` no es un error.
+ * - Familia (xrepo-131): «Cuenta con» (`alternarFamiliar`), «Vive con» (`elegirViveCon`) y responsable (`elegirResponsable`)
+ *   solo ofrecen opciones coherentes. Quien vive con el alumno comparte su domicilio (INV-PG34): un `effect` lo copia al
+ *   cambiar el domicilio del alumno, y `guardar` lo iguala otra vez por si el efecto no corrió.
+ * - Modo vacacional: periodo VERANO muestra la ficha reducida hasta `mostrarCompleta()`.
  */
 @Injectable()
 export class FichaFormFacade {
@@ -70,6 +86,9 @@ export class FichaFormFacade {
 	readonly buscandoPersona = signal<BloquePersona | null>(null);
 	readonly mensajePersona = signal<MensajePersona | null>(null);
 
+	/** El usuario pidió «Mostrar ficha completa» (o la ficha cargada ya trae datos de fuera de la versión reducida). */
+	readonly mostrarFichaCompleta = signal(false);
+
 	/** Foto del último estado guardado o cargado; contra ella se sabe si hay cambios sin guardar. */
 	private readonly base = signal(JSON.stringify(this.model()));
 
@@ -96,8 +115,75 @@ export class FichaFormFacade {
 		const m = this.model();
 		const g = this.guardadas();
 		const por = (b: BloquePersona) => (g[b] ? diferenciasPersona(m[b], g[b]) : {});
-		return { padre: por('padre'), madre: por('madre'), responsable: por('responsable') };
+		return { padre: por('padre'), madre: por('madre'), apoderado: por('apoderado') };
 	});
+
+	// #region Familia y modo vacacional (xrepo-131)
+	/** Periodo VERANO (lo elige la persona con el selector de periodo; la detección por fecha es de una fase posterior). */
+	readonly esVerano = computed(() => this.model().periodo === 'VERANO');
+	/** Ficha reducida del verano: solo lo que se pide en mostrador. `mostrarCompleta()` la expande. */
+	readonly modoVacacional = computed(() => this.esVerano() && !this.mostrarFichaCompleta());
+	/** «Cuenta con»: qué familiares trae la ficha. Solo esos bloques se muestran. */
+	readonly familiaresActivos = computed(() => this.model().familiaresActivos);
+	/** Familiares activos, en el orden del papel (`padre`, `madre`, `apoderado`): los bloques a pintar. */
+	readonly bloquesFamiliares = computed<BloquePersona[]>(() => bloquesActivos(this.model()));
+	/** «Vive con»: solo las opciones cuyos familiares están activos (`AMBOS` exige padre y madre). */
+	readonly opcionesViveCon = computed<FichaViveConRol[]>(() => opcionesViveCon(this.model()));
+	/** Responsable económico: solo entre los familiares activos. */
+	readonly opcionesResponsable = computed<ResponsableRolForm[]>(() => opcionesResponsable(this.model()));
+	/** Bloques cuyo domicilio es el del alumno (no editable ahí): los de «Vive con». */
+	readonly bloquesMismoDomicilio = computed<BloquePersona[]>(() => bloquesConDomicilioDelAlumno(this.model()));
+	/** `true` si ese familiar vive con el alumno: se muestra «mismo domicilio que el alumno» en vez de sus campos. */
+	readonly comparteDomicilio = computed<Readonly<Record<BloquePersona, boolean>>>(() => {
+		const bloques = this.bloquesMismoDomicilio();
+		return { padre: bloques.includes('padre'), madre: bloques.includes('madre'), apoderado: bloques.includes('apoderado') };
+	});
+	// #endregion
+
+	constructor() {
+		// INV-PG34: el domicilio del alumno es la fuente; quien vive con él lo copia. Devuelve el mismo objeto si no hay
+		// cambio, así que no hay bucle. Una ficha de solo lectura no se toca.
+		effect(() => {
+			const actual = this.model();
+			if (this.soloLectura()) return;
+			const sincronizado = sincronizarDomicilio(actual);
+			if (sincronizado !== actual) this.model.set(sincronizado);
+		});
+	}
+
+	// #region Acciones de familia
+	/** «Cuenta con»: enciende o apaga a un familiar. Apagarlo quita su «Vive con» / responsable si apuntaban a él. */
+	alternarFamiliar(bloque: BloquePersona): void {
+		this.fijarFamiliar(bloque, !this.model().familiaresActivos[bloque]);
+	}
+
+	fijarFamiliar(bloque: BloquePersona, activo: boolean): void {
+		if (this.soloLectura()) return;
+		this.model.update((m) => fijarFamiliar(m, bloque, activo));
+	}
+
+	/** «Vive con»: elegir de nuevo la opción activa la quita. Una opción sin sus familiares activos se ignora. */
+	elegirViveCon(rol: FichaViveConRol | null): void {
+		if (this.soloLectura()) return;
+		this.model.update((m) => fijarViveCon(m, m.viveConRol === rol ? null : rol));
+	}
+
+	/** Responsable económico: elegir de nuevo el activo lo quita. Solo entre los familiares activos. */
+	elegirResponsable(rol: ResponsableRolForm | null): void {
+		if (this.soloLectura()) return;
+		this.model.update((m) => fijarResponsable(m, m.responsableRol === rol ? null : rol));
+	}
+
+	/** Botón «Mostrar ficha completa» del modo vacacional. */
+	mostrarCompleta(): void {
+		this.mostrarFichaCompleta.set(true);
+	}
+
+	/** Vuelve a la versión reducida; no borra nada de lo escrito (solo lo oculta). */
+	ocultarCompleta(): void {
+		this.mostrarFichaCompleta.set(false);
+	}
+	// #endregion
 
 	// #region Carga
 	iniciarNueva(): void {
@@ -153,12 +239,16 @@ export class FichaFormFacade {
 		if (this.guardando()) return { tipo: 'ocupado' };
 		this.intentoGuardar.set(true);
 		this.errorGuardado.set(null);
-		if (Object.keys(this.errores()).length > 0) return { tipo: 'invalido' };
+		if (Object.keys(this.errores()).length > 0) {
+			// El error puede estar en un bloque oculto por el modo vacacional: se abre la ficha completa para que se vea.
+			if (this.modoVacacional()) this.mostrarCompleta();
+			return { tipo: 'invalido' };
+		}
 
 		this.guardando.set(true);
 		const idPrevio = this.id();
 		try {
-			const payload = fichaAPayload(this.model(), this.detalle()?.rowVersion ?? null);
+			const payload = fichaAPayload(sincronizarDomicilio(this.model()), this.detalle()?.rowVersion ?? null);
 			const resultado = await firstValueFrom(
 				idPrevio === null ? this.api.crear(payload) : this.api.actualizar(idPrevio, payload),
 			);
@@ -254,10 +344,14 @@ export class FichaFormFacade {
 		this.aplicar(d, fichaDesdeDetalle(d));
 	}
 
-	private aplicar(detalle: FichaDetalle | null, valores: FichaForm): void {
+	private aplicar(detalle: FichaDetalle | null, cargados: FichaForm): void {
+		// Se sincroniza el domicilio ANTES de fijar la base: una ficha cargada no debe nacer con «cambios sin guardar».
+		const valores = sincronizarDomicilio(cargados);
 		this.detalle.set(detalle);
 		this.model.set(valores);
 		this.base.set(JSON.stringify(valores));
+		// Una ficha nueva en verano parte reducida; una cargada con datos fuera de esa lista se abre completa.
+		this.mostrarFichaCompleta.set(detalle !== null && tieneDatosFueraDeVacacional(valores));
 		this.guardadas.set({});
 		this.mensajePersona.set(null);
 		this.errorGuardado.set(null);

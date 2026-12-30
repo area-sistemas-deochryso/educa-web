@@ -1,16 +1,19 @@
 // #region Imports
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormField } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import type { HasPendingChanges } from '@core/guards';
-import { EduButton, EduConfirmDialog, EduConfirmationService, EduInputText, EduMessage, EduSelectButton, EduTag, EduCheckbox } from '@edu-ui';
+import { EduButton, EduConfirmDialog, EduConfirmationService, EduInputText, EduMessage, EduTag, EduCheckbox } from '@edu-ui';
 import { UnsavedChangesPromptService } from '@intranet-shared/services';
 import { ErrorStateComponent, injectIsMobile } from '@shared/components';
 import { MATRICULA_RUTAS, rutaMatriculaFicha } from '@shared/utils';
 import { textoDeAdvertencia } from './ficha-form.diff';
 import { FichaFormFacade } from './ficha-form.facade';
+import { FichaFamiliaComponent } from './ficha-familia.component';
+import type { BloquePersona } from './ficha-form.model';
+import { FichaOpcionesComponent, type OpcionFicha } from './ficha-opciones.component';
 import { FichaPersonaComponent } from './ficha-persona.component';
 import { FichaPostulanteComponent } from './ficha-postulante.component';
 import { FichaPromoverDialogComponent, type PromoverCerrado } from './ficha-promover-dialog.component';
@@ -21,11 +24,11 @@ import { SITUACION_ETIQUETA, SITUACION_SEVERIDAD } from './fichas-lista.logic';
 
 const NUEVA = 'nueva';
 
-const ROLES_RESPONSABLE = [
-	{ valor: 'PADRE', etiqueta: 'Padre' },
-	{ valor: 'MADRE', etiqueta: 'Madre' },
-	{ valor: 'OTRO', etiqueta: 'Otra persona' },
-];
+// Ficha legada: un responsable «OTRO» con su bloque «responsable» llega ya convertido por el facade (`fichaDesdeDetalle`): se
+// pinta en el bloque Apoderado (parentesco vacío) con «Apoderado» activo, y al guardar viaja como apoderado con
+// responsableRol APODERADO. La UI no conoce el rol «OTRO».
+const ETIQUETA_BLOQUE: Readonly<Record<BloquePersona, string>> = { padre: 'Padre', madre: 'Madre', apoderado: 'Apoderado' };
+const ETIQUETA_LABORAL: Readonly<Record<BloquePersona, string>> = { padre: 'Del padre', madre: 'De la madre', apoderado: 'Del apoderado' };
 
 /**
  * Formulario de la ficha de inscripción (xrepo-125 F3): una página con las secciones del papel, resumen de lo que falta
@@ -41,9 +44,10 @@ const ROLES_RESPONSABLE = [
 		EduConfirmDialog,
 		EduInputText,
 		EduMessage,
-		EduSelectButton,
 		EduTag,
 		ErrorStateComponent,
+		FichaFamiliaComponent,
+		FichaOpcionesComponent,
 		FichaPersonaComponent,
 		FichaPostulanteComponent,
 		FichaPromoverDialogComponent,
@@ -63,9 +67,15 @@ export class FichaFormComponent implements HasPendingChanges {
 	private readonly router = inject(Router);
 	private readonly prompt = inject(UnsavedChangesPromptService);
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+	private readonly injector = inject(Injector);
 
 	protected readonly esMovil = injectIsMobile('(max-width: 640px)');
-	protected readonly rolesResponsable = ROLES_RESPONSABLE;
+	protected readonly etiquetaBloque = ETIQUETA_BLOQUE;
+	protected readonly etiquetaLaboral = ETIQUETA_LABORAL;
+	/** Responsable económico: solo entre los familiares activos (el facade ya filtra). */
+	protected readonly opcionesResponsable = computed<OpcionFicha[]>(() =>
+		this.facade.opcionesResponsable().map((valor) => ({ valor, etiqueta: ETIQUETA_BLOQUE[valor === 'PADRE' ? 'padre' : valor === 'MADRE' ? 'madre' : 'apoderado'] })),
+	);
 	protected readonly etiquetaSituacion = SITUACION_ETIQUETA;
 	protected readonly severidadSituacion = SITUACION_SEVERIDAD;
 	protected readonly textoAdvertencia = textoDeAdvertencia;
@@ -89,7 +99,10 @@ export class FichaFormComponent implements HasPendingChanges {
 	protected readonly titulo = computed(() => {
 		if (this.facade.esNueva()) return 'Nueva ficha de inscripción';
 		const m = this.facade.model();
-		return `Ficha de ${m.apellidoPaterno} ${m.nombres}`.trim();
+		const nombre = `${m.apellidoPaterno} ${m.nombres}`.trim();
+		// Una ficha guardada solo con el DNI todavía no tiene nombre: se identifica por su documento.
+		if (nombre === '') return m.documentoNumero.trim() !== '' ? `Ficha del documento ${m.documentoNumero.trim()}` : 'Ficha sin nombre';
+		return `Ficha de ${nombre}`;
 	});
 
 	constructor() {
@@ -136,9 +149,18 @@ export class FichaFormComponent implements HasPendingChanges {
 	}
 
 	protected irASeccion(seccion: SeccionFicha): void {
-		const destino = this.host.nativeElement.querySelector<HTMLElement>(`#sec-${seccion}`);
-		destino?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-		destino?.focus({ preventScroll: true });
+		const ir = (): boolean => {
+			const destino = this.host.nativeElement.querySelector<HTMLElement>(`#sec-${seccion}`);
+			if (!destino) return false;
+			destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			destino.focus({ preventScroll: true });
+			return true;
+		};
+		// En el modo vacacional las demás secciones están ocultas: se muestra la ficha completa y se va a la sección.
+		if (!ir() && this.facade.modoVacacional()) {
+			this.facade.mostrarCompleta();
+			afterNextRender(() => void ir(), { injector: this.injector });
+		}
 	}
 
 	protected abrirPromover(): void {

@@ -1,6 +1,6 @@
 // #region Imports
 import type { GuardarFichaPayload, PersonaFichaPayload } from '@data/models';
-import { FICHA_RESPONSABLE_ROL } from '@data/models';
+import { opcionesResponsable, sincronizarDomicilio, viveConValido } from './ficha-form.familia';
 import { CAMPOS_TEXTO_PERSONA, type FichaForm, type PersonaForm } from './ficha-form.model';
 // #endregion
 
@@ -72,9 +72,16 @@ export function personaAPayload(p: PersonaForm): PersonaFichaPayload | null {
 // #region Ficha
 /**
  * Cuerpo de `POST`/`PUT /api/pagos/fichas`. `rowVersion` es el del último detalle leído (obligatorio en el `PUT`).
- * El responsable «otro» solo viaja con ese rol; el correo del responsable es propio de la ficha.
+ * - Solo viajan los familiares activos («Cuenta con»); un familiar desactivado se manda `null` (en el `PUT`, desvincula).
+ * - El domicilio de quien vive con el alumno se iguala al del alumno justo antes de mandar (INV-PG34), por si la
+ *   sincronización en pantalla no alcanzó a correr.
+ * - El `responsable` legado (rol OTRO) ya no se manda: esa persona vive en `apoderado` con `responsableRol` APODERADO.
+ * - El correo del responsable es propio de la ficha. `fechaInscripcion` `null` en el `PUT` conserva la guardada.
  */
-export function fichaAPayload(f: FichaForm, rowVersion: string | null): GuardarFichaPayload {
+export function fichaAPayload(entrada: FichaForm, rowVersion: string | null): GuardarFichaPayload {
+	const f = sincronizarDomicilio(entrada);
+	const activos = f.familiaresActivos;
+	const apoderado = activos.apoderado ? personaAPayload(f.apoderado) : null;
 	const numero = textoONull(documentoNormalizado(f.documentoNumero));
 	return {
 		anio: f.anio ?? 0,
@@ -104,11 +111,16 @@ export function fichaAPayload(f: FichaForm, rowVersion: string | null): GuardarF
 		colegioProcedencia: textoONull(f.colegioProcedencia),
 		tieneHermanos: f.tieneHermanos,
 		hermanosGrado: f.tieneHermanos ? textoONull(f.hermanosGrado) : null,
-		padre: personaAPayload(f.padre),
-		madre: personaAPayload(f.madre),
-		responsableRol: f.responsableRol,
-		responsable: f.responsableRol === FICHA_RESPONSABLE_ROL.Otro ? personaAPayload(f.responsable) : null,
+		padre: activos.padre ? personaAPayload(f.padre) : null,
+		madre: activos.madre ? personaAPayload(f.madre) : null,
+		responsableRol: opcionesResponsable(f).find((rol) => rol === f.responsableRol) ?? null,
+		responsable: null,
 		responsableCorreo: textoONull(f.responsableCorreo),
+		apoderado,
+		apoderadoParentesco: apoderado ? textoONull(f.apoderadoParentesco) : null,
+		viveConRol: f.viveConRol !== null && viveConValido(f, f.viveConRol) ? f.viveConRol : null,
+		fechaInscripcion: fechaAIso(f.fechaInscripcion),
+		medioPago: f.medioPago,
 		rowVersion,
 	};
 }

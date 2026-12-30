@@ -46,6 +46,14 @@ describe('clasificarErrorGuardado', () => {
 		expect(resultado.tipo === 'general' && resultado.mensaje).toContain('siguen en pantalla');
 	});
 
+	it('FICHA_DOMICILIO_NO_COINCIDE (422, INV-PG34) explica que alumno y persona con quien vive comparten domicilio', () => {
+		const resultado = clasificarErrorGuardado({ status: 422, error: { errorCode: 'FICHA_DOMICILIO_NO_COINCIDE' } });
+
+		expect(resultado.tipo).toBe('general');
+		expect(resultado.tipo === 'general' && resultado.mensaje).toContain('mismo domicilio');
+		expect(resultado.tipo === 'general' && resultado.mensaje).toContain('con quien vive');
+	});
+
 	it('un código desconocido o ningún error usa el mensaje genérico', () => {
 		const generico = { tipo: 'general', mensaje: 'No se pudo guardar la ficha. Revisa los datos e intenta de nuevo.' };
 

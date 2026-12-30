@@ -1,6 +1,7 @@
 // #region Imports
 import { FICHA_RESPONSABLE_ROL } from '@data/models';
 import type { FichaForm, PersonaForm } from './ficha-form.model';
+import { viveConValido } from './ficha-form.familia';
 import { documentoNormalizado, personaTieneDatos } from './ficha-form.payload';
 // #endregion
 
@@ -58,10 +59,19 @@ const mismoDocumento = (a: PersonaForm, b: PersonaForm): boolean => {
 	return na !== '' && a.documentoTipo === b.documentoTipo && na === documentoNormalizado(b.documentoNumero).toUpperCase();
 };
 
+const MAX_PARENTESCO = 40;
+
+/** Un apoderado «tiene datos» también si solo se escribió su parentesco: el servidor lo guarda únicamente con apoderado. */
+const apoderadoTieneDatos = (f: FichaForm): boolean => personaTieneDatos(f.apoderado) || f.apoderadoParentesco.trim() !== '';
+
+/** El postulante se identifica por DNI (tipo DNI con número) o por nombres y apellido paterno (INV-PG22). */
+export const tieneDniPostulante = (f: FichaForm): boolean => f.documentoTipo === 'DNI' && documentoNormalizado(f.documentoNumero) !== '';
+
 /**
- * Reglas de la ficha antes de enviar (INV-PG22): para guardar solo hacen falta año, nombres y apellido paterno del
- * postulante; una persona con algún dato exige los suyos. El servidor repite estas reglas; esto evita el viaje y marca
- * el campo exacto. Sin Angular, para probarla sola.
+ * Reglas de la ficha antes de enviar (INV-PG22, enmendada por xrepo-131): para guardar hacen falta el año y, del
+ * postulante, el DNI **o** nombres y apellido paterno. Una persona activa con algún dato exige los suyos. «Vive con» exige
+ * que ese familiar esté activo. El servidor repite estas reglas; esto evita el viaje y marca el campo exacto. Sin Angular,
+ * para probarla sola. Los familiares desactivados no se validan: no viajan.
  */
 export function validarFicha(f: FichaForm): ErroresFicha {
 	const errores: Record<string, string> = {};
@@ -69,8 +79,17 @@ export function validarFicha(f: FichaForm): ErroresFicha {
 	if (f.anio === null || f.anio < ANIO_MIN || f.anio > ANIO_MAX) {
 		errores['postulante.anio'] = `El año de inscripción debe estar entre ${ANIO_MIN} y ${ANIO_MAX}.`;
 	}
-	if (f.nombres.trim() === '') errores['postulante.nombres'] = 'Escribe los nombres del postulante.';
-	if (f.apellidoPaterno.trim() === '') errores['postulante.apellidoPaterno'] = 'Escribe el apellido paterno del postulante.';
+	if (!tieneDniPostulante(f)) {
+		const sinNombres = f.nombres.trim() === '';
+		const sinPaterno = f.apellidoPaterno.trim() === '';
+		const ambos = sinNombres && sinPaterno;
+		if (sinNombres) {
+			errores['postulante.nombres'] = ambos ? 'Escribe el DNI del postulante o sus nombres y apellido paterno.' : 'Escribe los nombres del postulante.';
+		}
+		if (sinPaterno) {
+			errores['postulante.apellidoPaterno'] = ambos ? 'Escribe el DNI del postulante o sus nombres y apellido paterno.' : 'Escribe el apellido paterno del postulante.';
+		}
+	}
 	const documento = errorDeDocumento(f.documentoTipo, f.documentoNumero);
 	if (documento) errores['postulante.documento'] = documento;
 	if (f.ubigeo.trim() !== '' && !UBIGEO.test(f.ubigeo.trim())) errores['postulante.ubigeo'] = 'El ubigeo son 6 dígitos.';
@@ -80,26 +99,46 @@ export function validarFicha(f: FichaForm): ErroresFicha {
 	validarLargo(errores, 'postulante.departamento', f.departamento, MAX_UBICACION);
 	validarLargo(errores, 'postulante.provincia', f.provincia, MAX_UBICACION);
 	validarLargo(errores, 'postulante.distrito', f.distrito, MAX_UBICACION);
+	if (f.fechaInscripcion !== null) {
+		const anio = f.fechaInscripcion.getFullYear();
+		if (Number.isNaN(anio) || anio < ANIO_MIN || anio > ANIO_MAX) {
+			errores['inscripcion.fecha'] = `La fecha de inscripción debe estar entre los años ${ANIO_MIN} y ${ANIO_MAX}.`;
+		}
+	}
 
-	Object.assign(errores, erroresDePersona('padre', f.padre, personaTieneDatos(f.padre)));
-	Object.assign(errores, erroresDePersona('madre', f.madre, personaTieneDatos(f.madre)));
-	if (mismoDocumento(f.padre, f.madre)) {
+	const activos = f.familiaresActivos;
+	if (activos.padre) Object.assign(errores, erroresDePersona('padre', f.padre, personaTieneDatos(f.padre)));
+	if (activos.madre) Object.assign(errores, erroresDePersona('madre', f.madre, personaTieneDatos(f.madre)));
+	if (activos.apoderado) {
+		Object.assign(errores, erroresDePersona('apoderado', f.apoderado, apoderadoTieneDatos(f)));
+		validarLargo(errores, 'apoderado.parentesco', f.apoderadoParentesco, MAX_PARENTESCO);
+	}
+	if (activos.padre && activos.madre && mismoDocumento(f.padre, f.madre)) {
 		errores['madre.documento'] = 'El padre y la madre no pueden tener el mismo documento.';
+	}
+	if (activos.apoderado && activos.padre && mismoDocumento(f.apoderado, f.padre)) {
+		errores['apoderado.documento'] = 'El apoderado y el padre no pueden tener el mismo documento.';
+	}
+	if (activos.apoderado && activos.madre && mismoDocumento(f.apoderado, f.madre)) {
+		errores['apoderado.documento'] = 'El apoderado y la madre no pueden tener el mismo documento.';
+	}
+
+	if (f.viveConRol !== null && !viveConValido(f, f.viveConRol)) {
+		errores['familia.viveCon'] =
+			f.viveConRol === 'AMBOS'
+				? 'Para «Ambos», activa al padre y a la madre en «Cuenta con».'
+				: 'Elegiste con quién vive el alumno, pero ese familiar no está activo en «Cuenta con».';
 	}
 
 	const rol = f.responsableRol;
-	if (rol === FICHA_RESPONSABLE_ROL.Padre && !personaTieneDatos(f.padre)) {
-		errores['responsable.rol'] = 'Elegiste al padre como responsable, pero no registraste sus datos.';
-	}
-	if (rol === FICHA_RESPONSABLE_ROL.Madre && !personaTieneDatos(f.madre)) {
-		errores['responsable.rol'] = 'Elegiste a la madre como responsable, pero no registraste sus datos.';
-	}
 	if (rol === FICHA_RESPONSABLE_ROL.Otro) {
-		if (!personaTieneDatos(f.responsable)) {
-			errores['responsable.rol'] = 'Elegiste «Otra persona» como responsable: escribe sus datos.';
-		} else {
-			Object.assign(errores, erroresDePersona('responsable', f.responsable, true));
-		}
+		errores['responsable.rol'] = 'Elige al padre, la madre o al apoderado como responsable económico.';
+	} else if (rol !== null) {
+		const bloque = rol === FICHA_RESPONSABLE_ROL.Padre ? 'padre' : rol === FICHA_RESPONSABLE_ROL.Madre ? 'madre' : 'apoderado';
+		const nombre = { padre: 'el padre', madre: 'la madre', apoderado: 'el apoderado' }[bloque];
+		const tiene = bloque === 'apoderado' ? apoderadoTieneDatos(f) : personaTieneDatos(f[bloque]);
+		if (!activos[bloque]) errores['responsable.rol'] = `Elegiste a ${nombre} como responsable, pero no está activo en «Cuenta con».`;
+		else if (!tiene) errores['responsable.rol'] = `Elegiste a ${nombre} como responsable, pero no registraste sus datos.`;
 	}
 	if (f.responsableCorreo.trim() !== '' && !CORREO.test(f.responsableCorreo.trim())) {
 		errores['responsable.correo'] = 'Escribe un correo válido.';

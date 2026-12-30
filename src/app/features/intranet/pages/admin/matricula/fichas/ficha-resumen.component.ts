@@ -4,16 +4,24 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import type { FaltaParaPromover } from './ficha-form.validation';
 // #endregion
 
-export type SeccionFicha = 'postulante' | 'padre' | 'madre' | 'laboral' | 'responsable' | 'hermanos';
+export type SeccionFicha = 'postulante' | 'familia' | 'padre' | 'madre' | 'apoderado' | 'responsable' | 'laboral' | 'hermanos';
 
-export const SECCIONES: readonly { id: SeccionFicha; etiqueta: string }[] = [
-	{ id: 'postulante', etiqueta: 'Postulante' },
-	{ id: 'padre', etiqueta: 'Padre' },
-	{ id: 'madre', etiqueta: 'Madre' },
-	{ id: 'laboral', etiqueta: 'Datos laborales' },
-	{ id: 'responsable', etiqueta: 'Responsable económico' },
-	{ id: 'hermanos', etiqueta: 'Hermanos' },
-];
+const ETIQUETAS: Readonly<Record<SeccionFicha, string>> = {
+	postulante: 'Postulante',
+	familia: 'Familia',
+	padre: 'Padre',
+	madre: 'Madre',
+	apoderado: 'Apoderado',
+	responsable: 'Responsable económico',
+	laboral: 'Datos laborales',
+	hermanos: 'Hermanos',
+};
+
+/** Índice según lo que la ficha muestra: solo los familiares activos y, en el modo vacacional, solo el postulante. */
+export function seccionesVisibles(familiares: readonly ('padre' | 'madre' | 'apoderado')[], reducido: boolean): { id: SeccionFicha; etiqueta: string }[] {
+	const ids: SeccionFicha[] = reducido ? ['postulante'] : ['postulante', 'familia', ...familiares, 'responsable', 'laboral', 'hermanos'];
+	return ids.map((id) => ({ id, etiqueta: ETIQUETAS[id] }));
+}
 
 /**
  * Resumen de la ficha: índice de secciones y «qué falta para poder promover». A 375 px pasa arriba y se pliega
@@ -37,7 +45,7 @@ export const SECCIONES: readonly { id: SeccionFicha; etiqueta: string }[] = [
 
 			<nav aria-label="Secciones de la ficha">
 				<ol class="resumen__indice">
-					@for (s of secciones; track s.id) {
+					@for (s of secciones(); track s.id) {
 						<li><button type="button" class="resumen__enlace" (click)="ir.emit(s.id)">{{ s.etiqueta }}</button></li>
 					}
 				</ol>
@@ -64,7 +72,7 @@ export const SECCIONES: readonly { id: SeccionFicha; etiqueta: string }[] = [
 					</ul>
 					<p class="resumen__nota">Sin responsable, el estudiante queda con el apoderado vacío y sus hermanos no se agrupan por correo.</p>
 				}
-				<p class="resumen__nota">Puedes guardar con menos: solo el año, los nombres y el apellido paterno son obligatorios.</p>
+				<p class="resumen__nota">Puedes guardar con menos: solo el año y el DNI del postulante (o sus nombres y apellido paterno) son obligatorios.</p>
 			</section>
 			}
 		</details>
@@ -133,9 +141,14 @@ export class FichaResumenComponent {
 	/** `false` en la ficha de un alumno: ya es estudiante, no hay nada que promover y el panel solo sirve de índice. */
 	readonly promocion = input(true);
 
+	/** Familiares activos («Cuenta con»): solo ellos aparecen en el índice. */
+	readonly familiares = input<readonly ('padre' | 'madre' | 'apoderado')[]>([]);
+	/** Modo vacacional: el formulario reducido solo tiene la sección del postulante. */
+	readonly reducido = input(false);
+
 	readonly ir = output<SeccionFicha>();
 
-	protected readonly secciones = SECCIONES;
+	protected readonly secciones = computed(() => seccionesVisibles(this.familiares(), this.reducido()));
 	protected readonly exigidos = computed(() => this.faltan().filter((f) => f.nivel === 'exigido'));
 	protected readonly recomendados = computed(() => this.faltan().filter((f) => f.nivel === 'recomendado'));
 }

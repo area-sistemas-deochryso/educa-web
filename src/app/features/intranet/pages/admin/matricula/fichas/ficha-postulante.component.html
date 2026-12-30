@@ -1,5 +1,112 @@
+<!-- Un campo de texto del postulante: mismo marcado para todos los grupos. -->
+<ng-template #texto let-c>
+	<label class="campo" for="postulante-{{ c.key }}">
+		<span>{{ c.etiqueta }}</span>
+		<input
+			eduInputText
+			id="postulante-{{ c.key }}"
+			[type]="c.type ?? 'text'"
+			autocomplete="off"
+			[attr.inputmode]="c.inputmode ?? null"
+			[formField]="control(c.key)"
+			[attr.aria-invalid]="error(c.key) ? 'true' : null"
+			[attr.aria-describedby]="error(c.key) ? 'postulante-' + c.key + '-error' : null"
+		/>
+		@if (error(c.key); as e) {
+			<small class="error" id="postulante-{{ c.key }}-error" role="alert">{{ e }}</small>
+		}
+	</label>
+</ng-template>
+
 <div class="persona">
+	<!-- 1. Documento: lo primero que se pide (en verano es opcional, pero siempre visible). -->
+	<div class="documento">
+		<div class="campo">
+			<span id="postulante-tipo-label">Tipo de documento</span>
+			<edu-select-button
+				[formField]="campos().documentoTipo"
+				[options]="tiposDocumento"
+				optionLabel="etiqueta"
+				optionValue="valor"
+				[allowEmpty]="false"
+			/>
+		</div>
+		<label class="campo" for="postulante-documento">
+			<span>Número de documento{{ reducido() ? ' (opcional)' : '' }}</span>
+			<input
+				eduInputText
+				id="postulante-documento"
+				type="text"
+				autocomplete="off"
+				[formField]="campos().documentoNumero"
+				[attr.aria-invalid]="error('documento') ? 'true' : null"
+				[attr.aria-describedby]="error('documento') ? 'postulante-documento-error' : null"
+			/>
+			@if (error('documento'); as e) {
+				<small class="error" id="postulante-documento-error" role="alert">{{ e }}</small>
+			}
+		</label>
+	</div>
+
+	<!-- 2. Apellidos y nombres. -->
 	<div class="grilla">
+		@for (c of nombres; track c.key) {
+			<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
+		}
+	</div>
+
+	@if (!reducido()) {
+		<div class="grilla">
+			<div class="campo">
+				<span id="postulante-sexo-label">Sexo</span>
+				<edu-select-button [formField]="campos().sexo" [options]="sexos" optionLabel="etiqueta" optionValue="valor" />
+			</div>
+			<div class="campo">
+				<span id="postulante-fecha-label">Fecha de nacimiento</span>
+				<edu-datepicker
+					[formField]="campos().fechaNacimiento"
+					dateFormat="dd/mm/yyyy"
+					[maxDate]="hoy"
+					[showClear]="true"
+					ariaLabel="Fecha de nacimiento del postulante"
+				/>
+			</div>
+		</div>
+	}
+
+	<!-- 3. Grado, sede, año y periodo. -->
+	<div class="grilla">
+		<div class="campo">
+			<span id="postulante-grado-label">Grado al que postula</span>
+			<edu-select
+				[formField]="campos().gradoId"
+				[options]="grados()"
+				optionLabel="nombre"
+				optionValue="id"
+				placeholder="Sin grado"
+				[showClear]="true"
+				appendTo="body"
+				[pt]="{ root: { 'aria-labelledby': 'postulante-grado-label' } }"
+			/>
+			@if (errorGrados()) {
+				<small class="dif">No se pudo cargar la lista de grados. Puedes guardar la ficha sin grado y elegirlo después.</small>
+			}
+		</div>
+
+		<div class="campo">
+			<span id="postulante-sede-label">Sede</span>
+			<edu-select
+				[formField]="campos().sedeId"
+				[options]="sedes()"
+				optionLabel="nombre"
+				optionValue="id"
+				[showClear]="true"
+				placeholder="{{ errorSedes() ? 'No se pudieron cargar las sedes' : 'Sin sede' }}"
+				appendTo="body"
+				[pt]="{ root: { 'aria-labelledby': 'postulante-sede-label' } }"
+			/>
+		</div>
+
 		<div class="campo">
 			<span id="postulante-anio-label">Año de la inscripción</span>
 			<edu-select
@@ -27,113 +134,97 @@
 				[allowEmpty]="false"
 			/>
 		</div>
+	</div>
 
-		<div class="campo">
-			<span id="postulante-sede-label">Sede</span>
-			<edu-select
-				[formField]="campos().sedeId"
-				[options]="sedes()"
-				optionLabel="nombre"
-				optionValue="id"
-				[showClear]="true"
-				placeholder="{{ errorSedes() ? 'No se pudieron cargar las sedes' : 'Sin sede' }}"
-				appendTo="body"
-				[pt]="{ root: { 'aria-labelledby': 'postulante-sede-label' } }"
-			/>
-		</div>
-
-		@for (c of textos; track c.key) {
-			<label class="campo" for="postulante-{{ c.key }}">
-				<span>{{ c.etiqueta }}</span>
-				<input
-					eduInputText
-					id="postulante-{{ c.key }}"
-					[type]="c.type ?? 'text'"
-					autocomplete="off"
-					[attr.inputmode]="c.inputmode ?? null"
-					[formField]="campos()[c.key]"
-					[attr.aria-invalid]="error(c.key) ? 'true' : null"
-					[attr.aria-describedby]="error(c.key) ? 'postulante-' + c.key + '-error' : null"
+	<!-- 4. Inscripción: fecha y método de pago (informativos). -->
+	<div class="sub-bloque" data-testid="ficha-inscripcion">
+		<h4 class="sub-titulo">Inscripción</h4>
+		<div class="grilla">
+			<div class="campo">
+				<span id="postulante-fecha-inscripcion-label">Fecha de inscripción</span>
+				<edu-datepicker
+					[formField]="campos().fechaInscripcion"
+					dateFormat="dd/mm/yyyy"
+					[showClear]="true"
+					ariaLabel="Fecha de inscripción"
 				/>
-				@if (error(c.key); as e) {
-					<small class="error" id="postulante-{{ c.key }}-error" role="alert">{{ e }}</small>
+				@if (errores()['inscripcion.fecha']; as e) {
+					<small class="error" role="alert">{{ e }}</small>
 				}
-			</label>
-		}
-	</div>
-
-	<div class="documento">
-		<div class="campo">
-			<span id="postulante-tipo-label">Tipo de documento</span>
-			<edu-select-button
-				[formField]="campos().documentoTipo"
-				[options]="tiposDocumento"
-				optionLabel="etiqueta"
-				optionValue="valor"
-				[allowEmpty]="false"
-			/>
+			</div>
+			<div class="campo fila-opciones">
+				<span id="postulante-medio-pago-label">Método de pago</span>
+				<app-ficha-opciones
+					etiquetaId="postulante-medio-pago-label"
+					testid="ficha-medio-pago"
+					[opciones]="mediosPago"
+					[activos]="medioPagoElegido()"
+					[deshabilitado]="campos().medioPago().disabled()"
+					(elegir)="elegirMedioPago($event)"
+				/>
+				<small>Solo se anota cómo pagó: no registra ningún pago.</small>
+			</div>
 		</div>
-		<label class="campo" for="postulante-documento">
-			<span>Número de documento</span>
-			<input
-				eduInputText
-				id="postulante-documento"
-				type="text"
-				autocomplete="off"
-				[formField]="campos().documentoNumero"
-				[attr.aria-invalid]="error('documento') ? 'true' : null"
-				[attr.aria-describedby]="error('documento') ? 'postulante-documento-error' : null"
-			/>
-			@if (error('documento'); as e) {
-				<small class="error" id="postulante-documento-error" role="alert">{{ e }}</small>
-			}
-		</label>
 	</div>
 
+	<!-- 5. Teléfonos. -->
 	<div class="grilla">
-		<div class="campo">
-			<span id="postulante-fecha-label">Fecha de nacimiento</span>
-			<edu-datepicker
-				[formField]="campos().fechaNacimiento"
-				dateFormat="dd/mm/yyyy"
-				[maxDate]="hoy"
-				[showClear]="true"
-				ariaLabel="Fecha de nacimiento del postulante"
-			/>
-		</div>
-		<div class="campo">
-			<span id="postulante-sexo-label">Sexo</span>
-			<edu-select-button [formField]="campos().sexo" [options]="sexos" optionLabel="etiqueta" optionValue="valor" />
-		</div>
-		<div class="campo">
-			<span id="postulante-grado-label">Grado al que postula</span>
-			<edu-select
-				[formField]="campos().gradoId"
-				[options]="grados()"
-				optionLabel="nombre"
-				optionValue="id"
-				placeholder="Sin grado"
-				[showClear]="true"
-				appendTo="body"
-				[pt]="{ root: { 'aria-labelledby': 'postulante-grado-label' } }"
-			/>
-			@if (errorGrados()) {
-				<small class="dif">No se pudo cargar la lista de grados. Puedes guardar la ficha sin grado y elegirlo después.</small>
-			}
-		</div>
-	</div>
-
-	<div class="campo">
-		<edu-checkbox
-			[formField]="campos().tieneNecesidadEspecial"
-			inputId="postulante-necesidad"
-			label="Tiene necesidad educativa especial"
-		/>
-		@if (tieneNecesidad()) {
-			<label class="campo" for="postulante-necesidad-detalle">
-				<span>Detalle de la necesidad educativa especial</span>
-				<textarea eduTextarea id="postulante-necesidad-detalle" rows="2" [formField]="campos().necesidadEspecialDetalle"></textarea>
-			</label>
+		@for (c of telefonos; track c.key) {
+			<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
 		}
 	</div>
+
+	@if (!reducido()) {
+		<!-- 6. Preguntar por, colegio de procedencia, necesidad especial. -->
+		<div class="grilla">
+			@for (c of frecuentes; track c.key) {
+				<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
+			}
+		</div>
+
+		<div class="campo">
+			<edu-checkbox
+				[formField]="campos().tieneNecesidadEspecial"
+				inputId="postulante-necesidad"
+				label="Tiene necesidad educativa especial"
+			/>
+			@if (tieneNecesidad()) {
+				<label class="campo" for="postulante-necesidad-detalle">
+					<span>Detalle de la necesidad educativa especial</span>
+					<textarea eduTextarea id="postulante-necesidad-detalle" rows="2" [formField]="campos().necesidadEspecialDetalle"></textarea>
+				</label>
+			}
+		</div>
+
+		<!-- 7. Domicilio del alumno (una sola vez: quien vive con él lo copia). -->
+		<div class="sub-bloque" data-testid="ficha-domicilio">
+			<h4 class="sub-titulo">Domicilio del alumno</h4>
+			<div class="grilla">
+				@for (c of domicilio; track c.key) {
+					<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
+				}
+			</div>
+		</div>
+
+		<details class="plegable" data-testid="postulante-mas-datos">
+			<summary>Más datos</summary>
+			<div class="plegable__cuerpo">
+				<div class="grilla">
+					@for (c of masDatos; track c.key) {
+						<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
+					}
+				</div>
+			</div>
+		</details>
+	}
+
+	@if (reducido()) {
+		<button type="button" class="boton-completa" data-testid="ficha-mostrar-completa" (click)="mostrarCompleta.emit()">
+			<i class="pi pi-list" aria-hidden="true"></i> Mostrar ficha completa
+		</button>
+	} @else if (esVerano()) {
+		<button type="button" class="boton-completa" data-testid="ficha-ocultar-completa" (click)="ocultarCompleta.emit()">
+			<i class="pi pi-minus" aria-hidden="true"></i> Volver a la ficha reducida
+		</button>
+	}
 </div>

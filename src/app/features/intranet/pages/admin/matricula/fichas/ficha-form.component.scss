@@ -181,3 +181,48 @@
 		@include pagos.touch-input;
 	}
 }
+
+.seccion__nota {
+	margin: 0;
+	font-size: 0.875rem;
+	color: var(--text-color-secondary);
+}
+
+// Bloque plegable nativo (<details>): datos laborales y hermanos van al final y cerrados; resumen de 44 px.
+.plegable {
+	border: 1px solid var(--surface-300);
+	border-radius: 8px;
+	padding: 0 0.875rem;
+
+	> summary {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		font-size: 0.875rem;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:focus-visible {
+			outline: 2px solid var(--primary-color);
+			outline-offset: 2px;
+		}
+	}
+
+	&__cuerpo {
+		display: flex;
+		flex-direction: column;
+		gap: 0.875rem;
+		padding-bottom: 0.875rem;
+	}
+}
+
+// Tablet (puntero táctil, más de 640 px): mismos campos de 44 px que en móvil.
+@media (pointer: coarse) and (min-width: 641px) {
+	.ficha {
+		@include pagos.touch-targets;
+	}
+
+	.campo input[type='email'] {
+		@include pagos.touch-input;
+	}
+}

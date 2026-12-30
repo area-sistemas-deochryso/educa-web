@@ -88,12 +88,15 @@
 
 		<div class="ficha__cuerpo">
 			<aside class="ficha__resumen" aria-label="Resumen de la ficha">
-				<app-ficha-resumen [faltan]="facade.falta()" [abierto]="!esMovil()" [promocion]="!facade.esDeAlumno()" (ir)="irASeccion($event)" />
+				<app-ficha-resumen [faltan]="facade.falta()" [abierto]="!esMovil()" [promocion]="!facade.esDeAlumno()" [familiares]="facade.bloquesFamiliares()" [reducido]="facade.modoVacacional()" (ir)="irASeccion($event)" />
 			</aside>
 
 			<form class="ficha__form" novalidate (submit)="$event.preventDefault(); guardar()">
 				<section class="seccion" aria-labelledby="titulo-postulante">
 					<h3 class="seccion__titulo" id="sec-postulante" tabindex="-1"><span id="titulo-postulante">Postulante</span></h3>
+					@if (facade.modoVacacional()) {
+						<p class="seccion__nota" data-testid="ficha-modo-vacacional">Ficha reducida de verano: solo lo que se pide en mostrador.</p>
+					}
 					<app-ficha-postulante
 						[campos]="facade.campos"
 						[errores]="facade.erroresVisibles()"
@@ -103,124 +106,134 @@
 						[sedes]="facade.sedes()"
 						[errorSedes]="facade.errorSedes()"
 						[tieneNecesidad]="facade.model().tieneNecesidadEspecial"
+						[reducido]="facade.modoVacacional()"
+						[esVerano]="facade.esVerano()"
+						(mostrarCompleta)="facade.mostrarCompleta()"
+						(ocultarCompleta)="facade.ocultarCompleta()"
 					/>
 				</section>
 
-				<section class="seccion" aria-labelledby="titulo-padre">
-					<h3 class="seccion__titulo" id="sec-padre" tabindex="-1"><span id="titulo-padre">Padre</span></h3>
-					<app-ficha-persona
-						bloque="padre"
-						[persona]="facade.campos.padre"
-						[errores]="facade.erroresVisibles()"
-						[diferencias]="facade.diferencias().padre"
-						[buscando]="facade.buscandoPersona() === 'padre'"
-						[mensaje]="facade.mensajePersona()?.bloque === 'padre' ? facade.mensajePersona()!.texto : null"
-						[soloLectura]="facade.soloLectura()"
-						(buscar)="facade.buscarPersona('padre')"
-					/>
-				</section>
-
-				<section class="seccion" aria-labelledby="titulo-madre">
-					<h3 class="seccion__titulo" id="sec-madre" tabindex="-1"><span id="titulo-madre">Madre</span></h3>
-					<app-ficha-persona
-						bloque="madre"
-						[persona]="facade.campos.madre"
-						[errores]="facade.erroresVisibles()"
-						[diferencias]="facade.diferencias().madre"
-						[buscando]="facade.buscandoPersona() === 'madre'"
-						[mensaje]="facade.mensajePersona()?.bloque === 'madre' ? facade.mensajePersona()!.texto : null"
-						[soloLectura]="facade.soloLectura()"
-						(buscar)="facade.buscarPersona('madre')"
-					/>
-				</section>
-
-				<section class="seccion" aria-labelledby="titulo-laboral">
-					<h3 class="seccion__titulo" id="sec-laboral" tabindex="-1"><span id="titulo-laboral">Datos laborales</span></h3>
-					<div class="seccion__dos">
-						<div>
-							<h4 class="seccion__sub">Del padre</h4>
-							<app-ficha-persona bloque="padre" modo="laboral" [persona]="facade.campos.padre" [errores]="facade.erroresVisibles()" />
-						</div>
-						<div>
-							<h4 class="seccion__sub">De la madre</h4>
-							<app-ficha-persona bloque="madre" modo="laboral" [persona]="facade.campos.madre" [errores]="facade.erroresVisibles()" />
-						</div>
-					</div>
-				</section>
-
-				<section class="seccion" aria-labelledby="titulo-responsable">
-					<h3 class="seccion__titulo" id="sec-responsable" tabindex="-1"><span id="titulo-responsable">Responsable económico</span></h3>
-					<div class="seccion__dos">
-						<div class="campo">
-							<span id="responsable-rol-label">¿Quién es el responsable?</span>
-							<edu-select-button
-								[formField]="facade.campos.responsableRol"
-								[options]="rolesResponsable"
-								optionLabel="etiqueta"
-								optionValue="valor"
-							/>
-							@if (facade.erroresVisibles()['responsable.rol']; as e) {
-								<small class="error" role="alert">{{ e }}</small>
-							}
-						</div>
-						<label class="campo" for="responsable-correo">
-							<span>Correo del responsable económico</span>
-							<input
-								eduInputText
-								id="responsable-correo"
-								type="email"
-								inputmode="email"
-								autocomplete="off"
-								[formField]="facade.campos.responsableCorreo"
-								[attr.aria-invalid]="facade.erroresVisibles()['responsable.correo'] ? 'true' : null"
-								[attr.aria-describedby]="facade.erroresVisibles()['responsable.correo'] ? 'responsable-correo-error' : null"
-							/>
-							@if (facade.erroresVisibles()['responsable.correo']; as e) {
-								<small class="error" id="responsable-correo-error" role="alert">{{ e }}</small>
-							}
-							<small>Se copia al apoderado del estudiante solo al promover; editarlo después no lo actualiza.</small>
-						</label>
-					</div>
-					@if (facade.model().responsableRol === 'OTRO') {
-						<h4 class="seccion__sub">Datos de la otra persona</h4>
-						<app-ficha-persona
-							bloque="responsable"
-							[persona]="facade.campos.responsable"
-							[errores]="facade.erroresVisibles()"
-							[diferencias]="facade.diferencias().responsable"
-							[buscando]="facade.buscandoPersona() === 'responsable'"
-							[mensaje]="facade.mensajePersona()?.bloque === 'responsable' ? facade.mensajePersona()!.texto : null"
+				@if (!facade.modoVacacional()) {
+					<section class="seccion" aria-labelledby="titulo-familia">
+						<h3 class="seccion__titulo" id="sec-familia" tabindex="-1"><span id="titulo-familia">Familia</span></h3>
+						<app-ficha-familia
+							[activos]="facade.familiaresActivos()"
+							[opcionesViveCon]="facade.opcionesViveCon()"
+							[viveCon]="facade.model().viveConRol"
+							[error]="facade.erroresVisibles()['familia.viveCon'] ?? null"
 							[soloLectura]="facade.soloLectura()"
-							(buscar)="facade.buscarPersona('responsable')"
+							(alternar)="facade.alternarFamiliar($event)"
+							(elegirViveCon)="facade.elegirViveCon($event)"
 						/>
-					}
-				</section>
+					</section>
 
-				<section class="seccion" aria-labelledby="titulo-hermanos">
-					<h3 class="seccion__titulo" id="sec-hermanos" tabindex="-1"><span id="titulo-hermanos">Hermanos en la institución</span></h3>
-					<div class="campo">
-						<edu-checkbox [formField]="facade.campos.tieneHermanos" inputId="tiene-hermanos" label="Tiene hermanos en el colegio" />
-					</div>
-					@if (facade.model().tieneHermanos) {
-						<label class="campo" for="hermanos-grado">
-							<span>Grado de los hermanos</span>
-							<input eduInputText id="hermanos-grado" type="text" autocomplete="off" [formField]="facade.campos.hermanosGrado" />
-						</label>
+					@for (bloque of facade.bloquesFamiliares(); track bloque) {
+						<section class="seccion" [attr.aria-labelledby]="'titulo-' + bloque" [attr.data-testid]="'ficha-bloque-' + bloque">
+							<h3 class="seccion__titulo" [id]="'sec-' + bloque" tabindex="-1"><span [id]="'titulo-' + bloque">{{ etiquetaBloque[bloque] }}</span></h3>
+							<app-ficha-persona
+								[bloque]="bloque"
+								[persona]="facade.campos[bloque]"
+								[parentesco]="bloque === 'apoderado' ? facade.campos.apoderadoParentesco : null"
+								[mismoDomicilio]="facade.comparteDomicilio()[bloque]"
+								[errores]="facade.erroresVisibles()"
+								[diferencias]="facade.diferencias()[bloque]"
+								[buscando]="facade.buscandoPersona() === bloque"
+								[mensaje]="facade.mensajePersona()?.bloque === bloque ? facade.mensajePersona()!.texto : null"
+								[soloLectura]="facade.soloLectura()"
+								(buscar)="facade.buscarPersona(bloque)"
+							/>
+						</section>
 					}
-					@if (facade.hermanosSugeridos().length > 0) {
-						<div class="sugeridos" role="note">
-							<p><strong>El sistema encontró otras fichas con la misma persona familiar.</strong> Es solo una sugerencia: no se enlaza ni se calcula ningún descuento.</p>
-							<ul>
-								@for (h of facade.hermanosSugeridos(); track h.fichaId) {
-									<li>
-										<a [routerLink]="rutas.ficha(h.fichaId)">{{ h.nombreCompleto }}</a>
-										· {{ h.anio }} · comparte {{ h.comparte.join(', ').toLowerCase() }}
-									</li>
+
+					<section class="seccion" aria-labelledby="titulo-responsable">
+						<h3 class="seccion__titulo" id="sec-responsable" tabindex="-1"><span id="titulo-responsable">Responsable económico</span></h3>
+						<div class="seccion__dos">
+							<div class="campo">
+								<span id="responsable-rol-label">¿Quién es el responsable?</span>
+								@if (facade.opcionesResponsable().length > 0) {
+									<app-ficha-opciones
+										etiquetaId="responsable-rol-label"
+										testid="ficha-responsable"
+										[opciones]="opcionesResponsable()"
+										[activos]="facade.model().responsableRol"
+										[deshabilitado]="facade.soloLectura()"
+										(elegir)="facade.elegirResponsable($any($event))"
+									/>
+								} @else {
+									<small data-testid="ficha-responsable-vacio">Elige en «Cuenta con» a quién registra la ficha; el responsable se escoge entre ellos.</small>
 								}
-							</ul>
+								@if (facade.erroresVisibles()['responsable.rol']; as e) {
+									<small class="error" role="alert">{{ e }}</small>
+								}
+							</div>
+							<label class="campo" for="responsable-correo">
+								<span>Correo del responsable económico</span>
+								<input
+									eduInputText
+									id="responsable-correo"
+									type="email"
+									inputmode="email"
+									autocomplete="off"
+									[formField]="facade.campos.responsableCorreo"
+									[attr.aria-invalid]="facade.erroresVisibles()['responsable.correo'] ? 'true' : null"
+									[attr.aria-describedby]="facade.erroresVisibles()['responsable.correo'] ? 'responsable-correo-error' : null"
+								/>
+								@if (facade.erroresVisibles()['responsable.correo']; as e) {
+									<small class="error" id="responsable-correo-error" role="alert">{{ e }}</small>
+								}
+								<small>Se copia al apoderado del estudiante solo al promover; editarlo después no lo actualiza.</small>
+							</label>
 						</div>
-					}
-				</section>
+					</section>
+
+					<section class="seccion" aria-labelledby="titulo-laboral">
+						<h3 class="seccion__titulo" id="sec-laboral" tabindex="-1"><span id="titulo-laboral">Datos laborales</span></h3>
+						<details class="plegable" data-testid="ficha-laborales">
+							<summary>Completar después</summary>
+							<div class="plegable__cuerpo">
+								@for (bloque of facade.bloquesFamiliares(); track bloque) {
+									<div>
+										<h4 class="seccion__sub">{{ etiquetaLaboral[bloque] }}</h4>
+										<app-ficha-persona [bloque]="bloque" modo="laboral" [persona]="facade.campos[bloque]" [errores]="facade.erroresVisibles()" />
+									</div>
+								} @empty {
+									<p class="seccion__nota">Aparecen cuando la ficha cuenta con padre, madre o apoderado.</p>
+								}
+							</div>
+						</details>
+					</section>
+
+					<section class="seccion" aria-labelledby="titulo-hermanos">
+						<h3 class="seccion__titulo" id="sec-hermanos" tabindex="-1"><span id="titulo-hermanos">Hermanos en la institución</span></h3>
+						<details class="plegable" data-testid="ficha-hermanos" [open]="facade.model().tieneHermanos || facade.hermanosSugeridos().length > 0">
+							<summary>Completar después</summary>
+							<div class="plegable__cuerpo">
+								<div class="campo">
+									<edu-checkbox [formField]="facade.campos.tieneHermanos" inputId="tiene-hermanos" label="Tiene hermanos en el colegio" />
+								</div>
+								@if (facade.model().tieneHermanos) {
+									<label class="campo" for="hermanos-grado">
+										<span>Grado de los hermanos</span>
+										<input eduInputText id="hermanos-grado" type="text" autocomplete="off" [formField]="facade.campos.hermanosGrado" />
+									</label>
+								}
+								@if (facade.hermanosSugeridos().length > 0) {
+									<div class="sugeridos" role="note">
+										<p><strong>El sistema encontró otras fichas con la misma persona familiar.</strong> Es solo una sugerencia: no se enlaza ni se calcula ningún descuento.</p>
+										<ul>
+											@for (h of facade.hermanosSugeridos(); track h.fichaId) {
+												<li>
+													<a [routerLink]="rutas.ficha(h.fichaId)">{{ h.nombreCompleto }}</a>
+													· {{ h.anio }} · comparte {{ h.comparte.join(', ').toLowerCase() }}
+												</li>
+											}
+										</ul>
+									</div>
+								}
+							</div>
+						</details>
+					</section>
+				}
 
 				<div class="barra">
 					@if (!facade.soloLectura()) {

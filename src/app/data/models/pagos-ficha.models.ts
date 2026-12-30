@@ -16,12 +16,38 @@ export const FICHA_DOCUMENTO_TIPO = {
 } as const;
 export type FichaDocumentoTipo = (typeof FICHA_DOCUMENTO_TIPO)[keyof typeof FICHA_DOCUMENTO_TIPO];
 
+/**
+ * Responsable económico. `OTRO` es legado (xrepo-131): el servidor lo sigue leyendo y guardando con el bloque `responsable`,
+ * pero el formulario nuevo solo ofrece PADRE, MADRE y APODERADO.
+ */
 export const FICHA_RESPONSABLE_ROL = {
 	Padre: 'PADRE',
 	Madre: 'MADRE',
+	Apoderado: 'APODERADO',
 	Otro: 'OTRO',
 } as const;
 export type FichaResponsableRol = (typeof FICHA_RESPONSABLE_ROL)[keyof typeof FICHA_RESPONSABLE_ROL];
+
+/** Con quién vive el alumno (INV-PG34): ese domicilio es el mismo que el del alumno. */
+export const FICHA_VIVE_CON_ROL = {
+	Padre: 'PADRE',
+	Madre: 'MADRE',
+	Ambos: 'AMBOS',
+	Apoderado: 'APODERADO',
+} as const;
+export type FichaViveConRol = (typeof FICHA_VIVE_CON_ROL)[keyof typeof FICHA_VIVE_CON_ROL];
+
+/** Cómo pagó la inscripción. Solo informativo: no registra ningún pago. */
+export const FICHA_MEDIO_PAGO = {
+	Efectivo: 'EFECTIVO',
+	Tarjeta: 'TARJETA',
+	Yape: 'YAPE',
+	Plin: 'PLIN',
+	Transferencia: 'TRANSFERENCIA',
+	Deposito: 'DEPOSITO',
+	Otro: 'OTRO',
+} as const;
+export type FichaMedioPago = (typeof FICHA_MEDIO_PAGO)[keyof typeof FICHA_MEDIO_PAGO];
 
 export type FichaSexo = 'M' | 'F';
 
@@ -40,10 +66,10 @@ export const FICHA_FIRMA_ESTADO = {
 export type FichaFirmaEstado = (typeof FICHA_FIRMA_ESTADO)[keyof typeof FICHA_FIRMA_ESTADO];
 
 /** Quién de la ficha es la persona de una advertencia o una sugerencia de hermano. */
-export type FichaPersonaRol = 'PADRE' | 'MADRE' | 'RESPONSABLE';
+export type FichaPersonaRol = 'PADRE' | 'MADRE' | 'APODERADO' | 'RESPONSABLE';
 
 /** Los tres bloques de persona que admiten reutilización por documento. */
-export type FichaBloquePersona = 'padre' | 'madre' | 'responsable';
+export type FichaBloquePersona = 'padre' | 'madre' | 'apoderado' | 'responsable';
 
 // #region Lectura
 export interface FichaListaItem {
@@ -62,6 +88,10 @@ export interface FichaListaItem {
 	/** Solo en una ficha promovida: el estudiante que nació de ella (xrepo-125 F5). */
 	estudianteId?: number | null;
 	firmaEstado?: FichaFirmaEstado | null;
+	/** xrepo-131: nombre del apoderado, fecha de inscripción (ISO) y medio de pago; ausente = sin dato. */
+	apoderado?: string | null;
+	fechaInscripcion?: string | null;
+	medioPago?: FichaMedioPago | null;
 }
 
 /** `GET /api/pagos/fichas`: `pageSize` máximo 100. */
@@ -156,8 +186,15 @@ export interface FichaDetalle {
 	padre: PersonaFichaDetalle | null;
 	madre: PersonaFichaDetalle | null;
 	responsableRol: FichaResponsableRol | null;
+	/** Legado (`responsableRol` OTRO). Con `responsableRol` APODERADO viene `null` y la persona está en `apoderado`. */
 	responsable: PersonaFichaDetalle | null;
 	responsableCorreo: string | null;
+	/** xrepo-131: tercer familiar (tía, abuelo…), su parentesco en texto libre, con quién vive, y la inscripción. Ausente = sin dato. */
+	apoderado?: PersonaFichaDetalle | null;
+	apoderadoParentesco?: string | null;
+	viveConRol?: FichaViveConRol | null;
+	fechaInscripcion?: string | null;
+	medioPago?: FichaMedioPago | null;
 	usuarioReg: string;
 	fechaReg: string;
 	usuarioMod: string | null;
@@ -260,8 +297,15 @@ export interface GuardarFichaPayload {
 	padre: PersonaFichaPayload | null;
 	madre: PersonaFichaPayload | null;
 	responsableRol: FichaResponsableRol | null;
+	/** Solo con el rol legado `OTRO`: el formulario nuevo manda `null` y usa `apoderado`. */
 	responsable: PersonaFichaPayload | null;
 	responsableCorreo: string | null;
+	/** xrepo-131. `apoderadoParentesco` solo se guarda si hay apoderado; `fechaInscripcion` `null` en el `PUT` conserva lo guardado. */
+	apoderado: PersonaFichaPayload | null;
+	apoderadoParentesco: string | null;
+	viveConRol: FichaViveConRol | null;
+	fechaInscripcion: string | null;
+	medioPago: FichaMedioPago | null;
 	/** Obligatorio en el `PUT` (el del último detalle leído); el `POST` lo ignora. */
 	rowVersion: string | null;
 }
@@ -279,78 +323,8 @@ export const FICHA_ERROR = {
 	PostulanteEgresado: 'FICHA_POSTULANTE_EGRESADO',
 	AlumnoDatoFijo: 'FICHA_ALUMNO_DATO_FIJO',
 	SedeInvalida: 'FICHA_SEDE_INVALIDA',
+	DomicilioNoCoincide: 'FICHA_DOMICILIO_NO_COINCIDE',
 	EstudianteNoEncontrado: 'FICHA_ESTUDIANTE_NO_ENCONTRADO',
 	EstudianteInactivo: 'FICHA_ESTUDIANTE_INACTIVO',
 } as const;
-// #endregion
-
-// #region Fichas de alumnos (xrepo-125 F9)
-export const FICHA_ALUMNO_ESTADO = {
-	SinFicha: 'SIN_FICHA',
-	ConFicha: 'CON_FICHA',
-	Pendiente: 'PENDIENTE',
-	Firmada: 'FIRMADA',
-} as const;
-export type FichaAlumnoEstado = (typeof FICHA_ALUMNO_ESTADO)[keyof typeof FICHA_ALUMNO_ESTADO];
-
-/** Una fila de `GET /api/pagos/fichas/estudiantes`: el alumno y su ficha del año y periodo (`fichaId: null` = sin abrir). */
-export interface FichaAlumnoItem {
-	estudianteId: number;
-	nombreCompleto: string;
-	grado: string | null;
-	sede: string | null;
-	/** El BE omite las propiedades `null`: ausente = sin ficha abierta (se trata igual que `null`). */
-	fichaId?: number | null;
-	firmaEstado?: FichaFirmaEstado | null;
-}
-
-export interface FichaAlumnosLista {
-	data: FichaAlumnoItem[];
-	total: number;
-	page: number;
-	pageSize: number;
-}
-
-export interface FichaAlumnosFiltros {
-	anio: number;
-	periodo: FichaPeriodo;
-	estado?: FichaAlumnoEstado | null;
-	sedeId?: number | null;
-	gradoId?: number | null;
-	buscar?: string;
-	page?: number;
-	pageSize?: number;
-}
-// #endregion
-
-// #region Promoción (xrepo-125 F4/F5)
-/** Sede activa para elegir al promover (`GET /api/pagos/fichas/sedes`). */
-export interface SedeFicha {
-	id: number;
-	nombre: string;
-}
-
-/** Un dato que falta para promover, con el motivo en lenguaje de pantalla (`FICHA_PROMOCION_INCOMPLETA`). */
-export interface FaltantePromocion {
-	campo: string;
-	motivo: string;
-}
-
-/**
- * Resultado de `POST /api/pagos/fichas/{id}/promover` (`INV-PG22`). `yaPromovida`: la ficha ya tenía su estudiante y se
- * devolvió el mismo. `reactivado`: el DNI era de un estudiante inactivo y se reincorporó (no es nuevo). `esNuevo` decide
- * si el flujo de matrícula ofrece también la inscripción (`INV-PG06`). No genera cargos.
- */
-export interface PromocionFichaResultado {
-	fichaId: number;
-	estudianteId: number;
-	nombreCompleto: string;
-	anio: number;
-	esNuevo: boolean;
-	yaPromovida: boolean;
-	reactivado: boolean;
-	/** Salón activo del estudiante en el año tras promover; `null`/ausente si no tiene (los cargos esperan a que tenga). */
-	salonId?: number | null;
-}
-// #endregion
 // #endregion

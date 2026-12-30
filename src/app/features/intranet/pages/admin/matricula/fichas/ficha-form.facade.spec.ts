@@ -301,4 +301,191 @@ describe('FichaFormFacade', () => {
 			expect(actualizar).toHaveBeenCalledWith(5, expect.objectContaining({ periodo: 'VERANO', sedeId: 7, rowVersion: 'V1' }));
 		});
 	});
+	describe('ficha rápida y familia (xrepo-131)', () => {
+		it('una ficha nueva parte con «Educa» como colegio y hoy como fecha de inscripción', () => {
+			const facade = crear({});
+
+			expect(facade.model().colegioProcedencia).toBe('Educa');
+			expect(facade.model().fechaInscripcion).not.toBeNull();
+			expect(facade.haySinGuardar()).toBe(false);
+		});
+
+		it('una ficha cargada no recibe «Educa»: conserva lo que tenía', async () => {
+			const facade = crear({ detalle: () => of(detalle({ colegioProcedencia: null })) });
+
+			await facade.cargar(5);
+
+			expect(facade.model().colegioProcedencia).toBe('');
+		});
+
+		it('guarda con solo el DNI del postulante', async () => {
+			const crearApi = vi.fn((_p: unknown) => of(resultado()));
+			const facade = crear({ crear: crearApi });
+			facade.model.update((m) => ({ ...m, documentoNumero: '12345678' }));
+
+			const r = await facade.guardar();
+
+			expect(r).toEqual({ tipo: 'creada', id: 5 });
+			expect(crearApi).toHaveBeenCalledWith(expect.objectContaining({ documentoNumero: '12345678', nombres: null, colegioProcedencia: 'Educa' }));
+		});
+
+		it('rechaza sin DNI ni nombres y no llama al servidor', async () => {
+			const crearApi = vi.fn();
+			const facade = crear({ crear: crearApi });
+
+			expect(await facade.guardar()).toEqual({ tipo: 'invalido' });
+			expect(crearApi).not.toHaveBeenCalled();
+		});
+
+		it('«Cuenta con»: encender y apagar familiares decide los bloques y las opciones', () => {
+			const facade = crear({});
+
+			facade.alternarFamiliar('padre');
+			facade.alternarFamiliar('apoderado');
+
+			expect(facade.bloquesFamiliares()).toEqual(['padre', 'apoderado']);
+			expect(facade.opcionesViveCon()).toEqual(['PADRE', 'APODERADO']);
+			expect(facade.opcionesResponsable()).toEqual(['PADRE', 'APODERADO']);
+
+			facade.alternarFamiliar('padre');
+			expect(facade.bloquesFamiliares()).toEqual(['apoderado']);
+		});
+
+		it('«Vive con» exige familiar activo: la opción inactiva se ignora, repetir la activa la quita', () => {
+			const facade = crear({});
+
+			facade.elegirViveCon('MADRE');
+			expect(facade.model().viveConRol).toBeNull();
+
+			facade.alternarFamiliar('madre');
+			facade.elegirViveCon('MADRE');
+			expect(facade.model().viveConRol).toBe('MADRE');
+
+			facade.elegirViveCon('MADRE');
+			expect(facade.model().viveConRol).toBeNull();
+		});
+
+		it('apagar al familiar con quien vive quita el «Vive con» y el responsable', () => {
+			const facade = crear({});
+			facade.alternarFamiliar('madre');
+			facade.elegirViveCon('MADRE');
+			facade.elegirResponsable('MADRE');
+
+			facade.alternarFamiliar('madre');
+
+			expect(facade.model().viveConRol).toBeNull();
+			expect(facade.model().responsableRol).toBeNull();
+		});
+
+		it('el domicilio del alumno se copia a quien vive con él y sigue al alumno cuando cambia', () => {
+			const facade = crear({});
+			facade.alternarFamiliar('padre');
+			facade.alternarFamiliar('madre');
+			facade.model.update((m) => ({ ...m, domicilio: 'Av. Lima 123', distrito: 'Miraflores', madre: { ...m.madre, nombres: 'Rosa' } }));
+			facade.elegirViveCon('MADRE');
+			TestBed.tick();
+
+			expect(facade.model().madre).toMatchObject({ domicilio: 'Av. Lima 123', distrito: 'Miraflores' });
+			expect(facade.comparteDomicilio()).toEqual({ padre: false, madre: true, apoderado: false });
+
+			facade.model.update((m) => ({ ...m, domicilio: 'Jr. Nuevo 55' }));
+			TestBed.tick();
+
+			expect(facade.model().madre.domicilio).toBe('Jr. Nuevo 55');
+			expect(facade.model().padre.domicilio).toBe('');
+		});
+
+		it('un «Vive con» sin su familiar activo no deja guardar (validación)', async () => {
+			const crearApi = vi.fn();
+			const facade = crear({ crear: crearApi });
+			facade.model.update((m) => ({ ...m, documentoNumero: '12345678', viveConRol: 'PADRE' }));
+
+			expect(await facade.guardar()).toEqual({ tipo: 'invalido' });
+			expect(facade.erroresVisibles()['familia.viveCon']).toBeDefined();
+			expect(crearApi).not.toHaveBeenCalled();
+		});
+
+		it('el apoderado viaja en el payload con su parentesco y como responsable', async () => {
+			const crearApi = vi.fn((_p: unknown) => of(resultado()));
+			const facade = crear({ crear: crearApi });
+			escribirMinimo(facade);
+			facade.alternarFamiliar('apoderado');
+			facade.model.update((m) => ({ ...m, apoderado: { ...m.apoderado, nombres: 'Ana', apellidoPaterno: 'Luna' }, apoderadoParentesco: 'tía' }));
+			facade.elegirResponsable('APODERADO');
+
+			await facade.guardar();
+
+			expect(crearApi).toHaveBeenCalledWith(
+				expect.objectContaining({ apoderadoParentesco: 'tía', responsableRol: 'APODERADO', responsable: null, apoderado: expect.objectContaining({ nombres: 'Ana' }) }),
+			);
+		});
+
+		it('una ficha legado con responsable OTRO abre con el apoderado activo y se guarda como APODERADO', async () => {
+			const actualizar = vi.fn((_id: number, _p: unknown) => of(resultado()));
+			const facade = crear({
+				actualizar,
+				detalle: () => of(detalle({ responsableRol: 'OTRO', responsable: { id: 3, nombres: 'Tía', apellidoPaterno: 'Luna', vive: true } as PersonaFichaDetalle })),
+			});
+			await facade.cargar(5);
+
+			expect(facade.familiaresActivos().apoderado).toBe(true);
+			expect(facade.model().responsableRol).toBe('APODERADO');
+			expect(facade.bloquesFamiliares()).toEqual(['apoderado']);
+
+			await facade.guardar();
+
+			expect(actualizar).toHaveBeenCalledWith(5, expect.objectContaining({ responsableRol: 'APODERADO', responsable: null, apoderado: expect.objectContaining({ nombres: 'Tía' }) }));
+		});
+
+		it('el error 422 de domicilio se explica sin jerga', async () => {
+			const err = { status: 422, error: { errorCode: 'FICHA_DOMICILIO_NO_COINCIDE' } };
+			const facade = crear({ crear: () => throwError(() => err) });
+			escribirMinimo(facade);
+
+			await facade.guardar();
+
+			const e = facade.errorGuardado();
+			expect(e?.tipo === 'general' && e.mensaje).toContain('mismo domicilio');
+		});
+
+		describe('modo vacacional', () => {
+			it('en REGULAR no es vacacional; en VERANO sí, hasta mostrar la ficha completa', () => {
+				const facade = crear({});
+				expect(facade.modoVacacional()).toBe(false);
+
+				facade.model.update((m) => ({ ...m, periodo: 'VERANO' }));
+				expect(facade.esVerano()).toBe(true);
+				expect(facade.modoVacacional()).toBe(true);
+
+				facade.mostrarCompleta();
+				expect(facade.modoVacacional()).toBe(false);
+
+				facade.ocultarCompleta();
+				expect(facade.modoVacacional()).toBe(true);
+			});
+
+			it('una ficha de verano cargada solo con lo básico se abre reducida; con datos de la ficha completa, completa', async () => {
+				const basica = crear({ detalle: () => of(detalle({ periodo: 'VERANO' })) });
+				await basica.cargar(5);
+				expect(basica.modoVacacional()).toBe(true);
+
+				TestBed.resetTestingModule();
+				const rica = crear({ detalle: () => of(detalle({ periodo: 'VERANO', domicilio: 'Av. Lima 1' })) });
+				await rica.cargar(5);
+				expect(rica.modoVacacional()).toBe(false);
+			});
+
+			it('guardar en modo vacacional manda lo reducido más los valores por defecto', async () => {
+				const crearApi = vi.fn((_p: unknown) => of(resultado()));
+				const facade = crear({ crear: crearApi });
+				facade.model.update((m) => ({ ...m, periodo: 'VERANO', documentoNumero: '12345678', telefono: '999', medioPago: 'EFECTIVO' }));
+
+				await facade.guardar();
+
+				expect(crearApi).toHaveBeenCalledWith(
+					expect.objectContaining({ periodo: 'VERANO', documentoNumero: '12345678', telefono: '999', medioPago: 'EFECTIVO', colegioProcedencia: 'Educa', padre: null }),
+				);
+			});
+		});
+	});
 });

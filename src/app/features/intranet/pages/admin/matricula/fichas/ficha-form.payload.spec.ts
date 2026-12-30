@@ -103,13 +103,145 @@ describe('ficha-form.payload', () => {
 			expect(fichaAPayload({ ...f, tieneNecesidadEspecial: true, tieneHermanos: true }, null).hermanosGrado).toBe('3.º');
 		});
 
-		it('el responsable «otro» solo viaja con ese rol', () => {
-			const otro = { ...personaVacia(), nombres: 'Tía', apellidoPaterno: 'Luna' };
-			const comoPadre = fichaAPayload({ ...fichaVacia(hoy), responsableRol: 'PADRE', responsable: otro }, null);
-			const comoOtro = fichaAPayload({ ...fichaVacia(hoy), responsableRol: 'OTRO', responsable: otro }, null);
+		it('el bloque «responsable» legado ya no se manda: el formulario nuevo usa apoderado', () => {
+			const payload = fichaAPayload({ ...fichaVacia(hoy), responsableRol: 'PADRE' }, null);
 
-			expect(comoPadre.responsable).toBeNull();
-			expect(comoOtro.responsable?.nombres).toBe('Tía');
+			expect(payload.responsable).toBeNull();
+		});
+
+		it('solo viajan los familiares activos; uno desactivado se manda null aunque conserve datos en pantalla', () => {
+			const padre = { ...personaVacia(), nombres: 'Mario', apellidoPaterno: 'Rojas' };
+			const madre = { ...personaVacia(), nombres: 'Rosa', apellidoPaterno: 'Díaz' };
+			const f = { ...fichaVacia(hoy), padre, madre, familiaresActivos: { padre: true, madre: false, apoderado: false } };
+
+			const payload = fichaAPayload(f, null);
+
+			expect(payload.padre?.nombres).toBe('Mario');
+			expect(payload.madre).toBeNull();
+			expect(payload.apoderado).toBeNull();
+		});
+
+		it('el apoderado viaja con su parentesco recortado', () => {
+			const apoderado = { ...personaVacia(), nombres: 'Ana', apellidoPaterno: 'Luna', telefono: '999' };
+			const f = { ...fichaVacia(hoy), apoderado, apoderadoParentesco: '  tía ', familiaresActivos: { padre: false, madre: false, apoderado: true } };
+
+			const payload = fichaAPayload(f, null);
+
+			expect(payload.apoderado).toMatchObject({ nombres: 'Ana', telefono: '999' });
+			expect(payload.apoderadoParentesco).toBe('tía');
+		});
+
+		it('el parentesco no viaja sin apoderado con datos', () => {
+			const f = { ...fichaVacia(hoy), apoderadoParentesco: 'tía', familiaresActivos: { padre: false, madre: false, apoderado: true } };
+
+			expect(fichaAPayload(f, null)).toMatchObject({ apoderado: null, apoderadoParentesco: null });
+			expect(fichaAPayload({ ...f, familiaresActivos: { padre: false, madre: false, apoderado: false } }, null).apoderadoParentesco).toBeNull();
+		});
+
+		it('el responsable APODERADO viaja solo si el apoderado está activo', () => {
+			const apoderado = { ...personaVacia(), nombres: 'Ana', apellidoPaterno: 'Luna' };
+			const activo = { ...fichaVacia(hoy), apoderado, responsableRol: 'APODERADO' as const, familiaresActivos: { padre: false, madre: false, apoderado: true } };
+
+			expect(fichaAPayload(activo, null).responsableRol).toBe('APODERADO');
+			expect(fichaAPayload({ ...activo, familiaresActivos: { padre: false, madre: false, apoderado: false } }, null).responsableRol).toBeNull();
+		});
+
+		it('manda «vive con», la fecha de inscripción en ISO y el medio de pago', () => {
+			const f = {
+				...fichaVacia(hoy), viveConRol: 'MADRE' as const, medioPago: 'YAPE' as const, fechaInscripcion: new Date(2027, 0, 8),
+				familiaresActivos: { padre: false, madre: true, apoderado: false },
+			};
+
+			expect(fichaAPayload(f, null)).toMatchObject({ viveConRol: 'MADRE', fechaInscripcion: '2027-01-08', medioPago: 'YAPE' });
+			expect(fichaAPayload({ ...fichaVacia(hoy), fechaInscripcion: null }, null)).toMatchObject({ fechaInscripcion: null, medioPago: null, viveConRol: null });
+		});
+
+		it('un «vive con» sin su familiar activo no viaja', () => {
+			expect(fichaAPayload({ ...fichaVacia(hoy), viveConRol: 'AMBOS' }, null).viveConRol).toBeNull();
+		});
+
+		it('la ficha nueva manda Educa como colegio de procedencia y hoy como fecha de inscripción', () => {
+			expect(fichaAPayload(fichaVacia(hoy), null)).toMatchObject({ colegioProcedencia: 'Educa', fechaInscripcion: '2026-12-02' });
+		});
+
+		it('guarda con solo el DNI del postulante: nombres vacíos viajan como null', () => {
+			const payload = fichaAPayload({ ...fichaVacia(hoy), documentoNumero: ' 12345678 ' }, null);
+
+			expect(payload).toMatchObject({ documentoTipo: 'DNI', documentoNumero: '12345678', nombres: null, apellidoPaterno: null });
+		});
+
+		it('domicilio compartido: quien vive con el alumno viaja con el domicilio del alumno (INV-PG34)', () => {
+			const madre = { ...personaVacia(), nombres: 'Rosa', apellidoPaterno: 'Díaz', domicilio: 'Otra calle 5', distrito: 'Surco' };
+			const padre = { ...personaVacia(), nombres: 'Mario', apellidoPaterno: 'Rojas', domicilio: 'Calle propia 9' };
+			const f = {
+				...fichaVacia(hoy), domicilio: 'Av. Lima 123', departamento: 'Lima', provincia: 'Lima', distrito: 'Miraflores', ubigeo: '150122',
+				madre, padre, viveConRol: 'MADRE' as const, familiaresActivos: { padre: true, madre: true, apoderado: false },
+			};
+
+			const payload = fichaAPayload(f, null);
+
+			expect(payload.madre).toMatchObject({ domicilio: 'Av. Lima 123', departamento: 'Lima', provincia: 'Lima', distrito: 'Miraflores', ubigeo: '150122' });
+			expect(payload.padre?.domicilio).toBe('Calle propia 9');
+		});
+	});
+
+	describe('legado OTRO (xrepo-131)', () => {
+		const legado = (parcial: Record<string, unknown> = {}) =>
+			({
+				id: 5, anio: 2027, situacion: 'EN_PROCESO', nombres: 'Lucía', apellidoPaterno: 'Rojas', tieneNecesidadEspecial: false, tieneHermanos: false,
+				rowVersion: 'AAAC', responsableRol: 'OTRO', responsable: { id: 3, nombres: 'Tía', apellidoPaterno: 'Luna', documentoTipo: 'DNI', documentoNumero: '40111222', vive: true },
+				padre: null, madre: null, ...parcial,
+			}) as unknown as FichaDetalle;
+
+		it('una ficha con responsable OTRO se muestra en el bloque apoderado, con el interruptor encendido y el parentesco vacío', () => {
+			const form = fichaDesdeDetalle(legado());
+
+			expect(form.apoderado).toMatchObject({ nombres: 'Tía', apellidoPaterno: 'Luna', documentoNumero: '40111222' });
+			expect(form.apoderadoParentesco).toBe('');
+			expect(form.familiaresActivos).toEqual({ padre: false, madre: false, apoderado: true });
+			expect(form.responsableRol).toBe('APODERADO');
+		});
+
+		it('al guardar se manda como apoderado con responsableRol APODERADO y sin bloque responsable', () => {
+			const payload = fichaAPayload(fichaDesdeDetalle(legado()), 'AAAC');
+
+			expect(payload.responsableRol).toBe('APODERADO');
+			expect(payload.apoderado).toMatchObject({ nombres: 'Tía', documentoNumero: '40111222' });
+			expect(payload.responsable).toBeNull();
+		});
+
+		it('si la ficha ya trae apoderado, ese manda sobre el responsable legado', () => {
+			const form = fichaDesdeDetalle(legado({ apoderado: { id: 8, nombres: 'Abuelo', apellidoPaterno: 'Paz', vive: true }, apoderadoParentesco: 'abuelo' }));
+
+			expect(form.apoderado.nombres).toBe('Abuelo');
+			expect(form.apoderadoParentesco).toBe('abuelo');
+			expect(form.responsableRol).toBe('APODERADO');
+		});
+
+		it('OTRO sin persona deja el responsable sin elegir', () => {
+			const form = fichaDesdeDetalle(legado({ responsable: null }));
+
+			expect(form.responsableRol).toBeNull();
+			expect(form.familiaresActivos.apoderado).toBe(false);
+		});
+
+		it('una ficha con apoderado, parentesco, vive con, fecha y medio de pago los lee y los vuelve a mandar igual', () => {
+			const detalle = legado({
+				responsableRol: 'APODERADO', responsable: null, apoderado: { id: 8, nombres: 'Ana', apellidoPaterno: 'Luna', vive: true },
+				apoderadoParentesco: 'tía', viveConRol: 'APODERADO', fechaInscripcion: '2027-01-08T00:00:00', medioPago: 'PLIN', colegioProcedencia: 'San Juan',
+			});
+
+			const payload = fichaAPayload(fichaDesdeDetalle(detalle), 'AAAC');
+
+			expect(payload).toMatchObject({
+				responsableRol: 'APODERADO', apoderadoParentesco: 'tía', viveConRol: 'APODERADO', fechaInscripcion: '2027-01-08', medioPago: 'PLIN',
+				colegioProcedencia: 'San Juan',
+			});
+			expect(payload.apoderado?.nombres).toBe('Ana');
+		});
+
+		it('una ficha cargada sin colegio de procedencia no recibe «Educa»: el valor por defecto es solo de la ficha nueva', () => {
+			expect(fichaDesdeDetalle(legado({ colegioProcedencia: null })).colegioProcedencia).toBe('');
 		});
 	});
 

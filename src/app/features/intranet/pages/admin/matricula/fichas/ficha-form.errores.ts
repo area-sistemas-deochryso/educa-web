@@ -9,7 +9,7 @@ export interface ErrorHttpGuardar {
 	error?: { errorCode?: string; data?: { fichaId?: number; situacion?: FichaSituacion; estudianteId?: number } | null } | null;
 }
 
-/** Qué le pasó al guardar y qué puede hacer la persona (INV-PG20, INV-PG22, INV-S05). */
+/** Qué le pasó al guardar y qué puede hacer la persona (INV-PG20, INV-PG22, INV-PG34, INV-S05). */
 export type ErrorGuardado =
 	| { tipo: 'duplicado'; fichaId: number; situacion: FichaSituacion | null }
 	| { tipo: 'estudiante'; estudianteId: number | null }
@@ -31,6 +31,8 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
 	FICHA_GRADO_INVALIDO: 'El grado elegido ya no existe o está inactivo.',
 	[FICHA_ERROR.AlumnoDatoFijo]: 'El año, el periodo y el documento de la ficha de un alumno no se pueden cambiar.',
 	[FICHA_ERROR.SedeInvalida]: 'La sede elegida ya no existe o está inactiva.',
+	[FICHA_ERROR.DomicilioNoCoincide]:
+		'El alumno y la persona con quien vive deben tener el mismo domicilio. Revisa la dirección, el departamento, la provincia y el distrito.',
 	FICHA_CAMPO_INVALIDO: 'Hay un dato con formato inválido. Revisa los campos marcados.',
 };
 

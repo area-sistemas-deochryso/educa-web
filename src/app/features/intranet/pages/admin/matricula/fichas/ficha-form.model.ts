@@ -2,9 +2,11 @@
 import type {
 	FichaDetalle,
 	FichaDocumentoTipo,
+	FichaMedioPago,
 	FichaPeriodo,
 	FichaResponsableRol,
 	FichaSexo,
+	FichaViveConRol,
 	PersonaFichaDetalle,
 } from '@data/models';
 // #endregion
@@ -46,6 +48,9 @@ export interface PersonaForm {
 	confirmarActualizacion: boolean;
 }
 
+/** Qué familiares trae la ficha («Cuenta con»). Solo los activos se muestran, se validan y viajan al servidor. */
+export type FamiliaresActivos = Readonly<Record<'padre' | 'madre' | 'apoderado', boolean>>;
+
 export interface FichaForm {
 	anio: number | null;
 	/** Verano (enero-febrero) o regular (marzo-diciembre): una ficha por alumno, año y periodo (INV-PG27). */
@@ -78,13 +83,24 @@ export interface FichaForm {
 	hermanosGrado: string;
 	padre: PersonaForm;
 	madre: PersonaForm;
+	/** Tercer familiar: tía, tío, abuelo… Su parentesco va en `apoderadoParentesco`. Reemplaza al «responsable» legado. */
+	apoderado: PersonaForm;
+	/** Texto libre (máx. 40): «tía», «abuelo»… Solo viaja si hay apoderado. */
+	apoderadoParentesco: string;
+	familiaresActivos: FamiliaresActivos;
+	/** Con quién vive el alumno; ese familiar comparte el domicilio del alumno (INV-PG34). `null` = sin decir. */
+	viveConRol: FichaViveConRol | null;
+	/** Padre, madre o apoderado. `OTRO` (legado) nunca queda en el formulario: se convierte a apoderado al cargar. */
 	responsableRol: FichaResponsableRol | null;
-	responsable: PersonaForm;
 	responsableCorreo: string;
+	/** Día en que se inscribió (informativo); nueva ficha: hoy. */
+	fechaInscripcion: Date | null;
+	/** Cómo pagó la inscripción. Informativo: no registra ningún pago. */
+	medioPago: FichaMedioPago | null;
 }
 
-/** Los tres bloques de persona, en el orden del papel. */
-export const BLOQUES_PERSONA = ['padre', 'madre', 'responsable'] as const;
+/** Los tres bloques de persona (familiares), en el orden del papel. */
+export const BLOQUES_PERSONA = ['padre', 'madre', 'apoderado'] as const;
 export type BloquePersona = (typeof BLOQUES_PERSONA)[number];
 
 /** Campos de texto de una persona que se comparan y rellenan por nombre (todos menos el documento y los flags). */
@@ -112,6 +128,20 @@ export const CAMPOS_TEXTO_PERSONA = [
 	'distrito',
 ] as const satisfies readonly (keyof PersonaForm)[];
 export type CampoTextoPersona = (typeof CAMPOS_TEXTO_PERSONA)[number];
+
+/** Valor por defecto del colegio de procedencia en una ficha nueva: casi siempre el alumno viene del mismo colegio. */
+export const COLEGIO_PROCEDENCIA_POR_DEFECTO = 'Educa';
+
+/** Medios de pago de la inscripción, en el orden en que se muestran. */
+export const OPCIONES_MEDIO_PAGO: readonly { valor: FichaMedioPago; etiqueta: string }[] = [
+	{ valor: 'EFECTIVO', etiqueta: 'Efectivo' },
+	{ valor: 'TARJETA', etiqueta: 'Tarjeta' },
+	{ valor: 'YAPE', etiqueta: 'Yape' },
+	{ valor: 'PLIN', etiqueta: 'Plin' },
+	{ valor: 'TRANSFERENCIA', etiqueta: 'Transferencia' },
+	{ valor: 'DEPOSITO', etiqueta: 'Depósito' },
+	{ valor: 'OTRO', etiqueta: 'Otro' },
+];
 // #endregion
 
 // #region Valores iniciales
@@ -146,7 +176,13 @@ export function personaVacia(): PersonaForm {
 	};
 }
 
-/** Ficha nueva: el año de la inscripción es el siguiente al actual (se llena a fines del año anterior). */
+const SIN_FAMILIARES: FamiliaresActivos = { padre: false, madre: false, apoderado: false };
+
+/**
+ * Ficha nueva: el año de la inscripción es el siguiente al actual (se llena a fines del año anterior), la fecha de
+ * inscripción es hoy y el colegio de procedencia parte en «Educa». Ese valor por defecto es solo de la ficha nueva: una
+ * ficha cargada conserva lo que tenga (`fichaDesdeDetalle`).
+ */
 export function fichaVacia(hoy: Date): FichaForm {
 	return {
 		anio: hoy.getFullYear() + 1,
@@ -173,14 +209,19 @@ export function fichaVacia(hoy: Date): FichaForm {
 		viveCon: '',
 		tieneNecesidadEspecial: false,
 		necesidadEspecialDetalle: '',
-		colegioProcedencia: '',
+		colegioProcedencia: COLEGIO_PROCEDENCIA_POR_DEFECTO,
 		tieneHermanos: false,
 		hermanosGrado: '',
 		padre: personaVacia(),
 		madre: personaVacia(),
+		apoderado: personaVacia(),
+		apoderadoParentesco: '',
+		familiaresActivos: SIN_FAMILIARES,
+		viveConRol: null,
 		responsableRol: null,
-		responsable: personaVacia(),
 		responsableCorreo: '',
+		fechaInscripcion: new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()),
+		medioPago: null,
 	};
 }
 // #endregion
@@ -227,8 +268,14 @@ export function personaDesdeDetalle(p: PersonaFichaDetalle | null): PersonaForm 
 /**
  * El BE omite en el JSON las propiedades `null` (`gradoId`, `sexo`, `responsableRol` llegan `undefined`): se normalizan a
  * `null` para que `faltaParaPromover` y los controles vean «vacío» y no un valor desconocido.
+ *
+ * Legado: una ficha con `responsableRol` OTRO guardaba a esa persona en el bloque `responsable`. El formulario ya no tiene
+ * ese bloque: la persona se muestra como **apoderado** (parentesco vacío, para completar), activa el interruptor Apoderado
+ * y el rol pasa a APODERADO; al guardar viaja como `apoderado` con `responsableRol` APODERADO. Si la ficha ya trae
+ * apoderado, manda ese y OTRO solo normaliza el rol.
  */
 export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
+	const apoderadoDetalle = d.apoderado ?? (d.responsableRol === 'OTRO' ? d.responsable : null);
 	return {
 		anio: d.anio,
 		periodo: d.periodo ?? 'REGULAR',
@@ -259,9 +306,14 @@ export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
 		hermanosGrado: d.hermanosGrado ?? '',
 		padre: personaDesdeDetalle(d.padre),
 		madre: personaDesdeDetalle(d.madre),
-		responsableRol: d.responsableRol ?? null,
-		responsable: personaDesdeDetalle(d.responsable),
+		apoderado: personaDesdeDetalle(apoderadoDetalle),
+		apoderadoParentesco: d.apoderadoParentesco ?? '',
+		familiaresActivos: { padre: !!d.padre, madre: !!d.madre, apoderado: !!apoderadoDetalle },
+		viveConRol: d.viveConRol ?? null,
+		responsableRol: d.responsableRol === 'OTRO' ? (apoderadoDetalle ? 'APODERADO' : null) : (d.responsableRol ?? null),
 		responsableCorreo: d.responsableCorreo ?? '',
+		fechaInscripcion: fechaDesdeIso(d.fechaInscripcion ?? null),
+		medioPago: d.medioPago ?? null,
 	};
 }
 // #endregion

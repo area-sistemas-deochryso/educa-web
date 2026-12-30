@@ -114,5 +114,9 @@ describe('ficha-form.diff', () => {
 				'Se actualizó correo del padre: antes «a@b.pe», ahora «c@d.pe».',
 			);
 		});
+
+		it('nombra al apoderado: la advertencia de un tío o una abuela no cae en «responsable»', () => {
+			expect(textoDeAdvertencia({ ...base, persona: 'APODERADO' })).toBe('No se cambió correo del apoderado: sigue «a@b.pe»; escribiste «c@d.pe».');
+		});
 	});
 });

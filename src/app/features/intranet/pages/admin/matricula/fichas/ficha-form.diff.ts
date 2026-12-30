@@ -41,6 +41,7 @@ export const ETIQUETA_CAMPO: Readonly<Record<string, string>> = {
 const ETIQUETA_PERSONA: Readonly<Record<AdvertenciaFicha['persona'], string>> = {
 	PADRE: 'del padre',
 	MADRE: 'de la madre',
+	APODERADO: 'del apoderado',
 	RESPONSABLE: 'del responsable',
 };
 

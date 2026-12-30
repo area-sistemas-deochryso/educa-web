@@ -26,10 +26,11 @@ const nombreCompleto = (nombres: string, paterno: string, materno: string | null
 
 const nombrePersona = (p: PersonaFichaDetalle): string => nombreCompleto(p.nombres, p.apellidoPaterno, p.apellidoMaterno);
 
-/** El responsable económico es el padre, la madre u otra persona según `responsableRol`. */
+/** El responsable económico es el padre, la madre u otra persona según `responsableRol` (el apoderado es el tercer familiar; `OTRO` es legado). */
 function responsableDe(d: FichaDetalle): PersonaFichaDetalle | null {
 	if (d.responsableRol === 'PADRE') return d.padre;
 	if (d.responsableRol === 'MADRE') return d.madre;
+	if (d.responsableRol === 'APODERADO') return d.apoderado ?? null;
 	if (d.responsableRol === 'OTRO') return d.responsable;
 	return null;
 }
@@ -38,6 +39,7 @@ export function efectoPromocion(d: FichaDetalle): EfectoPromocion {
 	const familiares: string[] = [];
 	if (d.padre) familiares.push(`Padre: ${nombrePersona(d.padre)}`);
 	if (d.madre) familiares.push(`Madre: ${nombrePersona(d.madre)}`);
+	if (d.apoderado) familiares.push(`Apoderado${d.apoderadoParentesco ? ` (${d.apoderadoParentesco})` : ''}: ${nombrePersona(d.apoderado)}`);
 	if (d.responsableRol === 'OTRO' && d.responsable) familiares.push(`Responsable económico: ${nombrePersona(d.responsable)}`);
 	const responsable = responsableDe(d);
 	return {
