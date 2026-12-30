@@ -1,6 +1,6 @@
 <!-- Un campo de texto de la persona (mismo marcado para los rápidos, los de «completar después» y los laborales). -->
 <ng-template #texto let-c>
-	<label class="campo" [class.campo--diferente]="diferencia(c.key)" [for]="id(c.key)">
+	<label class="campo" [class.campo--diferente]="diferencia(c.key)" [for]="id(c.key)" [attr.data-campo]="bloque() + '.' + c.key">
 		<span>{{ etiqueta(c.key) }}</span>
 		<input
 			eduInputText
@@ -24,7 +24,7 @@
 <div class="persona">
 	@if (modo() === 'personal') {
 		@if (parentesco(); as p) {
-			<label class="campo" [for]="id('parentesco')">
+			<label class="campo" [for]="id('parentesco')" data-campo="apoderadoParentesco">
 				<span>Parentesco con el alumno</span>
 				<input
 					eduInputText
@@ -54,7 +54,7 @@
 					[allowEmpty]="false"
 				/>
 			</div>
-			<label class="campo documento__numero" [for]="id('documento')">
+			<label class="campo documento__numero" [for]="id('documento')" [attr.data-campo]="bloque() + '.documentoNumero'">
 				<span>Número de documento</span>
 				<span class="documento__fila">
 					<input

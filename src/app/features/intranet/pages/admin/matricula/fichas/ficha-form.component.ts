@@ -19,7 +19,9 @@ import { FichaPersonaComponent } from './ficha-persona.component';
 import { FichaPostulanteComponent } from './ficha-postulante.component';
 import { FichaPromoverDialogComponent, type PromoverCerrado } from './ficha-promover-dialog.component';
 import { enlaceEstudiante } from './ficha-promover.logic';
-import { FichaResumenComponent, type SeccionFicha } from './ficha-resumen.component';
+import type { EstadoPaso, PasoId } from './ficha-form.pasos';
+import type { ItemFalta } from './ficha-form.resumen';
+import { FichaResumenComponent } from './ficha-resumen.component';
 import { SITUACION_ETIQUETA, SITUACION_SEVERIDAD } from './fichas-lista.logic';
 // #endregion
 
@@ -31,9 +33,30 @@ const NUEVA = 'nueva';
 const ETIQUETA_BLOQUE: Readonly<Record<BloquePersona, string>> = { padre: 'Padre', madre: 'Madre', apoderado: 'Apoderado' };
 const ETIQUETA_LABORAL: Readonly<Record<BloquePersona, string>> = { padre: 'Del padre', madre: 'De la madre', apoderado: 'Del apoderado' };
 
+const TEXTO_ESTADO: Readonly<Record<EstadoPaso, string>> = { vacio: 'Sin datos', incompleto: 'Incompleto', completo: 'Completo' };
+const ICONO_ESTADO: Readonly<Record<EstadoPaso, string>> = { vacio: 'pi pi-circle', incompleto: 'pi pi-minus-circle', completo: 'pi pi-check-circle' };
+
+const BLOQUE_DE_RESPONSABLE = { PADRE: 'padre', MADRE: 'madre', APODERADO: 'apoderado' } as const;
+
+/** Campos que el resumen ubica en un paso pero la pantalla pinta en otro (el colegio y la necesidad especial viven en «Alumno»). */
+const PASO_DE_CAMPO: Readonly<Record<string, PasoId>> = { colegioProcedencia: 'alumno', necesidadEspecialDetalle: 'alumno' };
+
+/** Paso donde se corrige un error de validación, según el prefijo de su clave. */
+function pasoDeError(clave: string, responsable: BloquePersona | null): PasoId {
+	const prefijo = clave.split('.')[0];
+	// Los datos laborales y la ocupación se pintan en «Más datos», no en el paso de la persona.
+	if (/laboral|ocupacion/i.test(clave)) return 'mas';
+	if (prefijo === 'padre' || prefijo === 'madre' || prefijo === 'apoderado') return prefijo;
+	if (prefijo === 'inscripcion') return 'inscripcion';
+	if (clave === 'responsable.correo' && responsable !== null) return responsable;
+	return 'alumno';
+}
+
+const FOCALIZABLE = 'input, select, textarea, button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /**
- * Formulario de la ficha de inscripción (xrepo-125 F3): una página con las secciones del papel, resumen de lo que falta
- * para promover y una sola barra de guardado. Ruta `fichas/:id`; `nueva` crea. Tras crear, la URL pasa al id sin
+ * Formulario de la ficha de inscripción (xrepo-125 F3, xrepo-131 F4): una ficha por pasos no lineales (Alumno, Padre,
+ * Madre, Apoderado, Inscripción, Más datos), un panel «Qué falta» agrupado por paso y una sola barra de guardado. Ruta `fichas/:id`; `nueva` crea. Tras crear, la URL pasa al id sin
  * recargar (el facade ya tiene el detalle). Mismo permiso que el resto de pagos (heredado de la ruta padre).
  */
 @Component({
@@ -74,6 +97,19 @@ export class FichaFormComponent implements HasPendingChanges {
 	protected readonly esMovil = injectIsMobile('(max-width: 640px)');
 	protected readonly etiquetaBloque = ETIQUETA_BLOQUE;
 	protected readonly etiquetaLaboral = ETIQUETA_LABORAL;
+	protected readonly textoEstado = TEXTO_ESTADO;
+	protected readonly iconoEstado = ICONO_ESTADO;
+
+	/** Bloque de persona que muestra el paso actual (`null` en alumno, inscripción y más datos). */
+	protected readonly bloquePaso = computed<BloquePersona | null>(() => {
+		const paso = this.facade.pasoActual();
+		return paso === 'padre' || paso === 'madre' || paso === 'apoderado' ? paso : null;
+	});
+	/** Bloque del responsable económico: su paso lleva también el correo del responsable. */
+	protected readonly bloqueResponsable = computed<BloquePersona | null>(() => {
+		const rol = this.facade.model().responsableRol;
+		return rol === null || rol === 'OTRO' ? null : BLOQUE_DE_RESPONSABLE[rol];
+	});
 	/** Responsable económico: solo entre los familiares activos (el facade ya filtra). */
 	protected readonly opcionesResponsable = computed<OpcionFicha[]>(() =>
 		this.facade.opcionesResponsable().map((valor) => ({ valor, etiqueta: ETIQUETA_BLOQUE[valor === 'PADRE' ? 'padre' : valor === 'MADRE' ? 'madre' : 'apoderado'] })),
@@ -153,22 +189,41 @@ export class FichaFormComponent implements HasPendingChanges {
 		if (resultado.tipo === 'creada') {
 			await this.router.navigate(rutaMatriculaFicha(resultado.id), { replaceUrl: true });
 		}
-		if (resultado.tipo === 'invalido') this.enfocarPrimerError();
+		if (resultado.tipo === 'invalido') this.irAlPrimerError();
 	}
 
-	protected irASeccion(seccion: SeccionFicha): void {
-		const ir = (): boolean => {
-			const destino = this.host.nativeElement.querySelector<HTMLElement>(`#sec-${seccion}`);
-			if (!destino) return false;
-			destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
-			destino.focus({ preventScroll: true });
-			return true;
-		};
-		// En el modo vacacional las demás secciones están ocultas: se muestra la ficha completa y se va a la sección.
-		if (!ir() && this.facade.modoVacacional()) {
-			this.facade.mostrarCompleta();
-			afterNextRender(() => void ir(), { injector: this.injector });
-		}
+	protected irAPaso(paso: PasoId): void {
+		this.facade.irAPaso(paso);
+	}
+
+	/** Un dato del resumen: va a su paso y enfoca el campo cuando el paso ya se pintó. */
+	protected irAItem(item: ItemFalta): void {
+		this.facade.irAPaso(PASO_DE_CAMPO[item.campo] ?? item.paso);
+		afterNextRender(() => this.enfocarCampo(item.campo), { injector: this.injector });
+	}
+
+	/** Pestañas con flechas (Izquierda/Derecha, Inicio y Fin): mueve el foco y cambia de paso, sin orden obligatorio. */
+	protected onTeclaPaso(evento: KeyboardEvent, indice: number): void {
+		const pasos = this.facade.pasosVisibles();
+		const destino =
+			evento.key === 'ArrowRight' ? (indice + 1) % pasos.length : evento.key === 'ArrowLeft' ? (indice - 1 + pasos.length) % pasos.length : evento.key === 'Home' ? 0 : evento.key === 'End' ? pasos.length - 1 : -1;
+		if (destino < 0) return;
+		evento.preventDefault();
+		const paso = pasos[destino].id;
+		this.facade.irAPaso(paso);
+		afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`#tab-${paso}`)?.focus(), { injector: this.injector });
+	}
+
+	/** Enfoca el campo por su `data-campo`; abre el «Completar después» que lo contenga. */
+	private enfocarCampo(campo: string): void {
+		const contenedor = this.host.nativeElement.querySelector<HTMLElement>(`[data-campo="${campo}"]`);
+		if (!contenedor) return;
+		const plegable = contenedor.closest('details');
+		if (plegable && !plegable.open) plegable.open = true;
+		const destino = contenedor.matches(FOCALIZABLE) ? contenedor : (contenedor.querySelector<HTMLElement>(FOCALIZABLE) ?? contenedor);
+		if (destino === contenedor && !contenedor.hasAttribute('tabindex')) contenedor.setAttribute('tabindex', '-1');
+		contenedor.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+		destino.focus({ preventScroll: true });
 	}
 
 	protected abrirPromover(): void {
@@ -187,8 +242,10 @@ export class FichaFormComponent implements HasPendingChanges {
 		void this.router.navigate(rutaMatriculaFicha(fichaId));
 	}
 
-	private enfocarPrimerError(): void {
-		const primero = this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]');
-		primero?.focus();
+	/** El primer error puede estar en otro paso: se va a ese paso y se enfoca el campo marcado. */
+	private irAlPrimerError(): void {
+		const primera = Object.keys(this.facade.errores())[0];
+		if (primera !== undefined) this.facade.irAPaso(pasoDeError(primera, this.bloqueResponsable()));
+		afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), { injector: this.injector });
 	}
 }

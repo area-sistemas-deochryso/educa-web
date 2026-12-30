@@ -1,11 +1,12 @@
+/* eslint-disable max-lines -- Razón: facade único de la ficha (carga, guardado, familia, pasos, teléfonos ligados, resumen y búsqueda de personas); la lógica pura ya vive en ficha-form.{familia,pasos,resumen,telefonos,validation,payload}.ts y partir el facade más fragmentaría el estado compartido (signals) sin ganancia real. */
 // #region Imports
-import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { disabled, form } from '@angular/forms/signals';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 
 import { logger } from '@core/helpers';
-import type { AdvertenciaFicha, FichaDetalle, FichaViveConRol, HermanoSugerido, PersonaFichaDetalle, SedeFicha } from '@data/models';
+import type { AdvertenciaFicha, FichaDetalle, FichaPeriodo, FichaPeriodoVigente, FichaViveConRol, HermanoSugerido, PersonaFichaDetalle, SedeFicha } from '@data/models';
 import { GradosService } from '@features/intranet/pages/admin/cursos/services';
 import { FichasApiService } from '../services/fichas-api.service';
 import { diferenciasPersona, rellenarVacios } from './ficha-form.diff';
@@ -23,9 +24,22 @@ import {
 } from './ficha-form.familia';
 import { type BloquePersona, type FichaForm, fichaDesdeDetalle, fichaVacia } from './ficha-form.model';
 import { documentoNormalizado, fichaAPayload } from './ficha-form.payload';
+import { PASO_INICIAL, type PasoId, type PasoInfo, type ResumenFicha, pasoValido, pasoVecino, resumenDeFicha } from './ficha-form.pasos';
+import {
+	type CampoLigado,
+	type EstadoLigado,
+	type VinculoPersona,
+	aplicarSugerencias,
+	estadoLigadoDeFichaGuardada,
+	estadoLigadoInicial,
+	vinculosDe,
+} from './ficha-form.telefonos';
 import { tieneDatosFueraDeVacacional } from './ficha-form.vacacional';
 import { errorDeDocumento, faltaParaPromover, validarFicha } from './ficha-form.validation';
 // #endregion
+
+/** Cuánto se espera al periodo sugerido: pasado esto la ficha nueva sigue en «Regular» y funciona igual. */
+const PERIODO_VIGENTE_TIMEOUT_MS = 3000;
 
 export interface OpcionGrado {
 	id: number;
@@ -50,6 +64,10 @@ export interface MensajePersona {
  *   solo ofrecen opciones coherentes. Quien vive con el alumno comparte su domicilio (INV-PG34): un `effect` lo copia al
  *   cambiar el domicilio del alumno, y `guardar` lo iguala otra vez por si el efecto no corrió.
  * - Modo vacacional: periodo VERANO muestra la ficha reducida hasta `mostrarCompleta()`.
+ * - Periodo: una ficha nueva pide el periodo vigente al abrir y lo preselecciona (cae a «Regular» en silencio si falla).
+ * - Teléfonos ligados: teléfono del alumno ← con quien vive; emergencia y «Preguntar por» ← responsable económico, hasta
+ *   que la persona los edita a mano (`vinculos` dice a quién siguen).
+ * - Pasos no lineales (`pasosVisibles`, `pasoActual`, `irAPaso`) y resumen de lo que falta (`resumen`).
  */
 @Injectable()
 export class FichaFormFacade {
@@ -119,7 +137,7 @@ export class FichaFormFacade {
 	});
 
 	// #region Familia y modo vacacional (xrepo-131)
-	/** Periodo VERANO (lo elige la persona con el selector de periodo; la detección por fecha es de una fase posterior). */
+	/** Periodo VERANO (lo elige la persona con el selector de periodo; en una ficha nueva se preselecciona por fecha). */
 	readonly esVerano = computed(() => this.model().periodo === 'VERANO');
 	/** Ficha reducida del verano: solo lo que se pide en mostrador. `mostrarCompleta()` la expande. */
 	readonly modoVacacional = computed(() => this.esVerano() && !this.mostrarFichaCompleta());
@@ -140,7 +158,49 @@ export class FichaFormFacade {
 	});
 	// #endregion
 
+	// #region Periodo sugerido, teléfonos ligados, pasos y resumen (xrepo-131 F4)
+	/** Última respuesta de `periodo-vigente` (`null` si no se pidió, falló o tardó). Solo informativa. */
+	readonly periodoSugerido = signal<FichaPeriodoVigente | null>(null);
+	private periodoBase: FichaPeriodo = 'REGULAR';
+	/** Cada carga o ficha nueva la incrementa: una respuesta tardía de una ficha anterior se ignora. */
+	private generacion = 0;
+	private destruido = false;
+
+	private readonly estadoLigado = signal<EstadoLigado>(estadoLigadoInicial());
+	/** De quién viene el valor actual de cada campo ligado: `'Madre'`, `'Padre'`, `'Apoderado'` o `null` (escrito a mano o sin vínculo). */
+	readonly vinculos = computed<Readonly<Record<CampoLigado, VinculoPersona | null>>>(() => vinculosDe(this.model(), this.estadoLigado()));
+	readonly telefonoVinculadoA = computed(() => this.vinculos().telefono);
+	readonly telefonoEmergenciaVinculadoA = computed(() => this.vinculos().telefonoEmergencia);
+	readonly preguntarPorVinculadoA = computed(() => this.vinculos().preguntarPor);
+
+	private readonly pasoElegido = signal<PasoId>(PASO_INICIAL);
+	/** Qué falta, por paso, con totales («Faltan 3 esenciales») y el siguiente dato esencial. */
+	readonly resumen = computed<ResumenFicha>(() => resumenDeFicha(this.model(), { vacacional: this.modoVacacional() }));
+	/** Pasos que se muestran, con su estado (`vacio` / `incompleto` / `completo`). */
+	readonly pasosVisibles = computed<PasoInfo[]>(() => this.resumen().grupos.map((g) => ({ id: g.paso, etiqueta: g.etiqueta, estado: g.estado })));
+	/** Paso abierto. Si ya no existe (se apagó un familiar) es `alumno`. */
+	readonly pasoActual = computed<PasoId>(() =>
+		pasoValido(
+			this.pasoElegido(),
+			this.pasosVisibles().map((p) => p.id),
+		),
+	);
+	readonly haySiguientePaso = computed(() => pasoVecino(this.pasoActual(), this.pasosVisibles().map((p) => p.id), 1) !== null);
+	readonly hayPasoAnterior = computed(() => pasoVecino(this.pasoActual(), this.pasosVisibles().map((p) => p.id), -1) !== null);
+	// #endregion
+
 	constructor() {
+		this.destroyRef.onDestroy(() => (this.destruido = true));
+		// Teléfonos ligados: sigue a la familia mientras la persona no los toque. Devuelve los mismos objetos si no hay nada
+		// que cambiar, así que no hay bucle. Una ficha de solo lectura no se toca.
+		effect(() => {
+			const actual = this.model();
+			if (this.soloLectura()) return;
+			const estado = untracked(this.estadoLigado);
+			const r = aplicarSugerencias(actual, estado);
+			if (r.estado !== estado) this.estadoLigado.set(r.estado);
+			if (r.ficha !== actual) this.model.set(r.ficha);
+		});
 		// INV-PG34: el domicilio del alumno es la fuente; quien vive con él lo copia. Devuelve el mismo objeto si no hay
 		// cambio, así que no hay bucle. Una ficha de solo lectura no se toca.
 		effect(() => {
@@ -185,11 +245,60 @@ export class FichaFormFacade {
 	}
 	// #endregion
 
+	// #region Pasos
+	/** Ir a cualquier paso visible, sin orden obligatorio. Un paso que no existe se ignora. */
+	irAPaso(paso: PasoId): void {
+		if (this.pasosVisibles().some((p) => p.id === paso)) this.pasoElegido.set(paso);
+	}
+
+	siguientePaso(): void {
+		const siguiente = pasoVecino(this.pasoActual(), this.pasosVisibles().map((p) => p.id), 1);
+		if (siguiente !== null) this.pasoElegido.set(siguiente);
+	}
+
+	pasoAnterior(): void {
+		const anterior = pasoVecino(this.pasoActual(), this.pasosVisibles().map((p) => p.id), -1);
+		if (anterior !== null) this.pasoElegido.set(anterior);
+	}
+
+	/** Lleva al paso del primer dato esencial que falta y lo devuelve (para enfocar su campo); `null` si no falta ninguno. */
+	irAlSiguienteEsencial() {
+		const item = this.resumen().siguienteEsencial;
+		if (item !== null) this.irAPaso(item.paso);
+		return item;
+	}
+	// #endregion
+
 	// #region Carga
 	iniciarNueva(): void {
 		this.aplicar(null, fichaVacia(new Date()));
 		this.cargarGrados();
 		this.cargarSedes();
+		void this.sugerirPeriodo();
+	}
+
+	/**
+	 * Pide el periodo vigente y lo preselecciona en la ficha nueva. Silencioso: si falla, tarda o el BE aún no lo tiene, la
+	 * ficha sigue en «Regular». No pisa lo que la persona ya cambió ni una ficha distinta que se abrió mientras tanto.
+	 */
+	private async sugerirPeriodo(): Promise<void> {
+		const generacion = this.generacion;
+		let vigente: FichaPeriodoVigente;
+		try {
+			vigente = await firstValueFrom(this.api.periodoVigente().pipe(timeout(PERIODO_VIGENTE_TIMEOUT_MS)));
+		} catch {
+			return;
+		}
+		const valido = vigente?.periodo === 'VERANO' || vigente?.periodo === 'REGULAR';
+		if (!valido || this.destruido || generacion !== this.generacion || !this.esNueva()) return;
+		this.periodoSugerido.set(vigente);
+		if (vigente.periodo === this.model().periodo || this.model().periodo !== this.periodoBase) return;
+		// Si la persona ya escribió algo, la pantalla no cambia sola de modo (Regular ↔ Verano oculta pasos): queda la sugerencia.
+		if (this.haySinGuardar()) return;
+		this.periodoBase = vigente.periodo;
+		this.model.update((m) => ({ ...m, periodo: vigente.periodo }));
+		// Preseleccionar no es una edición de la persona: una ficha intacta sigue sin «cambios sin guardar».
+		this.base.set(JSON.stringify(this.model()));
 	}
 
 	async cargar(id: number): Promise<void> {
@@ -347,6 +456,12 @@ export class FichaFormFacade {
 	private aplicar(detalle: FichaDetalle | null, cargados: FichaForm): void {
 		// Se sincroniza el domicilio ANTES de fijar la base: una ficha cargada no debe nacer con «cambios sin guardar».
 		const valores = sincronizarDomicilio(cargados);
+		this.generacion++;
+		this.periodoBase = valores.periodo;
+		this.periodoSugerido.set(null);
+		this.pasoElegido.set(PASO_INICIAL);
+		// Una ficha guardada no se pisa: los teléfonos solo siguen a la familia si ya coinciden con ella.
+		this.estadoLigado.set(detalle === null ? estadoLigadoInicial() : estadoLigadoDeFichaGuardada(valores));
 		this.detalle.set(detalle);
 		this.model.set(valores);
 		this.base.set(JSON.stringify(valores));

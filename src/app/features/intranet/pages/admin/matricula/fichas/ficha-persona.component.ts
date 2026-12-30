@@ -31,7 +31,6 @@ const CAMPOS_DESPUES: readonly CampoTexto[] = [
 	{ key: 'estadoCivil' },
 	{ key: 'religion' },
 	{ key: 'gradoInstruccion' },
-	{ key: 'ocupacion' },
 ];
 
 /** Domicilio propio de la persona: solo se edita aquí si NO vive con el alumno (si vive con él, copia el del alumno). */
@@ -45,6 +44,7 @@ const CAMPOS_DOMICILIO: readonly CampoTexto[] = [
 const CAMPOS_ORIGEN: readonly CampoTexto[] = [{ key: 'paisNacimiento' }, { key: 'nacionalidad' }];
 
 const CAMPOS_LABORALES: readonly CampoTexto[] = [
+	{ key: 'ocupacion' },
 	{ key: 'laboralCentro' },
 	{ key: 'laboralCargo' },
 	{ key: 'laboralDireccion' },

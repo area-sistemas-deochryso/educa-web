@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FichaDetalle } from '@data/models';
-import { COLEGIO_PROCEDENCIA_POR_DEFECTO, OPCIONES_MEDIO_PAGO, fichaDesdeDetalle, fichaVacia } from './ficha-form.model';
+import { COLEGIO_PROCEDENCIA_POR_DEFECTO, OPCIONES_MEDIO_PAGO, OPCIONES_PERIODO_FICHA, fichaDesdeDetalle, fichaVacia } from './ficha-form.model';
 
 const hoy = new Date(2026, 11, 2, 15, 40);
 
 describe('ficha-form.model', () => {
+	it('el selector de periodo dice solo «Regular» y «Verano», sin meses', () => {
+		expect(OPCIONES_PERIODO_FICHA).toEqual([
+			{ valor: 'REGULAR', etiqueta: 'Regular' },
+			{ valor: 'VERANO', etiqueta: 'Verano' },
+		]);
+	});
+
+	it('una ficha nueva parte en periodo «Regular»', () => {
+		expect(fichaVacia(hoy).periodo).toBe('REGULAR');
+	});
+
 	describe('fichaVacia (ficha nueva)', () => {
 		it('el colegio de procedencia parte en «Educa»', () => {
 			expect(fichaVacia(hoy).colegioProcedencia).toBe(COLEGIO_PROCEDENCIA_POR_DEFECTO);

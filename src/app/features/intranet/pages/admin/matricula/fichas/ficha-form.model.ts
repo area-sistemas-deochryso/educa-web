@@ -53,7 +53,7 @@ export type FamiliaresActivos = Readonly<Record<'padre' | 'madre' | 'apoderado',
 
 export interface FichaForm {
 	anio: number | null;
-	/** Verano (enero-febrero) o regular (marzo-diciembre): una ficha por alumno, año y periodo (INV-PG27). */
+	/** Regular o verano: una ficha por alumno, año y periodo (INV-PG27). */
 	periodo: FichaPeriodo;
 	/** `null` = sin sede aún; en una ficha de postulante la sede se puede completar al promover. */
 	sedeId: number | null;
@@ -131,6 +131,12 @@ export type CampoTextoPersona = (typeof CAMPOS_TEXTO_PERSONA)[number];
 
 /** Valor por defecto del colegio de procedencia en una ficha nueva: casi siempre el alumno viene del mismo colegio. */
 export const COLEGIO_PROCEDENCIA_POR_DEFECTO = 'Educa';
+
+/** Periodos de la ficha, como los ve la persona: solo el nombre (ya sabe a qué meses corresponde cada uno). */
+export const OPCIONES_PERIODO_FICHA: readonly { valor: FichaPeriodo; etiqueta: string }[] = [
+	{ valor: 'REGULAR', etiqueta: 'Regular' },
+	{ valor: 'VERANO', etiqueta: 'Verano' },
+];
 
 /** Medios de pago de la inscripción, en el orden en que se muestran. */
 export const OPCIONES_MEDIO_PAGO: readonly { valor: FichaMedioPago; etiqueta: string }[] = [

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { FichaDetalle, GuardarFichaResultado, PersonaFichaDetalle, PersonaPorDocumento } from '@data/models';
@@ -486,6 +486,242 @@ describe('FichaFormFacade', () => {
 					expect.objectContaining({ periodo: 'VERANO', documentoNumero: '12345678', telefono: '999', medioPago: 'EFECTIVO', colegioProcedencia: 'Educa', padre: null }),
 				);
 			});
+		});
+	});
+});
+
+describe('FichaFormFacade — periodo, teléfonos ligados y pasos (xrepo-131 F4)', () => {
+	beforeEach(() => TestBed.resetTestingModule());
+
+	const esperar = () => new Promise<void>((r) => setTimeout(r, 0));
+	const vigente = (periodo: 'VERANO' | 'REGULAR') => ({ periodo, hoy: '2027-01-10', inicioVerano: '2027-01-05', finVerano: '2027-02-06' });
+
+	describe('periodo vigente', () => {
+		it('una ficha nueva preselecciona VERANO, sin marcar cambios sin guardar', async () => {
+			const facade = crear({ periodoVigente: () => of(vigente('VERANO')) });
+			await esperar();
+
+			expect(facade.model().periodo).toBe('VERANO');
+			expect(facade.periodoSugerido()?.periodo).toBe('VERANO');
+			expect(facade.haySinGuardar()).toBe(false);
+		});
+
+		it('REGULAR deja la ficha como está', async () => {
+			const facade = crear({ periodoVigente: () => of(vigente('REGULAR')) });
+			await esperar();
+
+			expect(facade.model().periodo).toBe('REGULAR');
+		});
+
+		it('si el servidor falla o aún no tiene el endpoint, cae a REGULAR en silencio', async () => {
+			const facade = crear({ periodoVigente: () => throwError(() => ({ status: 404 })) });
+			await esperar();
+
+			expect(facade.model().periodo).toBe('REGULAR');
+			expect(facade.periodoSugerido()).toBeNull();
+			expect(facade.errorGuardado()).toBeNull();
+		});
+
+		it('si la respuesta llega con un valor desconocido, se ignora', async () => {
+			const facade = crear({ periodoVigente: () => of({ ...vigente('VERANO'), periodo: 'OTRO' }) });
+			await esperar();
+
+			expect(facade.model().periodo).toBe('REGULAR');
+		});
+
+		it('no pisa lo que la persona ya eligió mientras esperaba', async () => {
+			const respuesta = new Subject<ReturnType<typeof vigente>>();
+			const facade = crear({ periodoVigente: () => respuesta });
+			facade.model.update((m) => ({ ...m, periodo: 'VERANO', nombres: 'Lucía' }));
+			respuesta.next(vigente('REGULAR'));
+			await esperar();
+
+			expect(facade.model().periodo).toBe('VERANO');
+		});
+
+		it('una respuesta tardía no toca otra ficha que se abrió mientras tanto', async () => {
+			const respuesta = new Subject<ReturnType<typeof vigente>>();
+			const facade = crear({ periodoVigente: () => respuesta, detalle: () => of(detalle({ periodo: 'REGULAR' })) });
+			await facade.cargar(5);
+			respuesta.next(vigente('VERANO'));
+			await esperar();
+
+			expect(facade.model().periodo).toBe('REGULAR');
+		});
+
+		it('abrir una ficha guardada no pide el periodo', async () => {
+			const periodoVigente = vi.fn(() => of(vigente('VERANO')));
+			const facade = crear({ periodoVigente, detalle: () => of(detalle({ periodo: 'REGULAR' })) });
+			periodoVigente.mockClear();
+			await facade.cargar(5);
+			await esperar();
+
+			expect(periodoVigente).not.toHaveBeenCalled();
+		});
+
+		it('las dos opciones siguen siendo elegibles: se puede volver a REGULAR y guardar', async () => {
+			const crearApi = vi.fn((_p: unknown) => of(resultado()));
+			const facade = crear({ periodoVigente: () => of(vigente('VERANO')), crear: crearApi });
+			await esperar();
+			facade.model.update((m) => ({ ...m, periodo: 'REGULAR', nombres: 'Lucía', apellidoPaterno: 'Rojas' }));
+
+			await facade.guardar();
+
+			expect(crearApi).toHaveBeenCalledWith(expect.objectContaining({ periodo: 'REGULAR' }));
+		});
+	});
+
+	describe('teléfonos ligados', () => {
+		const madreConTelefono = (facade: FichaFormFacade, telefono: string): void =>
+			facade.model.update((m) => ({ ...m, madre: { ...m.madre, nombres: 'Rosa', telefono } }));
+
+		it('el teléfono del alumno sigue al de con quien vive, y avisa a quién', () => {
+			const facade = crear({});
+			facade.fijarFamiliar('madre', true);
+			madreConTelefono(facade, '988');
+			facade.elegirViveCon('MADRE');
+			TestBed.tick();
+
+			expect(facade.model().telefono).toBe('988');
+			expect(facade.telefonoVinculadoA()).toBe('Madre');
+
+			madreConTelefono(facade, '955');
+			TestBed.tick();
+
+			expect(facade.model().telefono).toBe('955');
+		});
+
+		it('el teléfono de emergencia y «Preguntar por» salen del responsable económico', () => {
+			const facade = crear({});
+			facade.fijarFamiliar('padre', true);
+			facade.model.update((m) => ({ ...m, padre: { ...m.padre, telefono: '977' } }));
+			facade.elegirResponsable('PADRE');
+			TestBed.tick();
+
+			expect(facade.model()).toMatchObject({ telefonoEmergencia: '977', preguntarPor: 'Papá' });
+			expect(facade.vinculos()).toEqual({ telefono: null, telefonoEmergencia: 'Padre', preguntarPor: 'Padre' });
+		});
+
+		it('lo escrito a mano deja de seguir a la familia', () => {
+			const facade = crear({});
+			facade.fijarFamiliar('madre', true);
+			madreConTelefono(facade, '988');
+			facade.elegirViveCon('MADRE');
+			TestBed.tick();
+			facade.model.update((m) => ({ ...m, telefono: '911' }));
+			TestBed.tick();
+			madreConTelefono(facade, '955');
+			TestBed.tick();
+
+			expect(facade.model().telefono).toBe('911');
+			expect(facade.telefonoVinculadoA()).toBeNull();
+		});
+
+		it('abrir una ficha guardada no escribe nada ni marca cambios sin guardar', async () => {
+			const facade = crear({ detalle: () => of(detalle({ viveConRol: 'MADRE', madre: { ...madreGuardada, telefono: '988000111' } })) });
+			await facade.cargar(5);
+			TestBed.tick();
+
+			expect(facade.model().telefono).toBe('');
+			expect(facade.haySinGuardar()).toBe(false);
+		});
+
+		it('en una ficha guardada cuyo teléfono ya era el de la madre, lo sigue', async () => {
+			const facade = crear({ detalle: () => of(detalle({ viveConRol: 'MADRE', telefono: '988000111', madre: { ...madreGuardada, telefono: '988000111' } })) });
+			await facade.cargar(5);
+			TestBed.tick();
+			expect(facade.telefonoVinculadoA()).toBe('Madre');
+
+			madreConTelefono(facade, '955000111');
+			TestBed.tick();
+
+			expect(facade.model().telefono).toBe('955000111');
+		});
+	});
+
+	describe('pasos y resumen', () => {
+		it('parte en «alumno» con los pasos sin familiares', () => {
+			const facade = crear({});
+
+			expect(facade.pasoActual()).toBe('alumno');
+			expect(facade.pasosVisibles().map((p) => p.id)).toEqual(['alumno', 'inscripcion', 'mas']);
+			expect(facade.hayPasoAnterior()).toBe(false);
+		});
+
+		it('se puede ir a cualquier paso sin completar el anterior; uno inexistente se ignora', () => {
+			const facade = crear({});
+
+			facade.irAPaso('mas');
+			expect(facade.pasoActual()).toBe('mas');
+
+			facade.irAPaso('madre');
+			expect(facade.pasoActual()).toBe('mas');
+		});
+
+		it('activar a un familiar agrega su paso; apagarlo estando en él vuelve a «alumno»', () => {
+			const facade = crear({});
+			facade.fijarFamiliar('padre', true);
+			facade.irAPaso('padre');
+			expect(facade.pasoActual()).toBe('padre');
+			expect(facade.pasosVisibles().map((p) => p.id)).toEqual(['alumno', 'padre', 'inscripcion', 'mas']);
+
+			facade.fijarFamiliar('padre', false);
+
+			expect(facade.pasoActual()).toBe('alumno');
+		});
+
+		it('siguiente y anterior recorren los pasos visibles', () => {
+			const facade = crear({});
+
+			facade.siguientePaso();
+			expect(facade.pasoActual()).toBe('inscripcion');
+			expect(facade.haySiguientePaso()).toBe(true);
+			facade.siguientePaso();
+			facade.siguientePaso();
+			expect(facade.pasoActual()).toBe('mas');
+			expect(facade.haySiguientePaso()).toBe(false);
+			facade.pasoAnterior();
+			expect(facade.pasoActual()).toBe('inscripcion');
+		});
+
+		it('el modo vacacional deja solo «alumno» e «inscripción»', () => {
+			const facade = crear({});
+			facade.irAPaso('mas');
+			facade.model.update((m) => ({ ...m, periodo: 'VERANO' }));
+
+			expect(facade.pasosVisibles().map((p) => p.id)).toEqual(['alumno', 'inscripcion']);
+			expect(facade.pasoActual()).toBe('alumno');
+
+			facade.mostrarCompleta();
+			expect(facade.pasosVisibles().map((p) => p.id)).toContain('mas');
+		});
+
+		it('abrir otra ficha reinicia el paso', async () => {
+			const facade = crear({ detalle: () => of(detalle()) });
+			facade.irAPaso('mas');
+
+			await facade.cargar(5);
+
+			expect(facade.pasoActual()).toBe('alumno');
+		});
+
+		it('el resumen cuenta los esenciales y se actualiza al escribir', () => {
+			const facade = crear({});
+			expect(facade.resumen().totales.texto).toBe('Faltan 5 esenciales');
+
+			facade.model.update((m) => ({ ...m, documentoNumero: '12345678', gradoId: 1 }));
+
+			expect(facade.resumen().totales.texto).toBe('Faltan 3 esenciales');
+			expect(facade.resumen().siguienteEsencial?.campo).toBe('sedeId');
+			expect(facade.irAlSiguienteEsencial()?.paso).toBe('alumno');
+		});
+
+		it('el estado de cada paso aparece en pasosVisibles', () => {
+			const facade = crear({});
+			facade.model.update((m) => ({ ...m, nombres: 'Lucía' }));
+
+			expect(facade.pasosVisibles().find((p) => p.id === 'alumno')?.estado).toBe('incompleto');
+			expect(facade.pasosVisibles().find((p) => p.id === 'inscripcion')?.estado).toBe('vacio');
 		});
 	});
 });

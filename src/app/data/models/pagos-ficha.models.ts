@@ -58,6 +58,19 @@ export const FICHA_PERIODO = {
 } as const;
 export type FichaPeriodo = (typeof FICHA_PERIODO)[keyof typeof FICHA_PERIODO];
 
+/**
+ * Periodo sugerido para una ficha nueva (`GET api/pagos/fichas/periodo-vigente`, xrepo-131). Es solo una sugerencia:
+ * no impide guardar una ficha de ningún periodo en ninguna fecha (INV-PG27). Las fechas son `YYYY-MM-DD` (hora de Perú).
+ */
+export interface FichaPeriodoVigente {
+	periodo: FichaPeriodo;
+	hoy: string;
+	/** Inicio de la ventana de verano del año de `hoy`. */
+	inicioVerano: string;
+	/** Fin de la ventana de verano del año de `hoy` (incluido). */
+	finVerano: string;
+}
+
 /** Estado de la firma en pantalla (xrepo-125 F8, INV-PG28). */
 export const FICHA_FIRMA_ESTADO = {
 	Firmada: 'FIRMADA',

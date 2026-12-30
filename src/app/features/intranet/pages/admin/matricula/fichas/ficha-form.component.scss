@@ -226,3 +226,117 @@
 		@include pagos.touch-input;
 	}
 }
+
+// #region Pasos (xrepo-131 F4): pestañas sin orden obligatorio, de 44 px, con estado en texto e icono.
+.pasos {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.paso {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.75rem;
+	padding: 0 0.875rem;
+	border: 1px solid var(--surface-400);
+	border-radius: var(--border-radius, 6px);
+	background: transparent;
+	color: var(--text-color);
+	font: inherit;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	cursor: pointer;
+
+	&[aria-selected='true'] {
+		border-color: var(--primary-color);
+		background: color-mix(in srgb, var(--primary-color) 15%, transparent);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+
+	&__estado {
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--text-color-secondary);
+	}
+
+	&[data-estado='completo'] i {
+		color: var(--green-700, #15803d);
+	}
+
+	&[data-estado='incompleto'] i {
+		color: var(--orange-700, #b45309);
+	}
+}
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: 1.5rem;
+}
+
+.seccion__cuerpo {
+	display: flex;
+	flex-direction: column;
+	gap: 0.875rem;
+}
+
+.pie-paso {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0.75rem;
+
+	&__boton {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		padding: 0 1.25rem;
+		border: 1px solid var(--surface-400);
+		border-radius: var(--border-radius, 6px);
+		background: transparent;
+		color: var(--text-color);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+
+		&--siguiente {
+			margin-left: auto;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--primary-color);
+			outline-offset: 2px;
+		}
+	}
+}
+
+// «Mostrar ficha completa» / «Volver a la ficha reducida»: botón de 44 px, no depende de hover.
+.boton-completa {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	align-self: flex-start;
+	min-height: 2.75rem;
+	padding: 0 1.25rem;
+	border: 1px solid var(--primary-color);
+	border-radius: var(--border-radius, 6px);
+	background: transparent;
+	color: var(--primary-text-color, #0c7da0);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: 2px solid var(--primary-color);
+		outline-offset: 2px;
+	}
+}
+// #endregion

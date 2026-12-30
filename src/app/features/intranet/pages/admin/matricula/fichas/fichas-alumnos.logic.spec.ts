@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { aniosAlumnos, estadoDeFila, mensajeDeErrorAbrir, verboDeFila } from './fichas-alumnos.logic';
+import { OPCIONES_PERIODO, aniosAlumnos, estadoDeFila, mensajeDeErrorAbrir, verboDeFila } from './fichas-alumnos.logic';
 
 describe('fichas-alumnos.logic', () => {
+	it('el filtro de periodo dice solo «Regular» y «Verano»', () => {
+		expect(OPCIONES_PERIODO.map((o) => o.etiqueta)).toEqual(['Regular', 'Verano']);
+	});
+
 	describe('estadoDeFila', () => {
 		it('sin ficha abierta no hay firma que mostrar', () => {
 			expect(estadoDeFila({ fichaId: null, firmaEstado: null })).toEqual({ etiqueta: 'Sin ficha', severidad: 'secondary' });

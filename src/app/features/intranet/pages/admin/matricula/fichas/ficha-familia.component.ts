@@ -30,7 +30,7 @@ const ETIQUETA_VIVE_CON: Readonly<Record<FichaViveConRol, string>> = {
 	imports: [FichaOpcionesComponent],
 	template: `
 		<div class="familia">
-			<div class="familia__fila">
+			<div class="familia__fila" data-campo="familiaresActivos">
 				<span id="familia-cuenta-con-label" class="familia__etiqueta">Cuenta con</span>
 				<app-ficha-opciones
 					etiquetaId="familia-cuenta-con-label"
@@ -42,7 +42,7 @@ const ETIQUETA_VIVE_CON: Readonly<Record<FichaViveConRol, string>> = {
 				/>
 			</div>
 
-			<div class="familia__fila">
+			<div class="familia__fila" data-campo="viveConRol">
 				<span id="familia-vive-con-label" class="familia__etiqueta">Vive con</span>
 				@if (opcionesViveCon().length > 0) {
 					<app-ficha-opciones

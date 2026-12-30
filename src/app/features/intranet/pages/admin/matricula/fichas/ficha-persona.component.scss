@@ -189,7 +189,7 @@
 	border: 1px solid var(--primary-color);
 	border-radius: var(--border-radius, 6px);
 	background: transparent;
-	color: var(--primary-color);
+	color: var(--primary-text-color, #0c7da0);
 	font: inherit;
 	font-weight: 600;
 	cursor: pointer;
@@ -198,4 +198,10 @@
 		outline: 2px solid var(--primary-color);
 		outline-offset: 2px;
 	}
+}
+
+// Leyenda de un campo ligado a otra persona («Mismo número que la madre»): texto, no solo color.
+.vinculo {
+	color: var(--blue-700, #1d4ed8);
+	font-weight: 600;
 }

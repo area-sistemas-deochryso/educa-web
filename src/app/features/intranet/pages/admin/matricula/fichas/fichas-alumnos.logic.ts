@@ -24,8 +24,8 @@ export interface OpcionPeriodo {
 }
 
 export const OPCIONES_PERIODO: OpcionPeriodo[] = [
-	{ valor: FICHA_PERIODO.Regular, etiqueta: 'Regular (marzo a diciembre)' },
-	{ valor: FICHA_PERIODO.Verano, etiqueta: 'Verano (enero y febrero)' },
+	{ valor: FICHA_PERIODO.Regular, etiqueta: 'Regular' },
+	{ valor: FICHA_PERIODO.Verano, etiqueta: 'Verano' },
 ];
 
 /** Años ofrecidos: el siguiente (la inscripción se llena a fines del año anterior), el actual y el anterior. */

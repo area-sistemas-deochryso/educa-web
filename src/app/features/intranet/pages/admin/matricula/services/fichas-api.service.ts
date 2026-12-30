@@ -16,6 +16,7 @@ import type {
 	FichaFirmanteRol,
 	FichaLista,
 	FichaPeriodo,
+	FichaPeriodoVigente,
 	GuardarFichaPayload,
 	GuardarFichaResultado,
 	PersonaPorDocumento,
@@ -39,6 +40,14 @@ const SIN_TOAST = { headers: new HttpHeaders({ 'X-Skip-Error-Toast': 'true' }) }
 export class FichasApiService {
 	private readonly http = inject(HttpClient);
 	private readonly apiUrl = `${environment.apiUrl}/api/pagos/fichas`;
+
+	/**
+	 * Periodo sugerido para una ficha nueva según la fecha de hoy (ventana de verano configurada en el servidor). No
+	 * bloquea nada: quien llama cae a `REGULAR` si falla o tarda.
+	 */
+	periodoVigente(): Observable<FichaPeriodoVigente> {
+		return this.http.get<FichaPeriodoVigente>(`${this.apiUrl}/periodo-vigente`, SIN_TOAST);
+	}
 
 	/** Lista paginada (`pageSize` máx. 100). `buscar`: 8 dígitos = DNI exacto; otro texto = nombre. */
 	listar(filtros: FichaFiltros): Observable<FichaLista> {

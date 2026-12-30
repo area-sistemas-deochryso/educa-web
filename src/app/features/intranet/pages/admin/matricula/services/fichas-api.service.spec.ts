@@ -40,6 +40,15 @@ describe('FichasApiService', () => {
 		req.flush({});
 	});
 
+	it('pide el periodo vigente sin parámetros ni toast de error', () => {
+		service.periodoVigente().subscribe();
+		const req = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/periodo-vigente'));
+		expect(req.request.method).toBe('GET');
+		expect(req.request.params.keys()).toEqual([]);
+		expect(req.request.headers.get('X-Skip-Error-Toast')).toBe('true');
+		req.flush({ periodo: 'VERANO', hoy: '2027-01-10', inicioVerano: '2027-01-05', finVerano: '2027-02-06' });
+	});
+
 	it('pide el detalle por id', () => {
 		service.detalle(9).subscribe();
 		const req = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/9'));

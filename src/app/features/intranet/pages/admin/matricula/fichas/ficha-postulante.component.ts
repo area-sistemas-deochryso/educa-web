@@ -1,11 +1,12 @@
 // #region Imports
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { FormField, type FieldTree } from '@angular/forms/signals';
 
 import { EduCheckbox, EduDatePicker, EduInputText, EduSelect, EduSelectButton, EduTextarea } from '@edu-ui';
 import type { FichaMedioPago, SedeFicha } from '@data/models';
-import { OPCIONES_MEDIO_PAGO, type FichaForm } from './ficha-form.model';
+import { OPCIONES_MEDIO_PAGO, OPCIONES_PERIODO_FICHA, type FichaForm } from './ficha-form.model';
+import type { CampoLigado, VinculoPersona } from './ficha-form.telefonos';
 import type { ErroresFicha } from './ficha-form.validation';
 import type { OpcionGrado } from './ficha-form.facade';
 import { FichaOpcionesComponent } from './ficha-opciones.component';
@@ -26,15 +27,20 @@ const NOMBRES: readonly CampoTexto[] = [
 ];
 
 const TELEFONOS: readonly CampoTexto[] = [
-	{ key: 'telefono', etiqueta: 'Teléfono', inputmode: 'tel', type: 'tel' },
+	{ key: 'telefono', etiqueta: 'Teléfono del alumno', inputmode: 'tel', type: 'tel' },
 	{ key: 'telefonoEmergencia', etiqueta: 'Teléfono de emergencia', inputmode: 'tel', type: 'tel' },
 ];
 
-/** Lo que se pregunta en mostrador además de lo anterior; el colegio de procedencia parte en «Educa» en una ficha nueva. */
-const FRECUENTES: readonly CampoTexto[] = [
-	{ key: 'preguntarPor', etiqueta: 'Preguntar por' },
-	{ key: 'colegioProcedencia', etiqueta: 'Colegio de procedencia' },
-];
+/** Se pregunta en mostrador solo con la ficha completa. */
+const PREGUNTAR_POR: CampoTexto = { key: 'preguntarPor', etiqueta: 'Preguntar por' };
+
+/** El colegio de procedencia parte en «Educa» en una ficha nueva. */
+const COLEGIO: CampoTexto = { key: 'colegioProcedencia', etiqueta: 'Colegio de procedencia' };
+
+const ARTICULO: Readonly<Record<VinculoPersona, string>> = { Madre: 'la madre', Padre: 'el padre', Apoderado: 'el apoderado' };
+
+/** Qué parte de los datos del alumno se pinta; el padre arma el paso con varias instancias. */
+export type ParteAlumno = 'esenciales' | 'telefonos' | 'domicilio' | 'inscripcion' | 'mas';
 
 /** Domicilio del alumno: la única fuente; quien vive con él lo copia (INV-PG34). */
 const DOMICILIO: readonly CampoTexto[] = [
@@ -44,7 +50,7 @@ const DOMICILIO: readonly CampoTexto[] = [
 	{ key: 'distrito', etiqueta: 'Distrito' },
 ];
 
-/** «Más datos»: plegado, se llena con más calma. */
+/** Paso «Más datos»: se llena con más calma. */
 const MAS_DATOS: readonly CampoTexto[] = [
 	{ key: 'paisNacimiento', etiqueta: 'País de nacimiento' },
 	{ key: 'nacionalidad', etiqueta: 'Nacionalidad' },
@@ -57,10 +63,7 @@ const TIPOS_DOCUMENTO = [
 	{ valor: 'OTRO', etiqueta: 'Otro' },
 ];
 
-const PERIODOS = [
-	{ valor: 'REGULAR', etiqueta: 'Regular (marzo a diciembre)' },
-	{ valor: 'VERANO', etiqueta: 'Verano (enero y febrero)' },
-];
+const PERIODOS = [...OPCIONES_PERIODO_FICHA];
 
 const SEXOS = [
 	{ valor: 'M', etiqueta: 'Masculino' },
@@ -68,9 +71,9 @@ const SEXOS = [
 ];
 
 /**
- * Sección «Postulante» de la ficha. Presentacional: recibe el árbol de campos y las opciones. En modo vacacional
- * (`reducido`) muestra solo lo que se pide en mostrador y un botón «Mostrar ficha completa»; los campos ocultos no se
- * borran (solo no se pintan).
+ * Datos del alumno, por partes (`parte`) para que el paso «Alumno» intercale la familia entre ellas. Presentacional:
+ * recibe el árbol de campos y las opciones. En modo vacacional (`reducido`) muestra solo lo que se pide en mostrador;
+ * los campos ocultos no se borran (solo no se pintan).
  */
 @Component({
 	selector: 'app-ficha-postulante',
@@ -82,6 +85,9 @@ const SEXOS = [
 })
 export class FichaPostulanteComponent {
 	readonly campos = input.required<FieldTree<FichaForm>>();
+	readonly parte = input<ParteAlumno>('esenciales');
+	/** De quién sale cada campo que sigue a la familia; `null` = escrito a mano. */
+	readonly vinculos = input<Readonly<Record<CampoLigado, VinculoPersona | null>>>({ telefono: null, telefonoEmergencia: null, preguntarPor: null });
 
 	/** Control de un campo de texto: método tipado porque la plantilla de campo recibe la clave como `any`. */
 	control(clave: CampoTexto['key']): FieldTree<FichaForm>[CampoTexto['key']] {
@@ -96,15 +102,10 @@ export class FichaPostulanteComponent {
 	readonly tieneNecesidad = input(false);
 	/** Modo vacacional: formulario reducido. */
 	readonly reducido = input(false);
-	/** El periodo es verano: se ofrece volver a la versión reducida cuando se expandió. */
-	readonly esVerano = input(false);
-
-	readonly mostrarCompleta = output();
-	readonly ocultarCompleta = output();
 
 	protected readonly nombres = NOMBRES;
-	protected readonly telefonos = TELEFONOS;
-	protected readonly frecuentes = FRECUENTES;
+	protected readonly telefonos = computed(() => (this.reducido() ? TELEFONOS : [...TELEFONOS, PREGUNTAR_POR]));
+	protected readonly colegio = COLEGIO;
 	protected readonly domicilio = DOMICILIO;
 	protected readonly masDatos = MAS_DATOS;
 	protected readonly tiposDocumento = TIPOS_DOCUMENTO;
@@ -118,6 +119,26 @@ export class FichaPostulanteComponent {
 
 	protected error(key: string): string | null {
 		return this.errores()[`postulante.${key}`] ?? null;
+	}
+
+	/** «Mismo número que la madre» / «Sugerido desde el padre»; `null` si el campo no está ligado a nadie. */
+	protected leyenda(key: string): string | null {
+		if (key !== 'telefono' && key !== 'telefonoEmergencia' && key !== 'preguntarPor') return null;
+		const vinculo = this.vinculos()[key];
+		if (vinculo === null) return null;
+		return key === 'preguntarPor'
+			? `Sugerido desde ${ARTICULO[vinculo]}. Escribe otro nombre si es distinto.`
+			: `Mismo número que ${ARTICULO[vinculo]}. Escribe otro número si es distinto.`;
+	}
+
+	protected descripcion(key: string): string | null {
+		const ids = [this.error(key) ? `postulante-${key}-error` : null, this.leyenda(key) ? `postulante-${key}-vinculo` : null].filter(Boolean);
+		return ids.length > 0 ? ids.join(' ') : null;
+	}
+
+	/** Con el campo ligado, al tocarlo se selecciona todo: escribir encima reemplaza el número sugerido. */
+	protected seleccionarSiVinculado(evento: Event, key: string): void {
+		if (this.leyenda(key) !== null) (evento.target as HTMLInputElement).select();
 	}
 
 	/** Tocar el medio activo lo quita (el método de pago es opcional). Respeta el solo-lectura del formulario. */
