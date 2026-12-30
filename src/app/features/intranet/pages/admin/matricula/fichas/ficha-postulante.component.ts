@@ -1,10 +1,11 @@
 // #region Imports
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormField, type FieldTree } from '@angular/forms/signals';
 
 import { EduCheckbox, EduDatePicker, EduInputText, EduSelect, EduSelectButton, EduTextarea } from '@edu-ui';
 import type { FichaMedioPago, SedeFicha } from '@data/models';
+import type { CampoDni } from './ficha-dni.logic';
 import { OPCIONES_MEDIO_PAGO, OPCIONES_PERIODO_FICHA, type FichaForm } from './ficha-form.model';
 import type { CampoLigado, VinculoPersona } from './ficha-form.telefonos';
 import type { ErroresFicha } from './ficha-form.validation';
@@ -103,6 +104,14 @@ export class FichaPostulanteComponent {
 	readonly tieneNecesidad = input(false);
 	/** Modo vacacional: formulario reducido. */
 	readonly reducido = input(false);
+	/** Ficha de solo consulta: no se ofrece «Corregir». */
+	readonly soloLectura = input(false);
+	/** Nombres y apellidos verificados por la consulta de DNI (xrepo-130): no se editan hasta «Corregir». */
+	readonly bloqueados = input<ReadonlySet<CampoDni>>(new Set<CampoDni>());
+	/** Aviso informativo de la consulta del DNI (cupo agotado o fuente caída); nunca bloquea. */
+	readonly mensajeDni = input<string | null>(null);
+	/** «Corregir»: la persona pide editar lo que la consulta de DNI verificó. */
+	readonly corregir = output();
 
 	protected readonly nombres = NOMBRES;
 	protected readonly telefonos = computed(() => (this.reducido() ? TELEFONOS : [...TELEFONOS, PREGUNTAR_POR]));

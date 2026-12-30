@@ -4,6 +4,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormField, type FieldTree } from '@angular/forms/signals';
 
 import { EduCheckbox, EduDatePicker, EduInputText, EduSelectButton } from '@edu-ui';
+import type { CampoDni } from './ficha-dni.logic';
 import type { DiferenciasPersona } from './ficha-form.diff';
 import { ETIQUETA_CAMPO } from './ficha-form.diff';
 import type { BloquePersona, CampoTextoPersona, PersonaForm } from './ficha-form.model';
@@ -89,6 +90,10 @@ export class FichaPersonaComponent {
 	readonly diferencias = input<DiferenciasPersona>({});
 	readonly buscando = input(false);
 	readonly mensaje = input<string | null>(null);
+	/** Nombres y apellidos verificados por la consulta de DNI (xrepo-130): no se editan hasta «Corregir». */
+	readonly bloqueados = input<ReadonlySet<CampoDni>>(new Set<CampoDni>());
+	/** Aviso informativo de la consulta del DNI (cupo agotado o fuente caída); nunca bloquea. */
+	readonly mensajeDni = input<string | null>(null);
 	readonly soloLectura = input(false);
 	/** Solo el apoderado: campo «Parentesco» (tía, tío, abuelo…), primero del bloque. */
 	readonly parentesco = input<FieldTree<string> | null>(null);
@@ -96,6 +101,8 @@ export class FichaPersonaComponent {
 	readonly mismoDomicilio = input(false);
 
 	readonly buscar = output();
+	/** «Corregir»: la persona pide editar lo que la consulta de DNI verificó. */
+	readonly corregir = output();
 
 	protected readonly rapidos = CAMPOS_RAPIDOS;
 	protected readonly despues = CAMPOS_DESPUES;

@@ -10,6 +10,7 @@ import { UnsavedChangesPromptService } from '@intranet-shared/services';
 import { ErrorStateComponent, injectIsMobile } from '@shared/components';
 import { MATRICULA_RUTAS, rutaMatriculaFicha } from '@shared/utils';
 import { textoDeAdvertencia } from './ficha-form.diff';
+import { FichaCuotaDniComponent } from './ficha-cuota-dni.component';
 import { FichaFormFacade } from './ficha-form.facade';
 import { FichaFamiliaComponent } from './ficha-familia.component';
 import type { BloquePersona } from './ficha-form.model';
@@ -68,6 +69,7 @@ const FOCALIZABLE = 'input, select, textarea, button:not([disabled]), [tabindex]
 		EduMessage,
 		EduTag,
 		ErrorStateComponent,
+		FichaCuotaDniComponent,
 		FichaFamiliaComponent,
 		FichaPersonaComponent,
 		FichaPostulanteComponent,

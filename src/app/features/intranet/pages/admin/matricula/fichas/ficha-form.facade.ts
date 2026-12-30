@@ -9,6 +9,8 @@ import { logger } from '@core/helpers';
 import type { AdvertenciaFicha, FichaDetalle, FichaPeriodo, FichaPeriodoVigente, FichaRolFamiliar, HermanoSugerido, PersonaFichaDetalle, SedeFicha } from '@data/models';
 import { GradosService } from '@features/intranet/pages/admin/cursos/services';
 import { FichasApiService } from '../services/fichas-api.service';
+import { type BloqueConsulta, CAMPOS_DNI } from './ficha-dni.logic';
+import { FichaDniAutocompletar } from './ficha-dni-autocompletar';
 import { diferenciasPersona, rellenarVacios } from './ficha-form.diff';
 import { type ErrorGuardado, type ErrorHttpGuardar, clasificarErrorGuardado } from './ficha-form.errores';
 import {
@@ -22,7 +24,7 @@ import {
 	ajustarFamilia,
 	sincronizarDomicilio,
 } from './ficha-form.familia';
-import { type BloquePersona, type FichaForm, fichaDesdeDetalle, fichaVacia } from './ficha-form.model';
+import { BLOQUES_PERSONA, type BloquePersona, type FichaForm, fichaDesdeDetalle, fichaVacia } from './ficha-form.model';
 import { documentoNormalizado, fichaAPayload } from './ficha-form.payload';
 import {
 	type GrupoPasosInfo,
@@ -58,6 +60,8 @@ import { errorDeDocumento, faltaParaPromover, validarFicha } from './ficha-form.
 /** Cuánto se espera al periodo sugerido: pasado esto la ficha nueva sigue en «Regular» y funciona igual. */
 const PERIODO_VIGENTE_TIMEOUT_MS = 3000;
 
+export { ESPERA_CONSULTA_DNI_MS } from './ficha-dni-autocompletar';
+
 export interface OpcionGrado {
 	id: number;
 	nombre: string;
@@ -81,6 +85,8 @@ export interface MensajePersona {
  *   (`alternarResponsable`) son de selección múltiple y solo ofrecen familiares activos.
  *   Quienes viven con el alumno comparten su domicilio (INV-PG34): un `effect` lo copia al
  *   cambiar el domicilio del alumno, y `guardar` lo iguala otra vez por si el efecto no corrió.
+ * - Autocompletar por DNI (xrepo-130): al completar 8 dígitos se consulta al backend; origen `SISTEMA` rellena solo lo vacío y
+ *   una fuente verificada pisa y bloquea nombres y apellidos hasta «Corregir» (`ficha-dni-autocompletar.ts`). Nunca bloquea el guardado.
  * - Modo vacacional: periodo VERANO muestra la ficha reducida hasta `mostrarCompleta()`.
  * - Periodo: una ficha nueva pide el periodo vigente al abrir y lo preselecciona (cae a «Regular» en silencio si falla).
  * - Teléfonos ligados: teléfono del alumno ← el primero de «Vive con» con teléfono; emergencia y «Preguntar por» ←
@@ -104,6 +110,11 @@ export class FichaFormFacade {
 		disabled(raiz.periodo, () => this.esDeAlumno());
 		disabled(raiz.documentoTipo, () => this.esDeAlumno());
 		disabled(raiz.documentoNumero, () => this.esDeAlumno());
+		// Nombres y apellidos verificados por la consulta de DNI (xrepo-130): no se editan hasta «Corregir». El valor sigue viajando.
+		for (const campo of CAMPOS_DNI) {
+			disabled(raiz[campo], () => this.dni.bloqueado('postulante', campo));
+			for (const bloque of BLOQUES_PERSONA) disabled(raiz[bloque][campo], () => this.dni.bloqueado(bloque, campo));
+		}
 	});
 
 	readonly detalle = signal<FichaDetalle | null>(null);
@@ -140,6 +151,16 @@ export class FichaFormFacade {
 		if (d === null) return false;
 		return d.situacion === 'DESCARTADO' || (d.situacion === 'PROMOVIDO' && !this.esDeAlumno());
 	});
+	/** Autocompletar por DNI (xrepo-130): vive aparte; la facade solo lo cablea. Debe declararse tras `soloLectura` (las reglas `disabled` de `campos` lo leen de forma perezosa). */
+	private readonly dni = new FichaDniAutocompletar(this.model, this.soloLectura, (n) => this.api.consultarDni(n), this.destroyRef);
+	readonly mensajesDni = this.dni.mensajes;
+	readonly bloqueadosDni = this.dni.bloqueados;
+
+	/** «Corregir»: libera los nombres y apellidos verificados de un bloque. */
+	corregirDni(bloque: BloqueConsulta): void {
+		this.dni.corregir(bloque);
+	}
+
 	readonly hermanosSugeridos = computed<HermanoSugerido[]>(() => this.detalle()?.hermanosSugeridos ?? []);
 
 	readonly errores = computed(() => validarFicha(this.model()));
@@ -521,6 +542,7 @@ export class FichaFormFacade {
 		this.estadoLigado.set(detalle === null ? estadoLigadoInicial() : estadoLigadoDeFichaGuardada(valores));
 		this.detalle.set(detalle);
 		this.model.set(valores);
+		this.dni.reiniciar(valores);
 		this.base.set(JSON.stringify(valores));
 		// Una ficha nueva en verano parte reducida; una cargada con datos fuera de esa lista se abre completa.
 		this.mostrarFichaCompleta.set(detalle !== null && tieneDatosFueraDeVacacional(valores));

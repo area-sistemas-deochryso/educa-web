@@ -6,6 +6,8 @@ import { Observable } from 'rxjs';
 import { environment } from '@config/environment';
 import { clampSearch } from '@core/helpers';
 import type {
+	ConsultaDniResultado,
+	DniCuotaEstado,
 	FichaAlumnosFiltros,
 	FichaAlumnosLista,
 	FichaDetalle,
@@ -40,6 +42,7 @@ const SIN_TOAST = { headers: new HttpHeaders({ 'X-Skip-Error-Toast': 'true' }) }
 export class FichasApiService {
 	private readonly http = inject(HttpClient);
 	private readonly apiUrl = `${environment.apiUrl}/api/pagos/fichas`;
+	private readonly consultaDniUrl = `${environment.apiUrl}/api/pagos/consulta-dni`;
 
 	/**
 	 * Periodo sugerido para una ficha nueva según la fecha de hoy (ventana de verano configurada en el servidor). No
@@ -94,6 +97,20 @@ export class FichasApiService {
 	personaPorDocumento(tipo: FichaDocumentoTipo, numero: string): Observable<PersonaPorDocumento | null> {
 		const params = new HttpParams().set('tipo', tipo).set('numero', numero.trim());
 		return this.http.get<PersonaPorDocumento | null>(`${this.apiUrl}/personas`, { params, ...SIN_TOAST });
+	}
+
+	/**
+	 * Autocompletar por DNI (xrepo-130): el BE resuelve sistema → cache → proveedor y descuenta del contador global; el
+	 * cliente solo manda tipo y número (nunca nada de cuota). Va por POST para que el número no viaje en la URL. Siempre
+	 * `200` con un `estado`; 429 = límite anti-abuso por usuario. El número no se registra en logs.
+	 */
+	consultarDni(numero: string): Observable<ConsultaDniResultado> {
+		return this.http.post<ConsultaDniResultado>(this.consultaDniUrl, { documentoTipo: 'DNI', documentoNumero: numero.trim() }, SIN_TOAST);
+	}
+
+	/** Cuota restante por proveedor. Solo Administrador (403 para el resto); solo lectura, no gasta cuota. */
+	cuotaDni(): Observable<DniCuotaEstado> {
+		return this.http.get<DniCuotaEstado>(`${this.consultaDniUrl}/cuota`, SIN_TOAST);
 	}
 
 	/** Crea la ficha. Responde `200` (no `201`). */

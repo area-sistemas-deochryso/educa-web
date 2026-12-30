@@ -33,7 +33,7 @@ function crear(api: Partial<Record<keyof FichasApiService, unknown>>) {
 	TestBed.configureTestingModule({
 		providers: [
 			FichaFormFacade,
-			{ provide: FichasApiService, useValue: { sedes: () => of([{ id: 7, nombre: 'Sede Central' }]), ...api } },
+			{ provide: FichasApiService, useValue: { sedes: () => of([{ id: 7, nombre: 'Sede Central' }]), consultarDni: () => of({ estado: 'SIN_DATO', sugerido: false }), ...api } },
 			{ provide: GradosService, useValue: { getGrados: () => of([{ id: 1, nombre: 'Primero' }]) } },
 		],
 	});
@@ -229,7 +229,7 @@ describe('FichaFormFacade', () => {
 			TestBed.configureTestingModule({
 				providers: [
 					FichaFormFacade,
-					{ provide: FichasApiService, useValue: { sedes: () => of([]) } },
+					{ provide: FichasApiService, useValue: { sedes: () => of([]), consultarDni: () => of({ estado: 'SIN_DATO', sugerido: false }) } },
 					{ provide: GradosService, useValue: { getGrados: () => throwError(() => ({ status: 403 })) } },
 				],
 			});

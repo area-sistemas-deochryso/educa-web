@@ -88,6 +88,18 @@
 		@if (mensaje(); as m) {
 			<p class="aviso" role="status">{{ m }}</p>
 		}
+		@if (mensajeDni(); as m) {
+			<p class="aviso" role="status" data-testid="mensaje-dni">{{ m }}</p>
+		}
+		@if (bloqueados().size > 0) {
+			<p class="verificado" role="status" data-testid="dni-verificado">
+				<i class="pi pi-check-circle" aria-hidden="true"></i>
+				Nombres y apellidos verificados por consulta de DNI.
+				@if (!soloLectura()) {
+					<button type="button" class="corregir" data-testid="dni-corregir" (click)="corregir.emit()">Corregir</button>
+				}
+			</p>
+		}
 		@if (hayDiferencias() && !soloLectura()) {
 			<div class="actualizar">
 				<p>Lo que escribiste difiere de lo que ya está guardado de esta persona. Por defecto no se cambia lo guardado.</p>

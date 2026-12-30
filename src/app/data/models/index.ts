@@ -31,4 +31,5 @@ export * from './pagos-importacion.models';
 export * from './pagos-ficha.models';
 export * from './pagos-ficha-alumnos.models';
 export * from './pagos-ficha-firma.models';
+export * from './pagos-ficha-dni.models';
 export * from './mis-pagos.models';

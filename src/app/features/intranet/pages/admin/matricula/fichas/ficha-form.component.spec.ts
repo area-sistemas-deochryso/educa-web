@@ -1,8 +1,10 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { UserProfileService } from '@core/services';
 import type { FichaDetalle, PersonaFichaDetalle } from '@data/models';
 import { GradosService } from '@features/intranet/pages/admin/cursos/services';
 import { FichasApiService } from '../services/fichas-api.service';
@@ -69,13 +71,14 @@ describe('FichaFormComponent', () => {
 	const grupos = (): (string | undefined)[] => Array.from(host().querySelectorAll('.pasos__grupo-etiqueta')).map((t) => t.textContent?.trim());
 
 	async function montar(id: string, apiExtra: Record<string, unknown> = {}): Promise<void> {
-		api = { sedes: vi.fn(() => of([{ id: 7, nombre: 'Sede Central' }])), crear: vi.fn(() => of({ ficha: detalle(), advertencias: [] })), ...(apiExtra as Record<string, ReturnType<typeof vi.fn>>) };
+		api = { sedes: vi.fn(() => of([{ id: 7, nombre: 'Sede Central' }])), consultarDni: vi.fn(() => of({ estado: 'SIN_DATO', sugerido: false })), crear: vi.fn(() => of({ ficha: detalle(), advertencias: [] })), ...(apiExtra as Record<string, ReturnType<typeof vi.fn>>) };
 		await TestBed.configureTestingModule({
 			imports: [FichaFormComponent],
 			providers: [
 				provideRouter([]),
 				{ provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id })) } },
 				{ provide: FichasApiService, useValue: api },
+				{ provide: UserProfileService, useValue: { userRole: signal('Director') } },
 				{ provide: GradosService, useValue: { getGrados: () => of([{ id: 1, nombre: 'Primero' }]) } },
 			],
 		}).compileComponents();

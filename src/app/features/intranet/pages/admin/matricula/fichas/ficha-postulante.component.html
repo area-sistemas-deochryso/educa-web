@@ -56,6 +56,18 @@
 				@for (c of nombres; track c.key) {
 					<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
 				}
+				@if (mensajeDni(); as m) {
+					<p class="aviso span-todo" role="status" data-testid="mensaje-dni">{{ m }}</p>
+				}
+				@if (bloqueados().size > 0) {
+					<p class="verificado span-todo" role="status" data-testid="dni-verificado">
+						<i class="pi pi-check-circle" aria-hidden="true"></i>
+						Nombres y apellidos verificados por consulta de DNI.
+						@if (!soloLectura()) {
+							<button type="button" class="corregir" data-testid="dni-corregir" (click)="corregir.emit()">Corregir</button>
+						}
+					</p>
+				}
 
 				@if (!reducido()) {
 					<div class="campo" data-campo="fechaNacimiento">

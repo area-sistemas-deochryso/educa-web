@@ -86,6 +86,8 @@
 			</div>
 		}
 
+		<app-ficha-cuota-dni />
+
 		<div class="ficha__cuerpo">
 			<aside class="ficha__resumen" aria-label="Qué falta en la ficha">
 				<app-ficha-resumen
@@ -192,6 +194,10 @@
 											[errores]="facade.erroresVisibles()"
 											[tieneNecesidad]="facade.model().tieneNecesidadEspecial"
 											[reducido]="facade.modoVacacional()"
+											[soloLectura]="facade.soloLectura()"
+											[bloqueados]="facade.bloqueadosDni().postulante"
+											[mensajeDni]="facade.mensajesDni().postulante ?? null"
+											(corregir)="facade.corregirDni('postulante')"
 										/>
 									}
 
@@ -320,7 +326,10 @@
 										[buscando]="facade.buscandoPersona() === b"
 										[mensaje]="facade.mensajePersona()?.bloque === b ? facade.mensajePersona()!.texto : null"
 										[soloLectura]="facade.soloLectura()"
+										[bloqueados]="facade.bloqueadosDni()[b]"
+										[mensajeDni]="facade.mensajesDni()[b] ?? null"
 										(buscar)="facade.buscarPersona(b)"
+										(corregir)="facade.corregirDni(b)"
 									/>
 								</section>
 							}
