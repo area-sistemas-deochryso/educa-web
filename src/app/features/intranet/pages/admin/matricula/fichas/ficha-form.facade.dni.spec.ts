@@ -105,22 +105,33 @@ describe('FichaFormFacade — autocompletar por DNI', () => {
 			expect(valoresDe(facade, 'padre').nombres).toBe('Rosa María');
 		});
 
-		it('también para el postulante, la madre y el apoderado, cada bloque por separado', async () => {
+		it('también para la madre y el apoderado, cada bloque por separado', async () => {
 			const consultarDni = vi.fn(() => of({ ...verificado, origen: 'CACHE' } as ConsultaDniResultado));
 			const facade = crear(consultarDni);
 			activar(facade, 'madre', 'apoderado');
 
-			await escribirDni(facade, 'postulante', '70111222');
 			await escribirDni(facade, 'madre', '40111223');
 			await escribirDni(facade, 'apoderado', '40111224');
 
-			expect(consultarDni).toHaveBeenCalledTimes(3);
-			for (const b of ['postulante', 'madre', 'apoderado'] as const) {
+			expect(consultarDni).toHaveBeenCalledTimes(2);
+			for (const b of ['madre', 'apoderado'] as const) {
 				expect(valoresDe(facade, b).apellidoPaterno).toBe('Díaz');
 				expect(deshabilitado(facade, b, 'nombres')).toBe(true);
 			}
 			// El padre no se consultó ni se bloqueó.
 			expect(facade.bloqueadosDni().padre.size).toBe(0);
+		});
+
+		it('el postulante (menor) nunca se consulta: su DNI no sale hacia ningún proveedor y sus nombres siguen editables', async () => {
+			const consultarDni = vi.fn(() => of({ ...verificado, origen: 'CACHE' } as ConsultaDniResultado));
+			const facade = crear(consultarDni);
+
+			await escribirDni(facade, 'postulante', '70111222');
+
+			expect(consultarDni).not.toHaveBeenCalled();
+			expect(facade.bloqueadosDni().postulante.size).toBe(0);
+			expect(deshabilitado(facade, 'postulante', 'nombres')).toBe(false);
+			expect(facade.model().nombres).toBe('');
 		});
 
 		it('un resultado parcial deja editable el campo que la fuente no trajo', async () => {
@@ -178,23 +189,24 @@ describe('FichaFormFacade — autocompletar por DNI', () => {
 		it('libera los campos con sus valores actuales y no vuelve a consultar ni a pisar el mismo DNI', async () => {
 			const consultarDni = vi.fn(() => of(verificado));
 			const facade = crear(consultarDni);
-			await escribirDni(facade, 'postulante', '70111222');
-			expect(deshabilitado(facade, 'postulante', 'nombres')).toBe(true);
+			activar(facade, 'padre');
+			await escribirDni(facade, 'padre', '70111222');
+			expect(deshabilitado(facade, 'padre', 'nombres')).toBe(true);
 
-			facade.corregirDni('postulante');
+			facade.corregirDni('padre');
 			TestBed.tick();
 
-			expect(facade.bloqueadosDni().postulante.size).toBe(0);
-			expect(deshabilitado(facade, 'postulante', 'nombres')).toBe(false);
-			expect(facade.model().nombres).toBe('Rosa María');
+			expect(facade.bloqueadosDni().padre.size).toBe(0);
+			expect(deshabilitado(facade, 'padre', 'nombres')).toBe(false);
+			expect(valoresDe(facade, 'padre').nombres).toBe('Rosa María');
 
-			escribirNombres(facade, 'postulante', { nombres: 'Rosa M.' });
+			escribirNombres(facade, 'padre', { nombres: 'Rosa M.' });
 			TestBed.tick();
 			await vi.advanceTimersByTimeAsync(ESPERA_CONSULTA_DNI_MS + 10);
 
 			expect(consultarDni).toHaveBeenCalledTimes(1);
-			expect(facade.model().nombres).toBe('Rosa M.');
-			expect(deshabilitado(facade, 'postulante', 'nombres')).toBe(false);
+			expect(valoresDe(facade, 'padre').nombres).toBe('Rosa M.');
+			expect(deshabilitado(facade, 'padre', 'nombres')).toBe(false);
 		});
 
 		it('si luego cambia el DNI, el DNI nuevo sí se consulta', async () => {
@@ -221,14 +233,15 @@ describe('FichaFormFacade — autocompletar por DNI', () => {
 	describe('el bloqueo dura la sesión de la ficha', () => {
 		it('al crear otra ficha los bloqueos arrancan vacíos', async () => {
 			const facade = crear(vi.fn(() => of(verificado)));
-			await escribirDni(facade, 'postulante', '70111222');
-			expect(deshabilitado(facade, 'postulante', 'nombres')).toBe(true);
+			activar(facade, 'padre');
+			await escribirDni(facade, 'padre', '70111222');
+			expect(deshabilitado(facade, 'padre', 'nombres')).toBe(true);
 
 			facade.iniciarNueva();
 			TestBed.tick();
 
-			expect(facade.bloqueadosDni().postulante.size).toBe(0);
-			expect(deshabilitado(facade, 'postulante', 'nombres')).toBe(false);
+			expect(facade.bloqueadosDni().padre.size).toBe(0);
+			expect(deshabilitado(facade, 'padre', 'nombres')).toBe(false);
 		});
 
 		it('una ficha ya guardada no consulta al cargarse y nace sin bloqueos', async () => {
@@ -246,7 +259,7 @@ describe('FichaFormFacade — autocompletar por DNI', () => {
 			await vi.advanceTimersByTimeAsync(ESPERA_CONSULTA_DNI_MS + 10);
 
 			expect(consultarDni).not.toHaveBeenCalled();
-			expect(facade.bloqueadosDni().postulante.size).toBe(0);
+			expect(facade.bloqueadosDni().padre.size).toBe(0);
 			expect(facade.bloqueadosDni().padre.size).toBe(0);
 			expect(deshabilitado(facade, 'padre', 'nombres')).toBe(false);
 		});

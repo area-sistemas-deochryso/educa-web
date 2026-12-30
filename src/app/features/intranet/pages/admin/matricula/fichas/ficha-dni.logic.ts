@@ -5,9 +5,13 @@ import { documentoNormalizado } from './ficha-form.payload';
 // #endregion
 
 // #region Tipos
-/** Quién se consulta: el postulante o una de las tres personas. */
+/** Bloque del formulario con nombres y apellidos; `postulante` existe como tipo pero nunca se consulta. */
 export type BloqueConsulta = 'postulante' | BloquePersona;
-export const BLOQUES_CONSULTA: readonly BloqueConsulta[] = ['postulante', 'padre', 'madre', 'apoderado'];
+/**
+ * Bloques que se consultan: solo los adultos (padre, madre, apoderado). El postulante es menor de edad y su DNI nunca
+ * sale hacia un tercero: sus nombres siempre se escriben a mano (Ley 29733; decisión del usuario, 2026-12-30).
+ */
+export const BLOQUES_CONSULTA: readonly BloqueConsulta[] = ['padre', 'madre', 'apoderado'];
 
 /** Lo único que la fuente sabe a partir del DNI (xrepo-130). */
 export const CAMPOS_DNI = ['nombres', 'apellidoPaterno', 'apellidoMaterno'] as const;
