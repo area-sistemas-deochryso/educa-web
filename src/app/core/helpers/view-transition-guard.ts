@@ -2,6 +2,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, provideAppInitializer } from '@angular/core';
 import { Router, UrlTree } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
 
 import { pageDirection } from './view-transition-direction';
 
@@ -28,7 +29,8 @@ export function provideViewTransitionGuard() {
 		const document = inject(DOCUMENT);
 		const router = inject(Router);
 		const original = document.startViewTransition?.bind(document);
-		if (!original) return;
+		// En la app nativa el router no usa View Transitions (ver app.config.ts): no envolver nada ni marcar `has-vt`.
+		if (!original || Capacitor.isNativePlatform()) return;
 
 		document.documentElement.classList.add('has-vt');
 

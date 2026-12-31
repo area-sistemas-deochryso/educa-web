@@ -44,6 +44,7 @@ import localeEs from '@angular/common/locales/es-PE';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter } from '@angular/router';
 import { registerLocaleData } from '@angular/common';
+import { Capacitor } from '@capacitor/core';
 import { AdaptivePreloadingStrategy } from '@core/services/preloading/adaptive-preloading.strategy';
 import { provideViewTransitionGuard, SharedElementService } from '@core/helpers';
 import { routes } from './app.routes';
@@ -60,10 +61,18 @@ export const appConfig: ApplicationConfig = {
 			routes,
 			withPreloading(AdaptivePreloadingStrategy),
 			withEnabledBlockingInitialNavigation(),
-			withViewTransitions({
-				skipInitialTransition: true,
-				onViewTransitionCreated: ({ transition }) => inject(SharedElementService).track(transition),
-			}),
+			// App nativa: sin View Transitions. En el WebView del celular de pruebas (Chromium 159, Android 17) cerrar
+			// sesión, el cambio de pantalla más pesado, tumbaba el proceso renderer (SIGTRAP en el hilo Compositor).
+			// Queda el fundido CSS de respaldo (`.has-vt` ausente).
+			...(Capacitor.isNativePlatform()
+				? []
+				: [
+						withViewTransitions({
+							skipInitialTransition: true,
+							onViewTransitionCreated: ({ transition }) =>
+								inject(SharedElementService).track(transition),
+						}),
+					]),
 		),
 		provideViewTransitionGuard(),
 		provideHttpClient(
