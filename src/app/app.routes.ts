@@ -1,21 +1,24 @@
 // #region Imports
 import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+import { CanActivateFn, Router, Routes } from '@angular/router';
 import { CapacitorService } from '@core/services/capacitor';
 
 // #endregion
 // #region Implementation
+/**
+ * App nativa (Play Store / App Store): la raíz entra directo a la intranet, no al sitio institucional.
+ * `authGuard` manda a /intranet/login si no hay sesión y a la home de la intranet si ya hay. En la web
+ * (isNative = false) deja pasar y todo sigue igual; las páginas públicas (privacidad, términos) siguen
+ * accesibles por URL.
+ *
+ * Es un guard sobre la ruta del inicio y NO una ruta `''` con `redirectTo`: el build SSR extrae las rutas
+ * sin evaluar guards, y una ruta `''` con `redirectTo` hace que `/` deje de prerenderizarse (el build
+ * no genera `index.html` y la portada pública se pierde).
+ */
+const nativeEntersIntranetGuard: CanActivateFn = () =>
+	inject(CapacitorService).isNative ? inject(Router).createUrlTree(['/intranet']) : true;
+
 export const routes: Routes = [
-	{
-		// App nativa (Play Store / App Store): la raíz entra directo a la intranet, no al sitio
-		// institucional. `authGuard` manda a /intranet/login si no hay sesión y a la home de la
-		// intranet si ya hay. En la web (isNative = false) esta ruta no matchea y todo sigue igual;
-		// las páginas públicas (privacidad, términos) siguen accesibles por URL.
-		path: '',
-		pathMatch: 'full',
-		canMatch: [() => inject(CapacitorService).isNative],
-		redirectTo: '/intranet',
-	},
 	{
 		path: 'intranet',
 		loadChildren: () =>
@@ -27,6 +30,7 @@ export const routes: Routes = [
 		children: [
 			{
 				path: '',
+				canActivate: [nativeEntersIntranetGuard],
 				loadComponent: () =>
 					import('@features/public/home/home').then((m) => m.HomeComponent),
 				title: 'Educa.com.pe - Inicio',
