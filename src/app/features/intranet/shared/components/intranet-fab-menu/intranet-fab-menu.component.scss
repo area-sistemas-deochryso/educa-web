@@ -105,12 +105,8 @@
 // Respeta safe-area en iOS/Android (Capacitor)
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
 	.fab-menu {
-		bottom: calc(
-			1.5rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))
-		);
-		right: calc(
-			1.5rem + max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px))
-		);
+		bottom: calc(1.5rem + var(--safe-bottom));
+		right: calc(1.5rem + var(--safe-right));
 	}
 }
 

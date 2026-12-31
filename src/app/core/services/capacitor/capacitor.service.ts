@@ -21,6 +21,15 @@ export class CapacitorService {
 	readonly statusBarVisible = this._statusBarVisible.asReadonly();
 	readonly isAndroid = computed(() => this.platform === 'android');
 	readonly isIos = computed(() => this.platform === 'ios');
+
+	constructor() {
+		// Gancho de CSS para estilos solo de la app nativa (`:host-context(.is-native)`). Se pone en el
+		// constructor y no en initialize() (afterNextRender) para que no haya un salto de layout tras
+		// el primer pintado. En el servidor (SSR) isNative es false y no se toca `document`.
+		if (this.isNative) {
+			document.documentElement.classList.add('is-native', `is-${this.platform}`);
+		}
+	}
 	// #endregion
 
 	// #region Initialization

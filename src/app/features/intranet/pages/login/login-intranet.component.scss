@@ -439,6 +439,13 @@ app-login-role-selector:focus-within .login-field__icon {
 		align-items: flex-start;
 	}
 
+	// App nativa: el WebView redimensiona la ventana con el teclado, así que el contenedor siempre es
+	// visible y se puede centrar. `safe` vuelve a alinear arriba si el formulario no entra (scroll).
+	// En el navegador móvil se mantiene arriba: allí el teclado puede tapar un formulario centrado.
+	:host-context(.is-native) .login-overlay {
+		align-items: safe center;
+	}
+
 	.login-modal {
 		padding: 1.25rem 1rem;
 		margin: 0 auto;

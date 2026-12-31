@@ -38,6 +38,19 @@
 	--ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/*
+ * Área segura (barra de estado, botones de navegación, notch). Una sola definición para toda la UI:
+ * usar `var(--safe-top)` / `var(--safe-bottom)` en vez de repetir env(). `env()` lo resuelve el WebView
+ * moderno; `--safe-area-inset-*` lo inyecta Capacitor SystemBars como respaldo (app nativa, target SDK 36
+ * dibuja de borde a borde). En la web ambos valen 0 y no cambia nada.
+ */
+:root {
+	--safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+	--safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+	--safe-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+	--safe-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+}
+
 /* Reduced motion global: se respeta la preferencia del SO. Las View Transitions ya se controlan aparte (`.faq-vt` abajo). */
 @media (prefers-reduced-motion: reduce) {
 	*,

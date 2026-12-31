@@ -303,8 +303,8 @@ app-user-profile-menu {
 	// `.desktop-header`. Las páginas no fijan su propio ancho máximo ni relleno horizontal.
 	// Abajo se suma el área segura: en la app nativa (target SDK 36, edge-to-edge) el contenido se
 	// dibuja bajo los botones de navegación del sistema y este margen deja el final de cada página
-	// por encima. `--safe-area-inset-bottom` lo inyecta Capacitor SystemBars; en la web ambos valen 0.
-	padding-block: 2rem calc(2rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+	// por encima. `--safe-bottom` se define en styles.scss; en la web vale 0.
+	padding-block: 2rem calc(2rem + var(--safe-bottom));
 	padding-inline: calc(
 		var(--intranet-header-outer) + max(0px, (100% - 2 * var(--intranet-header-outer) - 1400px) / 2) +
 			var(--intranet-header-inner)
@@ -383,9 +383,7 @@ app-user-profile-menu {
 		padding: 1rem 1.25rem;
 		padding-left: max(1.25rem, env(safe-area-inset-left, 0px));
 		padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
-		padding-bottom: calc(
-			1rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))
-		);
+		padding-bottom: calc(1rem + var(--safe-bottom));
 	}
 }
 // #endregion
