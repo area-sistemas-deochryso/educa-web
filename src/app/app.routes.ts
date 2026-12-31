@@ -1,9 +1,21 @@
 // #region Imports
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { CapacitorService } from '@core/services/capacitor';
 
 // #endregion
 // #region Implementation
 export const routes: Routes = [
+	{
+		// App nativa (Play Store / App Store): la raíz entra directo a la intranet, no al sitio
+		// institucional. `authGuard` manda a /intranet/login si no hay sesión y a la home de la
+		// intranet si ya hay. En la web (isNative = false) esta ruta no matchea y todo sigue igual;
+		// las páginas públicas (privacidad, términos) siguen accesibles por URL.
+		path: '',
+		pathMatch: 'full',
+		canMatch: [() => inject(CapacitorService).isNative],
+		redirectTo: '/intranet',
+	},
 	{
 		path: 'intranet',
 		loadChildren: () =>

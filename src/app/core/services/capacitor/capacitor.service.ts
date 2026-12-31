@@ -30,7 +30,10 @@ export class CapacitorService {
 		try {
 			await this.configureStatusBar();
 			await this.hideSplashScreen();
-			await this.requestNotificationPermissions();
+			// El permiso de notificaciones ya no se pide al abrir: la app todavía no las usa
+			// (`notify()` no tiene llamadores) y un diálogo en frío, antes del login, es mala
+			// práctica sobre todo con usuarios menores. Cuando entre el push real, llamar a
+			// `requestNotificationPermissions()` después de iniciar sesión.
 			logger.log(`[Capacitor] Initialized on ${this.platform}`);
 		} catch (error) {
 			logger.error('[Capacitor] Initialization error:', error);
@@ -229,7 +232,9 @@ export class CapacitorService {
 	// #endregion
 
 	// #region Local Notifications
-	private async requestNotificationPermissions(): Promise<void> {
+	async requestNotificationPermissions(): Promise<void> {
+		if (!this.isNative) return;
+
 		const { LocalNotifications } = await import('@capacitor/local-notifications');
 		const permission = await LocalNotifications.checkPermissions();
 		if (permission.display !== 'granted') {
