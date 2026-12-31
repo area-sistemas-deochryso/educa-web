@@ -202,8 +202,8 @@ describe('FichaFormComponent', () => {
 				expect(q<HTMLInputElement>('#postulante-colegioProcedencia').value).toBe('');
 			});
 
-			it('la sede ya no es obligatoria: sin elegir dice «Sede principal (por defecto)» y se guarda sin sede', async () => {
-				expect(q('[data-campo="sedeId"]').textContent).toContain('Sede principal (por defecto)');
+			it('la sede ya no es obligatoria: sin elegir dice «Elegir sede» y se guarda sin sede', async () => {
+				expect(q('[data-campo="sedeId"]').textContent).toContain('Elegir sede');
 				expect(host().querySelector('[data-testid="resumen-item-sedeId"]')).toBeNull();
 
 				await irA('alumno');

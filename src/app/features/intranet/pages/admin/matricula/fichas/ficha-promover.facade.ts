@@ -86,7 +86,7 @@ export class FichaPromoverFacade {
 			this.sedes.set(sedes);
 			// La sede ya no es obligatoria (xrepo-131 F10): sin elegir, el servidor usa la de la ficha o la principal. Con una sola
 			// sede no hay nada que elegir; con varias se muestra la de la ficha, si trae una.
-			this.sedeId.set(sedes.length === 1 ? sedes[0].id : (sedes.find((s) => s.id === detalle.sedeId)?.id ?? null));
+			this.sedeId.set(sedes.length === 1 ? sedes[0].id : (sedes.find((s) => s.id === detalle.sedeId)?.id ?? sedes.find((s) => s.esPrincipal)?.id ?? null));
 			await this.cargarSalones(detalle);
 		} catch (err) {
 			logger.error('[FichaPromoverFacade] Error al preparar la promoción', (err as ErrorHttpPromocion).status);

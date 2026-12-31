@@ -563,9 +563,31 @@ export class FichaFormFacade {
 			.sedes()
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
-				next: (lista) => this.sedes.set(lista),
+				next: (lista) => {
+					this.sedes.set(lista);
+					this.preseleccionarSedePrincipal();
+				},
 				error: () => this.errorSedes.set(true),
 			});
+	}
+
+	/** La sede principal que informa el servidor (`esPrincipal`); `null` si no hay una configurada. */
+	private sedePrincipalId(): number | null {
+		return this.sedes().find((s) => s.esPrincipal)?.id ?? null;
+	}
+
+	/**
+	 * Las sedes llegan después de abrir la ficha nueva: se preselecciona la principal para que se vea su nombre real. Solo si la
+	 * ficha no está guardada y no eligió sede; si no tenía cambios sin guardar, la preselección tampoco los crea.
+	 */
+	private preseleccionarSedePrincipal(): void {
+		const actual = this.model();
+		const principal = this.sedePrincipalId();
+		if (this.detalle() !== null || actual.sedeId !== null || principal === null) return;
+		const sinCambios = JSON.stringify(actual) === this.base();
+		const nuevo = { ...actual, sedeId: principal };
+		this.model.set(nuevo);
+		if (sinCambios) this.base.set(JSON.stringify(nuevo));
 	}
 
 	private cargarGrados(): void {
@@ -699,7 +721,8 @@ export class FichaFormFacade {
 	private aplicar(detalle: FichaDetalle | null, cargados: FichaForm, hermanaId: number | null = null): void {
 		// Se sincroniza el domicilio ANTES de fijar la base (una ficha cargada no debe nacer con «cambios sin guardar») y se
 		// limpian los roles de familiares no activos (la pantalla no los ofrece, así que no se podrían desmarcar).
-		const valores = ajustarFamilia(cargados);
+		const principal = this.sedePrincipalId();
+		const valores = ajustarFamilia(detalle === null && cargados.sedeId === null && principal !== null ? { ...cargados, sedeId: principal } : cargados);
 		this.generacion++;
 		this.periodoBase = valores.periodo;
 		this.paisVisto = valores.paisNacimiento;

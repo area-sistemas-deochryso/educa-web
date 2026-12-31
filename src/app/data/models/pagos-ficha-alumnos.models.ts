@@ -44,6 +44,8 @@ export interface FichaAlumnosFiltros {
 export interface SedeFicha {
 	id: number;
 	nombre: string;
+	/** Solo en `GET api/pagos/fichas/sedes`: la sede que el servidor usa por defecto (la del colegio). Ninguna si no hay una configurada. */
+	esPrincipal?: boolean;
 }
 
 /** Un dato que falta para promover, con el motivo en lenguaje de pantalla (`FICHA_PROMOCION_INCOMPLETA`). */

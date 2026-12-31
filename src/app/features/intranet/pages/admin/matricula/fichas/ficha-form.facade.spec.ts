@@ -249,6 +249,27 @@ describe('FichaFormFacade', () => {
 			expect(facade.sedes()).toEqual([{ id: 7, nombre: 'Sede Central' }]);
 		});
 
+		it('preselecciona la sede principal que informa el servidor, sin dejar la ficha con cambios sin guardar', () => {
+			const facade = crear({ sedes: () => of([{ id: 7, nombre: 'Educa (talleres)' }, { id: 1, nombre: 'Educa (colegio)', esPrincipal: true }]) });
+
+			expect(facade.model().sedeId).toBe(1);
+			expect(facade.haySinGuardar()).toBe(false);
+		});
+
+		it('sin sede principal configurada deja la sede vacía', () => {
+			const facade = crear({});
+
+			expect(facade.model().sedeId).toBeNull();
+		});
+
+		it('no pisa la sede que la persona ya eligió antes de que llegara la lista', () => {
+			const facade = crear({ sedes: () => of([]) });
+			facade.model.update((m) => ({ ...m, sedeId: 7 }));
+			facade.sedes.set([{ id: 1, nombre: 'Educa (colegio)', esPrincipal: true }]);
+
+			expect(facade.model().sedeId).toBe(7);
+		});
+
 		it('la ficha de un alumno enlazado se edita aunque su situación sea PROMOVIDO', async () => {
 			const facade = crear({ detalle: () => of(detalle({ situacion: 'PROMOVIDO', estudianteId: 33, periodo: 'VERANO', sedeId: 7 })) });
 			await facade.cargar(5);

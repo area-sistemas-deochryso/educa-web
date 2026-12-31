@@ -57,7 +57,7 @@ export interface FichaForm {
 	anio: number | null;
 	/** Regular o verano: una ficha por alumno, año y periodo (INV-PG27). Lo fija la pestaña abierta (Regular / Verano). */
 	periodo: FichaPeriodo;
-	/** `null` = «Sede principal (por defecto)»: el servidor completa con la principal (xrepo-131 F10). Propia de cada pestaña. */
+	/** `null` = sin elegir: el facade preselecciona la sede principal que informa el servidor y, si no hay, el servidor completa con la principal (xrepo-131 F10). Propia de cada pestaña. */
 	sedeId: number | null;
 	nombres: string;
 	apellidoPaterno: string;
