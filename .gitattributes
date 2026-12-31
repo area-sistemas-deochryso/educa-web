@@ -1,6 +1,9 @@
 # Line endings — LF en disco siempre. Editores modernos (VSCode, JetBrains) lo manejan sin drama en Windows.
 * text=auto eol=lf
 *.sh         text eol=lf
+# Windows batch (p. ej. android/gradlew.bat): con LF las etiquetas/goto de cmd.exe pueden fallar
+*.bat        text eol=crlf
+*.cmd        text eol=crlf
 
 # Binarios — sin diff inútil, sin conversión de line endings
 *.png        binary
