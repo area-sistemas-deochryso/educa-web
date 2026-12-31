@@ -12,4 +12,5 @@ export * from './sw-cache-invalidation/sw-cache-invalidation.interceptor';
 export * from './timeout/timeout.interceptor';
 export * from './trace/request-trace.interceptor';
 export * from './view-as/view-as.interceptor';
+export * from './xsrf-native/xsrf-native.interceptor';
 // #endregion

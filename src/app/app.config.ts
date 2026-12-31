@@ -25,6 +25,7 @@ import {
 	swCacheInvalidationInterceptor,
 	timeoutInterceptor,
 	viewAsInterceptor,
+	xsrfNativeInterceptor,
 } from '@core/interceptors';
 import {
 	provideClientHydration,
@@ -79,6 +80,7 @@ export const appConfig: ApplicationConfig = {
 			withFetch(),
 			withInterceptors([
 				credentialsInterceptor, // FIRST: ensure cookies are sent
+				xsrfNativeInterceptor, // Native only: Angular skips X-XSRF-TOKEN for cross-origin API URLs
 				authInterceptor, // Will be simplified (no-op) after full migration
 				rateLimitInterceptor, // Throttle concurrent API requests + 429 backoff
 				clockSyncInterceptor, // Detect clock skew from server Date headers
