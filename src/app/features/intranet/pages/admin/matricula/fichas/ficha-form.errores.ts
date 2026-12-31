@@ -34,10 +34,22 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
 	[FICHA_ERROR.DomicilioNoCoincide]:
 		'El alumno y la persona con quien vive deben tener el mismo domicilio. Revisa la dirección, el departamento, la provincia y el distrito.',
 	FICHA_CAMPO_INVALIDO: 'Hay un dato con formato inválido. Revisa los campos marcados.',
+	[FICHA_ERROR.AdjuntoTipoNoPermitido]: 'El documento adjunto debe ser un PDF, JPG o PNG.',
+	[FICHA_ERROR.AdjuntoTamanoExcedido]: 'El documento adjunto pesa más de 5 MB.',
+	[FICHA_ERROR.AdjuntoVacio]: 'El documento adjunto está vacío.',
 };
 
 const MENSAJE_RED = 'No hubo respuesta del servidor. Revisa tu conexión y vuelve a guardar: tus datos siguen en pantalla.';
 const MENSAJE_GENERICO = 'No se pudo guardar la ficha. Revisa los datos e intenta de nuevo.';
+const MENSAJE_ADJUNTO_GENERICO = 'No se pudo subir el documento adjunto. Intenta de nuevo.';
+
+/** Mensaje en español para un fallo al subir, quitar o descargar el adjunto de la necesidad especial. Nunca el texto crudo del servidor. */
+export function mensajeDeErrorAdjunto(err: ErrorHttpGuardar | null | undefined): string {
+	if (!err) return MENSAJE_ADJUNTO_GENERICO;
+	if (err.status === 0) return MENSAJE_RED;
+	const codigo = err.error?.errorCode;
+	return (codigo && MENSAJES_POR_CODIGO[codigo]) || MENSAJE_ADJUNTO_GENERICO;
+}
 
 /** Nunca se muestra el texto crudo del servidor. */
 export function clasificarErrorGuardado(err: ErrorHttpGuardar | null | undefined): ErrorGuardado {

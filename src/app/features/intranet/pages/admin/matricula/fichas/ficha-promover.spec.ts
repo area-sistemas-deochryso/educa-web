@@ -155,7 +155,38 @@ describe('FichaPromoverFacade', () => {
 		});
 		await varias.abrir(5);
 		expect(varias.sedeId()).toBeNull();
-		expect(varias.puedePromover()).toBe(false);
+		// La sede ya no es obligatoria: sin elegir, el servidor usa la de la ficha o la principal.
+		expect(varias.puedePromover()).toBe(true);
+	});
+
+	it('con varias sedes muestra la de la ficha y promueve sin sede si no se elige ninguna', async () => {
+		const promover = vi.fn(() => of(resultado()));
+		const sedes = [{ id: 3, nombre: 'Central' }, { id: 4, nombre: 'Anexo' }];
+		const conSede = crear({ detalle: () => of(detalle({ sedeId: 4 })), sedes: () => of(sedes), promover });
+		await conSede.abrir(5);
+		expect(conSede.sedeId()).toBe(4);
+
+		TestBed.resetTestingModule();
+		const sinSede = crear({ detalle: () => of(detalle()), sedes: () => of(sedes), promover });
+		await sinSede.abrir(5);
+		await sinSede.promover();
+		expect(promover).toHaveBeenCalledWith(5, 0, null);
+	});
+
+	it('una ficha de verano sin tipo no se puede promover y dice qué falta', async () => {
+		const promover = vi.fn();
+		const facade = crear({ detalle: () => of(detalle({ periodo: 'VERANO', tipoVerano: null })), sedes: () => of([{ id: 3, nombre: 'Central' }]), promover });
+		await facade.abrir(5);
+
+		expect(facade.faltaExigido().map((f) => f.clave)).toEqual(['tipoVerano']);
+		expect(facade.puedePromover()).toBe(false);
+		await facade.promover();
+		expect(promover).not.toHaveBeenCalled();
+
+		TestBed.resetTestingModule();
+		const conTipo = crear({ detalle: () => of(detalle({ periodo: 'VERANO', tipoVerano: 'NIVELACION' })), sedes: () => of([{ id: 3, nombre: 'Central' }]) });
+		await conTipo.abrir(5);
+		expect(conTipo.puedePromover()).toBe(true);
 	});
 
 	it('un carné de extranjería bloquea el botón y dice qué falta, sin llamar al servidor', async () => {
@@ -198,7 +229,6 @@ describe('FichaPromoverFacade', () => {
 		);
 		await facade.abrir(5);
 		expect(facade.salones()).toEqual([{ id: 2, nombre: 'PRIMERO A · Central' }]);
-		expect(facade.puedePromover()).toBe(false);
 
 		facade.salonId.set(2);
 		expect(facade.puedePromover()).toBe(true);

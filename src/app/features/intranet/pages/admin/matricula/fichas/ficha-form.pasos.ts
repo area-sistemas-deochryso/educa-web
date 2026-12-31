@@ -1,6 +1,6 @@
 // #region Imports
 import type { BloquePersona, FichaForm } from './ficha-form.model';
-import { COLEGIO_PROCEDENCIA_POR_DEFECTO } from './ficha-form.model';
+import { COLEGIO_PROCEDENCIA_POR_DEFECTO, esPaisPorDefecto } from './ficha-form.model';
 import { documentoNormalizado, personaTieneDatos } from './ficha-form.payload';
 import { type ItemFalta, type OpcionesResumen, type TotalesFalta, faltantes, faltantesNecesarios, totalesDe } from './ficha-form.resumen';
 // #endregion
@@ -10,7 +10,7 @@ import { type ItemFalta, type OpcionesResumen, type TotalesFalta, faltantes, fal
  * Pasos de la ficha. No son lineales: se puede ir a cualquiera sin completar el anterior.
  * - `alumno` (grupo Personas): con subpestañas `datos`, `familia` y `contacto`.
  * - `padre`, `madre`, `apoderado` (grupo Personas): solo si ese familiar está en «Cuenta con».
- * - `inscripcion` (grupo Inscripción): año, periodo, sede, grado, fecha, método de pago, colegio de procedencia y hermanos.
+ * - `inscripcion` (grupo Inscripción): año, sede, grado, fecha, método de pago, tipo de verano (solo Verano), colegio de procedencia y hermanos.
  * - `adicionales` (grupo Datos adicionales): datos laborales y complementarios de los familiares.
  */
 export type PasoId = 'alumno' | 'padre' | 'madre' | 'apoderado' | 'inscripcion' | 'adicionales';
@@ -161,7 +161,8 @@ function tieneDatosEnSubpaso(f: FichaForm, subpaso: SubpasoAlumno): boolean {
 		case 'datos':
 			return (
 				documentoNormalizado(f.documentoNumero) !== '' ||
-				[f.nombres, f.apellidoPaterno, f.apellidoMaterno, f.paisNacimiento, f.nacionalidad, f.necesidadEspecialDetalle].some(texto) ||
+				[f.nombres, f.apellidoPaterno, f.apellidoMaterno, f.necesidadEspecialDetalle].some(texto) ||
+				((texto(f.paisNacimiento) || texto(f.nacionalidad)) && !esPaisPorDefecto(f.paisNacimiento, f.nacionalidad)) ||
 				f.fechaNacimiento !== null ||
 				f.sexo !== null ||
 				f.tieneNecesidadEspecial
@@ -176,11 +177,11 @@ function tieneDatosEnSubpaso(f: FichaForm, subpaso: SubpasoAlumno): boolean {
 				texto(f.responsableCorreo)
 			);
 		case 'contacto':
-			return [f.telefono, f.telefonoEmergencia, f.preguntarPor, f.domicilio, f.departamento, f.provincia, f.distrito, f.ubigeo].some(texto);
+			return [f.telefono, f.preguntarPor, f.domicilio, f.departamento, f.provincia, f.distrito, f.ubigeo].some(texto);
 	}
 }
 
-/** ¿La persona ya escribió algo en este paso? Los valores por defecto (año, periodo, fecha de hoy, «Educa») no cuentan. */
+/** ¿La persona ya escribió algo en este paso? Los valores por defecto (año, periodo, fecha de hoy, país Perú, «Educa») no cuentan. */
 function tieneDatosEnPaso(f: FichaForm, paso: PasoId): boolean {
 	switch (paso) {
 		case 'alumno':
@@ -196,6 +197,7 @@ function tieneDatosEnPaso(f: FichaForm, paso: PasoId): boolean {
 				f.sedeId !== null ||
 				f.gradoId !== null ||
 				f.medioPago !== null ||
+				f.tipoVerano !== null ||
 				f.tieneHermanos ||
 				texto(f.hermanosGrado) ||
 				(colegio !== '' && colegio !== COLEGIO_PROCEDENCIA_POR_DEFECTO)

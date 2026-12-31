@@ -84,19 +84,41 @@
 						<span id="postulante-sexo-label">Sexo</span>
 						<edu-select-button [formField]="campos().sexo" [options]="sexos" optionLabel="etiqueta" optionValue="valor" />
 					</div>
-					@for (c of origen; track c.key) {
-						<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: c }" />
-					}
-
-					<div class="campo span-2 campo--casilla">
-						<edu-checkbox [formField]="campos().tieneNecesidadEspecial" inputId="postulante-necesidad" label="Tiene necesidad educativa especial" />
+					<div class="campo" data-campo="paisNacimiento">
+						<span id="postulante-pais-label">País de nacimiento</span>
+						<edu-select
+							[formField]="campos().paisNacimiento"
+							[options]="opcionesPais()"
+							optionLabel="etiqueta"
+							optionValue="valor"
+							appendTo="body"
+							[pt]="{ root: { 'aria-labelledby': 'postulante-pais-label' } }"
+						/>
 					</div>
-					@if (tieneNecesidad()) {
-						<label class="campo span-2" for="postulante-necesidad-detalle" data-campo="necesidadEspecialDetalle">
-							<span>Detalle de la necesidad educativa especial</span>
-							<textarea eduTextarea id="postulante-necesidad-detalle" rows="1" [formField]="campos().necesidadEspecialDetalle"></textarea>
-						</label>
-					}
+					<ng-container [ngTemplateOutlet]="texto" [ngTemplateOutletContext]="{ $implicit: nacionalidad }" />
+				}
+
+				<!-- Necesidad educativa especial: en la ficha completa y en la reducida del verano. -->
+				<!-- El clic llega aquí DESPUÉS de que la casilla cambió: quien usa el componente decide si pide confirmar. -->
+				<div class="campo span-2 campo--casilla" (click)="necesidadTocada.emit()">
+					<edu-checkbox [formField]="campos().tieneNecesidadEspecial" inputId="postulante-necesidad" label="Tiene necesidad educativa especial" />
+				</div>
+				@if (tieneNecesidad()) {
+					<label class="campo span-2" for="postulante-necesidad-detalle" data-campo="necesidadEspecialDetalle">
+						<span>Detalle de la necesidad educativa especial</span>
+						<textarea eduTextarea id="postulante-necesidad-detalle" rows="1" [formField]="campos().necesidadEspecialDetalle"></textarea>
+					</label>
+					<app-ficha-adjunto-nee
+						[nombre]="adjuntoNombre()"
+						[guardado]="adjuntoGuardado()"
+						[enCola]="adjuntoEnCola()"
+						[ocupado]="adjuntoOcupado()"
+						[error]="errorAdjunto()"
+						[soloLectura]="soloLectura()"
+						(elegir)="adjuntoElegido.emit($event)"
+						(quitar)="adjuntoQuitado.emit()"
+						(descargar)="adjuntoDescargado.emit()"
+					/>
 				}
 			</div>
 		}
@@ -137,17 +159,6 @@
 					}
 				</div>
 
-				<div class="campo" data-campo="periodo">
-					<span id="postulante-periodo-label">Periodo</span>
-					<edu-select-button
-						[formField]="campos().periodo"
-						[options]="periodos"
-						optionLabel="etiqueta"
-						optionValue="valor"
-						[allowEmpty]="false"
-					/>
-				</div>
-
 				<div class="campo" data-campo="sedeId">
 					<span id="postulante-sede-label">Sede</span>
 					<edu-select
@@ -156,11 +167,28 @@
 						optionLabel="nombre"
 						optionValue="id"
 						[showClear]="true"
-						placeholder="{{ errorSedes() ? 'No se pudieron cargar las sedes' : 'Sin sede' }}"
+						placeholder="{{ errorSedes() ? 'No se pudieron cargar las sedes' : 'Sede principal (por defecto)' }}"
 						appendTo="body"
 						[pt]="{ root: { 'aria-labelledby': 'postulante-sede-label' } }"
 					/>
 				</div>
+
+				@if (verano()) {
+					<div class="campo" data-campo="tipoVerano">
+						<span id="postulante-tipo-verano-label">Tipo de verano</span>
+						<edu-select
+							[formField]="campos().tipoVerano"
+							[options]="tiposVerano"
+							optionLabel="etiqueta"
+							optionValue="valor"
+							[showClear]="true"
+							placeholder="Sin tipo"
+							appendTo="body"
+							[pt]="{ root: { 'aria-labelledby': 'postulante-tipo-verano-label' } }"
+						/>
+						<small>Solo seguimiento: no cambia nada en el sistema.</small>
+					</div>
+				}
 
 				<div class="campo" data-campo="gradoId">
 					<span id="postulante-grado-label">Grado</span>

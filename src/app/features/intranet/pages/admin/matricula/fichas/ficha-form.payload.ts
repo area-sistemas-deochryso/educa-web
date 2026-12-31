@@ -80,6 +80,8 @@ export function personaAPayload(p: PersonaForm): PersonaFichaPayload | null {
  *   anterior no pierda el dato.
  * - El `responsable` legado (rol OTRO) ya no se manda: esa persona vive en `apoderado` con `responsableRoles` [APODERADO].
  * - El correo del responsable es propio de la ficha. `fechaInscripcion` `null` en el `PUT` conserva la guardada.
+ * - `telefono` es el único teléfono (el del apoderado); `telefonoEmergencia` no se envía (xrepo-131 F10). `sedeId` `null` = sede
+ *   principal por defecto. `tipoVerano` solo viaja en una ficha de VERANO.
  */
 export function fichaAPayload(entrada: FichaForm, rowVersion: string | null): GuardarFichaPayload {
 	const f = sincronizarDomicilio(entrada);
@@ -107,7 +109,6 @@ export function fichaAPayload(entrada: FichaForm, rowVersion: string | null): Gu
 		provincia: textoONull(f.provincia),
 		distrito: textoONull(f.distrito),
 		telefono: textoONull(f.telefono),
-		telefonoEmergencia: textoONull(f.telefonoEmergencia),
 		preguntarPor: textoONull(f.preguntarPor),
 		gradoId: f.gradoId,
 		viveCon: textoONull(f.viveCon),
@@ -128,6 +129,7 @@ export function fichaAPayload(entrada: FichaForm, rowVersion: string | null): Gu
 		viveConRoles,
 		fechaInscripcion: fechaAIso(f.fechaInscripcion),
 		medioPago: f.medioPago,
+		tipoVerano: f.periodo === 'VERANO' ? f.tipoVerano : null,
 		rowVersion,
 	};
 }

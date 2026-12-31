@@ -107,7 +107,7 @@ describe('ficha-form.pasos — subpestañas de «Alumno»', () => {
 
 	it('una subpestaña sin pendientes está completa', () => {
 		const f = ficha({
-			telefono: '999', telefonoEmergencia: '988', domicilio: 'Av. Lima 1', preguntarPor: 'Papá',
+			telefono: '999', domicilio: 'Av. Lima 1', preguntarPor: 'Papá',
 			familiaresActivos: { padre: true, madre: false, apoderado: false }, viveConRoles: ['PADRE'], responsableRoles: ['PADRE'], responsableCorreo: 'a@b.pe',
 			padre: persona({ telefono: '977' }),
 		});
@@ -123,13 +123,19 @@ describe('ficha-form.pasos — estado', () => {
 		expect(estado(ficha({ nombres: 'Lucía' }), 'alumno')).toBe('incompleto');
 	});
 
-	it('los valores por defecto (fecha de hoy, «Educa», año) no cuentan como datos', () => {
+	it('los valores por defecto (fecha de hoy, año, país Perú) no cuentan como datos', () => {
 		expect(estado(ficha(), 'inscripcion')).toBe('vacio');
+		expect(estado(ficha(), 'alumno')).toBe('vacio');
 		expect(estado(ficha(), 'adicionales')).toBe('vacio');
 	});
 
-	it('elegir sede o grado cuenta como datos de inscripción', () => {
+	it('elegir sede, grado o tipo de verano cuenta como datos de inscripción', () => {
 		expect(estado(ficha({ sedeId: 3 }), 'inscripcion')).toBe('incompleto');
+		expect(estado(ficha({ tipoVerano: 'ADELANTO' }), 'inscripcion')).toBe('incompleto');
+	});
+
+	it('un país distinto de Perú cuenta como dato del alumno; Perú / peruano no', () => {
+		expect(estado(ficha({ paisNacimiento: 'Colombia', nacionalidad: 'colombiano' }), 'alumno')).toBe('incompleto');
 	});
 
 	it('un familiar recién activado está vacío; con un dato, incompleto; con todo, completo', () => {
@@ -141,8 +147,8 @@ describe('ficha-form.pasos — estado', () => {
 		expect(estado(ficha({ familiaresActivos: activo, padre: completo }), 'padre')).toBe('completo');
 	});
 
-	it('inscripción queda completa con sede, grado y método de pago', () => {
-		expect(estado(ficha({ medioPago: 'YAPE', sedeId: 1, gradoId: 2 }), 'inscripcion')).toBe('completo');
+	it('inscripción queda completa con grado, método de pago y colegio de procedencia (la sede es opcional)', () => {
+		expect(estado(ficha({ medioPago: 'YAPE', gradoId: 2, colegioProcedencia: 'Educa' }), 'inscripcion')).toBe('completo');
 	});
 
 	it('pasosConEstado lista los pasos visibles con su grupo y su estado', () => {
@@ -164,10 +170,10 @@ describe('ficha-form.pasos — resumen agrupado', () => {
 
 		expect(r.grupos.map((g) => g.paso)).toEqual(['alumno', 'inscripcion', 'adicionales']);
 		expect(r.grupos[0]).toMatchObject({ etiqueta: 'Alumno', necesarios: 3 });
-		expect(r.grupos[1]).toMatchObject({ etiqueta: 'Inscripción', necesarios: 2 });
-		expect(r.totales.texto).toBe('Faltan 5 datos para matricular');
+		expect(r.grupos[1]).toMatchObject({ etiqueta: 'Inscripción', necesarios: 1 });
+		expect(r.totales.texto).toBe('Faltan 4 datos para matricular');
 		expect(r.totales.total).toBe(r.grupos.reduce((n, g) => n + g.items.length, 0));
-		expect(r.necesarios.map((i) => i.campo)).toEqual(['documentoNumero', 'sedeId', 'gradoId', 'telefono', 'responsableRoles']);
+		expect(r.necesarios.map((i) => i.campo)).toEqual(['documentoNumero', 'gradoId', 'telefono', 'responsableRoles']);
 		expect(r.otros.every((i) => i.nivel === 'otro')).toBe(true);
 		expect(r.necesarios.length + r.otros.length).toBe(r.totales.total);
 		expect(r.siguienteNecesario?.campo).toBe('documentoNumero');
@@ -191,6 +197,6 @@ describe('ficha-form.pasos — resumen agrupado', () => {
 		const r = resumenDeFicha(ficha(), { vacacional: true });
 
 		expect(r.grupos.map((g) => g.paso)).toEqual(['alumno', 'inscripcion']);
-		expect(r.totales.necesarios).toBe(4);
+		expect(r.totales.necesarios).toBe(3);
 	});
 });

@@ -27,10 +27,11 @@ const necesarios = (f: FichaForm, o = regular) => faltantesNecesarios(f, o);
 const campos = (items: { campo: string }[]) => items.map((i) => i.campo);
 
 describe('ficha-form.resumen — necesario para matricular', () => {
-	it('una ficha vacía pide, en este orden: identificar al alumno, sede, grado, un teléfono y el responsable', () => {
+	it('una ficha vacía pide, en este orden: identificar al alumno, grado, el teléfono del apoderado y el responsable (la sede ya no)', () => {
 		const items = necesarios(fichaVacia(hoy));
 
-		expect(campos(items)).toEqual(['documentoNumero', 'sedeId', 'gradoId', 'telefono', 'responsableRoles']);
+		expect(campos(items)).toEqual(['documentoNumero', 'gradoId', 'telefono', 'responsableRoles']);
+		expect(items.find((i) => i.campo === 'telefono')?.etiqueta).toBe('Teléfono del apoderado');
 		expect(items.find((i) => i.campo === 'responsableRoles')?.etiqueta).toContain('Con quién cuenta');
 		expect(items.every((i) => i.nivel === 'necesario')).toBe(true);
 	});
@@ -40,7 +41,6 @@ describe('ficha-form.resumen — necesario para matricular', () => {
 
 		expect(por).toEqual({
 			documentoNumero: ['alumno', 'datos'],
-			sedeId: ['inscripcion', null],
 			gradoId: ['inscripcion', null],
 			telefono: ['alumno', 'contacto'],
 			responsableRoles: ['alumno', 'familia'],
@@ -58,20 +58,18 @@ describe('ficha-form.resumen — necesario para matricular', () => {
 		expect(necesarios(conNecesario())).toEqual([]);
 	});
 
-	it('sede y grado se piden en el paso de inscripción', () => {
+	it('el grado se pide en el paso de inscripción; sin sede (principal por defecto) no falta nada', () => {
 		const items = necesarios(conNecesario({ sedeId: null, gradoId: null }));
 
-		expect(items).toEqual([
-			expect.objectContaining({ paso: 'inscripcion', campo: 'sedeId' }),
-			expect.objectContaining({ paso: 'inscripcion', campo: 'gradoId' }),
-		]);
+		expect(items).toEqual([expect.objectContaining({ paso: 'inscripcion', campo: 'gradoId' })]);
+		expect(campos(faltantes(conNecesario({ sedeId: null }), regular))).not.toContain('sedeId');
 	});
 
-	it('basta un teléfono de contacto: el del alumno, el de emergencia o el de un familiar', () => {
+	it('basta un teléfono de contacto: el único del apoderado o el de un familiar', () => {
 		const sinTelefono = conNecesario({ telefono: '', padre: persona({ nombres: 'Juan', correo: 'j@b.pe' }) });
 
 		expect(campos(necesarios(sinTelefono))).toEqual(['telefono']);
-		expect(necesarios({ ...sinTelefono, telefonoEmergencia: '955' })).toEqual([]);
+		expect(necesarios({ ...sinTelefono, telefono: '955' })).toEqual([]);
 		expect(necesarios({ ...sinTelefono, padre: persona({ telefono: '977' }) })).toEqual([]);
 	});
 
@@ -110,7 +108,7 @@ describe('ficha-form.resumen — otros y modo vacacional', () => {
 
 		expect(items.every((i) => i.nivel === 'otro')).toBe(true);
 		expect(campos(items)).toEqual(
-			expect.arrayContaining(['fechaNacimiento', 'telefonoEmergencia', 'viveConRoles', 'medioPago', 'padre.documentoNumero', 'padre.ocupacion', 'responsableCorreo']),
+			expect.arrayContaining(['fechaNacimiento', 'viveConRoles', 'medioPago', 'padre.documentoNumero', 'padre.ocupacion', 'responsableCorreo']),
 		);
 		expect(campos(items)).not.toContain('madre.telefono');
 		expect(items.find((i) => i.campo === 'padre.ocupacion')?.paso).toBe('adicionales');
@@ -127,9 +125,27 @@ describe('ficha-form.resumen — otros y modo vacacional', () => {
 		expect(items.slice(primerOtro).every((i) => i.nivel === 'otro')).toBe(true);
 	});
 
-	it('el colegio de procedencia por defecto («Educa») no falta', () => {
-		expect(campos(faltantes(conNecesario(), regular))).not.toContain('colegioProcedencia');
+	it('el colegio de procedencia que manda el servidor («Educa») no falta; vacío sí', () => {
+		expect(campos(faltantes(conNecesario({ colegioProcedencia: 'Educa' }), regular))).not.toContain('colegioProcedencia');
 		expect(campos(faltantes(conNecesario({ colegioProcedencia: '' }), regular))).toContain('colegioProcedencia');
+	});
+
+	it('ya no se pide el teléfono de emergencia', () => {
+		expect(campos(faltantes(fichaVacia(hoy), regular))).not.toContain('telefonoEmergencia');
+	});
+
+	it('una ficha de verano sin tipo lo pide para matricular (paraPromover); con tipo no falta', () => {
+		const sinTipo = faltantes(conNecesario({ periodo: 'VERANO', tipoVerano: null }), regular).find((i) => i.campo === 'tipoVerano');
+
+		expect(sinTipo).toMatchObject({ paso: 'inscripcion', subpaso: null, nivel: 'otro', paraPromover: true });
+		expect(campos(faltantes(conNecesario({ periodo: 'VERANO', tipoVerano: 'ADELANTO' }), regular))).not.toContain('tipoVerano');
+		expect(campos(faltantes(conNecesario({ periodo: 'REGULAR', tipoVerano: null }), regular))).not.toContain('tipoVerano');
+	});
+
+	it('la necesidad educativa especial sin detalle se pide también en la ficha reducida del verano', () => {
+		const f = conNecesario({ tieneNecesidadEspecial: true, necesidadEspecialDetalle: '' });
+
+		expect(campos(faltantes(f, verano))).toContain('necesidadEspecialDetalle');
 	});
 
 	it('el correo de la persona no se pide como «otro» a quien ya es responsable', () => {
@@ -142,9 +158,9 @@ describe('ficha-form.resumen — otros y modo vacacional', () => {
 	it('en modo vacacional solo se pide lo de la ficha reducida', () => {
 		const items = faltantes(fichaVacia(hoy), verano);
 
-		expect(campos(items.filter((i) => i.nivel === 'necesario'))).toEqual(['documentoNumero', 'telefono', 'sedeId', 'gradoId']);
+		expect(campos(items.filter((i) => i.nivel === 'necesario'))).toEqual(['documentoNumero', 'telefono', 'gradoId']);
 		expect(items.every((i) => i.paso === 'alumno' || i.paso === 'inscripcion')).toBe(true);
-		expect(campos(items)).toEqual(expect.arrayContaining(['telefonoEmergencia', 'medioPago']));
+		expect(campos(items)).toEqual(expect.arrayContaining(['medioPago']));
 		expect(campos(items)).not.toContain('responsableRoles');
 		expect(items.some((i) => i.subpaso === 'familia')).toBe(false);
 	});
@@ -185,8 +201,8 @@ describe('ficha-form.resumen — totales', () => {
 	it('cuenta necesarios, otros y total', () => {
 		const t = totalesDe(faltantes(fichaVacia(hoy), regular));
 
-		expect(t.necesarios).toBe(5);
+		expect(t.necesarios).toBe(4);
 		expect(t.total).toBe(t.necesarios + t.otros);
-		expect(t.texto).toBe('Faltan 5 datos para matricular');
+		expect(t.texto).toBe('Faltan 4 datos para matricular');
 	});
 });

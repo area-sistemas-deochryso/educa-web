@@ -139,14 +139,15 @@
 
 			@if (facade.salonId() === null) {
 				<div class="promover__campo">
-					<span id="promover-sede">Sede del estudiante <span aria-hidden="true">*</span></span>
+					<span id="promover-sede">Sede del estudiante (opcional)</span>
 					<edu-select
 						[options]="facade.sedes()"
 						[ngModel]="facade.sedeId()"
-						(ngModelChange)="facade.sedeId.set($event)"
+						(ngModelChange)="facade.sedeId.set($event ?? null)"
 						optionLabel="nombre"
 						optionValue="id"
-						placeholder="Elige la sede"
+						placeholder="Sede principal (por defecto)"
+						[showClear]="true"
 						appendTo="body"
 						[disabled]="facade.promoviendo() || facade.sedes().length <= 1"
 						[pt]="{ root: { 'aria-labelledby': 'promover-sede' } }"

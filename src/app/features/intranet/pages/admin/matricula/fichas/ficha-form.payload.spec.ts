@@ -178,8 +178,10 @@ describe('ficha-form.payload', () => {
 			expect(fichaAPayload({ ...f, viveConRoles: ['PADRE', 'MADRE', 'APODERADO'] }, null).viveConRol).toBe('PADRE,MADRE,APODERADO');
 		});
 
-		it('la ficha nueva manda Educa como colegio de procedencia y hoy como fecha de inscripción', () => {
-			expect(fichaAPayload(fichaVacia(hoy), null)).toMatchObject({ colegioProcedencia: 'Educa', fechaInscripcion: '2026-12-02' });
+		it('la ficha nueva manda el colegio de procedencia vacío (null), Perú / peruano, hoy como fecha de inscripción y sede null', () => {
+			expect(fichaAPayload(fichaVacia(hoy), null)).toMatchObject({
+				colegioProcedencia: null, fechaInscripcion: '2026-12-02', paisNacimiento: 'Perú', nacionalidad: 'peruano', sedeId: null,
+			});
 		});
 
 		it('guarda con solo el DNI del postulante: nombres vacíos viajan como null', () => {
@@ -277,19 +279,33 @@ describe('ficha-form.payload', () => {
 			expect(personaTieneDatos({ ...personaVacia(), distrito: 'Miraflores' })).toBe(true);
 		});
 
-		it('el postulante manda teléfonos, «preguntar por» y domicilio completo', () => {
+		it('el postulante manda UN teléfono (el del apoderado), «preguntar por» y domicilio completo; nunca el de emergencia', () => {
 			const payload = fichaAPayload(
 				{
-					...fichaVacia(hoy), telefono: ' 999 ', telefonoEmergencia: '988', preguntarPor: ' Tía Rosa ',
+					...fichaVacia(hoy), telefono: ' 999 ', preguntarPor: ' Tía Rosa ',
 					departamento: 'Lima', provincia: 'Lima', distrito: 'Surco',
 				},
 				null,
 			);
 
 			expect(payload).toMatchObject({
-				telefono: '999', telefonoEmergencia: '988', preguntarPor: 'Tía Rosa', departamento: 'Lima', provincia: 'Lima', distrito: 'Surco',
+				telefono: '999', preguntarPor: 'Tía Rosa', departamento: 'Lima', provincia: 'Lima', distrito: 'Surco',
 			});
-			expect(fichaAPayload(fichaVacia(hoy), null)).toMatchObject({ telefono: null, telefonoEmergencia: null, preguntarPor: null, distrito: null });
+			expect(payload).not.toHaveProperty('telefonoEmergencia');
+			expect(fichaAPayload(fichaVacia(hoy), null)).toMatchObject({ telefono: null, preguntarPor: null, distrito: null });
+		});
+
+		it('el tipo de verano viaja solo en una ficha de verano; sin elegir es null', () => {
+			const verano = { ...fichaVacia(hoy), periodo: 'VERANO' as const, tipoVerano: 'REFORZAMIENTO' as const };
+
+			expect(fichaAPayload(verano, null)).toMatchObject({ periodo: 'VERANO', tipoVerano: 'REFORZAMIENTO' });
+			expect(fichaAPayload({ ...verano, tipoVerano: null }, null).tipoVerano).toBeNull();
+			expect(fichaAPayload({ ...verano, periodo: 'REGULAR' }, null).tipoVerano).toBeNull();
+		});
+
+		it('la sede null viaja como null y una elegida como su id', () => {
+			expect(fichaAPayload({ ...fichaVacia(hoy), sedeId: null }, null).sedeId).toBeNull();
+			expect(fichaAPayload({ ...fichaVacia(hoy), sedeId: 7 }, null).sedeId).toBe(7);
 		});
 
 		it('el ubigeo ya no se muestra pero se conserva al guardar (ida y vuelta)', () => {

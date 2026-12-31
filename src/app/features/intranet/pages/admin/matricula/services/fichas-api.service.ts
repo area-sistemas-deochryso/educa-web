@@ -144,6 +144,29 @@ export class FichasApiService {
 		return this.http.post<PromocionFichaResultado>(`${this.apiUrl}/${id}/promover`, { sedeId, salonId }, SIN_TOAST);
 	}
 
+	// #region Adjunto de la necesidad educativa especial (xrepo-131 F10)
+	/**
+	 * Sube el documento adjunto (PDF, JPG o PNG, hasta 5 MB): `multipart/form-data` con el campo `archivo`. La ficha ya debe
+	 * tener la casilla de necesidad especial marcada y guardada. El servidor decide tipo y tamaño y comparte el adjunto con la
+	 * ficha del otro periodo del mismo año. Devuelve el detalle actualizado (nuevo `rowVersion`).
+	 */
+	subirAdjuntoNee(id: number, archivo: File): Observable<FichaDetalle> {
+		const cuerpo = new FormData();
+		cuerpo.append('archivo', archivo, archivo.name);
+		return this.http.post<FichaDetalle>(`${this.apiUrl}/${id}/necesidad-especial/adjunto`, cuerpo, SIN_TOAST);
+	}
+
+	/** El documento adjunto (`no-store`): quien llama lo abre o descarga con un object URL que revoca. */
+	descargarAdjuntoNee(id: number): Observable<Blob> {
+		return this.http.get(`${this.apiUrl}/${id}/necesidad-especial/adjunto`, { responseType: 'blob', ...SIN_TOAST });
+	}
+
+	/** Borra el documento adjunto. Devuelve el detalle actualizado. */
+	quitarAdjuntoNee(id: number): Observable<FichaDetalle> {
+		return this.http.delete<FichaDetalle>(`${this.apiUrl}/${id}/necesidad-especial/adjunto`, SIN_TOAST);
+	}
+	// #endregion
+
 	// #region Firma en pantalla (xrepo-125 F8/F10, INV-PG28)
 	/** Estado de la firma, texto a aceptar, quién puede firmar e historial. `version` se devuelve al firmar. */
 	firma(id: number): Observable<FichaFirmaDatos> {

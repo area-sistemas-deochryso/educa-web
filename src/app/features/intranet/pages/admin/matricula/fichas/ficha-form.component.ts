@@ -12,8 +12,9 @@ import { MATRICULA_RUTAS, rutaMatriculaFicha } from '@shared/utils';
 import { textoDeAdvertencia } from './ficha-form.diff';
 import { FichaCuotaDniComponent } from './ficha-cuota-dni.component';
 import { FichaFormFacade } from './ficha-form.facade';
+import type { FichaPeriodo } from '@data/models';
 import { FichaFamiliaComponent } from './ficha-familia.component';
-import type { BloquePersona } from './ficha-form.model';
+import { type BloquePersona, OPCIONES_PERIODO_FICHA } from './ficha-form.model';
 import { FichaPdfService } from './ficha-pdf.service';
 import { FichaPersonaComponent } from './ficha-persona.component';
 import { FichaPostulanteComponent } from './ficha-postulante.component';
@@ -90,11 +91,14 @@ export class FichaFormComponent implements HasPendingChanges {
 	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);
 	private readonly prompt = inject(UnsavedChangesPromptService);
+	private readonly confirmacion = inject(EduConfirmationService);
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 	private readonly injector = inject(Injector);
 
 	protected readonly esMovil = injectIsMobile('(max-width: 640px)');
 	protected readonly etiquetaLaboral = ETIQUETA_LABORAL;
+	/** Las dos pestañas de la ficha: Regular y Verano (una ficha del servidor cada una). */
+	protected readonly pestanas = OPCIONES_PERIODO_FICHA;
 	protected readonly textoEstado = TEXTO_ESTADO;
 	protected readonly iconoEstado = ICONO_ESTADO;
 
@@ -133,7 +137,7 @@ export class FichaFormComponent implements HasPendingChanges {
 	});
 
 	protected readonly titulo = computed(() => {
-		if (this.facade.esNueva()) return 'Nueva ficha de inscripción';
+		if (this.facade.esNueva() && this.facade.hermanaId() === null) return 'Nueva ficha de inscripción';
 		const m = this.facade.model();
 		const nombre = `${m.apellidoPaterno} ${m.nombres}`.trim();
 		// Una ficha guardada solo con el DNI todavía no tiene nombre: se identifica por su documento.
@@ -189,6 +193,79 @@ export class FichaFormComponent implements HasPendingChanges {
 		}
 		if (resultado.tipo === 'invalido') this.irAlPrimerError();
 	}
+
+	// #region Pestañas Regular / Verano y adjunto (xrepo-131 F10)
+	/**
+	 * Cambia de pestaña. Con cambios sin guardar pregunta (guardar o descartar; lo descartado no pasa a la otra pestaña) y, si
+	 * guarda una ficha nueva, deja la URL en su id. Tras abrir una ficha ya guardada, la URL pasa a su id sin recargar.
+	 */
+	protected async elegirPestana(periodo: FichaPeriodo): Promise<void> {
+		if (periodo === this.facade.pestanaActual() || this.facade.cambiandoPestana()) return;
+		const hayFichaGuardada = this.facade.id() !== null || this.facade.hermanaId() !== null;
+		if (hayFichaGuardada && this.facade.haySinGuardar() && !this.facade.soloLectura()) {
+			const seguir = await this.prompt.confirmProceed({
+				message: 'Hay datos de la ficha sin guardar.',
+				canSave: Object.keys(this.facade.errores()).length === 0,
+				save: async () => {
+					const r = await this.facade.guardar();
+					if (r.tipo === 'creada') await this.router.navigate(rutaMatriculaFicha(r.id), { replaceUrl: true });
+					return r.tipo === 'creada' || r.tipo === 'actualizada';
+				},
+			});
+			if (!seguir) return;
+		}
+		const abierta = await this.facade.cambiarPestana(periodo);
+		const id = this.facade.id();
+		if (abierta && id !== null) await this.router.navigate(rutaMatriculaFicha(id), { replaceUrl: true });
+	}
+
+	private confirmandoNecesidad = false;
+
+	/**
+	 * La casilla de necesidad especial ya cambió cuando llega aquí. Si se DESMARCÓ y hay un documento adjunto, se pide
+	 * confirmar: «Se borrará el documento adjunto» (al guardar, el servidor lo borra). Cancelar vuelve a marcarla.
+	 */
+	protected onNecesidadTocada(): void {
+		if (this.facade.model().tieneNecesidadEspecial || this.confirmandoNecesidad || this.facade.adjuntoNombre() === null) return;
+		this.confirmandoNecesidad = true;
+		const restaurar = (): void => {
+			this.confirmandoNecesidad = false;
+			this.facade.model.update((m) => ({ ...m, tieneNecesidadEspecial: true }));
+		};
+		this.confirmacion.confirm({
+			header: 'Quitar la necesidad educativa especial',
+			message: 'Se borrará el documento adjunto.',
+			icon: 'pi pi-exclamation-triangle',
+			acceptLabel: 'Desmarcar',
+			rejectLabel: 'Cancelar',
+			acceptButtonSeverity: 'danger',
+			accept: () => {
+				this.confirmandoNecesidad = false;
+				// Un archivo que aún no se subió se descarta ya; el guardado lo borra el servidor al guardar la ficha.
+				if (this.facade.adjuntoPendiente() !== null) void this.facade.quitarAdjunto();
+			},
+			reject: restaurar,
+			dismiss: restaurar,
+		});
+	}
+
+	/** «Quitar» del adjunto: un archivo en cola se descarta sin preguntar; uno guardado pide confirmación. */
+	protected quitarAdjunto(): void {
+		if (this.facade.adjuntoPendiente() !== null) {
+			void this.facade.quitarAdjunto();
+			return;
+		}
+		this.confirmacion.confirm({
+			header: 'Quitar el documento adjunto',
+			message: 'Se borrará el documento adjunto.',
+			icon: 'pi pi-exclamation-triangle',
+			acceptLabel: 'Quitar',
+			rejectLabel: 'Cancelar',
+			acceptButtonSeverity: 'danger',
+			accept: () => void this.facade.quitarAdjunto(),
+		});
+	}
+	// #endregion
 
 	/** Un dato del resumen: va a su paso y subpestaña y enfoca el campo cuando ya se pintó. */
 	protected irAItem(item: ItemFalta): void {

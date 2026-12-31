@@ -1,11 +1,14 @@
 // #region Imports
-import { bloquesDeRoles, responsablesActivos, viveConActivos } from './ficha-form.familia';
+import { bloquesDeRoles, responsablesActivos } from './ficha-form.familia';
 import type { BloquePersona, FichaForm } from './ficha-form.model';
 // #endregion
 
 // #region Tipos
-/** Campos del alumno que se sugieren desde la familia. */
-export const CAMPOS_LIGADOS = ['telefono', 'telefonoEmergencia', 'preguntarPor'] as const;
+/**
+ * Campos del alumno que se sugieren desde la familia. Desde xrepo-131 F10 solo «Preguntar por»: el teléfono es UNO (el del
+ * apoderado) y ya no sigue a «Vive con» ni al responsable económico.
+ */
+export const CAMPOS_LIGADOS = ['preguntarPor'] as const;
 export type CampoLigado = (typeof CAMPOS_LIGADOS)[number];
 
 /** A quién está ligado un campo, tal como se muestra («Mismo número que la madre»). */
@@ -45,16 +48,8 @@ function primeraConTelefono(f: FichaForm, bloques: readonly BloquePersona[]): Bl
 }
 
 /**
- * Persona de la que se toma el teléfono del alumno: la primera de «Vive con» que tenga teléfono (padre, madre,
- * apoderado). `null` si no se marcó a nadie o esos familiares ya no están activos.
- */
-export function origenTelefonoAlumno(f: FichaForm): BloquePersona | null {
-	return primeraConTelefono(f, bloquesDeRoles(viveConActivos(f)));
-}
-
-/**
- * Persona de la que se toman el teléfono de emergencia y «Preguntar por»: el primer responsable económico que tenga
- * teléfono (padre, madre, apoderado). `null` si no hay ninguno activo.
+ * Persona de la que se toma «Preguntar por»: el primer responsable económico que tenga teléfono (padre, madre,
+ * apoderado). `null` si no hay ninguno activo.
  */
 export function origenResponsable(f: FichaForm): BloquePersona | null {
 	return primeraConTelefono(f, bloquesDeRoles(responsablesActivos(f)));
@@ -76,20 +71,12 @@ export function textoPreguntarPor(f: FichaForm): string {
 
 /** Lo que la familia sugiere hoy para cada campo ligado. */
 export function sugerencias(f: FichaForm): Readonly<Record<CampoLigado, Sugerencia>> {
-	const vive = origenTelefonoAlumno(f);
-	const responsable = origenResponsable(f);
-	return {
-		telefono: { valor: vive ? telefonoDe(f, vive) : '', origen: vive },
-		telefonoEmergencia: { valor: responsable ? telefonoDe(f, responsable) : '', origen: responsable },
-		preguntarPor: { valor: textoPreguntarPor(f), origen: responsable },
-	};
+	return { preguntarPor: { valor: textoPreguntarPor(f), origen: origenResponsable(f) } };
 }
 // #endregion
 
 // #region Estado y aplicación
 const porCampo = <T>(valor: (campo: CampoLigado) => T): Readonly<Record<CampoLigado, T>> => ({
-	telefono: valor('telefono'),
-	telefonoEmergencia: valor('telefonoEmergencia'),
 	preguntarPor: valor('preguntarPor'),
 });
 

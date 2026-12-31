@@ -5,14 +5,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { disabled, form } from '@angular/forms/signals';
 import { firstValueFrom, timeout } from 'rxjs';
 
-import { logger } from '@core/helpers';
+import { logger, showBlobInWindowOrDownload } from '@core/helpers';
 import type { AdvertenciaFicha, FichaDetalle, FichaPeriodo, FichaPeriodoVigente, FichaRolFamiliar, HermanoSugerido, PersonaFichaDetalle, SedeFicha } from '@data/models';
 import { GradosService } from '@features/intranet/pages/admin/cursos/services';
 import { FichasApiService } from '../services/fichas-api.service';
+import { errorDeAdjunto } from './ficha-form.adjunto';
 import { type BloqueConsulta, CAMPOS_DNI } from './ficha-dni.logic';
 import { FichaDniAutocompletar } from './ficha-dni-autocompletar';
 import { diferenciasPersona, rellenarVacios } from './ficha-form.diff';
-import { type ErrorGuardado, type ErrorHttpGuardar, clasificarErrorGuardado } from './ficha-form.errores';
+import { type ErrorGuardado, type ErrorHttpGuardar, clasificarErrorGuardado, mensajeDeErrorAdjunto } from './ficha-form.errores';
 import {
 	alternarResponsable,
 	alternarViveCon,
@@ -24,7 +25,7 @@ import {
 	ajustarFamilia,
 	sincronizarDomicilio,
 } from './ficha-form.familia';
-import { BLOQUES_PERSONA, type BloquePersona, type FichaForm, fichaDesdeDetalle, fichaVacia } from './ficha-form.model';
+import { BLOQUES_PERSONA, type BloquePersona, type FichaForm, fichaDesdeDetalle, fichaHermana, fichaVacia, gentilicioDePais } from './ficha-form.model';
 import { documentoNormalizado, fichaAPayload } from './ficha-form.payload';
 import {
 	type GrupoPasosInfo,
@@ -89,9 +90,13 @@ export interface MensajePersona {
  *   una fuente verificada pisa y bloquea nombres y apellidos hasta «Corregir» (`ficha-dni-autocompletar.ts`). Nunca bloquea el guardado.
  * - Modo vacacional: periodo VERANO muestra la ficha reducida hasta `mostrarCompleta()`.
  * - Periodo: una ficha nueva pide el periodo vigente al abrir y lo preselecciona (cae a «Regular» en silencio si falla).
- * - Teléfonos ligados: teléfono del alumno ← el primero de «Vive con» con teléfono; emergencia y «Preguntar por» ←
- *   responsables económicos (el primero con teléfono; «Preguntar por» nombra a todos), hasta
- *   que la persona los edita a mano (`vinculos` dice a quién siguen).
+ * - Campo ligado: «Preguntar por» ← responsables económicos (nombra a todos), hasta que la persona lo edita a mano
+ *   (`vinculos` dice a quién sigue). El teléfono es UNO, el del apoderado, y no sigue a nadie (xrepo-131 F10).
+ * - Una ficha, dos pestañas (xrepo-131 F10): «Regular» y «Verano» son dos fichas del servidor (una fila por periodo) de las
+ *   que el facade tiene abierta UNA (`cambiarPestana` abre la otra: la lee fresca —nunca una copia vieja, por el
+ *   `rowVersion`— o, si no existe, la arma con los datos compartidos y se crea al guardar). Ninguna bloquea a la otra.
+ * - Adjunto de la necesidad educativa especial: se sube al elegirlo si la ficha ya existe y tiene la casilla guardada; si no,
+ *   queda en cola y se sube tras el primer guardado exitoso (`adjuntoPendiente`).
  * - Pasos no lineales en tres grupos (`pasosVisibles`, `gruposPasos`, `pasoActual`, `irAPaso`), subpestañas de «Alumno»
  *   (`subpasoAlumno`, `irASubpaso`) y resumen de lo que falta con lo necesario para matricular aparte (`faltantesNecesarios`).
  */
@@ -161,13 +166,33 @@ export class FichaFormFacade {
 		this.dni.corregir(bloque);
 	}
 
+	// #region Pestañas Regular / Verano y adjunto (xrepo-131 F10)
+	/** Pestaña abierta (el periodo de la ficha en pantalla). */
+	readonly pestanaActual = computed<FichaPeriodo>(() => this.model().periodo);
+	/** Se está abriendo la otra pestaña (lectura o creación en curso). */
+	readonly cambiandoPestana = signal(false);
+	/**
+	 * Id de la ficha de la otra pestaña cuando la de esta aún no existe: la que se usó para precargarla. Sirve para volver a ella
+	 * sin buscarla otra vez. `null` en una ficha guardada o en blanco.
+	 */
+	readonly hermanaId = signal<number | null>(null);
+	/** Archivo elegido que espera el primer guardado de la ficha para subirse. */
+	readonly adjuntoPendiente = signal<File | null>(null);
+	readonly adjuntoOcupado = signal(false);
+	readonly errorAdjunto = signal<string | null>(null);
+	/** Nombre del adjunto ya guardado en el servidor (`null` = sin adjunto). */
+	readonly adjuntoGuardado = computed(() => this.detalle()?.necesidadEspecialAdjuntoNombre ?? null);
+	/** Lo que se muestra: el archivo en cola o, si no hay, el guardado. */
+	readonly adjuntoNombre = computed(() => this.adjuntoPendiente()?.name ?? this.adjuntoGuardado());
+	// #endregion
+
 	readonly hermanosSugeridos = computed<HermanoSugerido[]>(() => this.detalle()?.hermanosSugeridos ?? []);
 
 	readonly errores = computed(() => validarFicha(this.model()));
 	/** Errores a la vista: ninguno hasta que se intenta guardar, para no gritar mientras se copia del papel. */
 	readonly erroresVisibles = computed(() => (this.intentoGuardar() ? this.errores() : {}));
 	readonly falta = computed(() => faltaParaPromover(this.model()));
-	readonly haySinGuardar = computed(() => JSON.stringify(this.model()) !== this.base());
+	readonly haySinGuardar = computed(() => JSON.stringify(this.model()) !== this.base() || this.adjuntoPendiente() !== null);
 
 	/** Lo que difiere de lo guardado, por bloque. Vacío si la persona no se buscó o no existe. */
 	readonly diferencias = computed(() => {
@@ -210,12 +235,12 @@ export class FichaFormFacade {
 	/** Cada carga o ficha nueva la incrementa: una respuesta tardía de una ficha anterior se ignora. */
 	private generacion = 0;
 	private destruido = false;
+	/** Último país visto: cuando cambia por una elección de la persona, la nacionalidad se rellena con su gentilicio. */
+	private paisVisto = this.model().paisNacimiento;
 
 	private readonly estadoLigado = signal<EstadoLigado>(estadoLigadoInicial());
 	/** De quién viene el valor actual de cada campo ligado: `'Madre'`, `'Padre'`, `'Apoderado'` o `null` (escrito a mano o sin vínculo). */
 	readonly vinculos = computed<Readonly<Record<CampoLigado, VinculoPersona | null>>>(() => vinculosDe(this.model(), this.estadoLigado()));
-	readonly telefonoVinculadoA = computed(() => this.vinculos().telefono);
-	readonly telefonoEmergenciaVinculadoA = computed(() => this.vinculos().telefonoEmergencia);
 	readonly preguntarPorVinculadoA = computed(() => this.vinculos().preguntarPor);
 
 	private readonly pasoElegido = signal<PasoId>(PASO_INICIAL);
@@ -264,6 +289,16 @@ export class FichaFormFacade {
 			if (r.estado !== estado) this.estadoLigado.set(r.estado);
 			if (r.ficha !== actual) this.model.set(r.ficha);
 		});
+		// País → nacionalidad (xrepo-131 F10): al cambiar el país, la nacionalidad pasa a su gentilicio. Un país fuera de la lista
+		// (texto libre antiguo) no la toca. Abrir una ficha no dispara esto: `aplicar` fija `paisVisto` antes.
+		effect(() => {
+			const pais = this.model().paisNacimiento;
+			if (pais === untracked(() => this.paisVisto)) return;
+			this.paisVisto = pais;
+			if (untracked(this.soloLectura)) return;
+			const gentilicio = gentilicioDePais(pais);
+			if (gentilicio !== null && untracked(this.model).nacionalidad !== gentilicio) this.model.update((m) => ({ ...m, nacionalidad: gentilicio }));
+		});
 		// INV-PG34: el domicilio del alumno es la fuente; quien vive con él lo copia. Devuelve el mismo objeto si no hay
 		// cambio, así que no hay bucle. Una ficha de solo lectura no se toca.
 		effect(() => {
@@ -305,6 +340,134 @@ export class FichaFormFacade {
 	/** Vuelve a la versión reducida; no borra nada de lo escrito (solo lo oculta). */
 	ocultarCompleta(): void {
 		this.mostrarFichaCompleta.set(false);
+	}
+	// #endregion
+
+	// #region Pestañas Regular / Verano
+	/**
+	 * Abre la pestaña del otro periodo. Quien llama ya resolvió los cambios sin guardar (se guardan o se descartan: lo que quede
+	 * escrito sin guardar NO pasa a la otra pestaña, que parte de lo guardado).
+	 * - Ficha en blanco: la pestaña solo fija el periodo de la ficha que se va a crear.
+	 * - Ficha de un alumno: `POST estudiantes/{id}` (idempotente; el servidor la precarga si no existía).
+	 * - Postulante: busca la ficha del mismo año y periodo por DNI (o nombre); si existe la lee fresca, si no arma la nueva con
+	 *   los datos compartidos y se crea al guardar.
+	 * Devuelve `false` si no se pudo abrir (queda en la pestaña actual y `errorGuardado` lo dice).
+	 */
+	async cambiarPestana(periodo: FichaPeriodo): Promise<boolean> {
+		if (periodo === this.model().periodo || this.cambiandoPestana() || this.guardando()) return false;
+		const actual = this.detalle();
+		const hermanaId = this.hermanaId();
+		if (actual === null && hermanaId === null) {
+			const limpia = !this.haySinGuardar();
+			this.model.update((m) => ({ ...m, periodo }));
+			this.periodoBase = periodo;
+			if (limpia) this.base.set(JSON.stringify(this.model()));
+			return true;
+		}
+		this.cambiandoPestana.set(true);
+		this.errorGuardado.set(null);
+		try {
+			const encontrada = actual === null ? await firstValueFrom(this.api.detalle(hermanaId as number)) : await this.leerHermana(actual, periodo);
+			if (encontrada !== null) this.aplicarDetalle(encontrada);
+			else if (actual !== null) this.aplicar(null, fichaHermana(fichaDesdeDetalle(actual), periodo, new Date()), actual.id);
+			return true;
+		} catch (err) {
+			logger.error('[FichaFormFacade] Error al abrir la otra pestaña', (err as ErrorHttpGuardar).status);
+			this.errorGuardado.set(clasificarErrorGuardado(err as ErrorHttpGuardar));
+			return false;
+		} finally {
+			this.cambiandoPestana.set(false);
+		}
+	}
+
+	/** Ficha del otro periodo (siempre leída del servidor); `null` si aún no existe. */
+	private async leerHermana(origen: FichaDetalle, periodo: FichaPeriodo): Promise<FichaDetalle | null> {
+		if ((origen.estudianteId ?? null) !== null) return firstValueFrom(this.api.abrirDeAlumno(origen.estudianteId as number, origen.anio, periodo));
+		const documento = documentoNormalizado(origen.documentoNumero ?? '');
+		const nombre = `${origen.apellidoPaterno}${origen.apellidoMaterno ? ` ${origen.apellidoMaterno}` : ''}, ${origen.nombres}`.toLowerCase();
+		const lista = await firstValueFrom(this.api.listar({ anio: origen.anio, periodo, buscar: documento !== '' ? documento : nombre, page: 1, pageSize: 100 }));
+		const mismo = lista.data.find((i) => (documento !== '' ? documentoNormalizado(i.documentoNumero ?? '') === documento : i.nombreCompleto.toLowerCase() === nombre));
+		return mismo ? firstValueFrom(this.api.detalle(mismo.id)) : null;
+	}
+	// #endregion
+
+	// #region Adjunto de la necesidad educativa especial
+	/**
+	 * Elige el documento. Se valida tipo y tamaño aquí (el servidor decide igual). Con la ficha guardada y su casilla ya guardada
+	 * se sube al instante; si no, queda en cola hasta el primer guardado exitoso.
+	 */
+	async elegirAdjunto(archivo: File): Promise<void> {
+		if (this.soloLectura() || this.adjuntoOcupado()) return;
+		const error = errorDeAdjunto(archivo);
+		this.errorAdjunto.set(error);
+		if (error !== null) return;
+		const id = this.id();
+		if (id === null || this.detalle()?.tieneNecesidadEspecial !== true) {
+			this.adjuntoPendiente.set(archivo);
+			return;
+		}
+		this.adjuntoOcupado.set(true);
+		try {
+			this.detalle.set(await firstValueFrom(this.api.subirAdjuntoNee(id, archivo)));
+			this.adjuntoPendiente.set(null);
+		} catch (err) {
+			logger.error('[FichaFormFacade] Error al subir el adjunto', (err as ErrorHttpGuardar).status);
+			this.errorAdjunto.set(mensajeDeErrorAdjunto(err as ErrorHttpGuardar));
+		} finally {
+			this.adjuntoOcupado.set(false);
+		}
+	}
+
+	/** «Quitar»: descarta el archivo en cola o borra el guardado en el servidor (quien llama ya confirmó). */
+	async quitarAdjunto(): Promise<void> {
+		if (this.soloLectura() || this.adjuntoOcupado()) return;
+		this.errorAdjunto.set(null);
+		if (this.adjuntoPendiente() !== null) {
+			this.adjuntoPendiente.set(null);
+			return;
+		}
+		const id = this.id();
+		if (id === null || this.adjuntoGuardado() === null) return;
+		this.adjuntoOcupado.set(true);
+		try {
+			this.detalle.set(await firstValueFrom(this.api.quitarAdjuntoNee(id)));
+		} catch (err) {
+			logger.error('[FichaFormFacade] Error al quitar el adjunto', (err as ErrorHttpGuardar).status);
+			this.errorAdjunto.set(mensajeDeErrorAdjunto(err as ErrorHttpGuardar));
+		} finally {
+			this.adjuntoOcupado.set(false);
+		}
+	}
+
+	/** «Descargar»: el archivo guardado, con la sesión (GET autenticado → blob). Mismo patrón que el PDF de la ficha. */
+	async descargarAdjunto(): Promise<void> {
+		const id = this.id();
+		const nombre = this.adjuntoGuardado();
+		if (id === null || nombre === null || this.adjuntoOcupado()) return;
+		this.adjuntoOcupado.set(true);
+		this.errorAdjunto.set(null);
+		// La pestaña se abre aquí, todavía dentro del clic: tras la espera de la red el navegador ya la bloquearía.
+		const ventana = window.open('', '_blank');
+		try {
+			showBlobInWindowOrDownload(ventana, await firstValueFrom(this.api.descargarAdjuntoNee(id)), nombre);
+		} catch (err) {
+			ventana?.close();
+			logger.error('[FichaFormFacade] Error al descargar el adjunto', (err as ErrorHttpGuardar).status);
+			this.errorAdjunto.set(mensajeDeErrorAdjunto(err as ErrorHttpGuardar));
+		} finally {
+			this.adjuntoOcupado.set(false);
+		}
+	}
+
+	/** Sube el archivo en cola tras guardar. Un fallo no deshace el guardado: el archivo sigue en cola y se avisa. */
+	private async subirPendiente(id: number, archivo: File): Promise<void> {
+		try {
+			this.detalle.set(await firstValueFrom(this.api.subirAdjuntoNee(id, archivo)));
+		} catch (err) {
+			logger.error('[FichaFormFacade] Error al subir el adjunto en cola', (err as ErrorHttpGuardar).status);
+			this.errorAdjunto.set(mensajeDeErrorAdjunto(err as ErrorHttpGuardar));
+			this.adjuntoPendiente.set(archivo);
+		}
 	}
 	// #endregion
 
@@ -434,12 +597,15 @@ export class FichaFormFacade {
 		const idPrevio = this.id();
 		try {
 			const payload = fichaAPayload(sincronizarDomicilio(this.model()), this.detalle()?.rowVersion ?? null);
+			// Un archivo en cola solo sigue si la casilla quedó marcada: sin ella no hay a qué adjuntarlo.
+			const enCola = payload.tieneNecesidadEspecial ? this.adjuntoPendiente() : null;
 			const resultado = await firstValueFrom(
 				idPrevio === null ? this.api.crear(payload) : this.api.actualizar(idPrevio, payload),
 			);
 			this.aplicarDetalle(resultado.ficha);
 			this.advertencias.set(resultado.advertencias);
 			this.intentoGuardar.set(false);
+			if (enCola !== null && resultado.ficha.tieneNecesidadEspecial) await this.subirPendiente(resultado.ficha.id, enCola);
 			return { tipo: idPrevio === null ? 'creada' : 'actualizada', id: resultado.ficha.id };
 		} catch (err) {
 			logger.error('[FichaFormFacade] Error al guardar la ficha', (err as ErrorHttpGuardar).status);
@@ -529,12 +695,17 @@ export class FichaFormFacade {
 		this.aplicar(d, fichaDesdeDetalle(d));
 	}
 
-	private aplicar(detalle: FichaDetalle | null, cargados: FichaForm): void {
+	/** `hermanaId`: ficha ya guardada de la otra pestaña de la que parte una ficha nueva (ver `hermanaId`). */
+	private aplicar(detalle: FichaDetalle | null, cargados: FichaForm, hermanaId: number | null = null): void {
 		// Se sincroniza el domicilio ANTES de fijar la base (una ficha cargada no debe nacer con «cambios sin guardar») y se
 		// limpian los roles de familiares no activos (la pantalla no los ofrece, así que no se podrían desmarcar).
 		const valores = ajustarFamilia(cargados);
 		this.generacion++;
 		this.periodoBase = valores.periodo;
+		this.paisVisto = valores.paisNacimiento;
+		this.hermanaId.set(hermanaId);
+		this.adjuntoPendiente.set(null);
+		this.errorAdjunto.set(null);
 		this.periodoSugerido.set(null);
 		this.pasoElegido.set(PASO_INICIAL);
 		this.subpasoElegido.set(SUBPASO_INICIAL);
@@ -545,7 +716,7 @@ export class FichaFormFacade {
 		this.dni.reiniciar(valores);
 		this.base.set(JSON.stringify(valores));
 		// Una ficha nueva en verano parte reducida; una cargada con datos fuera de esa lista se abre completa.
-		this.mostrarFichaCompleta.set(detalle !== null && tieneDatosFueraDeVacacional(valores));
+		this.mostrarFichaCompleta.set((detalle !== null || hermanaId !== null) && tieneDatosFueraDeVacacional(valores));
 		this.guardadas.set({});
 		this.mensajePersona.set(null);
 		this.errorGuardado.set(null);

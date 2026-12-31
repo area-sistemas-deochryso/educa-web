@@ -93,7 +93,6 @@ export function validarFicha(f: FichaForm): ErroresFicha {
 	if (documento) errores['postulante.documento'] = documento;
 	if (f.ubigeo.trim() !== '' && !UBIGEO.test(f.ubigeo.trim())) errores['postulante.ubigeo'] = 'El ubigeo son 6 dígitos.';
 	validarLargo(errores, 'postulante.telefono', f.telefono, MAX_TELEFONO);
-	validarLargo(errores, 'postulante.telefonoEmergencia', f.telefonoEmergencia, MAX_TELEFONO);
 	validarLargo(errores, 'postulante.preguntarPor', f.preguntarPor, MAX_PREGUNTAR_POR);
 	validarLargo(errores, 'postulante.departamento', f.departamento, MAX_UBICACION);
 	validarLargo(errores, 'postulante.provincia', f.provincia, MAX_UBICACION);
@@ -161,7 +160,8 @@ export interface FaltaParaPromover {
 /**
  * Lo que la ficha debe tener para promoverla a estudiante, según el contrato de F4 (`POST /api/pagos/fichas/{id}/promover`,
  * `INV-PG22`): un **DNI** (un carné de extranjería u otro documento no promueve: el estudiante se identifica con DNI,
- * `INV-D01`), nombres y apellido paterno. La sede no vive en la ficha: la elige quien confirma la promoción. El grado y
+ * `INV-D01`), nombres y apellido paterno, y —en una ficha de VERANO— el tipo de verano (xrepo-131 F10; el servidor responde
+ * un faltante `tipoVerano`). La sede ya no se exige (sin sede, el servidor usa la de la ficha o la principal). El grado y
  * el responsable económico no bloquean, pero sin ellos el estudiante nace sin grado y con el apoderado vacío (y el
  * correo del apoderado agrupa a los hermanos, `INV-PG04`), por eso se piden como «recomendado».
  * Vive en una sola función para cambiarla en un solo sitio.
@@ -180,6 +180,9 @@ export function faltaParaPromover(f: FichaForm): FaltaParaPromover[] {
 			nivel: 'exigido',
 			seccion: 'postulante',
 		});
+	}
+	if (f.periodo === 'VERANO' && f.tipoVerano === null) {
+		falta.push({ clave: 'tipoVerano', etiqueta: 'Tipo de verano (nivelación, reforzamiento o adelanto)', nivel: 'exigido', seccion: 'postulante' });
 	}
 	if (f.gradoId === null) falta.push({ clave: 'grado', etiqueta: 'Grado', nivel: 'recomendado', seccion: 'postulante' });
 	if (f.responsableRoles.length === 0) {

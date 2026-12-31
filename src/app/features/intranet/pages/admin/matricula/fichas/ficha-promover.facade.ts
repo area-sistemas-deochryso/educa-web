@@ -61,7 +61,6 @@ export class FichaPromoverFacade {
 		() =>
 			this.detalle() !== null &&
 			this.faltaExigido().length === 0 &&
-			(this.salonId() !== null || this.sedeId() !== null) &&
 			!this.promoviendo() &&
 			this.resultado() === null,
 	);
@@ -85,8 +84,9 @@ export class FichaPromoverFacade {
 			]);
 			this.detalle.set(detalle);
 			this.sedes.set(sedes);
-			// Con una sola sede no hay nada que elegir; con varias, la elige quien confirma (no se adivina).
-			this.sedeId.set(sedes.length === 1 ? sedes[0].id : null);
+			// La sede ya no es obligatoria (xrepo-131 F10): sin elegir, el servidor usa la de la ficha o la principal. Con una sola
+			// sede no hay nada que elegir; con varias se muestra la de la ficha, si trae una.
+			this.sedeId.set(sedes.length === 1 ? sedes[0].id : (sedes.find((s) => s.id === detalle.sedeId)?.id ?? null));
 			await this.cargarSalones(detalle);
 		} catch (err) {
 			logger.error('[FichaPromoverFacade] Error al preparar la promoción', (err as ErrorHttpPromocion).status);
@@ -117,7 +117,7 @@ export class FichaPromoverFacade {
 		this.promoviendo.set(true);
 		this.error.set(null);
 		try {
-			// Con salón la sede sale del salón: el BE ignora `sedeId`.
+			// Con salón la sede sale del salón (el BE ignora `sedeId`); sin sede ni salón, `0` = la de la ficha o la principal.
 			this.resultado.set(await firstValueFrom(this.api.promover(this.fichaId, sedeId ?? 0, this.salonId())));
 		} catch (err) {
 			logger.error('[FichaPromoverFacade] Error al promover la ficha', (err as ErrorHttpPromocion).status);

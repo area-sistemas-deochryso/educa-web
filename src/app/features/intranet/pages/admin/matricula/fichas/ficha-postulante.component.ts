@@ -6,15 +6,16 @@ import { FormField, type FieldTree } from '@angular/forms/signals';
 import { EduCheckbox, EduDatePicker, EduInputText, EduSelect, EduSelectButton, EduTextarea } from '@edu-ui';
 import type { FichaMedioPago, SedeFicha } from '@data/models';
 import type { CampoDni } from './ficha-dni.logic';
-import { OPCIONES_MEDIO_PAGO, OPCIONES_PERIODO_FICHA, type FichaForm } from './ficha-form.model';
+import { OPCIONES_MEDIO_PAGO, OPCIONES_TIPO_VERANO, type FichaForm, opcionesPais } from './ficha-form.model';
 import type { CampoLigado, VinculoPersona } from './ficha-form.telefonos';
 import type { ErroresFicha } from './ficha-form.validation';
 import type { OpcionGrado } from './ficha-form.facade';
+import { FichaAdjuntoNeeComponent } from './ficha-adjunto-nee.component';
 import { FichaOpcionesComponent } from './ficha-opciones.component';
 // #endregion
 
 interface CampoTexto {
-	key: 'apellidoPaterno' | 'apellidoMaterno' | 'nombres' | 'paisNacimiento' | 'nacionalidad' | 'domicilio' | 'departamento' | 'provincia' | 'distrito' | 'telefono' | 'telefonoEmergencia' | 'preguntarPor' | 'colegioProcedencia';
+	key: 'apellidoPaterno' | 'apellidoMaterno' | 'nombres' | 'paisNacimiento' | 'nacionalidad' | 'domicilio' | 'departamento' | 'provincia' | 'distrito' | 'telefono' | 'preguntarPor' | 'colegioProcedencia';
 	etiqueta: string;
 	inputmode?: 'tel';
 	type?: 'text' | 'tel';
@@ -22,11 +23,11 @@ interface CampoTexto {
 	ancho?: 'doble' | 'todo';
 }
 
-/** País y nacionalidad: van con los datos del alumno. */
-const ORIGEN: readonly CampoTexto[] = [
-	{ key: 'paisNacimiento', etiqueta: 'País de nacimiento' },
-	{ key: 'nacionalidad', etiqueta: 'Nacionalidad' },
-];
+/**
+ * Nacionalidad: va con los datos del alumno, después del país (que es un selector). Se rellena sola con el gentilicio del país
+ * elegido y se puede corregir a mano.
+ */
+const NACIONALIDAD: CampoTexto = { key: 'nacionalidad', etiqueta: 'Nacionalidad' };
 
 /** Orden por velocidad: apellidos y nombres juntos, luego los teléfonos; lo demás, abajo. */
 const NOMBRES: readonly CampoTexto[] = [
@@ -35,15 +36,13 @@ const NOMBRES: readonly CampoTexto[] = [
 	{ key: 'nombres', etiqueta: 'Nombres' },
 ];
 
-const TELEFONOS: readonly CampoTexto[] = [
-	{ key: 'telefono', etiqueta: 'Teléfono del alumno', inputmode: 'tel', type: 'tel' },
-	{ key: 'telefonoEmergencia', etiqueta: 'Teléfono de emergencia', inputmode: 'tel', type: 'tel' },
-];
+/** Un solo teléfono, el del apoderado: nunca se pide número a un menor (xrepo-131 F10). */
+const TELEFONO: CampoTexto = { key: 'telefono', etiqueta: 'Teléfono del apoderado', inputmode: 'tel', type: 'tel' };
 
 /** Se pregunta en mostrador solo con la ficha completa. */
 const PREGUNTAR_POR: CampoTexto = { key: 'preguntarPor', etiqueta: 'Preguntar por' };
 
-/** El colegio de procedencia parte en «Educa» en una ficha nueva. */
+/** Colegio de procedencia: vacío en una ficha en blanco; «Educa» llega ya puesto para un alumno que ya estuvo. */
 const COLEGIO: CampoTexto = { key: 'colegioProcedencia', etiqueta: 'Colegio de procedencia' };
 
 const ARTICULO: Readonly<Record<VinculoPersona, string>> = { Madre: 'la madre', Padre: 'el padre', Apoderado: 'el apoderado' };
@@ -65,8 +64,6 @@ const TIPOS_DOCUMENTO = [
 	{ valor: 'OTRO', etiqueta: 'Otro' },
 ];
 
-const PERIODOS = [...OPCIONES_PERIODO_FICHA];
-
 const SEXOS = [
 	{ valor: 'M', etiqueta: 'Masculino' },
 	{ valor: 'F', etiqueta: 'Femenino' },
@@ -80,7 +77,7 @@ const SEXOS = [
 @Component({
 	selector: 'app-ficha-postulante',
 	standalone: true,
-	imports: [EduCheckbox, EduDatePicker, EduInputText, EduSelect, EduSelectButton, EduTextarea, FormField, NgTemplateOutlet, FichaOpcionesComponent],
+	imports: [EduCheckbox, EduDatePicker, EduInputText, EduSelect, EduSelectButton, EduTextarea, FormField, NgTemplateOutlet, FichaAdjuntoNeeComponent, FichaOpcionesComponent],
 	templateUrl: './ficha-postulante.component.html',
 	styleUrl: './ficha-persona.component.scss',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,7 +86,7 @@ export class FichaPostulanteComponent {
 	readonly campos = input.required<FieldTree<FichaForm>>();
 	readonly parte = input<ParteAlumno>('datos');
 	/** De quién sale cada campo que sigue a la familia; `null` = escrito a mano. */
-	readonly vinculos = input<Readonly<Record<CampoLigado, VinculoPersona | null>>>({ telefono: null, telefonoEmergencia: null, preguntarPor: null });
+	readonly vinculos = input<Readonly<Record<CampoLigado, VinculoPersona | null>>>({ preguntarPor: null });
 
 	/** Control de un campo de texto: método tipado porque la plantilla de campo recibe la clave como `any`. */
 	control(clave: CampoTexto['key']): FieldTree<FichaForm>[CampoTexto['key']] {
@@ -102,6 +99,14 @@ export class FichaPostulanteComponent {
 	readonly sedes = input<SedeFicha[]>([]);
 	readonly errorSedes = input(false);
 	readonly tieneNecesidad = input(false);
+	/** Pestaña Verano: se pide el tipo de verano (solo seguimiento). */
+	readonly verano = input(false);
+	/** Adjunto de la necesidad especial (xrepo-131 F10): nombre actual, si ya está guardado, si espera al guardado, y su estado. */
+	readonly adjuntoNombre = input<string | null>(null);
+	readonly adjuntoGuardado = input(false);
+	readonly adjuntoEnCola = input(false);
+	readonly adjuntoOcupado = input(false);
+	readonly errorAdjunto = input<string | null>(null);
 	/** Modo vacacional: formulario reducido. */
 	readonly reducido = input(false);
 	/** Ficha de solo consulta: no se ofrece «Corregir». */
@@ -112,18 +117,25 @@ export class FichaPostulanteComponent {
 	readonly mensajeDni = input<string | null>(null);
 	/** «Corregir»: la persona pide editar lo que la consulta de DNI verificó. */
 	readonly corregir = output();
+	readonly adjuntoElegido = output<File>();
+	readonly adjuntoQuitado = output();
+	readonly adjuntoDescargado = output();
+	/** La casilla de necesidad especial se tocó: quien lo usa decide si pide confirmar (p. ej. al desmarcar con adjunto). */
+	readonly necesidadTocada = output();
 
 	protected readonly nombres = NOMBRES;
-	protected readonly telefonos = computed(() => (this.reducido() ? TELEFONOS : [...TELEFONOS, PREGUNTAR_POR]));
+	protected readonly telefonos = computed(() => (this.reducido() ? [TELEFONO] : [TELEFONO, PREGUNTAR_POR]));
+	protected readonly nacionalidad = NACIONALIDAD;
 	protected readonly colegio = COLEGIO;
 	protected readonly domicilio = DOMICILIO;
-	protected readonly origen = ORIGEN;
 	protected readonly tiposDocumento = TIPOS_DOCUMENTO;
 	protected readonly sexos = SEXOS;
-	protected readonly periodos = PERIODOS;
+	protected readonly tiposVerano = [...OPCIONES_TIPO_VERANO];
 	protected readonly mediosPago = OPCIONES_MEDIO_PAGO;
 	protected readonly hoy = new Date();
 
+	/** País: la lista fija y, si la ficha trae uno fuera de ella (texto libre antiguo), ese valor como opción extra. */
+	protected readonly opcionesPais = computed(() => opcionesPais(this.campos().paisNacimiento().value()));
 	protected readonly opcionesAnio = computed(() => this.anios().map((a) => ({ valor: a, etiqueta: String(a) })));
 	protected readonly medioPagoElegido = computed<FichaMedioPago | null>(() => this.campos().medioPago().value());
 
@@ -133,12 +145,10 @@ export class FichaPostulanteComponent {
 
 	/** «Mismo número que la madre» / «Sugerido desde el padre»; `null` si el campo no está ligado a nadie. */
 	protected leyenda(key: string): string | null {
-		if (key !== 'telefono' && key !== 'telefonoEmergencia' && key !== 'preguntarPor') return null;
+		if (key !== 'preguntarPor') return null;
 		const vinculo = this.vinculos()[key];
 		if (vinculo === null) return null;
-		return key === 'preguntarPor'
-			? `Sugerido desde ${ARTICULO[vinculo]}. Escribe otro nombre si es distinto.`
-			: `Mismo número que ${ARTICULO[vinculo]}. Escribe otro número si es distinto.`;
+		return `Sugerido desde ${ARTICULO[vinculo]}. Escribe otro nombre si es distinto.`;
 	}
 
 	protected descripcion(key: string): string | null {

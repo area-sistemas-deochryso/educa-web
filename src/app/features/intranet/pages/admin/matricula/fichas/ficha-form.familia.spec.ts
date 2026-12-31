@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+	adoptarDomicilioDeFamiliar,
 	ajustarFamilia,
 	bloquesActivos,
 	bloquesConDomicilioDelAlumno,
@@ -161,6 +162,54 @@ describe('ficha-form.familia', () => {
 
 			expect(sincronizarDomicilio(f)).toBe(f);
 			expect(sincronizarDomicilio(vacia)).toBe(vacia);
+		});
+
+		it('al revés (xrepo-131 F10): si el alumno no tiene domicilio y el familiar sí, al marcar «Vive con» el alumno toma el del familiar', () => {
+			const base = con('madre');
+			const f = { ...base, madre: { ...base.madre, nombres: 'Rosa', domicilio: 'Calle Madre 7', departamento: 'Lima', provincia: 'Lima', distrito: 'Surco', ubigeo: '150140' } };
+
+			const r = alternarViveCon(f, 'MADRE');
+
+			expect(r).toMatchObject({ domicilio: 'Calle Madre 7', departamento: 'Lima', provincia: 'Lima', distrito: 'Surco', ubigeo: '150140' });
+			expect(r.madre.domicilio).toBe('Calle Madre 7');
+		});
+
+		it('si ambos tienen domicilio, manda el del alumno (el servidor exige que coincidan)', () => {
+			const base = alumno(con('madre'));
+			const f = { ...base, madre: { ...base.madre, nombres: 'Rosa', domicilio: 'Calle Madre 7' } };
+
+			const r = alternarViveCon(f, 'MADRE');
+
+			expect(r.domicilio).toBe('Av. Lima 123');
+			expect(r.madre.domicilio).toBe('Av. Lima 123');
+		});
+
+		it('con varios en «Vive con» el alumno toma el domicilio del primero que tenga (padre, madre, apoderado)', () => {
+			const base = con('padre', 'madre');
+			const f = {
+				...base,
+				padre: { ...base.padre, nombres: 'Mario' },
+				madre: { ...base.madre, nombres: 'Rosa', domicilio: 'Calle Madre 7' },
+				viveConRoles: ['PADRE' as const, 'MADRE' as const],
+			};
+
+			expect(adoptarDomicilioDeFamiliar(f).domicilio).toBe('Calle Madre 7');
+		});
+
+		it('no toma el domicilio de quien no vive con el alumno, ni cambia nada si el alumno ya tiene uno', () => {
+			const base = con('madre');
+			const sinVivir = { ...base, madre: { ...base.madre, nombres: 'Rosa', domicilio: 'Calle Madre 7' } };
+			const conAlumno = alumno(sinVivir);
+
+			expect(adoptarDomicilioDeFamiliar(sinVivir)).toBe(sinVivir);
+			expect(adoptarDomicilioDeFamiliar({ ...conAlumno, viveConRoles: ['MADRE'] })).toEqual({ ...conAlumno, viveConRoles: ['MADRE'] });
+		});
+
+		it('abrir una ficha (ajustarFamilia) también lo deja coherente: el alumno sin domicilio toma el de su familiar', () => {
+			const base = con('padre');
+			const f = { ...base, viveConRoles: ['PADRE' as const], padre: { ...base.padre, nombres: 'Mario', domicilio: 'Av. Padre 1', distrito: 'Surco' } };
+
+			expect(ajustarFamilia(f)).toMatchObject({ domicilio: 'Av. Padre 1', distrito: 'Surco' });
 		});
 
 		it('sin «Vive con» ninguna persona toma el domicilio del alumno', () => {

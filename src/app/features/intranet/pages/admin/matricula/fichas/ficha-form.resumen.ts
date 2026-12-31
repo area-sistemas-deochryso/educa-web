@@ -8,8 +8,8 @@ import { faltaParaPromover, tieneDniPostulante } from './ficha-form.validation';
 
 // #region Tipos
 /**
- * `necesario`: lo inmediato para matricular (identificar al alumno, sede, grado, un teléfono, responsable económico y su
- * contacto). `otro`: el resto, útil pero sin urgencia.
+ * `necesario`: lo inmediato para matricular (identificar al alumno, grado, el teléfono del apoderado, responsable económico y su
+ * contacto; la sede ya no se pide: el servidor completa con la principal, xrepo-131 F10). `otro`: el resto, útil pero sin urgencia.
  */
 export type NivelFalta = 'necesario' | 'otro';
 
@@ -61,8 +61,8 @@ export function totalesDe(items: readonly ItemFalta[]): TotalesFalta {
 // #region Qué falta
 /**
  * Todo lo que falta de la ficha, en el orden en que se descubre (el de prioridad de «necesario»). Necesario para
- * matricular: identificar al alumno (DNI o nombres y apellido paterno), sede, grado, un teléfono de contacto (del alumno,
- * de emergencia o de un familiar) y —con la ficha completa— responsable económico elegido y su contacto (teléfono o
+ * matricular: identificar al alumno (DNI o nombres y apellido paterno), grado, un teléfono de contacto (el del apoderado o
+ * el de un familiar) y —con la ficha completa— responsable económico elegido y su contacto (teléfono o
  * correo). Otros: el resto relevante, incluido lo que exige promover al alumno (`faltaParaPromover`). Los familiares que
  * no están en «Cuenta con» no se piden. Puro y sin Angular.
  */
@@ -84,11 +84,10 @@ function reunirFaltantes(f: FichaForm, opciones: OpcionesResumen): ItemFalta[] {
 		else if (sinNombres) add('alumno', 'datos', 'nombres', 'Nombres del alumno', 'necesario', true);
 		else if (sinPaterno) add('alumno', 'datos', 'apellidoPaterno', 'Apellido paterno del alumno', 'necesario', true);
 	}
-	if (f.sedeId === null) add('inscripcion', null, 'sedeId', 'Sede', 'necesario');
 	if (f.gradoId === null) add('inscripcion', null, 'gradoId', 'Grado del alumno', 'necesario');
 
-	const hayTelefono = !vacio(f.telefono) || !vacio(f.telefonoEmergencia) || activos.some((b) => !vacio(f[b].telefono));
-	if (!hayTelefono) add('alumno', 'contacto', 'telefono', 'Un teléfono de contacto', 'necesario');
+	const hayTelefono = !vacio(f.telefono) || activos.some((b) => !vacio(f[b].telefono));
+	if (!hayTelefono) add('alumno', 'contacto', 'telefono', 'Teléfono del apoderado', 'necesario');
 
 	let contactoResponsableNecesario: BloquePersona | null = null;
 	if (!opciones.vacacional) {
@@ -112,14 +111,13 @@ function reunirFaltantes(f: FichaForm, opciones: OpcionesResumen): ItemFalta[] {
 	}
 
 	// --- Alumno: otros
-	if (vacio(f.telefonoEmergencia)) add('alumno', 'contacto', 'telefonoEmergencia', 'Teléfono de emergencia', 'otro');
+	if (f.tieneNecesidadEspecial && vacio(f.necesidadEspecialDetalle)) {
+		add('alumno', 'datos', 'necesidadEspecialDetalle', 'Detalle de la necesidad especial', 'otro');
+	}
 	if (!opciones.vacacional) {
 		if (f.fechaNacimiento === null) add('alumno', 'datos', 'fechaNacimiento', 'Fecha de nacimiento del alumno', 'otro');
 		if (f.sexo === null) add('alumno', 'datos', 'sexo', 'Sexo del alumno', 'otro');
 		if (vacio(f.nacionalidad)) add('alumno', 'datos', 'nacionalidad', 'Nacionalidad del alumno', 'otro');
-		if (f.tieneNecesidadEspecial && vacio(f.necesidadEspecialDetalle)) {
-			add('alumno', 'datos', 'necesidadEspecialDetalle', 'Detalle de la necesidad especial', 'otro');
-		}
 		if (activos.length > 0 && f.viveConRoles.length === 0) add('alumno', 'familia', 'viveConRoles', 'Con quién vive el alumno', 'otro');
 		if (vacio(f.domicilio)) add('alumno', 'contacto', 'domicilio', 'Dirección del alumno', 'otro');
 		if (vacio(f.preguntarPor)) add('alumno', 'contacto', 'preguntarPor', 'Preguntar por', 'otro');
@@ -169,6 +167,8 @@ function reunirFaltantes(f: FichaForm, opciones: OpcionesResumen): ItemFalta[] {
 			if (sinPaterno && !tiene('alumno', 'apellidoPaterno') && !tiene('alumno', 'documentoNumero')) {
 				add('alumno', 'datos', 'apellidoPaterno', 'Apellido paterno del alumno', 'otro', true);
 			}
+		} else if (falta.clave === 'tipoVerano' && !tiene('inscripcion', 'tipoVerano')) {
+			add('inscripcion', null, 'tipoVerano', 'Tipo de verano (nivelación, reforzamiento o adelanto)', 'otro', true);
 		} else if (falta.clave === 'documento' && !tiene('alumno', 'documentoNumero')) {
 			const otroDocumento = documentoNormalizado(f.documentoNumero) !== '';
 			add(
@@ -195,7 +195,7 @@ export function faltantes(f: FichaForm, opciones: OpcionesResumen): ItemFalta[] 
 }
 
 /**
- * Lo inmediatamente necesario para matricular, en orden de prioridad (identificar al alumno, sede, grado, teléfono,
+ * Lo inmediatamente necesario para matricular, en orden de prioridad (identificar al alumno, grado, teléfono,
  * responsable y su contacto). Lista corta: es lo que el resumen muestra siempre.
  */
 export function faltantesNecesarios(f: FichaForm, opciones: OpcionesResumen): ItemFalta[] {

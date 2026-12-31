@@ -56,12 +56,6 @@ describe('FichaFormComponent', () => {
 		q<HTMLFormElement>('form').dispatchEvent(new Event('submit'));
 		await settle();
 	};
-	/** Elige una opción de un `edu-select-button` por su texto (p. ej. el periodo). */
-	const elegirOpcion = async (texto: string): Promise<void> => {
-		const opcion = Array.from(host().querySelectorAll<HTMLButtonElement>('button.edu-select-button__option')).find((b) => b.textContent?.includes(texto));
-		opcion?.click();
-		await settle();
-	};
 	/** Va a un paso por su pestaña (los pasos no tienen orden obligatorio). */
 	const irA = async (paso: string): Promise<void> => tocar(`ficha-paso-${paso}`);
 	/** Va a una subpestaña del paso «Alumno» (Datos, Familia o Contacto). */
@@ -142,7 +136,7 @@ describe('FichaFormComponent', () => {
 		});
 
 		it('el resumen dice cuántos datos faltan para matricular', () => {
-			expect(q('[data-testid="resumen-total"]').textContent).toContain('Faltan 5 datos para matricular');
+			expect(q('[data-testid="resumen-total"]').textContent).toContain('Faltan 4 datos para matricular');
 		});
 
 		it('guardar vacío no llama al servidor y marca el nombre del postulante', async () => {
@@ -196,15 +190,32 @@ describe('FichaFormComponent', () => {
 		describe('paso Inscripción', () => {
 			beforeEach(() => irA('inscripcion'));
 
-			it('reúne año, periodo, sede, grado, fecha, método de pago y colegio de procedencia', () => {
-				for (const campo of ['anio', 'periodo', 'sedeId', 'gradoId', 'fechaInscripcion', 'medioPago', 'colegioProcedencia']) {
+			it('reúne año, sede, grado, fecha, método de pago y colegio de procedencia; el periodo ya no se elige aquí (son pestañas)', () => {
+				for (const campo of ['anio', 'sedeId', 'gradoId', 'fechaInscripcion', 'medioPago', 'colegioProcedencia']) {
 					expect(host().querySelector(`[data-campo="${campo}"]`), campo).not.toBeNull();
 				}
+				expect(host().querySelector('[data-campo="periodo"]')).toBeNull();
 				expect(host().querySelector('[data-testid="ficha-hermanos"]')).not.toBeNull();
 			});
 
-			it('el colegio de procedencia de una ficha nueva parte en «Educa»', () => {
-				expect(q<HTMLInputElement>('#postulante-colegioProcedencia').value).toBe('Educa');
+			it('el colegio de procedencia de una ficha nueva parte vacío', () => {
+				expect(q<HTMLInputElement>('#postulante-colegioProcedencia').value).toBe('');
+			});
+
+			it('la sede ya no es obligatoria: sin elegir dice «Sede principal (por defecto)» y se guarda sin sede', async () => {
+				expect(q('[data-campo="sedeId"]').textContent).toContain('Sede principal (por defecto)');
+				expect(host().querySelector('[data-testid="resumen-item-sedeId"]')).toBeNull();
+
+				await irA('alumno');
+				await escribir('#postulante-nombres', 'Lucía');
+				await escribir('#postulante-apellidoPaterno', 'Rojas');
+				await guardar();
+
+				expect(api['crear']).toHaveBeenCalledWith(expect.objectContaining({ sedeId: null }));
+			});
+
+			it('en Regular no hay «Tipo de verano»', () => {
+				expect(host().querySelector('[data-campo="tipoVerano"]')).toBeNull();
 			});
 
 			it('la fecha de inscripción parte en hoy', () => {
@@ -214,11 +225,12 @@ describe('FichaFormComponent', () => {
 				expect(q<HTMLInputElement>('[data-testid="ficha-inscripcion"] .edu-datepicker__input').value).toBe(esperado);
 			});
 
-			it('el periodo se elige entre «Regular» y «Verano», sin meses', () => {
-				const etiquetas = Array.from(host().querySelectorAll('button.edu-select-button__option')).map((b) => b.textContent?.trim());
+			it('las pestañas Regular y Verano están siempre disponibles, sin meses, y la de Regular parte abierta', () => {
+				const etiquetas = Array.from(host().querySelectorAll('[data-testid="ficha-pestanas"] [role="tab"]')).map((b) => b.textContent?.trim());
 
-				expect(etiquetas).toContain('Regular');
-				expect(etiquetas).toContain('Verano');
+				expect(etiquetas).toEqual(['Regular', 'Verano']);
+				expect(q('[data-testid="ficha-pestana-REGULAR"]').getAttribute('aria-selected')).toBe('true');
+				expect(q('[data-testid="ficha-pestana-VERANO"]').getAttribute('aria-selected')).toBe('false');
 				expect(host().textContent).not.toContain('marzo a diciembre');
 			});
 		});
@@ -517,8 +529,7 @@ describe('FichaFormComponent', () => {
 
 		describe('modo vacacional (periodo de verano)', () => {
 			beforeEach(async () => {
-				await irA('inscripcion');
-				await elegirOpcion('Verano');
+				await tocar('ficha-pestana-VERANO');
 				await irA('alumno');
 			});
 
@@ -527,13 +538,16 @@ describe('FichaFormComponent', () => {
 				for (const id of ['#postulante-documento', '#postulante-apellidoPaterno', '#postulante-nombres']) {
 					expect(host().querySelector(id), id).not.toBeNull();
 				}
-				expect(host().querySelector('#postulante-paisNacimiento')).toBeNull();
+				expect(host().querySelector('[data-campo="paisNacimiento"]')).toBeNull();
+				// La necesidad educativa especial sí va en la reducida (con su adjunto al marcarla).
+				expect(host().querySelector('#postulante-necesidad')).not.toBeNull();
 				expect(subpestanas()).toEqual(['Datos', 'Contacto']);
 				expect(host().querySelector('[data-testid="ficha-subpaso-familia"]')).toBeNull();
 				expect(q('[data-testid="ficha-mostrar-completa"]').textContent).toContain('Mostrar ficha completa');
 
 				await irSub('contacto');
-				for (const id of ['#postulante-telefono', '#postulante-telefonoEmergencia']) expect(host().querySelector(id), id).not.toBeNull();
+				expect(host().querySelector('#postulante-telefono')).not.toBeNull();
+				expect(host().querySelector('#postulante-telefonoEmergencia')).toBeNull();
 				expect(host().querySelector('#postulante-domicilio')).toBeNull();
 				expect(host().querySelector('#postulante-preguntarPor')).toBeNull();
 
@@ -542,6 +556,17 @@ describe('FichaFormComponent', () => {
 				expect(host().querySelector('[data-testid="ficha-inscripcion"] .edu-datepicker__input')).not.toBeNull();
 				expect(host().querySelector('#postulante-colegioProcedencia')).toBeNull();
 				expect(host().querySelector('[data-testid="ficha-hermanos"]')).toBeNull();
+				expect(host().querySelector('[data-campo="tipoVerano"]')).not.toBeNull();
+			});
+
+			it('al marcar la necesidad educativa especial aparece el documento adjunto, también en la reducida', async () => {
+				expect(host().querySelector('[data-testid="ficha-adjunto-nee"]')).toBeNull();
+
+				await tocar('ficha-pestana-VERANO');
+				q<HTMLButtonElement>('#postulante-necesidad').click();
+				await settle();
+
+				expect(q('[data-testid="ficha-adjunto-nee"]').textContent).toContain('Documento adjunto (PDF, JPG o PNG, hasta 5 MB)');
 			});
 
 			it('solo quedan los pasos Alumno e Inscripción', () => {
@@ -565,24 +590,23 @@ describe('FichaFormComponent', () => {
 
 				expect(host().querySelector('[data-testid="ficha-subpaso-familia"]')).not.toBeNull();
 				expect(q<HTMLInputElement>('#postulante-nombres').value).toBe('Lucía');
-				expect(host().querySelector('#postulante-paisNacimiento')).not.toBeNull();
+				expect(host().querySelector('[data-campo="paisNacimiento"]')).not.toBeNull();
 				await irSub('contacto');
 				expect(host().querySelector('#postulante-domicilio')).not.toBeNull();
 				expect(host().querySelector('[data-testid="ficha-mostrar-completa"]')).toBeNull();
 			});
 
-			it('el resumen pide solo 4 datos para matricular y «Ver más» solo agrupa Alumno e Inscripción', async () => {
-				expect(q('[data-testid="resumen-total"]').textContent).toContain('Faltan 4 datos para matricular');
+			it('el resumen pide solo 3 datos para matricular y «Ver más» solo agrupa Inscripción', async () => {
+				expect(q('[data-testid="resumen-total"]').textContent).toContain('Faltan 3 datos para matricular');
 
 				await tocar('resumen-ver-mas');
 				const grupos = Array.from(host().querySelectorAll('app-ficha-resumen .grupo__nombre')).map((b) => b.textContent?.trim());
 
-				expect(grupos).toEqual(['Alumno', 'Inscripción']);
+				expect(grupos).toEqual(['Inscripción']);
 			});
 
-			it('el periodo se puede cambiar de nuevo a «Regular»: vuelven los pasos completos', async () => {
-				await irA('inscripcion');
-				await elegirOpcion('Regular');
+			it('la pestaña «Regular» siempre está disponible: vuelven los pasos completos', async () => {
+				await tocar('ficha-pestana-REGULAR');
 
 				expect(pestanas()).toEqual(['Alumno', 'Inscripción', 'Datos adicionales']);
 			});
@@ -638,8 +662,8 @@ describe('FichaFormComponent', () => {
 			expect(q('[data-testid="ficha-laborales"]').textContent).toContain('Aparecen cuando marcas padre, madre o apoderado');
 		});
 
-		describe('teléfonos ligados a la familia', () => {
-			it('el teléfono del alumno sigue al de con quien vive y lo dice, y se puede escribir otro', async () => {
+		describe('teléfono del apoderado y campos ligados a la familia', () => {
+			it('hay UN teléfono, el del apoderado: no hay teléfono de emergencia ni sigue a «Vive con»', async () => {
 				await irSub('familia');
 				await tocar('ficha-cuenta-con-padre');
 				await irA('padre');
@@ -648,16 +672,25 @@ describe('FichaFormComponent', () => {
 				await tocar('ficha-vive-con-padre');
 				await irSub('contacto');
 
-				expect(q<HTMLInputElement>('#postulante-telefono').value).toBe('999111222');
-				expect(q('[data-testid="vinculo-telefono"]').textContent).toContain('Mismo número que el padre');
+				expect(q('[data-campo="telefono"]').textContent).toContain('Teléfono del apoderado');
+				expect(q<HTMLInputElement>('#postulante-telefono').value).toBe('');
+				expect(host().querySelector('[data-testid="vinculo-telefono"]')).toBeNull();
+				expect(host().querySelector('#postulante-telefonoEmergencia')).toBeNull();
 
 				await escribir('#postulante-telefono', '988777666');
 
-				expect(host().querySelector('[data-testid="vinculo-telefono"]')).toBeNull();
 				expect(q<HTMLInputElement>('#postulante-telefono').value).toBe('988777666');
 			});
 
-			it('el teléfono de emergencia y «Preguntar por» siguen al responsable económico', async () => {
+			it('en «Datos adicionales» se ve el teléfono del apoderado', async () => {
+				await irSub('contacto');
+				await escribir('#postulante-telefono', '988777666');
+				await irA('adicionales');
+
+				expect(q('[data-testid="ficha-telefono-apoderado"]').textContent).toContain('Teléfono del apoderado: 988777666');
+			});
+
+			it('«Preguntar por» sigue al responsable económico', async () => {
 				await irSub('familia');
 				await tocar('ficha-cuenta-con-madre');
 				await irA('madre');
@@ -666,8 +699,6 @@ describe('FichaFormComponent', () => {
 				await tocar('ficha-responsable-madre');
 				await irSub('contacto');
 
-				expect(q<HTMLInputElement>('#postulante-telefonoEmergencia').value).toBe('977666555');
-				expect(q('[data-testid="vinculo-telefonoEmergencia"]').textContent).toContain('Mismo número que la madre');
 				expect(q<HTMLInputElement>('#postulante-preguntarPor').value).toBe('Mamá');
 				expect(q('[data-testid="vinculo-preguntarPor"]').textContent).toContain('Sugerido desde la madre');
 			});
@@ -679,17 +710,16 @@ describe('FichaFormComponent', () => {
 
 				expect(items).toEqual([
 					'DNI del alumno (o sus nombres y apellido paterno)',
-					'Sede',
 					'Grado del alumno',
-					'Un teléfono de contacto',
+					'Teléfono del apoderado',
 					'Con quién cuenta el alumno y cuál es el responsable económico',
 				]);
-				expect(host().querySelector('[data-testid="resumen-item-telefonoEmergencia"]')).toBeNull();
+				expect(host().querySelector('[data-testid="resumen-item-domicilio"]')).toBeNull();
 				expect(q('[data-testid="resumen-ver-mas"]').textContent).toContain('Ver más (');
 
 				await tocar('resumen-ver-mas');
 
-				expect(host().querySelector('[data-testid="resumen-item-telefonoEmergencia"]')).not.toBeNull();
+				expect(host().querySelector('[data-testid="resumen-item-domicilio"]')).not.toBeNull();
 			});
 
 			it('un dato lleva al paso y a la subpestaña y enfoca su campo', async () => {
@@ -749,7 +779,7 @@ describe('FichaFormComponent', () => {
 				await irA('madre');
 				await escribir('#madre-personal-telefono', '977666555');
 
-				expect(q('[data-testid="resumen-total"]').textContent).toContain('Faltan 2 datos para matricular');
+				expect(q('[data-testid="resumen-total"]').textContent).toContain('Falta 1 dato para matricular');
 				expect(host().querySelector('[data-testid="resumen-siguiente"]')).not.toBeNull();
 			});
 		});
@@ -778,11 +808,24 @@ describe('FichaFormComponent', () => {
 			expect(q<HTMLInputElement>('#postulante-nombres').disabled).toBe(false);
 		});
 
-		it('el colegio de procedencia de una ficha cargada no se pisa con el valor por defecto', async () => {
+		it('el colegio de procedencia de una ficha cargada se muestra tal cual: vacío queda vacío y «Educa» (alumno que ya estuvo) se conserva', async () => {
 			await montar('5', { detalle: vi.fn(() => of(detalle({ colegioProcedencia: null }))) });
 			await irA('inscripcion');
 
 			expect(q<HTMLInputElement>('#postulante-colegioProcedencia').value).toBe('');
+
+			TestBed.resetTestingModule();
+			await montar('5', { detalle: vi.fn(() => of(detalle({ colegioProcedencia: 'Educa' }))) });
+			await irA('inscripcion');
+
+			expect(q<HTMLInputElement>('#postulante-colegioProcedencia').value).toBe('Educa');
+		});
+
+		it('una ficha cargada con país vacío se muestra con Perú y nacionalidad peruano', async () => {
+			await montar('5', { detalle: vi.fn(() => of(detalle({ paisNacimiento: null, nacionalidad: null }))) });
+
+			expect(q('[data-campo="paisNacimiento"]').textContent).toContain('Perú');
+			expect(q<HTMLInputElement>('#postulante-nacionalidad').value).toBe('peruano');
 		});
 
 		it('los familiares con datos arrancan activos: el padre guardado muestra su bloque', async () => {

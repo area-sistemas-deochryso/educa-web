@@ -39,7 +39,35 @@
 
 		@if (facade.esDeAlumno() && !facade.soloLectura()) {
 			<edu-message severity="info">
-				Ficha del alumno para el periodo {{ facade.model().periodo === 'VERANO' ? 'de verano' : 'regular' }} de {{ facade.model().anio }}. El año, el periodo y el documento no se cambian; el resto se completa y se guarda como en cualquier ficha.
+				Ficha del alumno para el periodo {{ facade.model().periodo === 'VERANO' ? 'de verano' : 'regular' }} de {{ facade.model().anio }}. El año y el documento no se cambian; el resto se completa y se guarda como en cualquier ficha.
+			</edu-message>
+		}
+
+		<!-- Una ficha, dos pestañas: cada una es una ficha del servidor (una fila por periodo). Ninguna bloquea a la otra. -->
+		<div class="pestanas" role="tablist" aria-label="Periodo de la ficha" data-testid="ficha-pestanas">
+			@for (p of pestanas; track p.valor) {
+				<button
+					type="button"
+					role="tab"
+					class="pestana"
+					[id]="'pestana-' + p.valor"
+					[attr.aria-selected]="p.valor === facade.pestanaActual()"
+					[attr.tabindex]="p.valor === facade.pestanaActual() ? 0 : -1"
+					[attr.data-testid]="'ficha-pestana-' + p.valor"
+					[disabled]="facade.cambiandoPestana()"
+					(click)="elegirPestana(p.valor)"
+				>
+					{{ p.etiqueta }}
+				</button>
+			}
+			@if (facade.cambiandoPestana()) {
+				<span class="pestanas__estado" role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Abriendo…</span>
+			}
+		</div>
+
+		@if (facade.hermanaId() !== null && !facade.soloLectura()) {
+			<edu-message severity="info" data-testid="ficha-hermana-nueva">
+				Esta ficha de {{ facade.model().periodo === 'VERANO' ? 'verano' : 'regular' }} aún no existe: se armó con los datos compartidos de la otra pestaña y se crea al guardar.
 			</edu-message>
 		}
 
@@ -197,7 +225,16 @@
 											[soloLectura]="facade.soloLectura()"
 											[bloqueados]="facade.bloqueadosDni().postulante"
 											[mensajeDni]="facade.mensajesDni().postulante ?? null"
+											[adjuntoNombre]="facade.adjuntoNombre()"
+											[adjuntoGuardado]="facade.adjuntoGuardado() !== null"
+											[adjuntoEnCola]="facade.adjuntoPendiente() !== null"
+											[adjuntoOcupado]="facade.adjuntoOcupado()"
+											[errorAdjunto]="facade.errorAdjunto()"
 											(corregir)="facade.corregirDni('postulante')"
+											(necesidadTocada)="onNecesidadTocada()"
+											(adjuntoElegido)="facade.elegirAdjunto($event)"
+											(adjuntoQuitado)="quitarAdjunto()"
+											(adjuntoDescargado)="facade.descargarAdjunto()"
 										/>
 									}
 
@@ -270,6 +307,7 @@
 								[sedes]="facade.sedes()"
 								[errorSedes]="facade.errorSedes()"
 								[reducido]="facade.modoVacacional()"
+								[verano]="facade.esVerano()"
 							/>
 
 							@if (!facade.modoVacacional()) {
@@ -302,6 +340,9 @@
 
 						@case ('adicionales') {
 							<div class="seccion__cuerpo" data-testid="ficha-laborales">
+								@if (facade.model().telefono.trim(); as telefono) {
+									<p class="seccion__nota" data-testid="ficha-telefono-apoderado">Teléfono del apoderado: {{ telefono }}</p>
+								}
 								@for (bloque of facade.bloquesFamiliares(); track bloque) {
 									<section [attr.aria-labelledby]="'laboral-' + bloque">
 										<h4 class="seccion__sub" [id]="'laboral-' + bloque">Datos laborales {{ etiquetaLaboral[bloque].toLowerCase() }}</h4>

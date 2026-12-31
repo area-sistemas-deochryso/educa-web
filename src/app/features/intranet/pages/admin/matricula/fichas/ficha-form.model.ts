@@ -6,9 +6,11 @@ import type {
 	FichaPeriodo,
 	FichaRolFamiliar,
 	FichaSexo,
+	FichaTipoVerano,
 	FichaViveConRol,
 	PersonaFichaDetalle,
 } from '@data/models';
+import { NACIONALIDAD_POR_DEFECTO, PAIS_POR_DEFECTO, paisYNacionalidadMostrados } from './ficha-form.pais';
 // #endregion
 
 // #region Modelo del formulario
@@ -53,9 +55,9 @@ export type FamiliaresActivos = Readonly<Record<'padre' | 'madre' | 'apoderado',
 
 export interface FichaForm {
 	anio: number | null;
-	/** Regular o verano: una ficha por alumno, año y periodo (INV-PG27). */
+	/** Regular o verano: una ficha por alumno, año y periodo (INV-PG27). Lo fija la pestaña abierta (Regular / Verano). */
 	periodo: FichaPeriodo;
-	/** `null` = sin sede aún; en una ficha de postulante la sede se puede completar al promover. */
+	/** `null` = «Sede principal (por defecto)»: el servidor completa con la principal (xrepo-131 F10). Propia de cada pestaña. */
 	sedeId: number | null;
 	nombres: string;
 	apellidoPaterno: string;
@@ -71,8 +73,8 @@ export interface FichaForm {
 	departamento: string;
 	provincia: string;
 	distrito: string;
+	/** Teléfono único del apoderado (xrepo-131 F10): nunca se pide número a menores. */
 	telefono: string;
-	telefonoEmergencia: string;
 	preguntarPor: string;
 	gradoId: number | null;
 	viveCon: string;
@@ -103,6 +105,8 @@ export interface FichaForm {
 	fechaInscripcion: Date | null;
 	/** Cómo pagó la inscripción. Informativo: no registra ningún pago. */
 	medioPago: FichaMedioPago | null;
+	/** Solo en la pestaña Verano: nivelación, reforzamiento o adelanto. Solo seguimiento; opcional. */
+	tipoVerano: FichaTipoVerano | null;
 }
 
 /** Roles de familiar en el orden fijo del papel (también el del texto canónico guardado). */
@@ -166,8 +170,15 @@ export const CAMPOS_TEXTO_PERSONA = [
 ] as const satisfies readonly (keyof PersonaForm)[];
 export type CampoTextoPersona = (typeof CAMPOS_TEXTO_PERSONA)[number];
 
-/** Valor por defecto del colegio de procedencia en una ficha nueva: casi siempre el alumno viene del mismo colegio. */
+/**
+ * Colegio de procedencia que el servidor manda para un alumno que ya estuvo en el colegio. Ya NO es el valor de una ficha en
+ * blanco (xrepo-131 F10): solo sirve para no contarlo como «dato de más» en la ficha reducida del verano.
+ */
 export const COLEGIO_PROCEDENCIA_POR_DEFECTO = 'Educa';
+
+export * from './ficha-form.pais';
+export * from './ficha-form.periodos';
+
 
 /** Periodos de la ficha, como los ve la persona: solo el nombre (ya sabe a qué meses corresponde cada uno). */
 export const OPCIONES_PERIODO_FICHA: readonly { valor: FichaPeriodo; etiqueta: string }[] = [
@@ -223,8 +234,8 @@ const SIN_FAMILIARES: FamiliaresActivos = { padre: false, madre: false, apoderad
 
 /**
  * Ficha nueva: el año de la inscripción es el siguiente al actual (se llena a fines del año anterior), la fecha de
- * inscripción es hoy y el colegio de procedencia parte en «Educa». Ese valor por defecto es solo de la ficha nueva: una
- * ficha cargada conserva lo que tenga (`fichaDesdeDetalle`).
+ * inscripción es hoy, el país es Perú (nacionalidad «peruano») y el colegio de procedencia queda vacío (xrepo-131 F10: el
+ * servidor manda «Educa» solo para un alumno que ya estuvo). Una ficha cargada conserva lo que tenga (`fichaDesdeDetalle`).
  */
 export function fichaVacia(hoy: Date): FichaForm {
 	return {
@@ -238,21 +249,20 @@ export function fichaVacia(hoy: Date): FichaForm {
 		documentoNumero: '',
 		fechaNacimiento: null,
 		sexo: null,
-		paisNacimiento: '',
-		nacionalidad: '',
+		paisNacimiento: PAIS_POR_DEFECTO,
+		nacionalidad: NACIONALIDAD_POR_DEFECTO,
 		ubigeo: '',
 		domicilio: '',
 		departamento: '',
 		provincia: '',
 		distrito: '',
 		telefono: '',
-		telefonoEmergencia: '',
 		preguntarPor: '',
 		gradoId: null,
 		viveCon: '',
 		tieneNecesidadEspecial: false,
 		necesidadEspecialDetalle: '',
-		colegioProcedencia: COLEGIO_PROCEDENCIA_POR_DEFECTO,
+		colegioProcedencia: '',
 		tieneHermanos: false,
 		hermanosGrado: '',
 		padre: personaVacia(),
@@ -265,8 +275,10 @@ export function fichaVacia(hoy: Date): FichaForm {
 		responsableCorreo: '',
 		fechaInscripcion: new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()),
 		medioPago: null,
+		tipoVerano: null,
 	};
 }
+
 // #endregion
 
 // #region Desde el servidor
@@ -328,6 +340,7 @@ function rolesResponsableLegado(d: FichaDetalle, hayApoderado: boolean): FichaRo
  * apoderado, manda ese y OTRO solo normaliza el rol.
  */
 export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
+	const origen = paisYNacionalidadMostrados(d.paisNacimiento, d.nacionalidad);
 	const apoderadoDetalle = d.apoderado ?? (d.responsableRol === 'OTRO' ? d.responsable : null);
 	return {
 		anio: d.anio,
@@ -340,15 +353,14 @@ export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
 		documentoNumero: d.documentoNumero ?? '',
 		fechaNacimiento: fechaDesdeIso(d.fechaNacimiento),
 		sexo: d.sexo ?? null,
-		paisNacimiento: d.paisNacimiento ?? '',
-		nacionalidad: d.nacionalidad ?? '',
+		paisNacimiento: origen.paisNacimiento,
+		nacionalidad: origen.nacionalidad,
 		ubigeo: d.ubigeo ?? '',
 		domicilio: d.domicilio ?? '',
 		departamento: d.departamento ?? '',
 		provincia: d.provincia ?? '',
 		distrito: d.distrito ?? '',
 		telefono: d.telefono ?? '',
-		telefonoEmergencia: d.telefonoEmergencia ?? '',
 		preguntarPor: d.preguntarPor ?? '',
 		gradoId: d.gradoId ?? null,
 		viveCon: d.viveCon ?? '',
@@ -367,6 +379,7 @@ export function fichaDesdeDetalle(d: FichaDetalle): FichaForm {
 		responsableCorreo: d.responsableCorreo ?? '',
 		fechaInscripcion: fechaDesdeIso(d.fechaInscripcion ?? null),
 		medioPago: d.medioPago ?? null,
+		tipoVerano: d.tipoVerano ?? null,
 	};
 }
 // #endregion

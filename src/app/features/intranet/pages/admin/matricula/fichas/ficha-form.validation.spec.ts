@@ -138,11 +138,10 @@ describe('ficha-form.validation', () => {
 
 		it('el postulante: teléfonos hasta 20, «preguntar por» hasta 100 y ubicación hasta 60', () => {
 			const errores = validarFicha({
-				...minima(), telefono: '9'.repeat(21), telefonoEmergencia: '9'.repeat(20), preguntarPor: 'x'.repeat(101), provincia: 'x'.repeat(61),
+				...minima(), telefono: '9'.repeat(21), preguntarPor: 'x'.repeat(101), provincia: 'x'.repeat(61),
 			});
 
 			expect(errores['postulante.telefono']).toBeDefined();
-			expect(errores['postulante.telefonoEmergencia']).toBeUndefined();
 			expect(errores['postulante.preguntarPor']).toBeDefined();
 			expect(errores['postulante.provincia']).toBeDefined();
 		});
@@ -269,6 +268,19 @@ describe('ficha-form.validation', () => {
 
 			expect(ce.find((x) => x.clave === 'documento')?.nivel).toBe('exigido');
 			expect(ce.find((x) => x.clave === 'documento')?.etiqueta).toContain('no se puede promover');
+		});
+
+		it('una ficha de VERANO exige el tipo de verano para promover; con tipo, o en Regular, no', () => {
+			const verano = { ...minima(), documentoNumero: '12345678', periodo: 'VERANO' as const };
+
+			expect(exigidos(verano)).toEqual(['tipoVerano']);
+			expect(exigidos({ ...verano, tipoVerano: 'REFORZAMIENTO' })).toEqual([]);
+			expect(exigidos({ ...verano, periodo: 'REGULAR' })).toEqual([]);
+		});
+
+		it('la sede no se exige ni para guardar ni para promover', () => {
+			expect(validarFicha({ ...minima(), sedeId: null })).toEqual({});
+			expect(faltaParaPromover({ ...minima(), documentoNumero: '12345678', sedeId: null }).some((f) => f.clave === 'sede')).toBe(false);
 		});
 
 		it('sin nombres o sin apellido paterno exige ambos juntos', () => {

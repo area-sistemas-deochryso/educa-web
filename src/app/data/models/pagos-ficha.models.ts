@@ -85,6 +85,10 @@ export interface FichaPeriodoVigente {
 	finVerano: string;
 }
 
+/** Tipo de ficha de verano (xrepo-131 F10): solo seguimiento, no cambia nada real. Solo aplica al periodo VERANO. */
+export const FICHA_TIPO_VERANO = { Nivelacion: 'NIVELACION', Reforzamiento: 'REFORZAMIENTO', Adelanto: 'ADELANTO' } as const;
+export type FichaTipoVerano = (typeof FICHA_TIPO_VERANO)[keyof typeof FICHA_TIPO_VERANO];
+
 /** Estado de la firma en pantalla (xrepo-125 F8, INV-PG28). */
 export const FICHA_FIRMA_ESTADO = {
 	Firmada: 'FIRMADA',
@@ -200,6 +204,7 @@ export interface FichaDetalle {
 	provincia?: string | null;
 	distrito?: string | null;
 	telefono?: string | null;
+	/** Legado (xrepo-131 F10): el teléfono único es `telefono`, el del apoderado. El FE lo ignora. */
 	telefonoEmergencia?: string | null;
 	preguntarPor?: string | null;
 	gradoId: number | null;
@@ -228,6 +233,9 @@ export interface FichaDetalle {
 	viveConRoles?: FichaRolFamiliar[];
 	fechaInscripcion?: string | null;
 	medioPago?: FichaMedioPago | null;
+	/** xrepo-131 F10: tipo de verano (solo en periodo VERANO) y nombre del adjunto de la necesidad especial (`null`/ausente = sin adjunto). */
+	tipoVerano?: FichaTipoVerano | null;
+	necesidadEspecialAdjuntoNombre?: string | null;
 	usuarioReg: string;
 	fechaReg: string;
 	usuarioMod: string | null;
@@ -317,8 +325,8 @@ export interface GuardarFichaPayload {
 	departamento: string | null;
 	provincia: string | null;
 	distrito: string | null;
+	/** Teléfono único del apoderado (xrepo-131 F10). `telefonoEmergencia` ya no se envía: el servidor lo ignora y conserva lo guardado. */
 	telefono: string | null;
-	telefonoEmergencia: string | null;
 	preguntarPor: string | null;
 	gradoId: number | null;
 	viveCon: string | null;
@@ -345,6 +353,8 @@ export interface GuardarFichaPayload {
 	viveConRoles: FichaRolFamiliar[];
 	fechaInscripcion: string | null;
 	medioPago: FichaMedioPago | null;
+	/** xrepo-131 F10. `null` = sin tipo; el servidor lo descarta si el periodo no es VERANO y, omitido en el `PUT`, conserva el guardado. */
+	tipoVerano: FichaTipoVerano | null;
 	/** Obligatorio en el `PUT` (el del último detalle leído); el `POST` lo ignora. */
 	rowVersion: string | null;
 }
@@ -365,5 +375,9 @@ export const FICHA_ERROR = {
 	DomicilioNoCoincide: 'FICHA_DOMICILIO_NO_COINCIDE',
 	EstudianteNoEncontrado: 'FICHA_ESTUDIANTE_NO_ENCONTRADO',
 	EstudianteInactivo: 'FICHA_ESTUDIANTE_INACTIVO',
+	CampoInvalido: 'FICHA_CAMPO_INVALIDO',
+	AdjuntoTipoNoPermitido: 'PAGO_ADJUNTO_TIPO_NO_PERMITIDO',
+	AdjuntoTamanoExcedido: 'PAGO_ADJUNTO_TAMANO_EXCEDIDO',
+	AdjuntoVacio: 'PAGO_ADJUNTO_VACIO',
 } as const;
 // #endregion

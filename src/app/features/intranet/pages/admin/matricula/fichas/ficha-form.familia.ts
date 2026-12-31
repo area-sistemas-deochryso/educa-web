@@ -68,6 +68,26 @@ function estaVacia(p: PersonaForm): boolean {
 	return p.documentoNumero.trim() === '' && p.fechaNacimiento === null && CAMPOS_TEXTO_PERSONA.every((campo) => p[campo].trim() === '');
 }
 
+const tieneDomicilio = (x: Pick<PersonaForm, (typeof CAMPOS_DOMICILIO)[number]>): boolean => CAMPOS_DOMICILIO.some((campo) => x[campo].trim() !== '');
+
+/**
+ * Domicilio en el otro sentido (xrepo-131 F10): si el alumno no tiene domicilio y alguien de «Vive con» sí, el alumno toma el
+ * de la primera de esas personas (padre, madre, apoderado). Con domicilio del alumno no hace nada: ahí manda el del alumno
+ * (`sincronizarDomicilio`). Se aplica al marcar «Vive con» o abrir una ficha; no al editar, para que se pueda vaciar el
+ * domicilio del alumno sin que reaparezca. Devuelve el mismo objeto si no hay nada que cambiar.
+ */
+export function adoptarDomicilioDeFamiliar(f: FichaForm): FichaForm {
+	if (tieneDomicilio(f)) return f;
+	for (const bloque of bloquesConDomicilioDelAlumno(f)) {
+		const persona = f[bloque];
+		if (!tieneDomicilio(persona)) continue;
+		const copia = { ...f };
+		for (const campo of CAMPOS_DOMICILIO) copia[campo] = persona[campo];
+		return copia;
+	}
+	return f;
+}
+
 /**
  * El alumno y la persona con quien vive tienen el mismo domicilio (INV-PG34): copia dirección, departamento, provincia,
  * distrito y ubigeo del alumno a todas esas personas. El domicilio del alumno es la única fuente; la persona con quien **no** vive
@@ -101,7 +121,7 @@ export function ajustarFamilia(f: FichaForm): FichaForm {
 	const responsableRoles = responsablesActivos(f);
 	const igual = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 	const ajustada = igual(viveConRoles, f.viveConRoles) && igual(responsableRoles, f.responsableRoles) ? f : { ...f, viveConRoles, responsableRoles };
-	return sincronizarDomicilio(ajustada);
+	return sincronizarDomicilio(adoptarDomicilioDeFamiliar(ajustada));
 }
 
 /** «Cuenta con»: activa o desactiva a un familiar. */
@@ -113,7 +133,7 @@ export function fijarFamiliar(f: FichaForm, bloque: BloquePersona, activo: boole
 /** «Vive con»: marca o desmarca un rol. Un rol cuyo familiar no está activo no se acepta (sí se puede desmarcar). */
 export function alternarViveCon(f: FichaForm, rol: FichaRolFamiliar): FichaForm {
 	if (!f.viveConRoles.includes(rol) && !f.familiaresActivos[BLOQUE_DE_ROL[rol]]) return f;
-	return sincronizarDomicilio({ ...f, viveConRoles: alternarRol(f.viveConRoles, rol) });
+	return sincronizarDomicilio(adoptarDomicilioDeFamiliar({ ...f, viveConRoles: alternarRol(f.viveConRoles, rol) }));
 }
 
 /** Responsable económico: marca o desmarca un rol. Solo entre los familiares activos (sí se puede desmarcar). */

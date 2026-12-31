@@ -1,0 +1,38 @@
+<div class="adjunto" data-campo="necesidadEspecialAdjunto" data-testid="ficha-adjunto-nee">
+	<span class="adjunto__titulo" id="adjunto-nee-etiqueta">Documento adjunto (PDF, JPG o PNG, hasta 5 MB)</span>
+
+	@if (nombre(); as n) {
+		<p class="adjunto__actual">
+			<i class="pi pi-paperclip" aria-hidden="true"></i>
+			<span class="adjunto__nombre" data-testid="adjunto-nombre">{{ n }}</span>
+			@if (enCola()) {
+				<small>(se sube al guardar la ficha)</small>
+			}
+			@if (guardado() && !enCola()) {
+				<button type="button" class="adjunto__accion" [disabled]="ocupado()" data-testid="adjunto-descargar" (click)="descargar.emit()">Descargar</button>
+			}
+			@if (!soloLectura()) {
+				<button type="button" class="adjunto__accion" [disabled]="ocupado()" data-testid="adjunto-quitar" (click)="quitar.emit()">Quitar</button>
+			}
+		</p>
+	}
+
+	@if (!soloLectura()) {
+		<input
+			type="file"
+			class="adjunto__archivo"
+			[accept]="accept"
+			[disabled]="ocupado()"
+			aria-labelledby="adjunto-nee-etiqueta"
+			data-testid="adjunto-input"
+			(change)="alElegir($event)"
+		/>
+	}
+
+	@if (ocupado()) {
+		<small role="status"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Procesando el documento…</small>
+	}
+	@if (error(); as e) {
+		<small class="adjunto__error" role="alert" data-testid="adjunto-error">{{ e }}</small>
+	}
+</div>

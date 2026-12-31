@@ -7,13 +7,22 @@ const hoy = new Date(2026, 11, 2);
 const base = () => ({ ...fichaVacia(hoy), periodo: 'VERANO' as const });
 
 describe('ficha-form.vacacional', () => {
-	it('una ficha nueva con lo del modo vacacional (y «Educa» por defecto) no tiene datos de más', () => {
+	it('una ficha nueva con lo del modo vacacional (país Perú por defecto, sin colegio) no tiene datos de más', () => {
 		const f = {
 			...base(), documentoNumero: '12345678', nombres: 'Lucía', apellidoPaterno: 'Rojas', apellidoMaterno: 'Paz', telefono: '999',
-			telefonoEmergencia: '988', gradoId: 2, sedeId: 7, medioPago: 'YAPE' as const,
+			gradoId: 2, sedeId: 7, medioPago: 'YAPE' as const, tipoVerano: 'NIVELACION' as const,
 		};
 
 		expect(tieneDatosFueraDeVacacional(f)).toBe(false);
+	});
+
+	it('la necesidad educativa especial (con su detalle) ya es parte de la ficha reducida, igual que Perú y «Educa»', () => {
+		expect(tieneDatosFueraDeVacacional({ ...base(), tieneNecesidadEspecial: true, necesidadEspecialDetalle: 'TDAH' })).toBe(false);
+		expect(tieneDatosFueraDeVacacional({ ...base(), colegioProcedencia: 'Educa' })).toBe(false);
+	});
+
+	it('un país distinto de Perú sí delata datos de la ficha completa', () => {
+		expect(tieneDatosFueraDeVacacional({ ...base(), paisNacimiento: 'Colombia', nacionalidad: 'colombiano' })).toBe(true);
 	});
 
 	it('cualquier dato de la ficha completa la delata', () => {

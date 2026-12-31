@@ -170,4 +170,32 @@ describe('FichasApiService', () => {
 			req.flush(new Blob(['%PDF']));
 		});
 	});
+
+	describe('adjunto de la necesidad educativa especial', () => {
+		it('sube el archivo como multipart con el campo «archivo», sin toast de error', () => {
+			const archivo = new File(['%PDF'], 'informe.pdf', { type: 'application/pdf' });
+			service.subirAdjuntoNee(9, archivo).subscribe();
+			const req = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/9/necesidad-especial/adjunto'));
+			expect(req.request.method).toBe('POST');
+			expect(req.request.body).toBeInstanceOf(FormData);
+			expect((req.request.body as FormData).get('archivo')).toBeInstanceOf(File);
+			expect(req.request.headers.get('X-Skip-Error-Toast')).toBe('true');
+			req.flush({});
+		});
+
+		it('descarga el adjunto como blob', () => {
+			service.descargarAdjuntoNee(9).subscribe();
+			const req = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/9/necesidad-especial/adjunto'));
+			expect(req.request.method).toBe('GET');
+			expect(req.request.responseType).toBe('blob');
+			req.flush(new Blob(['x']));
+		});
+
+		it('quita el adjunto con DELETE', () => {
+			service.quitarAdjuntoNee(9).subscribe();
+			const req = http.expectOne((r) => r.url.endsWith('/api/pagos/fichas/9/necesidad-especial/adjunto'));
+			expect(req.request.method).toBe('DELETE');
+			req.flush({});
+		});
+	});
 });

@@ -36,7 +36,7 @@ describe('FichaResumenComponent', () => {
 	it('arriba dice cuántos datos faltan para matricular', () => {
 		const { el } = montar();
 
-		expect(el.querySelector('[data-testid="resumen-total"]')?.textContent).toContain('Faltan 5 datos para matricular');
+		expect(el.querySelector('[data-testid="resumen-total"]')?.textContent).toContain('Faltan 4 datos para matricular');
 	});
 
 	it('por defecto muestra solo lo necesario, sin grupos ni lo demás', () => {
@@ -44,13 +44,12 @@ describe('FichaResumenComponent', () => {
 
 		expect(textos(el, '[data-testid="resumen-necesarios"] .item__texto')).toEqual([
 			'DNI del alumno (o sus nombres y apellido paterno)',
-			'Sede',
 			'Grado del alumno',
-			'Un teléfono de contacto',
+			'Teléfono del apoderado',
 			'Con quién cuenta el alumno y cuál es el responsable económico',
 		]);
 		expect(el.querySelector('[data-testid="resumen-mas"]')).toBeNull();
-		expect(el.querySelector('[data-testid="resumen-item-telefonoEmergencia"]')).toBeNull();
+		expect(el.querySelector('[data-testid="resumen-item-domicilio"]')).toBeNull();
 		expect(el.querySelectorAll('.grupo').length).toBe(0);
 	});
 
@@ -77,7 +76,7 @@ describe('FichaResumenComponent', () => {
 		expect(boton.textContent).toContain('Ver menos');
 		expect(textos(el, '.grupo__nombre')).toEqual(['Alumno', 'Inscripción']);
 		const alumno = el.querySelector('[data-testid="resumen-grupo-alumno"]') as HTMLElement;
-		expect(alumno.querySelector('[data-testid="resumen-item-telefonoEmergencia"]')).not.toBeNull();
+		expect(alumno.querySelector('[data-testid="resumen-item-domicilio"]')).not.toBeNull();
 		expect(alumno.querySelector('[data-testid="resumen-item-documentoNumero"]')).toBeNull();
 		expect(el.querySelector('[data-testid="resumen-grupo-inscripcion"] [data-testid="resumen-item-medioPago"]')).not.toBeNull();
 
@@ -112,9 +111,9 @@ describe('FichaResumenComponent', () => {
 		fixture.componentInstance.ir.subscribe((i) => emitidos.push(i));
 		verMas();
 
-		(el.querySelector('[data-testid="resumen-item-telefonoEmergencia"]') as HTMLButtonElement).click();
+		(el.querySelector('[data-testid="resumen-item-domicilio"]') as HTMLButtonElement).click();
 
-		expect(emitidos).toEqual([expect.objectContaining({ paso: 'alumno', subpaso: 'contacto', campo: 'telefonoEmergencia', nivel: 'otro' })]);
+		expect(emitidos).toEqual([expect.objectContaining({ paso: 'alumno', subpaso: 'contacto', campo: 'domicilio', nivel: 'otro' })]);
 	});
 
 	it('el nombre del paso lleva al paso, sin enfocar nada', () => {
@@ -164,12 +163,12 @@ describe('FichaResumenComponent', () => {
 		expect((sinOtros.nativeElement as HTMLElement).querySelector('[data-testid="resumen-ver-mas"]')).toBeNull();
 	});
 
-	it('en el modo vacacional pide solo 4 datos y «Ver más» solo agrupa Alumno e Inscripción', () => {
+	it('en el modo vacacional pide solo 3 datos y «Ver más» solo agrupa Inscripción', () => {
 		const { el, verMas } = montar({ vacacional: true });
 
-		expect(el.querySelector('[data-testid="resumen-total"]')?.textContent).toContain('Faltan 4 datos para matricular');
+		expect(el.querySelector('[data-testid="resumen-total"]')?.textContent).toContain('Faltan 3 datos para matricular');
 		verMas();
-		expect(textos(el, '.grupo__nombre')).toEqual(['Alumno', 'Inscripción']);
+		expect(textos(el, '.grupo__nombre')).toEqual(['Inscripción']);
 	});
 
 	it('en la ficha de un alumno que ya es estudiante el título no habla de matricular', () => {
