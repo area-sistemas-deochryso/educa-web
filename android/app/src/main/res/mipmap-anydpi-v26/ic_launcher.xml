@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <!-- El logo es horizontal y ocupa todo el lienzo: se encoge al 60 % para quedar dentro de la zona segura (~66 %) y no se corte con la máscara circular. -->
+    <foreground>
+        <inset
+            android:drawable="@mipmap/ic_launcher_foreground"
+            android:inset="20%" />
+    </foreground>
+</adaptive-icon>

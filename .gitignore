@@ -68,9 +68,14 @@ Thumbs.db
 # Local Netlify folder
 .netlify
 
-# Capacitor native projects
-android/
-ios/
+# Capacitor native projects: `android/` e `ios/` SÍ se versionan (Capacitor lo recomienda; sin eso
+# nadie más ni CI puede compilar la app). Lo generado se ignora en `android/.gitignore` e
+# `ios/.gitignore` (build, Pods, assets web copiados, capacitor.config.json). Aquí solo se cierran
+# los secretos de firma: la plantilla de `android/.gitignore` trae esas reglas comentadas.
+*.jks
+*.keystore
+keystore.properties
+android/key.properties
 
 # Claude
 #.claude
